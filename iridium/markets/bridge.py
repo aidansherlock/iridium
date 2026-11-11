@@ -198,7 +198,7 @@ def best_for(ov: OutcomeView, settings: Settings, now: Optional[datetime] = None
             result["stake_note"] = {"quote_stale": "The best price at your books is past the freshness limit for this feed; re-scan before betting.",
                                     "quote_expired": "Every price at your books is far past the freshness limit; re-scan before betting.",
                                     "quote_clock_unknown": "The feed did not say when this price was last updated.",
-                                    "quote_clock_error": "The book's price time is later than our capture time or the current time, a data error; re-scan before betting.",
+                                    "quote_clock_error": "A price or capture time is later than it can be (after our capture time or the time being evaluated), a data error; re-scan before betting.",
                                     "quote_unverified": "The venue shows a price but no executable offer was read.",
                                     "market_suspended": "The market is suspended.", "fee_unknown": "The venue's fee for this market is unknown; set it before trading."}[code]
         elif best_any is not None and my_books(settings):

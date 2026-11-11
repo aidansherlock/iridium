@@ -230,7 +230,7 @@ def project_status(d: Dict[str, object], settings: Settings, now: Optional[datet
         ages = [(now - t).total_seconds() / 60.0 for t in (src, cap) if t]
         cerr = clock_error(src, cap, now)
         if cerr:
-            st = "unknown"                 # a book clock after our capture / evaluation time is a data error, never fresh
+            st = "unknown"                 # a book or capture clock after the evaluation time is a data error, never fresh
             reasons.append("quote_clock_error")
         elif (v.get("verification") or "feed") in ("indicative", "cached"):
             st = "unverified"
@@ -249,7 +249,7 @@ def project_status(d: Dict[str, object], settings: Settings, now: Optional[datet
         if not v.get("fee_known", True):
             reasons.append("fee_unknown")
         out["offer"] = {"status": st, "clock_error": cerr or None, "price_age_min": ((round((now - src).total_seconds() / 60.0, 1) if cerr else round(max(0.0, (now - src).total_seconds() / 60.0), 1)) if src else None),
-                        "verified_age_min": (round((now - cap).total_seconds() / 60.0, 1) if cap else None), "stale_after_min": round(stale, 1), "expire_after_min": round(expire, 1)}
+                        "verified_age_min": ((round((now - cap).total_seconds() / 60.0, 1) if cerr else round(max(0.0, (now - cap).total_seconds() / 60.0), 1)) if cap else None), "stale_after_min": round(stale, 1), "expire_after_min": round(expire, 1)}
     ref = ((d.get("freshness") or {}).get("reference")) or {}
     if ref:
         cls = "sharp" if d.get("fair_source") == "pinnacle" else "soft"

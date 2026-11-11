@@ -576,6 +576,29 @@ def _f(v: Any) -> Optional[float]:
         return None
 
 
+def _recheck_quote_clock(q: Dict[str, Any], d: Dict[str, Any]) -> None:
+    """Read-time re-check of a saved quote's clocks (IRI-15 / IRI-17). The stored row is untouched; when the book or
+    capture time is later than the time the quote was measured at (its saved `clock.at`, else the entry's creation
+    time), the returned freshness reads "unknown" with the clock error, and the saved value is kept in `freshness_saved`."""
+    from .markets.view import clock_error
+
+    def ts(v):
+        try:
+            return parse_iso(str(v)) if v else None
+        except ValueError:
+            return None
+    at = ts((q.get("clock") or {}).get("at")) or ts(d.get("created"))
+    if at is None:
+        return
+    err = clock_error(ts(d.get("quote_source_ts") or q.get("source_ts")), ts(d.get("quote_captured_ts") or q.get("captured_ts")), at)
+    f = q.get("freshness") or {}
+    if err and f.get("clock_error") != err:
+        q["freshness_saved"] = f or None
+        q["freshness"] = {**f, "status": "unknown", "clock_error": err, "rechecked_on_read": True,
+                          "price_age_min": None if (f.get("price_age_min") or 0) < 0 else f.get("price_age_min"),
+                          "verified_age_min": None if (f.get("verified_age_min") or 0) < 0 else f.get("verified_age_min")}
+
+
 def _row(r) -> Dict[str, Any]:
     d = dict(r)
     try:
@@ -589,6 +612,8 @@ def _row(r) -> Dict[str, Any]:
     except (json.JSONDecodeError, TypeError):
         d["quote"] = None
     q = d["quote"]
+    if q:
+        _recheck_quote_clock(q, d)
     if q and q.get("american") is not None and d.get("odds_decimal") and q.get("decimal") and abs(float(q["decimal"]) - float(d["odds_decimal"])) < 1e-9:
         d["odds_american"] = int(q["american"])      # the book's own American price, exactly as saved (unless the price was edited later)
     d["units_profit"] = round(_units_of(d), 2) if d.get("profit") is not None else None

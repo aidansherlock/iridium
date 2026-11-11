@@ -213,11 +213,24 @@ def quote_freshness(q: Dict[str, Any], now: datetime, settings, minutes_to_start
 
 
 def annotate_freshness(props: Dict[str, List[Dict[str, Any]]], now: datetime, settings, minutes_to_start: Optional[float]) -> Dict[str, List[Dict[str, Any]]]:
-    """Adds `freshness` to every quote, computed at READ time so a cached payload ages honestly."""
+    """Adds `freshness` to every quote, computed at READ time so a cached payload ages honestly. A quote with a clock
+    error (markets.view.clock_error) is a data error, so the best price skips it: best_over / best_under become the
+    best-paying quote at that line without one (None if every quote has one), and the skipped quote is listed in
+    `best_skipped`. Every quote stays in the per-book lists with its own freshness."""
     for rows in (props or {}).values():
         for r in rows:
             holders = [r] + list(r.get("alts") or [])
             qs = [q for h in holders for k in ("over", "under") for q in (h.get(k) or [])] + [h[k] for h in holders for k in ("best_over", "best_under") if h.get(k)]
             for q in qs:
                 q["freshness"] = quote_freshness(q, now, settings, minutes_to_start)
+            for h in holders:
+                for side in ("over", "under"):
+                    b = h.get("best_" + side)
+                    if not b or not b["freshness"].get("clock_error"):
+                        continue
+                    ok = sorted((q for q in (h.get(side) or []) if not q["freshness"].get("clock_error")), key=lambda q: -q["decimal"])
+                    h["best_" + side] = ok[0] if ok else None
+                    skip = {"side": side, "book": b.get("book"), "quote_id": b.get("quote_id"), "clock_error": b["freshness"]["clock_error"]}
+                    if skip not in h.setdefault("best_skipped", []):
+                        h["best_skipped"].append(skip)
     return props

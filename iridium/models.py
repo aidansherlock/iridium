@@ -187,7 +187,7 @@ class VenuePrice:
     status_reason: str = ""              # why the offer is not usable, in plain words
     depth: Optional[List[Any]] = None    # order-book asks [[price, size], ...] as read (so a stake can be re-quoted at another size)
     fee_rate: Optional[float] = None     # the venue's published taker rate for this market, when known
-    clock_error: str = ""                # set when the book clock is later than our capture / evaluation time (a data error)
+    clock_error: str = ""                # set when the book clock is later than our capture / evaluation time, or the capture is after the evaluation time
 
 
 # Eligibility states for a recommendation (the audit's economic eligibility)
@@ -199,7 +199,7 @@ REASON_TEXT = {
     "quote_expired": "The offer is older than the freshness limit; re-scan to refresh it.",
     "quote_stale": "The offer is older than the freshness limit for this feed and time to start; no stake until it is re-verified.",
     "quote_clock_unknown": "The feed did not say when this price was last updated, so its freshness cannot be verified.",
-    "quote_clock_error": "The book's price time is later than our capture time or the current time. That is a data error, so the price is not treated as current.",
+    "quote_clock_error": "The book's price time is later than our capture time or the current time, or our capture time is later than the time being evaluated. That is a data error, so the price is not treated as current.",
     "quote_unverified": "The venue price is indicative (a displayed price, not an executable offer with size).",
     "reference_stale": "The reference price is older than the freshness limit, so the estimate is not current.",
     "reference_expired": "The reference price is far too old to estimate from.",

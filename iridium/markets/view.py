@@ -291,25 +291,28 @@ def freshness_limits(settings, book_cls: str, verification: str, minutes_to_star
     return base_stale * k, base_expire * k
 
 
-CLOCK_SKEW_SEC = 60.0     # a book clock may run at most this far ahead of ours before it is a data error
+CLOCK_SKEW_SEC = 60.0     # a clock may run at most this far ahead of the evaluation time before it is a data error
 
 
 def clock_error(source_ts: Optional[datetime], captured_ts: Optional[datetime], now: datetime) -> str:
-    """'' when the book clock is plausible, else why it is a data error (DICTIONARY "Price age"): a price cannot have
-    changed after we captured it or after the time we evaluate it at. Such a quote is never fresh."""
-    if source_ts is None:
-        return ""
-    if captured_ts is not None and (source_ts - captured_ts).total_seconds() > CLOCK_SKEW_SEC:
-        return "book time is after our capture time"
-    if (source_ts - now).total_seconds() > CLOCK_SKEW_SEC:
-        return "book time is in the future"
+    """'' when both clocks are plausible, else why it is a data error (DICTIONARY "Price age"): a price cannot have
+    changed after we captured it or after the time we evaluate it at, and a quote captured after the evaluation time
+    did not exist yet at that time (replay / fixed as_of) or our own clock is wrong (live). Such a quote is never fresh."""
+    if source_ts is not None:
+        if captured_ts is not None and (source_ts - captured_ts).total_seconds() > CLOCK_SKEW_SEC:
+            return "book time is after our capture time"
+        if (source_ts - now).total_seconds() > CLOCK_SKEW_SEC:
+            return "book time is in the future"
+    if captured_ts is not None and (captured_ts - now).total_seconds() > CLOCK_SKEW_SEC:
+        return "capture time is in the future"
     return ""
 
 
 def freshness(q: Quote, now: datetime, settings, minutes_to_start: Optional[float]) -> Dict[str, object]:
     """Status and both ages of a quote: when the PRICE last changed (source clock) and when its AVAILABILITY was last
     verified (capture clock). Both must be inside the limits for the quote to be usable. A book clock later than our
-    capture or evaluation time (beyond CLOCK_SKEW_SEC) is a data error: status "unknown" with `clock_error` set."""
+    capture or evaluation time, or a capture time later than the evaluation time (beyond CLOCK_SKEW_SEC), is a data
+    error: status "unknown" with `clock_error` set. Inside the skew both ages are clamped to 0, never negative."""
     cls = book_class(q.book)
     stale, expire = freshness_limits(settings, cls, q.verification, minutes_to_start)
     err = clock_error(q.source_ts, q.captured_ts, now)
@@ -317,6 +320,8 @@ def freshness(q: Quote, now: datetime, settings, minutes_to_start: Optional[floa
     if price_age is not None and not err:
         price_age = max(0.0, price_age)   # inside the skew allowance: "just now", never a negative age
     verified_age = (now - q.captured_ts).total_seconds() / 60.0 if q.captured_ts else None
+    if verified_age is not None and not err:
+        verified_age = max(0.0, verified_age)   # same skew allowance for our capture clock
     if err:
         status = "unknown"                # a data error never reads as fresh; the raw (negative) age is kept for the audit
     elif q.verification in ("indicative", "cached"):

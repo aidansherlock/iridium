@@ -10,14 +10,14 @@ export const sigType = t => SIG_TYPE[t] || String(t || "").replace(/_/g, " ");
 export const MARKET_LABEL = {h2h: "Moneyline", spreads: "Spread", totals: "Total", prop: "Player Prop"};
 const MARKET_LABEL_SPORT = {mlb: {spreads: "Run Line"}, nhl: {spreads: "Puck Line"}, tennis: {spreads: "Game Spread", totals: "Total Games"}, soccer: {spreads: "Goal Line"}};
 export const REASON_SHORT = {nonpositive_net_ev: "no value at this price", no_price_at_my_books: "not at your books", no_price: "no price", quote_expired: "price expired", quote_stale: "price stale",
-  quote_clock_unknown: "no update time", quote_clock_error: "book clock error", quote_unverified: "indicative price", reference_stale: "reference stale", reference_expired: "reference expired", reference_clock_unknown: "reference clock unknown",
+  quote_clock_unknown: "no update time", quote_clock_error: "clock error", quote_unverified: "indicative price", reference_stale: "reference stale", reference_expired: "reference expired", reference_clock_unknown: "reference clock unknown",
   insufficient_depth: "too little depth", fee_unknown: "fee unknown", contract_mismatch: "contract differs", market_suspended: "suspended", below_minimum: "below minimum",
   event_started: "game started", insufficient_history: "too little history", unvalidated_model: "model experimental", missing_inputs: "inputs missing", synthetic_data: "demo data", exposure_limit: "exposure limit", line_changed: "line changed", settlement_unknown: "settlement unknown", source_failed: "feed failed; retained", venue_minimum: "venue minimum"};
 export const REASON_TEXT = {
   settlement_unknown: "The venue has not published how this contract settles a tie or a push, so the payoff cannot be mapped and no stake is shown.", source_failed: "The price feed failed on this refresh; the last valid observation is shown as stale and carries no stake.", venue_minimum: "The approved size is below this venue's minimum order.",
   nonpositive_net_ev: "The best usable price is at or below the no-vig price: no expected value, so no stake.", no_price_at_my_books: "None of your sportsbooks price this side right now.", no_price: "No price on this side right now.",
   quote_expired: "The offer is older than the freshness limit; re-scan to refresh it.", quote_stale: "The offer is older than the freshness limit for this feed and time to start; no stake until it is re-verified.",
-  quote_clock_unknown: "The feed did not say when this price was last updated, so its freshness cannot be verified.", quote_clock_error: "The book's price time is later than our capture time or the current time. That is a data error, so the price is not treated as current.", quote_unverified: "The venue price is indicative (a displayed price, not an executable offer with size).",
+  quote_clock_unknown: "The feed did not say when this price was last updated, so its freshness cannot be verified.", quote_clock_error: "The book's price time is later than our capture time or the current time, or our capture time is later than the time being evaluated. That is a data error, so the price is not treated as current.", quote_unverified: "The venue price is indicative (a displayed price, not an executable offer with size).",
   reference_stale: "The reference price is older than the freshness limit, so the estimate is not current.", reference_expired: "The reference price is far too old to estimate from.", reference_clock_unknown: "The reference feed gave no update time for its price.",
   insufficient_depth: "The order book cannot fill the intended quantity at an acceptable price.", fee_unknown: "The venue's fee for this market is unknown; Iridium never assumes it is zero.", contract_mismatch: "The venue contract settles differently from this selection.",
   market_suspended: "The market is suspended.", below_minimum: "The approved size is below the venue minimum or the minimum bet.", event_started: "The game has started.", insufficient_history: "Too little price history to score the move.",
@@ -123,7 +123,7 @@ export const ptsH = (x, d = 2) => pts(x, d).replace(/ pp$/, ' <span class="u">pp
 export const PP = '<span class="u">pp</span>';
 export const money = (x, d = 0) => { if (x == null) return "N/A"; const k = prec(x, d) > d ? 2 : d; return (x < 0 ? "-$" : "$") + Math.abs(x).toLocaleString(undefined, {minimumFractionDigits: k, maximumFractionDigits: k}); };
 /** "just now", "5 min ago", "age unknown": one phrasing everywhere. */
-export const ago = min => min == null ? "age unknown" : (min < 1 ? "just now" : ageText(min) + " ago");
+export const ago = min => min == null ? "age unknown" : (min < 0 ? "clock error" : min < 1 ? "just now" : ageText(min) + " ago");
 export const titleCase = s => String(s || "").replace(/\b([a-z])/g, c => c.toUpperCase());
 export const amerNum = dec => dec >= 2 ? Math.round((dec - 1) * 100) : Math.round(-100 / (dec - 1));
 export const amer = dec => (!dec || dec <= 1) ? "N/A" : fmtAm(amerNum(dec));
@@ -136,7 +136,7 @@ export const when = iso => { if (!iso) return "N/A"; const d = new Date(iso); re
 export const clock = iso => { if (!iso) return "N/A"; return new Date(iso).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}); };
 export const dshort = iso => { if (!iso) return ""; const d = new Date(iso.length <= 10 ? iso + "T12:00:00" : iso); return d.toLocaleDateString([], {month: "short", day: "numeric"}); };
 export const dlong = iso => { if (!iso) return ""; const d = new Date(iso.length <= 10 ? iso + "T12:00:00" : iso); return d.toLocaleDateString([], {weekday: "short", month: "short", day: "numeric"}); };
-export const ageText = min => min == null ? "age unknown" : (min < 1 ? "just now" : (min < 60 ? Math.round(min) + " min" : (min < 1440 ? (min / 60).toFixed(1) + " h" : Math.round(min / 1440) + " d")));
+export const ageText = min => min == null ? "age unknown" : (min < 0 ? "clock error" : min < 1 ? "just now" : (min < 60 ? Math.round(min) + " min" : (min < 1440 ? (min / 60).toFixed(1) + " h" : Math.round(min / 1440) + " d")));
 export const unitSize = () => Number(S.status?.user?.unit_size || 10);
 export const units = stake => { if (!(stake > 0)) return ""; const u = (stake / unitSize()).toFixed(1).replace(/\.0$/, ""); return u + (u === "1" ? " Unit" : " Units"); };
 /** A metric label. In beginner mode it carries a small focusable "?" that opens the plain-words definition (click, tap or
