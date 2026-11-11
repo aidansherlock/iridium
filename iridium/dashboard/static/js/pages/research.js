@@ -360,11 +360,11 @@ function compareCard(p, statLabel, over, e) {
     return `<tr class="${best ? "bestrow" : ""}"><td data-label="Book"><b>${esc(q.name)}</b>${best ? ` <span class="chip good">${rows.length > 1 ? "Best Price" : "Only Book"}</span>` : ""}</td>
       <td class="num" data-label="Price"><b>${esc(fmtAm(q.american))}</b><span class="sub">decimal ${Number(q.decimal).toFixed(4)}</span></td>
       <td class="num" data-label="Market-implied"><span>${pct(1 / q.decimal)}</span><span class="sub">${nv != null ? "no-vig " + pct(nv) : "no-vig N/A (one side)"}</span></td>
-      <td data-label="Source time">${quoteAge(q)}<span class="sub">book time ${esc(stamp(q.source_ts))}</span></td>
+      <td data-label="Book time">${quoteAge(q)}</td>
       <td data-label="">${done ? `<a class="btn ghost sm" href="${hrefTo("journal", [], {open: done})}">Saved · Open</a>` : `<button class="btn sm" ${act("rs.save", {book: q.book, side, line: p.line})} aria-label="Save ${esc(q.name)} ${sideT} ${p.line}">Save</button>`}</td></tr>`;
   }).join("");
   const sup = ((p.data || {}).superseded || []).filter(s => s.side === side && Number(s.line) === Number(p.line));
-  return head + `<div class="tblwrap"><table class="tbl compact stack-m cmp"><thead><tr><th>Book</th><th class="num">Price</th><th class="num">Market-Implied<span class="sub">from the price, with vig</span></th><th>Freshness</th><th><span class="sr-only">Save</span></th></tr></thead><tbody>${tr || `<tr><td colspan="5" class="empty">No ${side} price at ${esc(String(p.line))}.</td></tr>`}</tbody></table></div>
+  return head + `<div class="tblwrap"><table class="tbl compact stack-m cmp"><thead><tr><th>Book</th><th class="num">Price</th><th class="num">Market-Implied<span class="sub">from the price, with vig</span></th><th>Freshness · Book Time</th><th><span class="sr-only">Save</span></th></tr></thead><tbody>${tr || `<tr><td colspan="5" class="empty">No ${side} price at ${esc(String(p.line))}.</td></tr>`}</tbody></table></div>
     <div class="muted small" style="margin-top:6px">${rows.length} book${rows.length === 1 ? "" : "s"} quote ${sideT} ${esc(String(p.line))}.${sup.length ? ` Older quote${sup.length > 1 ? "s" : ""} not shown as current: ${sup.map(s => `${esc(s.name)} ${esc(fmtAm(s.american))} (book time ${esc(stamp(s.source_ts))}, superseded)`).join("; ")}.` : ""}</div>
     <div class="probkeys small"><span><b>Market-Implied</b> what the price says (1 / decimal), per book</span><span><b>Historical Hit Rate</b> how often past games beat this line (below)</span><span><b>Forecast</b> none shown: no validated forecast or expected-value figure exists for this prop</span></div>`;
 }

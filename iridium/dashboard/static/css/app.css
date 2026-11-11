@@ -886,3 +886,4 @@ details.card.sdet{padding:14px 18px;border-top:1px solid var(--line)} details.ca
 .dsum .savedq .kv{grid-template-columns:auto 1fr}
 @media (max-width:768px){ .probkeys{grid-template-columns:1fr} }
 .tbl.cmp{width:100%} .tbl.cmp td:last-child{text-align:right}
+.tbl.cmp .age{white-space:normal} @media (max-width:1023px){ .tbl.cmp td{align-items:center} .tbl.cmp td .age{text-align:right;justify-content:flex-end} .tbl.cmp td[data-label=""]{justify-content:flex-end} }
