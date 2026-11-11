@@ -83,9 +83,46 @@ def parse_event_props(data: Dict[str, Any], sport: str, captured: Optional[datet
     return out
 
 
+def _no_vig_gap(sides: Dict[str, float]) -> float:
+    """|no-vig Over probability - 0.5| for one book at one line, rounded so mirror-image prices tie exactly."""
+    io, iu = 1.0 / sides["over"], 1.0 / sides["under"]
+    return round(abs(io / (io + iu) - 0.5), 9)
+
+
+def consensus_line(r: Dict[str, Any]) -> Optional[float]:
+    """The line shown first for a player (IRI-20 ladder rule): one book, one vote.
+    A book quoting one line votes that line. A book quoting several lines (a ladder) votes only for its closest-to-even
+    rung: among its two-sided lines, the smallest |no-vig Over - 0.5|, ties to the lower line; with no two-sided rung it
+    does not vote. Most votes wins; ties go to the most books quoting the line at all, then the lower line.
+    If no book votes, every quoted line ties at zero votes and the same tie-breaks apply.
+    The vote only picks the line; it never changes or merges a price."""
+    by_book: Dict[Any, Dict[float, Dict[str, float]]] = {}
+    for side in ("over", "under"):
+        for q in r.get(side) or []:
+            if q.get("line") is None:
+                continue
+            s = by_book.setdefault(q["book"], {}).setdefault(q["line"], {})
+            s[side] = max(s.get(side, 0.0), q["decimal"])     # a repeated quote for the same book, line and side: its best price
+    if not by_book:
+        return None
+    votes: Dict[float, int] = {}
+    quoting: Dict[float, int] = {}
+    for lines in by_book.values():
+        for ln in lines:
+            quoting[ln] = quoting.get(ln, 0) + 1
+        if len(lines) == 1:
+            vote: Optional[float] = next(iter(lines))
+        else:
+            two = [(_no_vig_gap(s), ln) for ln, s in lines.items() if "over" in s and "under" in s]
+            vote = min(two)[1] if two else None
+        if vote is not None:
+            votes[vote] = votes.get(vote, 0) + 1
+    return max(quoting, key=lambda ln: (votes.get(ln, 0), quoting[ln], -ln))
+
+
 def _finish(r: Dict[str, Any]) -> Dict[str, Any]:
-    # consensus line = the point most books use; prices are compared at that line, other lines are kept as alternates
-    line = max(r["lines"].items(), key=lambda kv: (kv[1], -abs(kv[0])))[0] if r["lines"] else None
+    # consensus line = one book one vote (consensus_line); prices are compared at that line, other lines are kept as alternates
+    line = consensus_line(r)
     r["line"] = line
     alts: Dict[float, Dict[str, Any]] = {}
     for side in ("over", "under"):
