@@ -866,3 +866,23 @@ details.card.sdet{padding:14px 18px;border-top:1px solid var(--line)} details.ca
 .kv b{color:var(--t2)}
 .hcard .l,.tile .l,.pstrip .pc .k,.rec .k{color:var(--t3)}   /* labels stay the quieter label colour, distinct from supporting text */
 .tbl td .muted,.tbl td.muted{color:var(--text-context)}
+
+/* ---- IRI-7: data labels, selection comparison, sample and exclusions ---- */
+.dlabel{display:inline-flex;align-items:center;padding:2px 7px;border-radius:var(--r0);font-size:10.5px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;border:1px solid var(--line2);color:var(--t2);background:var(--bg3);white-space:nowrap;vertical-align:middle}
+.dlabel.fixture{color:var(--acc2-ink);background:var(--acc2-bg);border-color:rgba(178,154,255,.55)}
+.dlabel.demo{color:var(--acc-ink);background:var(--acc-bg);border-color:rgba(56,221,248,.45)}
+.dlabel.replay{color:var(--warn-ink);background:var(--warn-bg);border-color:rgba(255,209,102,.45)}
+.dlabel.live{color:var(--good-ink);background:var(--good-bg);border-color:rgba(60,225,175,.45)}
+.dbanner{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12.5px;color:var(--t2);padding:8px 10px;border-radius:var(--r1);border:1px solid var(--line);background:var(--bg2)}
+.dbanner.fixture{border-color:rgba(178,154,255,.45)}
+.tbl.cmp td{vertical-align:top} .tbl.cmp .sub{display:block}
+.tbl.cmp tr.bestrow td{background:rgba(60,225,175,.06)}
+.tbl.cmp tr.bestrow td:first-child{box-shadow:inset 3px 0 0 var(--good)}
+.probkeys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.probkeys span{padding:8px 10px;border:1px solid var(--line);border-radius:var(--r1);color:var(--t3);line-height:1.45}
+.probkeys b{display:block;color:var(--t1);font-size:12px}
+.samplebox{margin:4px 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r1);background:var(--bg2);line-height:1.6;color:var(--t2)}
+.samplebox b{color:var(--t1)} .samplebox summary{cursor:pointer}
+.dsum .savedq .kv{grid-template-columns:auto 1fr}
+@media (max-width:768px){ .probkeys{grid-template-columns:1fr} }
+.tbl.cmp{width:100%} .tbl.cmp td:last-child{text-align:right}

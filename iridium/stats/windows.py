@@ -230,6 +230,9 @@ def player_windows(logs: Sequence[PlayerGame], stat: str, line: Optional[float],
     all_logs = sorted(logs, key=lambda g: g.when)
     logs = [g for g in all_logs if stat in g.stats and g.stats[stat] is not None]
     excluded_missing = len(all_logs) - len(logs)
+    excluded = [{"date": g.when.isoformat(), "opponent": g.opponent, "home": g.home,
+                 "reason": (g.meta or {}).get("excluded_reason") or f"no {stat} value in the log", "log_id": (g.meta or {}).get("log_id")}
+                for g in all_logs if not (stat in g.stats and g.stats[stat] is not None)]
     pairs = [(g, float(g.stats[stat])) for g in logs]
     values = [v for _, v in pairs]
     if line is None:
@@ -250,7 +253,7 @@ def player_windows(logs: Sequence[PlayerGame], stat: str, line: Optional[float],
     bars_all = [_bar(g, v, line) for g, v in sel]
     bars = bars_all[-page_size:]
     return {"stat": stat, "line": line, "windows": windows, "splits": splits, "window": window, "bars": bars,
-            "bars_total": len(bars_all), "bars_shown": len(bars), "n": len(pairs), "excluded_missing": excluded_missing,
+            "bars_total": len(bars_all), "bars_shown": len(bars), "n": len(pairs), "excluded_missing": excluded_missing, "excluded": excluded,
             "average": _mean(values[-20:]), "median": _median(values[-20:]), "streak": _streak(values, line),
             "sample": {"n": len(sel), "date_from": windows_by_key(windows, splits).get(window, {}).get("date_from"), "date_to": windows_by_key(windows, splits).get(window, {}).get("date_to")}}
 
@@ -304,12 +307,22 @@ def bind_prop_price(prop: Optional[Dict[str, Any]], line: Optional[float]) -> Di
     if line is None or market_line is None:
         return {"status": "no_market", "line": line, "best_over": None, "best_under": None, "market_line": market_line}
     if abs(float(line) - float(market_line)) < 1e-9:
-        return {"status": "quoted", "line": line, "best_over": prop.get("best_over"), "best_under": prop.get("best_under"), "market_line": market_line, "books": prop.get("books")}
+        return {"status": "quoted", "line": line, "best_over": prop.get("best_over"), "best_under": prop.get("best_under"), "market_line": market_line, "books": prop.get("books"),
+                "over": _at_line(prop.get("over"), line), "under": _at_line(prop.get("under"), line)}
     for a in prop.get("alts") or []:
         if a.get("line") is not None and abs(float(a["line"]) - float(line)) < 1e-9:
-            return {"status": "quoted_alt", "line": line, "best_over": a.get("best_over"), "best_under": a.get("best_under"), "market_line": market_line}
+            over = _at_line(a.get("over") or ([a["best_over"]] if a.get("best_over") else []), line)
+            under = _at_line(a.get("under") or ([a["best_under"]] if a.get("best_under") else []), line)
+            return {"status": "quoted_alt", "line": line, "best_over": a.get("best_over"), "best_under": a.get("best_under"), "market_line": market_line,
+                    "books": len({q.get("book") for q in over + under}), "over": over, "under": under}
     return {"status": "no_quote_at_line", "line": line, "best_over": None, "best_under": None, "market_line": market_line,
             "reason": f"No book quotes {line:g}; the market line is {market_line:g}. Prices at a different line do not apply."}
+
+
+def _at_line(quotes, line: float) -> List[Dict[str, Any]]:
+    """Only quotes at exactly `line`, best price first: the per-book comparison for one selection."""
+    out = [q for q in (quotes or []) if q and q.get("line") is not None and abs(float(q["line"]) - float(line)) < 1e-9]
+    return sorted(out, key=lambda q: -float(q.get("decimal") or 0))
 
 
 def supporting_stats(logs, available, chips, prof: TeamProfile, props, name) -> List[Dict[str, Any]]:

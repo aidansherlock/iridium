@@ -265,6 +265,24 @@ def cmd_demo_seed(args, s: Settings) -> int:
     return 0
 
 
+def cmd_load_sample(args, s: Settings) -> int:
+    """Load a published fixture sample folder (read in place) into this data folder's database. Never live."""
+    from . import fixtures
+    store = Store(s.db_path)
+    try:
+        r = fixtures.load_sample(store, args.folder)
+    except fixtures.FixtureError as e:
+        print(f"load-sample: {e}")
+        return 2
+    print(f"loaded FIXTURE sample {r['sample_version']} into {s.db_path}")
+    print(f"  game {r['event_id']}: {r['away']} @ {r['home']} (environment demo, data label fixture)")
+    print(f"  players with logs: {', '.join(r['players'])}")
+    print(f"  current quotes: {', '.join(r['current_quotes'])}")
+    print(f"  superseded (kept as history, never shown as a book's price): {', '.join(r['superseded']) or 'none'}")
+    print(f"  prices are aged at the sample's as_of {r['as_of']}")
+    return 0
+
+
 def cmd_stats(args, s: Settings) -> int:
     from .stats import catalog
     if args.sport:
@@ -355,6 +373,9 @@ def build_parser() -> argparse.ArgumentParser:
     ds = sub.add_parser("demo-seed", help="seed demo history")
     ds.add_argument("--per-sport", type=int, default=6)
     ds.set_defaults(fn=cmd_demo_seed)
+    ls = sub.add_parser("load-sample", help="load a published fixture sample folder (e.g. pilot/data/v1); fixture data, never live")
+    ls.add_argument("folder")
+    ls.set_defaults(fn=cmd_load_sample)
     st = sub.add_parser("stats", help="stat catalog")
     st.add_argument("sport", nargs="?")
     st.set_defaults(fn=cmd_stats)

@@ -56,7 +56,12 @@ JOURNAL_MIGRATIONS = [
     ("environment", "TEXT NOT NULL DEFAULT 'legacy_unverified'"), ("selection_key", "TEXT"), ("placed_at", "TEXT"), ("unit_size_at_placement", "REAL"),
     ("price_source", "TEXT"), ("prop_player", "TEXT"), ("prop_stat", "TEXT"), ("decision_id", "INTEGER"), ("settled_by", "TEXT"), ("currency", "TEXT NOT NULL DEFAULT 'USD'"),
     ("suggested_stake", "REAL"), ("suggested_odds_decimal", "REAL"), ("result_version", "INTEGER"),
+    # the quote as it was when saved (IRI-7): the book's own clock, our capture time, the data label and the full quote
+    ("quote_source_ts", "TEXT"), ("quote_captured_ts", "TEXT"), ("data_label", "TEXT"), ("sample_version", "TEXT"), ("quote_id", "TEXT"), ("quote_json", "TEXT"),
+    ("entry_kind", "TEXT"),
 ]
+DATA_LABELS = ("live", "replay", "fixture", "demo")
+ENTRY_KINDS = ("bet", "saved_selection")
 
 RESULTS = ("WIN", "LOSS", "PUSH", "VOID", "PENDING")
 MARKETS = ("h2h", "spreads", "totals", "prop")
@@ -205,18 +210,48 @@ class Journal:
         elif not environment:
             environment = "live"
         price_source = str(entry.get("price_source") or ("book_quote" if entry.get("venue") and entry.get("odds_decimal") else "user"))
+        q = self._saved_quote(entry, environment)
+        if q["data_label"] == "fixture" and environment == "live":
+            raise ValidationError("a fixture quote can never be saved as a live entry")
         self.store.execute(
             "INSERT INTO journal(created,placed_on,sport,event_id,event_label,commence,market,side,point,odds_decimal,stake,units,venue,tier,psr,confluence,flags,fair_prob,result,profit,settled_at,notes,"
-            "environment,selection_key,placed_at,unit_size_at_placement,price_source,prop_player,prop_stat,decision_id,settled_by,suggested_stake,suggested_odds_decimal) "
-            "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "environment,selection_key,placed_at,unit_size_at_placement,price_source,prop_player,prop_stat,decision_id,settled_by,suggested_stake,suggested_odds_decimal,"
+            "quote_source_ts,quote_captured_ts,data_label,sample_version,quote_id,quote_json,entry_kind) "
+            "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (utcnow().isoformat(), v["placed_on"], entry.get("sport"), v["event_id"], entry.get("event_label"), entry.get("commence"),
              v["market"], v["side"], v["point"], v["odds_decimal"], v["stake"], v["units"], v["venue"], entry.get("tier") or None, _f(entry.get("psr")), _f(entry.get("confluence")), json.dumps(flags), v["fair_prob"],
              v["result"], v["profit"], utcnow().isoformat() if v["result"] != "PENDING" else None, v["notes"],
              environment, v["selection_key"], utcnow().isoformat(), unit, price_source, v["prop_player"], v["prop_stat"], entry.get("decision_id"),
-             "user" if v["result"] != "PENDING" else None, _f(entry.get("suggested_stake")), _f(entry.get("suggested_odds_decimal"))),
+             "user" if v["result"] != "PENDING" else None, _f(entry.get("suggested_stake")), _f(entry.get("suggested_odds_decimal")),
+             q["source_ts"], q["captured_ts"], q["data_label"], q["sample_version"], q["quote_id"], q["json"], q["kind"]),
         )
         rid = self.store.query("SELECT last_insert_rowid()")[0][0]
         return self.get(int(rid))
+
+    @staticmethod
+    def _saved_quote(entry: Dict[str, Any], environment: str) -> Dict[str, Any]:
+        """The quote snapshot kept with an entry. The data label is explicit when given; otherwise it follows the
+        environment (demo rows are synthetic, never live). The full quote is stored as JSON so reopening shows it as saved."""
+        quote = entry.get("quote") if isinstance(entry.get("quote"), dict) else None
+        label = str(entry.get("data_label") or (quote or {}).get("data_label") or "").lower()
+        if not label:
+            label = {"live": "live", "replay": "replay", "paper": "replay"}.get(environment, "demo")
+        if label not in DATA_LABELS:
+            raise ValidationError(f"data_label must be one of {DATA_LABELS}")
+        kind = str(entry.get("entry_kind") or "bet")
+        if kind not in ENTRY_KINDS:
+            raise ValidationError(f"entry_kind must be one of {ENTRY_KINDS}")
+        src = entry.get("quote_source_ts") or (quote or {}).get("source_ts")
+        cap = entry.get("quote_captured_ts") or (quote or {}).get("captured_ts")
+        for name, v in (("quote source time", src), ("quote capture time", cap)):
+            if v:
+                try:
+                    parse_iso(str(v))
+                except ValueError:
+                    raise ValidationError(f"{name} must be an ISO time")
+        keep = {k: quote.get(k) for k in ("book", "name", "decimal", "american", "line", "side", "source_ts", "captured_ts", "quote_id", "data_label", "sample_version", "freshness", "clock")} if quote else None
+        return {"source_ts": src or None, "captured_ts": cap or None, "data_label": label, "sample_version": entry.get("sample_version") or (quote or {}).get("sample_version"),
+                "quote_id": entry.get("quote_id") or (quote or {}).get("quote_id"), "json": json.dumps(keep, default=str) if keep else None, "kind": kind}
 
     def get(self, rid: int) -> Dict[str, Any]:
         r = self.store.query("SELECT * FROM journal WHERE id=?", (rid,))
@@ -489,7 +524,8 @@ class Journal:
     def export_csv(self, rows: List[Dict[str, Any]]) -> str:
         cols = ["id", "basis_date", "placed_on", "placed_at", "environment", "sport", "event_label", "event_id", "market", "side", "point", "prop_player", "prop_stat",
                 "selection_key", "odds_american", "odds_decimal", "venue", "price_source", "stake", "units", "unit_size_at_placement", "suggested_stake", "suggested_odds_decimal", "tier", "psr", "confluence",
-                "fair_prob", "result", "profit", "settled_at", "settled_by", "notes"]
+                "fair_prob", "result", "profit", "settled_at", "settled_by", "notes",
+                "entry_kind", "data_label", "sample_version", "quote_id", "quote_source_ts", "quote_captured_ts"]
         buf = io.StringIO()
         w = csv.DictWriter(buf, fieldnames=cols, extrasaction="ignore")
         w.writeheader()
@@ -548,5 +584,12 @@ def _row(r) -> Dict[str, Any]:
         d["flags"] = []
     if d.get("odds_decimal"):
         d["odds_american"] = decimal_to_american(float(d["odds_decimal"]))
+    try:
+        d["quote"] = json.loads(d["quote_json"]) if d.get("quote_json") else None
+    except (json.JSONDecodeError, TypeError):
+        d["quote"] = None
+    q = d["quote"]
+    if q and q.get("american") is not None and d.get("odds_decimal") and q.get("decimal") and abs(float(q["decimal"]) - float(d["odds_decimal"])) < 1e-9:
+        d["odds_american"] = int(q["american"])      # the book's own American price, exactly as saved (unless the price was edited later)
     d["units_profit"] = round(_units_of(d), 2) if d.get("profit") is not None else None
     return d

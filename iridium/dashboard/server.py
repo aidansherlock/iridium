@@ -145,7 +145,8 @@ class App:
         self.refresh_last()
         if not self.state["last"]:
             raise HTTPError(404, "No scan yet. Press Scan to load today's games.")
-        return self.state["last"]
+        from ..fixtures import merge_into
+        return merge_into(self.state["last"], self.store)      # loaded fixture games join the slate, labelled; the scan record is unchanged
 
     def environment(self, query: Dict[str, Any]) -> str:
         env = (query.get("environment") or "").lower()
@@ -525,7 +526,11 @@ def register_routes(app: App) -> None:
         meta = store.cache_meta(key) or {}
         payload = store.cache_get(key, max_age_seconds=float(meta.get("expiry_seconds") or PROPS_EXPIRY_S)) or {}
         if payload.get("markets"):
-            now = utcnow()
+            from ..models import parse_iso
+            # a fixture sample is aged at its own fixed as_of (reproducible); every other payload at the wall clock
+            fixed = payload.get("as_of") if payload.get("source") == "fixture" else None
+            now = parse_iso(fixed) if fixed else utcnow()
+            payload["clock"] = {"basis": "sample as_of" if fixed else "now", "at": now.isoformat()}
             ev = store.get_event(event_id)
             mts = (ev.commence - now).total_seconds() / 60.0 if ev and ev.commence else None
             props_mod.annotate_freshness(payload["markets"], now, settings, mts)
@@ -563,11 +568,19 @@ def register_routes(app: App) -> None:
         prof, opp, eid = _find_profile(params["sport"], params["team"], q.get("event") or None)
         if prof is None:
             raise HTTPError(404, "No profile for that team yet. Scan that league first.")
-        props = (_props_cached(eid) or {}).get("markets") or {}
+        cached = _props_cached(eid) or {}
+        props = cached.get("markets") or {}
         rep = win.player_report(prof, opp, params["player"], q.get("stat") or None, qfloat(q, "line"), props=props, window=q.get("window") or "L10")
         if rep is None:
             raise HTTPError(404, "No game log for that player.")
         rep["event_id"] = eid
+        ev = store.get_event(eid) if eid else None
+        # the data label travels with every report: fixture (a published sample), demo (synthetic), live (a provider feed)
+        label = "fixture" if (cached.get("source") == "fixture" or prof.source == "fixture") else ("demo" if (ev and ev.environment == "demo") or prof.source == "demo" else (ev.environment if ev else "unknown"))
+        rep["data"] = {"label": label, "sample_version": cached.get("sample_version"), "prices_source": cached.get("source"), "logs_source": prof.source,
+                       "environment": ev.environment if ev else None, "clock": cached.get("clock"), "fetched": cached.get("fetched"),
+                       "superseded": [{k: s.get(k) for k in ("quote_id", "name", "side", "line", "american", "source_ts")} for s in cached.get("superseded") or []
+                                      if s.get("player") == rep.get("player") and (rep.get("prop") or {}).get("market") == s.get("market")]}
         return rep
 
     @app.route("GET", "/api/player/{sport}/{team}/{player}/export.csv")
@@ -653,6 +666,13 @@ def register_routes(app: App) -> None:
         mk = [m.strip() for m in markets.split(",")] if markets else DEFAULT_PROP_MARKETS.get(ev.sport, [])
         if not mk:
             raise HTTPError(400, f"No player-prop markets are defined for {ev.sport}.")
+        cur = _props_cached(event_id)
+        if cur.get("source") == "fixture":
+            # a fixture game's prices come only from its sample; never replace them with generated or live prices
+            return {"event_id": event_id, "sport": ev.sport, "cached": True, **cur}
+        from ..fixtures import fixture_events
+        if any(c["event"]["id"] == event_id for c in fixture_events(store)):
+            raise HTTPError(409, "This is a fixture game and its sample prices have expired from the cache. Load the sample again (see RUN.md); no other prices are generated for it.")
         home, _, _ = profile_lookup(store, settings, state["last"], ev.sport, ev.home, event_id)
         away, _, _ = profile_lookup(store, settings, state["last"], ev.sport, ev.away, event_id)
         if ev.environment == "demo" or not settings.live_possible:
@@ -773,6 +793,8 @@ def register_routes(app: App) -> None:
         out = []
         for e in last["events"]:
             out.append({"event": e["event"], "snapshot_count": e["snapshot_count"], "n_signals": len(e["signals"]),
+                        "data_label": e.get("data_label") or ("demo" if e["event"].get("environment") == "demo" else e["event"].get("environment")),
+                        "sample_version": e.get("sample_version"), "as_of": e.get("as_of"),
                         "top_confluence": (e["confluence"][0] if e["confluence"] else None), "pinnacle_history": e["pinnacle_history"],
                         "windows": e.get("windows", {}), "props": _props_summary(e), "freshness": e.get("freshness", {}), "coverage": e.get("coverage", {}),
                         "best_psr": max([s["score"] for s in e["signals"] if s["family"] == "pinnacle"], default=0),
@@ -783,7 +805,7 @@ def register_routes(app: App) -> None:
     def event(params, q, body):
         for e in app.need_last()["events"]:
             if e["event"]["id"] == params["event_id"]:
-                return {**e, "props": _props_summary(e)}
+                return {**e, "props": _props_summary(e), "data_label": e.get("data_label") or ("demo" if e["event"].get("environment") == "demo" else e["event"].get("environment"))}
         raise HTTPError(404, "Unknown game.")
 
     @app.route("GET", "/api/arbs")

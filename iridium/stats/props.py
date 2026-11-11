@@ -93,11 +93,15 @@ def _finish(r: Dict[str, Any]) -> Dict[str, Any]:
         at_line.sort(key=lambda q: -q["decimal"])
         for q in r[side]:
             if q["line"] != line:
-                a = alts.setdefault(q["line"], {"line": q["line"], "best_over": None, "best_under": None})
+                a = alts.setdefault(q["line"], {"line": q["line"], "best_over": None, "best_under": None, "over": [], "under": []})
+                a[side].append(q)        # every book's quote at this alternate line, so a comparison never borrows another line's price
                 if a["best_" + side] is None or q["decimal"] > a["best_" + side]["decimal"]:
                     a["best_" + side] = q
         r[side] = at_line
         r["best_" + side] = at_line[0] if at_line else None
+    for a in alts.values():
+        for side in ("over", "under"):
+            a[side].sort(key=lambda q: -q["decimal"])
     r["alts"] = [alts[k] for k in sorted(alts)]
     r["books"] = len({q["book"] for q in r["over"] + r["under"]})
     r.pop("lines", None)
@@ -167,9 +171,12 @@ def _quotes(props: Dict[str, List[Dict[str, Any]]]):
                 for q in r.get(side) or []:
                     yield q
             for a in r.get("alts") or []:
-                for side in ("best_over", "best_under"):
-                    if a.get(side):
-                        yield a[side]
+                seen = set()
+                for side in ("over", "under", "best_over", "best_under"):
+                    for q in (a.get(side) or []) if side in ("over", "under") else ([a[side]] if a.get(side) else []):
+                        if id(q) not in seen:
+                            seen.add(id(q))
+                            yield q
 
 
 def summarize(props: Dict[str, List[Dict[str, Any]]]) -> Dict[str, Any]:
@@ -210,7 +217,7 @@ def annotate_freshness(props: Dict[str, List[Dict[str, Any]]], now: datetime, se
     for rows in (props or {}).values():
         for r in rows:
             holders = [r] + list(r.get("alts") or [])
-            qs = list(r.get("over") or []) + list(r.get("under") or []) + [h[k] for h in holders for k in ("best_over", "best_under") if h.get(k)]
+            qs = [q for h in holders for k in ("over", "under") for q in (h.get(k) or [])] + [h[k] for h in holders for k in ("best_over", "best_under") if h.get(k)]
             for q in qs:
                 q["freshness"] = quote_freshness(q, now, settings, minutes_to_start)
     return props

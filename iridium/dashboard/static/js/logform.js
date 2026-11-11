@@ -33,7 +33,8 @@ export function openLogForm(pre = {}) {
       <label class="f">Movement Score<input name="psr" type="number" min="0" max="100" value="${pre.psr !== "" && pre.psr != null ? Number(pre.psr).toFixed(0) : ""}" placeholder="0-100"></label>
       <label class="f">Result<select name="result">${["PENDING", "WIN", "LOSS", "PUSH", "VOID"].map(r => `<option>${r}</option>`).join("")}</select></label>
       <label class="f" style="grid-column:1/-1">Notes<input name="notes" placeholder="why you took it, what you saw"></label>
-      <input type="hidden" name="environment" value="${esc(pre.environment || S.status?.environment || "")}"><input type="hidden" name="confluence" value="${pre.confluence ?? ""}"><input type="hidden" name="fair_prob" value="${pre.fair_prob ?? ""}"><input type="hidden" name="commence" value="${esc(pre.commence || "")}"><input type="hidden" name="flags" value="${esc(JSON.stringify(pre.flags || []))}"><input type="hidden" name="decision_id" value="${pre.decision_id ?? ""}"><input type="hidden" name="price_source" value="${esc(pre.price_source || "user")}"><input type="hidden" name="suggested_stake" value="${pre.suggested_stake ?? ""}"><input type="hidden" name="suggested_odds_decimal" value="${pre.suggested_odds_decimal ?? ""}">
+      <input type="hidden" name="environment" value="${esc(pre.environment || S.status?.environment || "")}"><input type="hidden" name="confluence" value="${pre.confluence ?? ""}"><input type="hidden" name="fair_prob" value="${pre.fair_prob ?? ""}"><input type="hidden" name="commence" value="${esc(pre.commence || "")}"><input type="hidden" name="flags" value="${esc(JSON.stringify(pre.flags || []))}"><input type="hidden" name="decision_id" value="${pre.decision_id ?? ""}"><input type="hidden" name="price_source" value="${esc(pre.price_source || "user")}"><input type="hidden" name="suggested_stake" value="${pre.suggested_stake ?? ""}"><input type="hidden" name="suggested_odds_decimal" value="${pre.suggested_odds_decimal ?? ""}"><input type="hidden" name="data_label" value="${esc(pre.data_label || "")}"><input type="hidden" name="sample_version" value="${esc(pre.sample_version || "")}"><input type="hidden" name="quote" value="${esc(pre.quote ? JSON.stringify(pre.quote) : "")}">
+      ${pre.data_label === "fixture" ? `<div class="infobox" style="grid-column:1/-1">Fixture data (sample ${esc(pre.sample_version || "")}): this entry is saved in the Demo cohort with the fixture label and never counts as live.</div>` : ""}
       <div style="grid-column:1/-1;display:flex;gap:10px;justify-content:flex-end;margin-top:6px"><button type="button" class="btn ghost" ${act("modal.close")}>Cancel</button><button class="btn good">Save To Journal</button></div>
     </form>`, "narrow", "Record bet");
 }
@@ -58,6 +59,14 @@ on("journal.submit", async d => {
   ["point", "psr", "confluence", "fair_prob", "units", "stake", "decision_id", "suggested_stake", "suggested_odds_decimal", "environment"].forEach(k => { if (d[k] === "") delete d[k]; });
   try { d.flags = JSON.parse(d.flags || "[]"); } catch (e) { d.flags = []; }
   d.venue = (d.venue || "").trim().toLowerCase();
+  ["data_label", "sample_version"].forEach(k => { if (!d[k]) delete d[k]; });
+  // the prefilled book quote is kept only while the form still describes exactly that quote; any change makes it your own price
+  let q = null; try { q = d.quote ? JSON.parse(d.quote) : null; } catch (e) { q = null; }
+  delete d.quote;
+  if (q) {
+    const same = Number(d.odds_american) === Number(q.american) && d.venue === String(q.book || "").toLowerCase() && Number(d.point) === Number(q.line) && String(d.side || "").toLowerCase() === String(q.side || "").toLowerCase();
+    if (same) d.quote = q; else d.price_source = "user";
+  }
   await post("/api/journal", d);
   closeDialogs("modal"); toast("Bet recorded in your journal.");
   await invalidateRecords();
