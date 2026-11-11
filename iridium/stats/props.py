@@ -212,25 +212,56 @@ def quote_freshness(q: Dict[str, Any], now: datetime, settings, minutes_to_start
     return out
 
 
+USABLE_STATUS = "fresh"      # same rule as game markets (markets.bridge.usable): only a fresh quote can be the Best Price
+
+_STATUS_TEXT = {"stale": "stale", "expired": "expired", "unknown": "unknown book time", "unverified": "unverified", "suspended": "suspended"}
+
+
+def _why_not(q: Dict[str, Any]) -> str:
+    f = q.get("freshness") or {}
+    if f.get("clock_error"):
+        return "clock error"
+    return _STATUS_TEXT.get(str(f.get("status")), str(f.get("status") or "unknown"))
+
+
+_KEY = ("quote_id", "book", "line", "decimal", "source_ts", "captured_ts")
+
+
+def _same(a: Dict[str, Any], b: Dict[str, Any]) -> bool:
+    """The same quote, even when a cached payload holds the best as a separate copy of the list item."""
+    return a is b or all(a.get(k) == b.get(k) for k in _KEY)
+
+
 def annotate_freshness(props: Dict[str, List[Dict[str, Any]]], now: datetime, settings, minutes_to_start: Optional[float]) -> Dict[str, List[Dict[str, Any]]]:
-    """Adds `freshness` to every quote, computed at READ time so a cached payload ages honestly. A quote with a clock
-    error (markets.view.clock_error) is a data error, so the best price skips it: best_over / best_under become the
-    best-paying quote at that line without one (None if every quote has one), and the skipped quote is listed in
-    `best_skipped`. Every quote stays in the per-book lists with its own freshness."""
+    """Adds `freshness` to every quote, computed at READ time so a cached payload ages honestly, then re-picks the Best
+    Price per line and side from the full per-book list. Best Price = the best-paying USABLE quote at that exact line,
+    usable meaning freshness status "fresh" (markets.bridge.usable): a stale, expired, unknown-clock (incl. no book clock),
+    clock-error, unverified or suspended quote is never the Best Price. A better-paying quote that was passed over is
+    listed in `best_skipped` with its status; if no usable quote exists, best_<side> is None and `best_note[side]` says
+    why. Every quote stays in the per-book lists with its own freshness."""
     for rows in (props or {}).values():
         for r in rows:
             holders = [r] + list(r.get("alts") or [])
-            qs = [q for h in holders for k in ("over", "under") for q in (h.get(k) or [])] + [h[k] for h in holders for k in ("best_over", "best_under") if h.get(k)]
+            for h in holders:            # a quote held only as best (no per-book list) still competes
+                for side in ("over", "under"):
+                    b = h.get("best_" + side)
+                    if b is not None and not any(_same(q, b) for q in (h.get(side) or [])):
+                        h.setdefault(side, []).append(b)
+            qs = [q for h in holders for k in ("over", "under") for q in (h.get(k) or [])]
             for q in qs:
                 q["freshness"] = quote_freshness(q, now, settings, minutes_to_start)
             for h in holders:
+                h["best_skipped"], h["best_note"] = [], {}
                 for side in ("over", "under"):
-                    b = h.get("best_" + side)
-                    if not b or not b["freshness"].get("clock_error"):
-                        continue
-                    ok = sorted((q for q in (h.get(side) or []) if not q["freshness"].get("clock_error")), key=lambda q: -q["decimal"])
-                    h["best_" + side] = ok[0] if ok else None
-                    skip = {"side": side, "book": b.get("book"), "quote_id": b.get("quote_id"), "clock_error": b["freshness"]["clock_error"]}
-                    if skip not in h.setdefault("best_skipped", []):
-                        h["best_skipped"].append(skip)
+                    ranked = sorted(h.get(side) or [], key=lambda q: -float(q.get("decimal") or 0))
+                    best = next((q for q in ranked if q["freshness"].get("status") == USABLE_STATUS), None)
+                    h["best_" + side] = best
+                    for q in ranked:
+                        if q is best:
+                            break
+                        h["best_skipped"].append({"side": side, "book": q.get("book"), "quote_id": q.get("quote_id"), "status": q["freshness"].get("status"),
+                                                  "clock_error": q["freshness"].get("clock_error"), "reason": _why_not(q)})
+                    if best is None and ranked:
+                        why = sorted({_why_not(q) for q in ranked})
+                        h["best_note"][side] = f"No current price at this line: every {side} quote is {' or '.join(why)}."
     return props

@@ -308,13 +308,15 @@ def bind_prop_price(prop: Optional[Dict[str, Any]], line: Optional[float]) -> Di
         return {"status": "no_market", "line": line, "best_over": None, "best_under": None, "market_line": market_line}
     if abs(float(line) - float(market_line)) < 1e-9:
         return {"status": "quoted", "line": line, "best_over": prop.get("best_over"), "best_under": prop.get("best_under"), "market_line": market_line, "books": prop.get("books"),
-                "over": _at_line(prop.get("over"), line), "under": _at_line(prop.get("under"), line)}
+                "over": _at_line(prop.get("over"), line), "under": _at_line(prop.get("under"), line),
+                "best_note": prop.get("best_note") or {}, "best_skipped": prop.get("best_skipped") or []}
     for a in prop.get("alts") or []:
         if a.get("line") is not None and abs(float(a["line"]) - float(line)) < 1e-9:
             over = _at_line(a.get("over") or ([a["best_over"]] if a.get("best_over") else []), line)
             under = _at_line(a.get("under") or ([a["best_under"]] if a.get("best_under") else []), line)
             return {"status": "quoted_alt", "line": line, "best_over": a.get("best_over"), "best_under": a.get("best_under"), "market_line": market_line,
-                    "books": len({q.get("book") for q in over + under}), "over": over, "under": under}
+                    "books": len({q.get("book") for q in over + under}), "over": over, "under": under,
+                    "best_note": a.get("best_note") or {}, "best_skipped": a.get("best_skipped") or []}
     return {"status": "no_quote_at_line", "line": line, "best_over": None, "best_under": None, "market_line": market_line,
             "reason": f"No book quotes {line:g}; the market line is {market_line:g}. Prices at a different line do not apply."}
 
@@ -386,12 +388,15 @@ def _player_notes(win: Dict[str, Any], name: str, stat: str, sport: str, opponen
     s = win.get("streak", 0)
     if abs(s) >= 3:
         notes.append(f"Streak: {abs(s)} straight {'overs' if s > 0 else 'unders'}. Streaks end; the average is the better guide.")
-    if price and price.get("best_over"):
-        bo, bu = price.get("best_over"), price.get("best_under")
-        txt = f"Best over price at {price.get('line'):g}: {bo['name']} {bo['american']:+d}" if bo else ""
-        if bu:
-            txt += f"; best under: {bu['name']} {bu['american']:+d}"
-        notes.append(txt + ".")
+    if price and (price.get("best_over") or price.get("best_under") or price.get("best_note")):
+        bo, bu, bn = price.get("best_over"), price.get("best_under"), price.get("best_note") or {}
+        parts = [f"Best over price at {price.get('line'):g}: {bo['name']} {bo['american']:+d}" if bo else bn.get("over", ""),
+                 (f"best under: {bu['name']} {bu['american']:+d}" if bu else bn.get("under", ""))]
+        if not bo and not bu:
+            parts = [f"No current price at {price.get('line'):g} on either side (no fresh quote), so no Best Price is shown"]
+        txt = "; ".join(x.rstrip(".") for x in parts if x)
+        if txt:
+            notes.append(txt + ".")
     elif price and price.get("status") == "no_quote_at_line":
         notes.append(price.get("reason", "No quote at this line."))
     if win.get("n", 0) < 10:
