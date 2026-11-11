@@ -1,0 +1,391 @@
+"""
+Iridium command line.
+
+  python -m iridium scan            run a scan (demo automatically if no API key)
+  python -m iridium board           show the latest Bet Board
+  python -m iridium signals         ranked Pinnacle signals from the latest scan
+  python -m iridium ledger          signal reliability report (the self-audit)
+  python -m iridium backtest        replay stored history and grade the signals
+  python -m iridium serve --open    start the dashboard and open it in your browser
+  python -m iridium settle          grade signals / decisions / journal from final scores
+  python -m iridium backup          copy the database to data/backups/
+  python -m iridium demo-seed       load demo history so the ledger/backtest have data
+  python -m iridium stats mlb       print the stat catalog for a sport
+  python -m iridium doctor          check configuration and connectivity
+  python -m iridium alert-test      send a test push alert
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import sys
+import webbrowser
+from typing import List, Optional
+
+from . import __product__, __version__
+from .config import ALL_SPORTS, Settings, settings as default_settings
+from .data.store import Store
+
+
+BANNER = r"""
+        o
+       //
+      //     {product}  v{version}
+     //      find the edge
+"""
+
+
+def banner() -> str:
+    return BANNER.format(product=__product__, version=__version__)
+
+
+def _sports_arg(v: Optional[str], s: Settings) -> List[str]:
+    if not v:
+        return s.sports
+    return [x.strip().lower() for x in v.split(",") if x.strip()]
+
+
+def _mode_arg(args, s: Settings) -> str:
+    if getattr(args, "demo", False):
+        return "demo"
+    if getattr(args, "live", False):
+        if not s.odds_api_key:
+            raise SystemExit("No ODDS_API_KEY in .env, so a live scan cannot run. Use --demo to run on synthetic data explicitly.")
+        return "live"
+    return s.mode()
+
+
+def cmd_scan(args, s: Settings) -> int:
+    from .engine import scan as scan_mod
+    from .alerts.push import Notifier
+    store = Store(s.db_path)
+    mode = _mode_arg(args, s)
+    sports_ = _sports_arg(args.sports, s)
+    say = (lambda *a, **k: None) if args.json else print
+    say(banner())
+    say(f"{__product__} scan · mode={mode} · sports={','.join(sports_)}")
+    if mode == "demo":
+        prov = scan_mod.make_provider("demo", store, s)
+        if not store.events(environment="demo"):
+            n = prov.seed_history(sports_, per_sport=6)
+            from .engine import backtest
+            bt = backtest.run(store, s, hours_before=2.0, environment="demo", run_id="demo")
+            say(f"  seeded {n} past demo games and graded {bt.graded_close} signals so the ledger has a track record")
+        res = scan_mod.run_scan(s, store, sports_, mode, provider=prov)
+    else:
+        res = scan_mod.run_scan(s, store, sports_, mode)
+    store.meta_set("last_scan_json", json.dumps(res.to_dict(), default=str))
+    if args.json:
+        print(json.dumps(res.to_dict(), indent=2, default=str))
+        return 0
+    _print_scan(res)
+    if args.alert:
+        out = Notifier(s, store).alert_board(res.board.eligible, res.board.picks)
+        print("alerts:", out)
+    return 0
+
+
+def _print_scan(res) -> None:
+    from .alerts.push import format_pick
+    print(f"  {len(res.events)} games · {len(res.signals)} signals · graded {res.graded_close} closes / {res.graded_results} results" + (f" · API credits left {res.credits_remaining}" if res.credits_remaining is not None else ""))
+    if res.errors:
+        print(f"  {len(res.errors)} warning(s): " + "; ".join(res.errors[:3]))
+    b = res.board
+    print(f"\nBET BOARD  A:{b.tier_counts.get('A',0)}  B:{b.tier_counts.get('B',0)}  C:{b.tier_counts.get('C',0)}" + (f"   ({b.note})" if b.note else ""))
+    for p in b.picks:
+        print("  " + format_pick(p))
+    pins = sorted([x for x in res.signals if x.family == "pinnacle"], key=lambda x: -x.score)[:10]
+    print("\nTOP PINNACLE MOVES (movement score, descriptive)")
+    for x in pins:
+        ev = next((e.event for e in res.events if e.event.id == x.event_id), None)
+        lab = ev.label() if ev else x.event_id
+        pt = f" {x.point:+g}" if (x.point is not None and x.market == "spreads") else (f" {x.point:g}" if x.point is not None else "")
+        print(f"  {x.score:5.1f} {x.tier:8s} {x.sport:6s} {x.market:7s} {x.side}{pt}  [{lab}]  flags={','.join(x.evidence.get('flags', []))}")
+    arbs = [x for x in res.signals if x.type == "arbitrage"]
+    if arbs:
+        print("\nARBITRAGE")
+        for x in arbs:
+            print("  " + x.explanation[0])
+
+
+def cmd_board(args, s: Settings) -> int:
+    store = Store(s.db_path)
+    raw = store.meta_get("last_scan_json")
+    if not raw:
+        print("No scan yet. Run: python -m iridium scan")
+        return 1
+    d = json.loads(raw)
+    b = d["board"]
+    print(f"Bet Board from {d['finished']} ({d['mode']}): A:{b['tier_counts'].get('A',0)} B:{b['tier_counts'].get('B',0)} C:{b['tier_counts'].get('C',0)}")
+    for p in b["picks"]:
+        v = p.get("best_venue") or {}
+        print(f"  [{p['tier']}] {p['event']['sport'].upper():6s} {p['event']['away']} @ {p['event']['home']}: {p['side']} {p['market']} {p['point'] if p['point'] is not None else ''} | {v.get('venue','-')} {v.get('decimal',0):.3f} | fair {100*p['fair_prob']:.1f}% EV {100*p['ev']:+.1f}% | conf {p['confluence']:.0f} move {p['psr']:.0f} | ${p['stake']:.0f}")
+        if args.explain:
+            for line in p["explanation"]:
+                print("      " + line)
+    return 0
+
+
+def cmd_signals(args, s: Settings) -> int:
+    store = Store(s.db_path)
+    raw = store.meta_get("last_scan_json")
+    if not raw:
+        print("No scan yet. Run: python -m iridium scan")
+        return 1
+    d = json.loads(raw)
+    rows = d["pinnacle_signals"]
+    if args.sport:
+        rows = [r for r in rows if r["sport"] == args.sport]
+    print(f"Ranked Pinnacle signals ({len(rows)}), latest scan {d['finished']}")
+    for r in rows[: args.limit]:
+        pt = f" {r['point']:+g}" if (r["point"] is not None and r["market"] == "spreads") else (f" {r['point']:g}" if r["point"] is not None else "")
+        print(f"  {r['score']:5.1f} {r['tier']:8s} {r['sport']:6s} {r['market']:7s} {r['side']}{pt}   flags={','.join(r['evidence'].get('flags', []))}  mult={r['evidence'].get('reliability_multiplier')}")
+        if args.explain:
+            for line in r["explanation"]:
+                print("      " + line)
+    return 0
+
+
+def cmd_ledger(args, s: Settings) -> int:
+    from .signals.ledger import Ledger
+    store = Store(s.db_path)
+    env = store.meta_get("last_mode") or s.mode()      # same rule as settle: report the environment that was last scanned
+    led = Ledger(store, env)
+    o = led.overall()
+    print(f"Signal Ledger ({env}): {o['fired']} signals fired, {o['graded_close']} close-graded, {o['results']} result-graded")
+    if o["beat_close_rate"] is not None:
+        print(f"  beat the close {100*o['beat_close_rate']:.1f}% · avg CLV {100*o['avg_clv_points']:+.2f} pts · win rate {('%.1f%%' % (100*o['win_rate'])) if o['win_rate'] is not None else 'n/a'}")
+    for r in led.report(args.sport):
+        beat = f"{100*r['beat_rate']:.0f}%" if r["beat_rate"] is not None else "n/a"
+        clv = f"{100*r['avg_clv_points']:+.2f}" if r["avg_clv_points"] is not None else "n/a"
+        win = f"{100*r['win_rate']:.0f}%" if r["win_rate"] is not None else "n/a"
+        print(f"  {r['sport']:6s} {r['family']:11s} {r['type']:22s} fired {r['n_fired']:4d}  beat close {beat:>4}  avg CLV {clv:>6}  win {win:>4}  → x{r['multiplier']:.2f}")
+    return 0
+
+
+def cmd_backtest(args, s: Settings) -> int:
+    from .engine import backtest
+    store = Store(s.db_path)
+    if s.mode() == "demo" and not store.events(environment="demo"):
+        from .engine import scan as scan_mod
+        prov = scan_mod.make_provider("demo", store, s)
+        n = prov.seed_history(s.sports, per_sport=6)
+        print(f"seeded {n} demo games with results")
+    r = backtest.run(store, s, hours_before=args.hours, sport=args.sport, run_id=getattr(args, "run", None))
+    print(r.describe())
+    return 0
+
+
+def cmd_simulate(args, s: Settings) -> int:
+    """Chronological paper-trading replay of the whole price-evidence policy, in its own run id."""
+    from .engine import paper, scan as scan_mod
+    from .models import utcnow
+    store = Store(s.db_path)
+    env = "demo" if s.mode() == "demo" else "replay"
+    if env == "demo" and not store.events(environment="demo"):
+        scan_mod.make_provider("demo", store, s).seed_history(s.sports, per_sport=6)
+    run_id = getattr(args, "run", None) or f"sim-{utcnow().strftime('%Y%m%dT%H%M%S')}"
+    r = paper.simulate(store, scan_mod.apply_user_settings(s, store), env, run_id, hours_before=args.hours, sport=args.sport)
+    print(f"Paper simulation {run_id} ({env}): {r['events']} games, {r['orders']} orders on {r['games']} games, record {r['wins']}-{r['losses']}-{r['pushes']}, "
+          f"ROI {('%.1f%%' % (100 * r['roi'])) if r['roi'] is not None else 'n/a'}, max drawdown {r['max_drawdown']:.2f}. Scope: {r['scope']}")
+    if r["excluded"]:
+        print("  excluded: " + ", ".join(f"{k} {v}" for k, v in r["excluded"].items()))
+    return 0
+
+
+def cmd_serve(args, s: Settings) -> int:
+    from .dashboard.server import create_app
+    app = create_app(s)
+    port = args.port or s.port
+    srv = app.serve(s.host, port)
+    url = f"http://{s.host}:{port}"
+    print(banner())
+    print(f"  dashboard: {url}   (Ctrl+C to stop)")
+    if args.open:
+        try:
+            webbrowser.open(url)
+        except Exception:
+            pass
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        srv.server_close()
+    return 0
+
+
+def cmd_settle(args, s: Settings) -> int:
+    from .engine.settle import settle_all
+    store = Store(s.db_path)
+    env = args.environment or (store.meta_get("last_mode") or s.mode())
+    r = settle_all(store, s, env, note="cli")
+    print(f"settled ({env}): {r}")
+    return 0
+
+
+def cmd_presentation(args, s: Settings) -> int:
+    """Seed or reset the deterministic investor demo dataset (demo environment only)."""
+    from .engine import presentation
+    from .journal import Journal
+    store = Store(s.db_path)
+    if args.action == "reset":
+        print(f"removed: {presentation.reset(store)}")
+        return 0
+    info = presentation.seed(store, s, Journal(store))
+    print(f"presentation seeded at {info['seeded_at']}: {info['features']}")
+    return 0
+
+
+def cmd_backup(args, s: Settings) -> int:
+    from datetime import datetime
+    from .data.store import backup_file, file_schema_version
+    if not s.db_path.exists():
+        print(f"no database at {s.db_path}")
+        return 1
+    dest = getattr(args, "file", None) or args.dest or str(s.db_path.parent / "backups" / f"iridium-{datetime.now().strftime('%Y%m%d-%H%M%S')}.sqlite")
+    out = backup_file(s.db_path, dest)            # copies the file as it is: no schema write, no migration
+    print(f"backup written: {out} (schema v{file_schema_version(out)})")
+    return 0
+
+
+def cmd_migrate(args, s: Settings) -> int:
+    store = Store(s.db_path)
+    print(f"schema version {store.schema_version()}; applied: {store.migrate() or 'nothing to do'}")
+    return 0
+
+
+def cmd_demo_seed(args, s: Settings) -> int:
+    from .engine import scan as scan_mod
+    store = Store(s.db_path)
+    prov = scan_mod.make_provider("demo", store, s)
+    n = prov.seed_history(s.sports, per_sport=args.per_sport)
+    print(f"seeded {n} past demo games (with price histories and results)")
+    return 0
+
+
+def cmd_stats(args, s: Settings) -> int:
+    from .stats import catalog
+    if args.sport:
+        print(catalog.markdown_table(args.sport))
+    else:
+        cov = catalog.coverage_summary()
+        print(f"{__product__} tracks {cov['_total']} stats across {len(ALL_SPORTS)} sports:")
+        for k in ALL_SPORTS:
+            c = cov[k]
+            print(f"  {c['name']:20s} {c['total']:4d} stats  live sources: {', '.join(c['live_sources'])}  (external/premium feeds would add {c['external_needed']})")
+    return 0
+
+
+def cmd_doctor(args, s: Settings) -> int:
+    print(banner())
+    print("  doctor")
+    print(f"  mode: {s.mode()}  (ODDS_API_KEY {'set' if s.odds_api_key else 'missing'})")
+    print(f"  sports: {', '.join(s.sports)}  venues: {', '.join(s.venues)}")
+    print(f"  bankroll ${s.bankroll:,.0f} · kelly {s.kelly_fraction} · max stake {100*s.max_stake_pct:.0f}% · devig {s.devig_method}")
+    print(f"  db: {s.db_path}")
+    store = Store(s.db_path)
+    print(f"  db rows: {store.stats()}")
+    from .alerts.push import Notifier
+    print(f"  alert channels: {Notifier(s).channels() or 'none configured'}")
+    if s.odds_api_key:
+        try:
+            from .data.odds_api import OddsAPI
+            api = OddsAPI(s.odds_api_key, s.odds_regions, s.odds_markets, store=store)
+            sp = api.sports()
+            print(f"  The Odds API: OK ({len(sp)} sports in season, credits remaining {api.remaining})")
+        except Exception as e:
+            print(f"  The Odds API: FAILED: {e}")
+    from .data.http import Http
+    for name, url in (("ESPN", "https://site.api.espn.com/apis/site/v2/sports/baseball/mlb/scoreboard"), ("MLB Stats API", "https://statsapi.mlb.com/api/v1/teams?sportId=1")):
+        try:
+            st, _h, _b = Http(timeout=8, retries=0).request(url)
+            print(f"  {name}: {'OK' if st < 400 else 'HTTP %s' % st}")
+        except Exception as e:
+            print(f"  {name}: unreachable ({e.__class__.__name__})")
+    print(f"  schema version: {store.schema_version()}")
+    return 0
+
+
+def cmd_alert_test(args, s: Settings) -> int:
+    from .alerts.push import Notifier
+    n = Notifier(s)
+    print(n.send(f"{__product__} test", "If you can read this, push alerts work."))
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="iridium", description=f"{__product__}: multi-sport betting intelligence")
+    p.add_argument("--version", action="version", version=f"{__product__} {__version__}")
+    p.add_argument("-v", "--verbose", action="store_true")
+    sub = p.add_subparsers(dest="cmd")
+    sc = sub.add_parser("scan", help="run a scan")
+    sc.add_argument("--sports", help="comma list, e.g. mlb,nfl")
+    sc.add_argument("--demo", action="store_true")
+    sc.add_argument("--live", action="store_true")
+    sc.add_argument("--alert", action="store_true", help="send push alerts for new picks")
+    sc.add_argument("--json", action="store_true")
+    sc.set_defaults(fn=cmd_scan)
+    b = sub.add_parser("board", help="show the latest Bet Board")
+    b.add_argument("--explain", action="store_true")
+    b.set_defaults(fn=cmd_board)
+    sg = sub.add_parser("signals", help="ranked Pinnacle signals")
+    sg.add_argument("--sport")
+    sg.add_argument("--limit", type=int, default=30)
+    sg.add_argument("--explain", action="store_true")
+    sg.set_defaults(fn=cmd_signals)
+    lg = sub.add_parser("ledger", help="signal reliability report")
+    lg.add_argument("--sport")
+    lg.set_defaults(fn=cmd_ledger)
+    bt = sub.add_parser("backtest", help="replay history and grade Pinnacle signals (its own run id; never touches live evidence)")
+    bt.add_argument("--hours", type=float, default=3.0, help="evaluate signals as of N hours before start")
+    bt.add_argument("--sport")
+    bt.add_argument("--run", help="name for this replay run (default: a timestamp)")
+    bt.set_defaults(fn=cmd_backtest)
+    sm = sub.add_parser("simulate", help="chronological paper-trading replay of the whole policy (its own run id)")
+    sm.add_argument("--hours", type=float, default=3.0, help="decide as of N hours before start")
+    sm.add_argument("--sport")
+    sm.add_argument("--run", help="name for this simulation run (default: a timestamp)")
+    sm.set_defaults(fn=cmd_simulate)
+    sv = sub.add_parser("serve", help="run the dashboard")
+    sv.add_argument("--open", action="store_true")
+    sv.add_argument("--port", type=int)
+    sv.set_defaults(fn=cmd_serve)
+    ds = sub.add_parser("demo-seed", help="seed demo history")
+    ds.add_argument("--per-sport", type=int, default=6)
+    ds.set_defaults(fn=cmd_demo_seed)
+    st = sub.add_parser("stats", help="stat catalog")
+    st.add_argument("sport", nargs="?")
+    st.set_defaults(fn=cmd_stats)
+    dr = sub.add_parser("doctor", help="check setup")
+    dr.set_defaults(fn=cmd_doctor)
+    at = sub.add_parser("alert-test", help="send a test alert")
+    at.set_defaults(fn=cmd_alert_test)
+    se = sub.add_parser("settle", help="run the settlement job (grade signals, decisions and journal entries)")
+    se.add_argument("--environment", help="live | demo | replay (default: the last scan's)")
+    se.set_defaults(fn=cmd_settle)
+    bk = sub.add_parser("backup", help="write a consistent copy of the database")
+    bk.add_argument("file", nargs="?", help="where to write the copy (default: data/backups/iridium-<timestamp>.sqlite)")
+    bk.add_argument("--dest", help="same as FILE")
+    bk.set_defaults(fn=cmd_backup)
+    pr = sub.add_parser("presentation", help="seed or reset the deterministic investor demo dataset (demo environment only)")
+    pr.add_argument("action", choices=["seed", "reset"])
+    pr.set_defaults(fn=cmd_presentation)
+    mg = sub.add_parser("migrate", help="apply schema migrations (also runs automatically)")
+    mg.set_defaults(fn=cmd_migrate)
+    return p
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    p = build_parser()
+    args = p.parse_args(argv)
+    logging.basicConfig(level=logging.INFO if args.verbose else logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
+    if not args.cmd:
+        p.print_help()
+        return 0
+    return args.fn(args, default_settings)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

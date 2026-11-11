@@ -1,0 +1,32 @@
+# GitHub Actions: build the PyInstaller variant on a Windows runner and attach it to the workflow run.
+# Copy this file to .github/workflows/build-windows.yml in a repository that contains the app folder.
+# The result is unsigned (see packaging/README.md); add a signing step with your own certificate before
+# giving it to anyone whose PC runs Smart App Control.
+name: build-windows
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run the test suite
+        run: |
+          python -m pip install pytest
+          python -m pytest -q
+      - name: Build with PyInstaller
+        run: |
+          python -m pip install pyinstaller
+          pyinstaller packaging/Iridium.spec
+      # - name: Sign Iridium.exe   (example: Azure Trusted Signing; needs your own account and secrets)
+      #   uses: azure/trusted-signing-action@v0
+      #   with: ...
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Iridium-windows
+          path: dist/Iridium-dist

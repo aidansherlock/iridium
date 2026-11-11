@@ -1,0 +1,175 @@
+// ============================================================================
+// app: shell (left nav, top bar, league bar, mobile bottom nav), routing, scan, boot
+// ============================================================================
+import {S, SPORTS, SPORT_NAMES, esc, act, when, clock, ageText, api, post, toast, on, onChange, emit, onRoute, route, go, hrefTo, loadAll, loadStatus, loadScan, loadLedger, closeDialogs, LOGO_MARK, announce, applyAppearance, noteRecent, setFocus} from "./core.js";
+applyAppearance();                       // before anything renders: glow, motion and density come from the remembered appearance
+import {maybeIntro, introDone} from "./intro.js";
+import {diffBoards} from "./since.js";
+import {renderDock} from "./compare.js";
+import "./cmdk.js";
+import {renderHome} from "./pages/home.js";
+import {renderOpportunities} from "./pages/opportunities.js";
+import {renderMarkets} from "./pages/markets.js";
+import {renderResearch, afterRenderResearch} from "./pages/research.js";
+import {renderPerformance} from "./pages/performance.js";
+import {renderJournal, J} from "./pages/journal.js";
+import {renderSettings, openSetup, scanPrefs} from "./pages/settings.js";
+import "./logform.js";
+
+const ICON = {
+  home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>',
+  record: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+  opportunities: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>',
+  markets: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 17l5-6 4 4 5-8 4 5"/></svg>',
+  research: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
+  performance: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
+  journal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>',
+  settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+  more: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>',
+};
+const SPORT_ICON = {mlb: "baseball", nfl: "football", ncaaf: "football", soccer: "soccer", wnba: "basketball", nba: "basketball", nhl: "hockey", ncaamb: "basketball", tennis: "tennis"};
+const GENERIC = {
+  football: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><ellipse cx="12" cy="12" rx="10" ry="6.5" transform="rotate(-35 12 12)"/><path d="M8.5 15.5l7-7"/></svg>',
+  baseball: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M6 5.5c2.5 3 2.5 10 0 13M18 5.5c-2.5 3-2.5 10 0 13"/></svg>',
+  basketball: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18"/></svg>',
+  hockey: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 4l7 12c.6 1 1.6 1.5 2.7 1.5H19"/><ellipse cx="9" cy="18.5" rx="5" ry="2"/></svg>',
+  soccer: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 4.5h-5L8 10z"/></svg>',
+  tennis: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.5 6.5c4 1 7 5 6.5 11M18.5 17.5c-4-1-7-5-6.5-11"/></svg>',
+  all: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
+};
+const PAGES = {home: "Home", opportunities: "Opportunities", markets: "Markets", research: "Research", performance: "Performance", journal: "Journal", settings: "Settings"};
+const LEAGUE_PAGES = new Set(["opportunities", "markets", "research"]);
+const NAV = ["home", "opportunities", "markets", "research", "performance", "journal"];
+const MOBILE = ["home", "opportunities", "record", "journal", "more"];   // five items, Record in the centre
+const MOBILE_LABEL = {opportunities: "Board"};
+const MORE = ["markets", "research", "performance", "settings"];
+
+function renderNav() {
+  const page = S.route.page in PAGES ? S.route.page : "home";
+  const item = k => `<a class="item" href="${hrefTo(k)}" ${k === page ? 'aria-current="page"' : ""}>${ICON[k]}<span>${PAGES[k]}</span></a>`;
+  document.querySelector("nav.side .items").innerHTML = NAV.map(item).join("") + `<div class="sep"></div>` + item("settings");
+  document.getElementById("bottom-nav").innerHTML = MOBILE.map(k => k === "more" ? `<a href="#" ${act("nav.more")} ${MORE.includes(page) ? 'aria-current="page"' : ""}>${ICON.more}<span>More</span></a>`
+    : k === "record" ? `<button type="button" class="rec" ${act("log.open", {environment: S.status?.environment || ""})} aria-label="Record a bet"><span class="ring">${ICON.record}</span><span>Record</span></button>`
+    : `<a href="${hrefTo(k)}" ${k === page ? 'aria-current="page"' : ""}>${ICON[k]}<span>${MOBILE_LABEL[k] || PAGES[k]}</span></a>`).join("");
+  const phone = window.matchMedia("(max-width: 1023px)").matches;
+  document.getElementById("page-title").textContent = S.route.parts[0] === "game" ? "Game Research" : ((phone && MOBILE_LABEL[page]) || PAGES[page]);   // the phone title matches its bottom-bar label
+  document.title = `${PAGES[page]} · Iridium`;
+}
+on("nav.more", () => { closeDialogs(); import("./core.js").then(({modal, act: a}) => modal(`<div class="flex between"><h2 style="margin:0">More</h2><button class="btn ghost sm" ${a("modal.close")} aria-label="Close">✕</button></div><div class="stack" style="margin-top:12px">${MORE.map(k => `<a class="btn ghost" href="${hrefTo(k)}" style="text-align:left">${ICON[k]} ${PAGES[k]}</a>`).join("")}</div>`, "narrow", "More")); });
+
+function renderLeagueBar() {
+  const bar = document.getElementById("league-bar");
+  const show = LEAGUE_PAGES.has(S.route.page) && !(S.route.page === "research" && S.route.parts[0] === "game");
+  bar.hidden = !show;
+  if (!show) return;
+  const counts = {}; (S.events || []).forEach(e => counts[e.event.sport] = (counts[e.event.sport] || 0) + 1);
+  const scanned = new Set(S.status?.last_sports || []);
+  const logos = S.logos?.leagues || {};
+  bar.innerHTML = ["all", ...SPORTS].map(s => { const n = s === "all" ? (S.events || []).length : (counts[s] || 0); const off = s !== "all" && S.events && !scanned.has(s);
+    const cands = s !== "all" ? ((S.logos?.league_candidates || {})[s] || (logos[s] ? [logos[s]] : [])) : [];
+    const img = cands.length ? `<img class="lgimg" src="${esc(cands[0])}" alt="" loading="lazy" draggable="false" data-next="${esc(JSON.stringify(cands.slice(1)))}"><span class="mono" hidden>${GENERIC[SPORT_ICON[s]]}</span>` : GENERIC[SPORT_ICON[s] || "all"];
+    return `<button class="league ${off ? "off" : ""}" aria-pressed="${s === S.league}" ${act("league", s)}>${img}${s === "all" ? "All Leagues" : SPORT_NAMES[s]}${S.events ? `<span class="n">${n}</span>` : ""}</button>`; }).join("");
+}
+on("league", l => { S.league = l; const r = S.route; go(r.page, r.parts, {...r.params, league: l === "all" ? null : l}); });
+
+function renderStatus() {
+  const st = S.status;
+  const el = document.getElementById("status-chips");
+  if (!st) { el.innerHTML = S.errors.status ? `<span class="pill"><span class="dot" style="background:var(--bad)"></span>Server Unreachable</span>` : ""; return; }
+  const mode = st.last_mode || st.mode;
+  el.innerHTML = `<span class="pill ${esc(mode)}"><span class="dot"></span>${esc(mode.toUpperCase())}</span><span class="pill">Last Scan · ${st.last_scan ? esc(when(st.last_scan)) : "Never"}</span>${st.credits_remaining ? `<span class="pill">${esc(st.credits_remaining)} Credits</span>` : ""}` + focusChip();
+  if (st.running && !scanning) scanState("Scanning…", true); else if (!st.running && !scanning) scanState("Scan", false);   // the button follows the server's real state
+}
+
+/** The selection in focus: one chip in the top bar with a one-step route to each view of it (board, markets, research, record). */
+function focusChip() {
+  const f = S.focus; if (!f) return "";
+  const onBoard = (S.board?.picks || []).some(p => p.selection_key === f.key);
+  const page = S.route.page, gameOpen = page === "research" && S.route.parts[1] === f.eventId;
+  return `<span class="selchip hide-m" role="group" aria-label="Selection in focus"><span class="fl" title="${esc(f.label)} · ${esc(f.sub)}">${esc(f.label)}</span><span class="fs">${esc(f.sub)}</span>${onBoard ? `<a href="${hrefTo("opportunities", [], {open: f.key})}" ${page === "opportunities" ? 'aria-current="true"' : ""}>Board</a>` : ""}<a href="${hrefTo("markets", [], {sel: f.key})}" ${page === "markets" ? 'aria-current="true"' : ""}>Markets</a><a href="${hrefTo("research", ["game", f.eventId])}" ${gameOpen ? 'aria-current="true"' : ""}>Research</a><button type="button" ${act("log.pick", {id: f.eventId, market: f.market, side: f.side})} title="Record a bet you placed yourself; Iridium never places orders">Record</button><button type="button" class="x" ${act("focus.clear")} aria-label="Clear the selection in focus">✕</button></span>`;
+}
+on("focus.clear", () => { setFocus(null); renderStatus(); });
+document.addEventListener("iridium:focus", renderStatus);
+let scanning = false;
+function scanState(text, busy) { const b = document.getElementById("scan-btn"); if (!b) return; b.disabled = busy; b.textContent = text; b.setAttribute("aria-busy", busy ? "true" : "false"); }
+async function runScan() {
+  const sel = scanPrefs();
+  if (!sel.sports.length) { toast("Pick at least one league to scan in Settings.", true); return; }
+  if (scanning) return;
+  scanning = true;
+  const prevBoard = S.board, prevEvents = S.events;
+  scanState("Scanning…", true); announce("Scan started");
+  try {
+    const r = await post(`/api/scan?sports=${sel.sports.join(",")}${sel.mode ? "&mode=" + sel.mode : ""}${sel.alert ? "&alert=1" : ""}`);
+    scanState("Loading…", true);
+    S.scanErrors = r.errors || [];
+    S.ledger = null; J.data = null;
+    await loadAll();
+    const d = diffBoards(prevBoard, S.board, prevEvents, S.events);
+    S.sinceScan = d;
+    const changes = d ? [d.prices.length && `${d.prices.length} price change${d.prices.length === 1 ? "" : "s"}`, d.eligibility.length && `${d.eligibility.length} eligibility change${d.eligibility.length === 1 ? "" : "s"}`, d.stale.length && `${d.stale.length} stale`, d.research.length && `${d.research.length} research update${d.research.length === 1 ? "" : "s"}`].filter(Boolean).join(", ") : "";
+    toast(`Scan complete: ${r.n_events} games, ${r.n_signals} signals, ${r.eligibility?.eligible || 0} eligible${changes ? " · " + changes : (d ? " · nothing changed" : "")}${r.errors?.length ? " · " + r.errors.length + " warnings (see Settings)" : ""}`);
+    announce(`Scan complete. ${r.n_events} games, ${r.eligibility?.eligible || 0} eligible. ${changes || ""}`);
+    if (S.route.page === "opportunities" || S.route.page === "home") emit();
+  } catch (e) {
+    if (e.status === 409 && /credits/i.test(e.message)) { toast(e.message + " The last valid board stays in view; narrow the leagues in Settings or wait for the quota to renew.", true); announce("Scan refused by the credit reserve"); }
+    else { toast("Scan failed: " + e.message, true); announce("Scan failed"); }
+  }
+  scanning = false;
+  scanState("Scan", false);
+}
+on("scan.run", runScan);
+
+// the top bar deepens its tint only once content has scrolled under it (at rest it is one lit surface with the page)
+(function scrolled() { let last = null; const f = () => { const on_ = window.scrollY > 6; if (on_ !== last) { last = on_; document.documentElement.classList.toggle("scrolled", on_); } }; window.addEventListener("scroll", f, {passive: true}); f(); })();
+
+// proximity glow: the mark's light sits BEHIND the nav items (z-index) and never overlaps the bar
+(function glow() {
+  const targets = [["#brand", 240], ["#scan-btn", 200]];
+  let raf = null, mx = -1e4, my = -1e4;
+  const apply = () => { raf = null; for (const [sel, R] of targets) { const el = document.querySelector(sel); if (!el) continue; const b = el.getBoundingClientRect(); const cx = b.left + b.width / 2, cy = b.top + b.height / 2; const dx = Math.max(0, Math.abs(mx - cx) - b.width / 2), dy = Math.max(0, Math.abs(my - cy) - b.height / 2); const d = Math.hypot(dx, dy); const g = Math.max(0, Math.min(1, 1 - d / R)); el.style.setProperty("--g", (g * g).toFixed(3)); } };
+  window.addEventListener("pointermove", e => { mx = e.clientX; my = e.clientY; if (!raf) raf = requestAnimationFrame(apply); }, {passive: true});
+  window.addEventListener("pointerleave", () => { mx = my = -1e4; apply(); });
+})();
+
+function renderPage() {
+  const root = document.getElementById("page");
+  renderNav(); renderLeagueBar(); renderStatus();
+  const page = S.route.page;
+  try {
+    if (page === "home") renderHome(root);
+    else if (page === "markets") renderMarkets(root);
+    else if (page === "research") { renderResearch(root); afterRenderResearch(); }
+    else if (page === "performance") renderPerformance(root);
+    else if (page === "journal") renderJournal(root);
+    else if (page === "settings") renderSettings(root);
+    else renderOpportunities(root);
+  } catch (e) { console.error(e); root.innerHTML = `<div class="errbox" role="alert">This panel could not be drawn: ${esc(e.message)} <button class="btn ghost sm" ${act("reload")}>Reload</button></div>`; }
+}
+onChange(() => { renderPage(); renderDock(); });
+let lastPage = null;
+const scrollMemo = {}; let pendingScroll = null;
+const routeKey = r => r.page + "/" + r.parts.join("/");
+/** Restore a remembered scroll position once the page has enough content to hold it (async pages fill in after a skeleton). */
+function restoreScroll() { if (pendingScroll == null) return; if (document.documentElement.scrollHeight - window.innerHeight >= pendingScroll.y - 2 || ++pendingScroll.tries > 4) { window.scrollTo({top: Math.min(pendingScroll.y, document.documentElement.scrollHeight)}); pendingScroll = null; } }
+onRoute(r => { if (lastPage !== null) scrollMemo[lastPage] = window.scrollY;
+  closeDialogs(); renderPage(); renderDock();
+  const key = routeKey(r); const back = scrollMemo[key] != null && !r.params.open && !r.params.sel && key !== lastPage;
+  if (back) { pendingScroll = {y: scrollMemo[key], tries: 0}; restoreScroll(); } else if (key !== lastPage) { pendingScroll = null; window.scrollTo({top: 0}); }   // a tab or filter change on the same page keeps its place
+  if (r.page === "research" && r.parts[0] === "game") { const e = (S.events || []).find(x => x.event.id === r.parts[1]); if (e) noteRecent({href: location.hash, label: r.params.player ? `${r.params.player} · ${r.params.team}` : (r.params.team ? `${r.params.team} stats` : `${e.event.away} @ ${e.event.home}`), hint: SPORT_NAMES[e.event.sport] + (r.params.player ? " · player" : (r.params.team ? " · team" : " · game"))}); }
+  if (lastPage !== null && key !== lastPage) { const h = document.getElementById("page-title"); if (h) { h.focus({preventScroll: true}); announce(h.textContent); } }   // keyboard focus lands on the new page's heading
+  lastPage = key; });
+onChange(restoreScroll);
+
+(async function boot() {
+  maybeIntro();
+  route();
+  renderPage();
+  await loadAll();
+  if (S.status && !S.status.user?.setup_done) introDone().then(() => setTimeout(openSetup, 300));   // the first-run dialog waits for the reveal to leave
+  // every minute: a new scan reloads everything; otherwise the board is re-read so the status overlay keeps ageing (kickoff, freshness)
+  setInterval(async () => { const before = S.status?.last_scan; await loadStatus();
+    if (S.status?.last_scan !== before) { await loadScan(); emit(); return; }
+    renderStatus();
+    if (S.board && !document.querySelector("#drawer-root [role=dialog], #modal-root [role=dialog]")) { try { S.board = await api("/api/board"); if (S.route.page === "opportunities" || S.route.page === "home") emit(); } catch (e) {} } }, 60000);
+})();

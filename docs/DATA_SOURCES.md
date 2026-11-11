@@ -1,0 +1,61 @@
+# Data sources, coverage, costs and limits
+
+Iridium's runtime needs nothing but the Python standard library. Every feed below is read with a small built-in HTTP client (timeouts, bounded retries, back-off on 429, per-source failure counts that the Data Health panel shows).
+
+| Source | What Iridium takes from it | Key? | Cost |
+|---|---|---|---|
+| **The Odds API** (`api.the-odds-api.com`) | every book's moneyline / spread / total for every upcoming game; Pinnacle via region `eu`; DraftKings, FanDuel, BetMGM, Caesars, BetRivers, Bovada, BetOnline, LowVig via `us`; Kalshi, Polymarket, Novig, ProphetX via `us_ex`; final scores. The bookmaker's own `last_update` becomes the quote's **source time**; the fetch time is its **captured time**. | yes (free tier) | 1 credit per region per market per league per call, plus **2 credits per league for scores** (`daysFrom` up to 3). Default 3 regions × 3 markets = **9 + 2 = 11 credits per league per scan**. Free plan 500 a month; the paid plans are listed on the provider's pricing page and change, so the app estimates the next scan and shows the remaining quota instead of assuming a plan size. |
+| **The Odds API, player props** (`/events/{id}/odds`) | per game, on demand from Research: batter hits / total bases / home runs / H+R+RBI, pitcher strikeouts; points / rebounds / assists / threes / PRA; passing, rushing and receiving yards, receptions; NHL points / shots / assists / goals; soccer shots: every book's over/under line and price, plus alternate lines | yes | **1 credit per market** (one region, `us`). The default click is 4 to 5 markets, cached 12 h. The cost is printed on the button in live mode. |
+| **ESPN** public endpoints | team lists, season schedules with scores (records, per-game series, head-to-head, rest days), team statistics, crest URLs; player game logs for basketball (top 8 by minutes) and football (QB1, RB1 to 2, WR1 to 3, TE1) | no | free, unofficial; shapes change occasionally and everything is parsed defensively. A failed player-log call leaves the team data intact and the panel says what is missing. |
+| **MLB Stats API** (`statsapi.mlb.com`) | probable starters, pitcher game logs (this season and last, with day/night, pitch counts, hits, walks, strikeouts, home runs and hit batters, so FIP is the real formula), batter game logs for the regulars, team hitting and pitching lines, game-by-game runs, the provider game ID for doubleheaders | no | free, official |
+| **Baseball Savant / Statcast** | pitch-level rows for one player per season, aggregated into the strike-zone maps | no | free, unofficial, rate-limited: fetched only when you open a player's Key Matchup, the aggregated map cached 24 h, the CSV never stored |
+| **NHL API** (`api-web.nhle.com`) | standings, club schedules with scores, club stats, player game logs (top 6 skaters by points and the busiest goalie) | no | free, official |
+| **Kalshi** (markets + order book) | the game's contract (bound by team names AND start time), and its order book: executable YES/NO asks with size (asks are the mirror of the other side's bids). The market-list price is indicative only. Fee: 7% x price x (1 - price) per order, rounded up to the cent once per order; a series multiplier is read when published. | no | free |
+| **Polymarket** (Gamma + CLOB) | the game's market (bound the same way), its outcome tokens, and the CLOB book per token: asks with size, the book's own timestamp, tick size and minimum order. `outcomePrices` from Gamma are indicative only. Fee: the venue's published rate for the market when present, else `POLYMARKET_FEE_RATE`, else UNKNOWN (never zero). | no | free |
+
+## Coverage matrix: what each screen can show, per league
+
+| League | Team records and windows | Player game logs | Pitcher patterns | Props | Crests |
+|---|---|---|---|---|---|
+| MLB | ESPN + MLB Stats API | MLB Stats API (batters and starter); zone maps from Statcast | MLB Stats API | The Odds API | ESPN CDN |
+| NBA / WNBA / NCAAMB | ESPN | ESPN athlete game logs (best effort) | not applicable | The Odds API | ESPN CDN |
+| NFL / NCAAF | ESPN | ESPN athlete game logs via the depth chart (best effort) | not applicable | The Odds API | ESPN CDN |
+| NHL | ESPN + NHL API | NHL API | not applicable | The Odds API | ESPN CDN |
+| Soccer | ESPN | **not available** from free sources; the panel says so | not applicable | The Odds API (shots) | ESPN CDN |
+| Tennis | The Odds API results | **not available** | not applicable | none | league mark only |
+
+Every game report carries a `coverage` block (profile source per team, player logs per team, props loaded, model inputs missing) and a `freshness` block (age and status of the Pinnacle quote). The Overview tab prints them, so "the numbers are there" and "the inputs are current" are never confused. When a provider is down, the last valid observation is kept and shown with a stale marker; an empty response, a valid no-markets response, a suspended market and a failed request are four different states.
+
+The Odds API's `us_ex` region also lists Kalshi and Polymarket prices; those are displayed prices without size, so they are marked indicative and replaced by the venue's own book when the contract binds. A declared venue tie rule (a YES share loses on an NFL tie; Polymarket's 50-50 resolution) is carried on the contract with `rules_verified=False` until the rule text has been checked for that exact contract.
+
+Not possible for free with confidence: pitch-by-pitch detail beyond the zone maps, soccer and tennis player logs, injury and lineup feeds. Those need a licensed feed (SportsDataIO, Sportradar, Stats Perform / Opta for soccer, Sportlogiq or Natural Stat Trick for hockey, OddsJam or TheRundown for props at scale). The adapter interface (`TeamProfile.add_player_game`) is ready; each new source is one file.
+
+## Data the comparison dock cannot show yet
+
+The pitcher comparison lists **pitch mix** and **velocity** as not available. Both need Statcast pitch-level data per pitcher (pitch type, release speed, per game), which the current sources do not supply: the MLB Stats API game logs carry innings, earned runs, strikeouts, walks, hits and pitch counts, and the Statcast export Iridium reads is limited to the batter zone maps. Adding them means a per-pitcher Statcast search (pybaseball-style `statcast_pitcher`, or a licensed feed) cached per start, with its own freshness label. Until then the rows say so instead of showing a proxy.
+
+## Crests and league marks
+
+Iridium ships one piece of league artwork: the NCAA mark used for the college leagues (`iridium/dashboard/static/img/leagues/ncaa.svg`, the public-domain vector from Wikimedia Commons; ESPN's CDN has no mark for those leagues). Every other league mark and every team crest is loaded at run time: the CDN's `500-dark` edition (drawn for dark screens) first, then the standard edition, and the interface shows a neutral monogram when neither is available (offline, unknown team). The crest URL is built from the team's abbreviation (`iridium/data/logos.py`) unless ESPN supplied one. League marks are shown desaturated until the league is selected. Crests and league marks are trademarks of their owners; a commercial release should confirm its own licensing or nominative-use position before displaying them.
+
+## Credit budgeting
+
+The default scope is **NFL, NBA, NHL**: 3 leagues × (9 odds + 2 scores) = **33 credits per scan**, so the free plan covers about fifteen scans a month. A full 9-sport scan with 6 soccer leagues is 14 leagues × 11 = **154 credits**: three full scans a month on the free plan. Do the arithmetic before promising a cadence: a 126-credit scan every 30 minutes, 48 times a day for 30 days, is 126 × 48 × 30 = **181,440 credits a month**, which no 20,000-credit plan covers. Options:
+
+* Scan only what is in season and what you bet (`SPORTS=nfl,nba` gives 22 credits per scan).
+* Drop a region you do not use (`ODDS_REGIONS=eu,us_ex` gives 6 + 2 credits per league).
+* Before every live scan the app estimates the cost (Settings → Next Scan, or `GET /api/scan/estimate`) and refuses a scan that would leave fewer than `CREDITS_RESERVE` credits (409 with the estimate; `force=1` overrides knowingly). Automatic refreshes never override the reserve.
+
+Credits remaining are shown after every scan (from the provider's `x-requests-remaining` header). Sports and event lists are free calls.
+
+## Caching
+
+Cached rows record what was observed, when it was observed, when it was fetched, how long it is valid and the source version. Reopening a cached profile does not reset its freshness. Finalised game logs are kept for a long time; lineups and pre-game quotes are not cached at all.
+
+## Storage
+
+Everything lives in one SQLite file (`data/iridium.sqlite`, schema version 5): events (with environment, provider IDs and game number), every quote with its three clocks, results, the signal ledger, frozen decisions, scans, settlements, journal entries with their corrections, and a stats cache. `python -m iridium backup FILE` copies it safely; see MIGRATION.md for older files.
+
+## Privacy
+
+Iridium runs entirely on your machine and listens on 127.0.0.1 only. The only outbound traffic goes to the data sources above and, if configured, your push-alert service. No telemetry. Your `.env` (with your API key) is never bundled; the zip ships `.env.example` only.

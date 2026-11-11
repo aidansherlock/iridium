@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Iridium Overview</title>
+<link rel="icon" href="/static/favicon.svg">
+<style>
+:root{--bg0:#0A0D13;--bg1:#11161F;--bg2:#182030;--line:#395574;--t1:#F5F9FF;--t2:#BBCADD;--t3:#8FA7C4;--acc:#38DDF8;--acc2:#B29AFF;--acc3:#5C9DFF;--good:#3CE1AF;--warn:#FFD166;--bad:#FF7E97;--on-bright:#07111F}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg0);color:var(--t1);font:16px/1.55 Geist,Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:920px;margin:0 auto;padding:40px 24px 64px}
+header{display:flex;align-items:center;gap:14px;margin-bottom:28px}
+.mark{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--acc),var(--acc3) 55%,var(--acc2))}
+h1{font-size:28px;margin:0;letter-spacing:-.01em}
+h2{font-size:18px;margin:32px 0 10px;color:var(--t1)}
+p,li{color:var(--t2)}
+.lede{font-size:18px;color:var(--t1);margin:0 0 8px}
+.badge{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--t3);margin-left:8px;vertical-align:middle}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px}
+.card{background:var(--bg1);border:1px solid var(--line);border-radius:14px;padding:24px}
+.card h3{margin:0 0 8px;font-size:14px;text-transform:uppercase;letter-spacing:.06em;color:var(--t3)}
+.card.measured h3{color:var(--good)}.card.hyp h3{color:var(--acc2)}.card.road h3{color:var(--acc3)}
+ul{padding-left:18px;margin:6px 0}
+li{margin:4px 0}
+.btn{display:inline-block;background:var(--acc);color:var(--on-bright);font-weight:600;padding:12px 18px;border-radius:10px;text-decoration:none;min-height:44px;line-height:20px}
+.btn:focus-visible{outline:3px solid var(--t1);outline-offset:2px}
+.fine{font-size:13px;color:var(--t3)}
+.cta{margin-top:36px;padding:24px;border:1px solid var(--line);border-radius:14px;background:var(--bg2)}
+a{color:var(--acc)}
+@media (max-width:600px){main{padding:24px 16px 48px}h1{font-size:24px}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="mark" aria-hidden="true"></div><div><h1>Iridium <span class="badge">v{{VERSION}} · invite-only beta</span></h1><p class="fine" style="margin:2px 0 0">A research desk for sports prices. It never places a bet.</p></div></header>
+
+<p class="lede">Iridium compares every price it can see for one exact contract against a no-vig reference, prices the fees and depth at the size you could actually buy, and keeps an auditable record of what it recommended and what happened next.</p>
+<p>It runs on the user's own computer, on the Python standard library, against data the user licenses directly. The product decision is to be honest about uncertainty: a stale price never carries a stake, an unknown fee is never assumed to be zero, and a model stays labelled experimental until a frozen holdout says otherwise.</p>
+
+<div class="grid">
+  <div class="card"><h3>Implemented</h3><ul>
+    <li>Price comparison across sportsbooks and prediction markets (Kalshi, Polymarket) for the same contract, with fee-adjusted cost at size.</li>
+    <li>The Lens: discover, inspect, compare venues, review exposure before and after, record the bet, and evaluate it against the closing line.</li>
+    <li>Exact-contract watches (target price, eligibility change) that notify once and never place an order.</li>
+    <li>Portfolio exposure limits in three separate scopes (actual, paper, planned) so a scan never consumes real risk capacity.</li>
+    <li>Chronological paper replay in which results arrive only after games end and overlapping games share capital.</li>
+    <li>A bet journal with corrections history, settlement catch-up after offline days, and qualified closing-line comparison.</li>
+    <li>Pre-migration database backups, redacted diagnostics, local deterministic explanations by default.</li>
+  </ul></div>
+  <div class="card measured"><h3>Measured</h3><ul>
+    <li>The automated suite covers pricing, settlement, exposure, replay and provider-failure paths; the count and outcomes for this build are in the release notes that ship with it.</li>
+    <li>Calibration and closing-line results are reported per environment with the observation unit, horizon and sample definitions stated, and a model is promoted only on a frozen holdout of at least 200 distinct games.</li>
+    <li>No return, hit rate or closing-line figure is quoted here. The app shows its own figures with their sample sizes; the demo dataset is synthetic and labelled as such.</li>
+  </ul></div>
+  <div class="card hyp"><h3>Hypotheses</h3><ul>
+    <li>Serious recreational bettors will pay for honest, fee-aware comparison across regulated books and prediction markets more readily than for picks.</li>
+    <li>Recording decisions and grading them against the close builds trust faster than marketing a win rate.</li>
+    <li>Prediction-market liquidity in sports keeps growing, so depth-aware pricing matters more each season.</li>
+  </ul></div>
+  <div class="card road"><h3>Roadmap</h3><ul>
+    <li>Stage 1 (now): invite-only local beta, narrow default league coverage, manual scans, feedback by email.</li>
+    <li>Stage 2: hosted option with authentication and per-user isolation, once the single-user release is stable.</li>
+    <li>Stage 3: validated models promoted from the frozen holdout; broader league coverage; licensed data at scale.</li>
+  </ul></div>
+</div>
+
+<h2>What it is not</h2>
+<p>Iridium does not place bets, does not promise returns, and does not hold a licence to offer wagering. Avoiding automatic bet placement is a product choice, not a regulatory assurance; the regulatory position for any hosted version is an open item on the release checklist. Market data is licensed from its providers under their terms and is displayed and derived from, never resold.</p>
+
+<div class="cta">
+  <h2 style="margin-top:0">Access</h2>
+  <p>The beta is by invitation. A short walkthrough of the Lens takes about ninety seconds.</p>
+  {{CONTACT_ACTION}}
+</div>
+<p class="fine" style="margin-top:24px">Iridium {{VERSION}}. This page is served by the local app and contains none of the user's data.</p>
+</main>
+</body>
+</html>

@@ -1,0 +1,8 @@
+ncaa.svg
+  Source: Wikimedia Commons, "File:NCAA logo.svg" (https://commons.wikimedia.org/wiki/File:NCAA_logo.svg).
+  Commons lists the file as public domain (a logo of simple shapes and text, below the threshold of originality).
+  The NCAA name and mark remain trademarks of the National Collegiate Athletic Association; Iridium uses the mark
+  only to identify the leagues it covers (NCAA football and NCAA men's basketball), the same way it shows team crests.
+  A commercial release should confirm its own trademark position before shipping it.
+
+All other league marks and team crests are loaded at run time from ESPN's public CDN and are not bundled.

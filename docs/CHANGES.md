@@ -1,0 +1,471 @@
+# Change report: Iridium 0.10 (the investor and invite-only beta brief), 0.9 (the connected workspace), 0.8 (a working tool: less copy, compact Settings, the reveal repaired), 0.7 (Home and the interface detail pass), 0.6 (the workspace brief), 0.5 (the design brief), 0.4 (the October 2026 brief) and 0.3
+
+This release works through the audit brief (`Iridium_Quant_Product_Audit_AI_Brief.md`) in its own order, engineering corrections first, then measured models, then the interface, and then the user's own interface list. Each stage below says what changed, why, what verifies it, and what is still limited. Test names refer to `iridium/tests/`; run `python -m pytest -q` (125 tests pass on 0.10.0).
+
+---
+
+## Round 11: the supporting-text cleanup (0.10.0, 2026-11-04)
+
+**2026-11-10 (health check) fixes:** `python -m iridium backup FILE` is the form the README and DATA_SOURCES give, but the command only accepted `--dest` and exited with a usage error; it now takes the file either way. `python -m iridium ledger` always read the live record, so it printed "0 signals fired" for anyone in demo mode; it now reports the environment that was last scanned (the rule `settle` already used) and names it in the first line. One new test covers both (`test_cli_backup_takes_the_file_as_written_in_the_readme_and_ledger_reads_the_scanned_environment`); 126 pass. DATA_SOURCES said schema version 3; the file is version 5. Checked the same day: the project database passes SQLite's integrity check and upgrades from schema 4 to 5 with its automatic backup; every CLI command exits cleanly on it; 95 browser interaction checks pass and the desktop and phone sweeps show no page errors.
+
+**2026-11-04 (demo video) fix:** the Bet CLV table on Performance printed the internal selection key (`event|market|side|line`); it now shows the selection and the matchup like every other table (`engine/research.py` passes side, market, point, event label and sport; `pages/performance.js` renders them). The 0.10.0 release zip predates this change.
+
+The small explanatory text under headings, metrics and controls was reviewed line by line across Home, Opportunities, Markets, Research, Performance, Journal, Settings, the Lens and the dialogs. Lines that identify the bet, qualify a number, change a decision, state a constraint or prevent a mistake stay; lines that only carried a value became label + value; definitions, formulas and methodology moved behind the "?" help next to the metric name; repeated headings, obvious explanations, reassurance and interface commentary were deleted. Nothing is hidden with CSS. The full removed / shortened / moved / retained list is `docs/qa/round11/text-cleanup.md`.
+
+* **Colour.** A new semantic token `--text-context` (`#A8C7E8`, ice blue) carries every retained supporting line, mirrored as `C.context` for SVG captions; `.muted` resolves to it. Values stay near-white (`--t1`), labels muted (`--t3`), economic and status colours unchanged, cyan reserved for links, selection and actions. Contrast on every surface, the selected row and 16% tinted chips: `docs/qa/round11/contrast.md` (lowest pair 5.4:1).
+* **Size and spacing.** Retained descriptive text sits at 12.5–13px with 1.45–1.5 line height; former `xs` notes that carry meaning were promoted to `small`; reserved caption space (tile sub min-height, snapshot padding) removed; card grids unchanged.
+* **Specific edits from the brief.** "Peak To Trough" moved into the Max Drawdown definition; Player Props reads "34 Lines · Updated 9:30 PM" or "Props Not Loaded"; the age-decayed Head-To-Head method moved into its definition with the effective sample, total sample and freshness still visible; the "cumulative rows overlap" note moved into the Cumulative and Rating Bands definitions; No-Vig reads "Pinnacle"; "Stops the local server" left the Quit card (the confirmation keeps it); watch and snapshot explanations condensed to labels that keep the expiry, the alerts-off warning and the export privacy choices; dynamic captions follow the same rules.
+* **Help access.** Fourteen new definitions and four extended ones (Max Drawdown, Actual Exposure, Head-To-Head, Bet CLV); the "?" buttons work by keyboard, click and touch and appear when Definitions is on in Settings.
+* **Fixes found on the way.** The "( pp )" spacing in `T()` labels (the term wrapper is inline-flex, so the text is now one child); the duplicated empty state on the Markets hit-rate card; a corrupted assertion line in `docs/qa/interaction_qa.py` that stopped the script from compiling.
+* **Verification.** 125 unit tests pass; desktop, phone and 200% zoom sweeps show no console errors; empty, stale (3-hour-old quotes) and demo states checked; before / after composites in `docs/qa/before-after/round11/`; interaction QA notes in `docs/qa/round11/verification.md`.
+
+---
+
+## Round 10: investors and the invite-only beta (0.10.0)
+
+The brief (`Iridium: Complete Investor And Invite-Only Beta Brief`, October 31, 2026) asked for the financial and analytical findings in its audit to be fixed with regression tests, a brighter coherent colour system, the Lens as the centrepiece of a Discover → Inspect → Compare → Review Risk → Record → Evaluate workflow, an honest investor presentation, and the operations a small local beta needs. Every finding was re-checked against the 0.9.0 source first; the reproductions below are the tests that now guard them (`iridium/tests/test_round10.py`, 23 tests).
+
+### Financial and analytical corrections
+
+* **Exposure scopes** (`engine/portfolio.py`). Open risk is kept in three scopes that are never added: `actual` (pending journal bets), `paper` (open simulated orders) and `planned` (this board's stakes). Allocation draws on `actual` only, so a scan never consumes real risk capacity, and a $20 journal bet linked to a $20 paper order is $20 of actual exposure (`test_exposure_scopes_do_not_double_count`). The Lens and the board show exposure before and after each stake from this same allocation.
+* **Calibration with a declared unit** (`engine/research.py`). One paired observation per decided game (the last decision per selection with both a model and a market probability), the horizon stated, repeated scans never inflate the sample, and the holdout is **frozen and versioned** in `meta` (`POST /api/calibration/freeze`); later games join the next version. Promotion needs a frozen holdout of at least 200 distinct games with better log loss than the no-vig reference (`test_calibration_counts_games_not_scans`).
+* **Probability and settlement basis** (`markets/bridge.py`, `markets/contracts.py`). Model probabilities are on the decided basis (win .50 / loss .40 / push .10 → 55.56 %); win, loss, tie, push and void payouts are mapped per venue contract; an unknown settlement rule blocks the stake with `settlement_unknown`; the integer-line contract whose push state loses is −4.81 %, not +5.77 % (`test_conditional_probability_and_push_payoff`, `test_unknown_settlement_blocks_stake`).
+* **Chronological paper replay** (`engine/paper.py`). A single timeline of decisions and settlements (start + 3.5 h); overlapping games share capital, a result can never influence an earlier allocation (`test_replay_is_chronological`).
+* **One reconciled quote at the final size** (`bridge.quote_at_size`, `portfolio._requote`). Quantity, average fill, the venue fee at that quantity (Kalshi's rounded-up schedule, Polymarket's rate), total debit, net EV and the venue chosen at that size; depth, minimums and rounding respected (`test_quote_at_size_depth_fee_and_minimums`, `test_allocation_requotes_and_may_change_venue`).
+* **Kalshi order books**: `orderbook_fp.yes_dollars` / `no_dollars` and the legacy cent arrays; a NO bid of .56 × 17 is a YES ask of .44 × 17; fractional quantities and sub-penny prices (`test_kalshi_fp_and_legacy_books`).
+* **Qualified Bet CLV** (`research.qualified_close`). Reference source (Pinnacle), source timestamp, the exact signed line and period, a comparable settlement and fee basis; every unavailable row says why (eleven reason codes with text); Signal CLV and Bet CLV stay separate (`test_bet_clv_qualification`).
+* **Backup before migration** (`data/store.py`). The unmodified file is copied with SQLite's online backup to `data/backups/pre-migrate-v{n}-{ts}.sqlite` before any schema statement; the migration is one transaction and rolls back whole; restore from an older schema upgrades (and backs up) again (`test_upgrade_makes_backup_before_migration`, `test_interrupted_migration_is_all_or_nothing`, `test_cli_backup`).
+
+### Stage 1 operations
+
+* Default scan scope **NFL, NBA, NHL**; `GET /api/scan/estimate` prices the next scan (leagues × regions × markets + 2 per league for scores) and a live scan under the reserve is refused with 409 and the estimate; automatic refreshes never override it; `/api/health` reports credits used (`test_estimate_and_reserve_block_scan`). The documentation's arithmetic is corrected (126 × 48 × 30 = 181,440 credits a month, not 20,000).
+* Upstream failure keeps the **last valid observations**: stale, no stake, `source_failed`; a failed feed and an empty one are reported differently (`test_retained_observations_on_provider_failure`).
+* Settlement catches up after offline days (scores fetched up to three days back); unresolved bets are `awaiting_score` or `score_unavailable`, surfaced in `/api/health`; manual corrections stay audited (`test_unresolved_states`).
+* `GET /api/diagnostics` redacts credentials and omits bankroll, stakes and profit; `GET /api/feedback` builds a mail draft with the version and the sanitized bundle and sends nothing; `engine/analyst.py` names the external host and strips stake items from the packet it sends, and the UI discloses whether explanations are local or external (`test_diagnostics_redaction`, `test_external_packet_omits_stake`).
+* 2026-11-02 fix: the first 0.10.0 archive left out the `iridium/data` package (the `data` deny rule meant to skip the top-level databases folder matched it too), so the launcher failed on import and nothing opened. The deny rule is now top-level only, the build fails if `iridium/data/store.py` is missing, and the archive was rebuilt (new SHA-256 in `dist/`).
+* `make_release.py` builds an allowlisted archive with a SHA-256; `docs/BETA_RELEASE.md` is the checklist with owners and unresolved requirements; the version is 0.10.0 everywhere.
+
+### Colour system and type
+
+* One token set (`--bg0 #0A0D13`, `--bg1 #11161F`, `--bg2/--bg3 #182030/#212B3D`, the original dark surfaces restored at the owner's request after review, `--line #395574`, `--t1/--t2/--t3 #F5F9FF/#BBCADD/#8FA7C4`, cyan `#38DDF8`, blue `#5C9DFF`, violet `#B29AFF`, positive `#3CE1AF`, warning `#FFD166`, negative `#FF7E97`, `--on-bright #07111F`) in `app.css` and `core.js` (`C`); every chart and SVG colour reads from it. Cyan marks selection and primary navigation, violet the secondary analytical series, green and red carry economic meaning only. Muted text is promoted on selected rows; 58 pairs are checked in `docs/qa/round10/contrast.md`.
+* The global `text-transform: capitalize` is replaced by a selector list: Title Case for short headings, buttons, chips and labels; sentence case for help, notes, table cells and inputs. New reason texts for `settlement_unknown`, `source_failed` and `venue_minimum`.
+
+### The Lens as the centrepiece
+
+* The ladder, the constraints, the watches and the history load **independently**; a failed part shows its error with a Retry that re-requests only that part, and "pricing…" appears only while a request is in flight (`/tmp` smoke: a 500 on `/api/whatif` leaves History usable and Retry fills the ladder).
+* **Exposure before / after** in the summary and the Risk tab from the same allocation as the board; the scope is named (pending journal bets; paper excluded).
+* **Watches** (`engine/watch.py`, `/api/watches`): target price (decimal threshold, optionally one venue) or eligibility change, pinned to the exact contract; one target per contract and venue (a new target replaces the stored one); fires once with a payload that records `stake_placed: false`; expires at kickoff; notifies through the user's channels only when the `notify_watches` setting is on; checked after every scan and automatic refresh (`test_watch_dedupe_trigger_once_and_expiry`, `test_watch_notification_respects_setting`).
+* **Decision snapshot** (`GET /api/snapshot`): timestamp, selection, price with both clocks, reference, assessment, assumptions and the data mode label (Demo / Replay / Paper / Live); bankroll, name and stake are omitted unless included; Copy Text and Download JSON in the Risk tab (`test_snapshot_omits_private_fields_by_default`).
+* Roving tabindex on the Lens and Performance tablists; the Lens tab regains focus after a re-render.
+
+### Screens
+
+* **Home** leads with the strip (usable now, P&L This Month · Journal, Actual Exposure, freshness) and a compact profile line below it; View Watch List opens the board's watch filter directly; monetary scopes are labelled. On phones the four cards are a grid, so risk and refresh failures are never behind a swipe, and status badges stay visible.
+* **Opportunities** honours `?filter=`, the sort is a total order (the list never shuffles), the strip says Actual Exposure with the paper scope apart.
+* **Performance**: tabs Signals / Paper Orders / Your Bets / Model (Experimental) / Bet CLV / Portfolio; a date range for your bets; the Model tab states the observation unit, horizon, cohort and threshold, the frozen holdout version and a Freeze button; the Bet CLV tab explains qualification and lists the unavailable reasons with counts; chart colours come from the tokens. A `scope` deep link is consumed once so a tab click afterwards wins.
+* **Settings**: Next Scan estimate and reserve, scan scope, automation state, credits used, watch alerts, AI explanations (local or external), Motion as System / Full / Reduced, Back Up Now, Diagnostics, Send Feedback, version and schema, and in demo mode Seed / Reset for the presentation dataset.
+* **Logo reveal**: follows the system motion preference by default (the still composition under reduced motion) unless Settings overrides it; the recovery timer counts visible time only, so a tab hidden mid-reveal resumes where it paused.
+
+### Investor demo
+
+* `engine/presentation.py` and `python -m iridium presentation seed|reset` build a deterministic synthetic dataset in the `demo` environment only: fourteen settled bets with six losses and a three-loss drawdown, recorded prices that beat the Pinnacle close on three of four bets (qualified Bet CLV), three pending bets that make the per-game cap bind on the board, a target-price watch and an eligibility watch. Every row carries the `presentation` flag and reset removes exactly those rows; a live journal row is untouched (`test_presentation_seed_is_isolated_and_resettable`). The stale-quote example depends on the demo world's clock and is reported in the seed summary (`stale_quotes`).
+* `/overview` is the investor page, served apart from the workspace, with Implemented / Measured / Hypotheses / Roadmap kept separate and one contact action built from `CONTACT_EMAIL` (or "not configured"); `docs/INVESTOR_OVERVIEW.md` is rewritten without exclusivity, regulatory or guaranteed-improvement claims; `docs/COMPETITORS.md` is dated 2026-10-31 and quotes official pages only; `docs/qa/round10/lens-walkthrough.md` is the ninety-second script.
+
+### Verification
+
+* `python -m pytest -q`: **125 passed** (0.9.0 had 102).
+* `docs/qa/interaction_qa.py`: **95 of 95** checks pass (the intro checks now assert that the system's reduced-motion flag is respected by default and that Motion: Full overrides it; the research deep link uses NBA because the default scope no longer includes MLB).
+* Round-10 feature smoke (43 checks, Chromium 1440 and 390): Home scopes and links, the filter deep link, Lens render, exposure before / after, independent loads with a targeted Retry under an injected 500, watches (add, replace, dedupe), snapshot omissions, Performance definitions and roving tabs, every new Settings row, redacted diagnostics, the backup toast, the overview page, phone strip and badges, 44 px targets, no page errors.
+* Measured in the QA container (Chromium, demo dataset): first usable Home render **0.14 s** with the intro off; Lens panel render **49 ms**; status filter **16–18 ms**; back navigation returns to Opportunities with the list intact. No polling was added: the one-minute status refresh is unchanged and automation stays off by default.
+* Screenshots at 1920, 1440, 1024, 768, 390 and 360 px and at 200 % zoom, before and after composites in `docs/qa/before-after/round10/`; recordings of the full reveal, the reduced-motion alternative and the Lens workflow in `docs/qa/round10/`.
+
+### Remaining blockers (owners in `docs/BETA_RELEASE.md`)
+
+* `CONTACT_EMAIL` is empty in the repository; the overview page and Feedback say "not configured" until the release build sets it.
+* No live calibration, CLV or return figure exists; the demo is labelled synthetic.
+* The regulatory and data-licensing position for a hosted Stage 2 is unassessed.
+* The demo world does not reliably produce a stale quote at seed time; the seed summary reports whether one exists.
+
+---
+
+## Round 9: the connected workspace (0.9.0)
+
+The brief: keep Iridium's identity and move it toward the precision of Anduril's and Palantir's interfaces. Make the views feel like one application, put the decision first, keep the layout still while data arrives, and make every figure verifiable. The two-step inspection (a quick drawer, then Expand into the Lens) was the largest cost in the previous build, so it went first.
+
+### One detail panel
+
+* Selecting a row on Opportunities opens **one detail panel beside the list** (a full-screen sheet under 1024 px). The quick drawer and the Expand step are gone. The list, its filters, sort, search, league and scroll position all stay; the inspected row stays marked; selecting another row updates the panel in place; Close or Escape returns to the plain list with focus on the row.
+* The panel opens on the decision: **Available Price** (venue, whether it is one of yours), **No-Vig** (Pinnacle with the margin removed), **Net EV** (edge in points, after fees), **Suggested Stake** (units, share of bankroll, the binding cap, or the blocking reason), **Exposure** (open risk and what is left after this stake) and **Verified** (age against the staleness limit). One **price basis** line follows: the venue and provider, whether the price is a displayed quote without size or an executable read, the reference and devig method, the as-of time and the environment.
+* Four sections, as underline tabs: **Prices** (contract, published size, fee, when the price changed, availability verified, minimum price for +EV, the price ruler, the venue ladder priced through the engine with a per-venue explanation), **Evidence** (no-vig vs model, confluence, movement score, what supports and challenges the thesis and what is unknown), **Risk** (constraints, sizing inputs, how this was built) and **History** (the Pinnacle price path with the timeline, your recorded decisions and bets on this selection, Open In Markets, Game Markets). The open section is kept across selections and sessions.
+* Engine data (the ladder, the constraints, the history) arrives after the panel is shown and replaces only its own region; the body reserves its height so nothing jumps. A section or selection change settles with one 150 ms fade. The minute refresh and New Ranking Available keep the inspected row and the open section.
+* Record Bet, Explain and Game Research stay pinned at the foot of the panel; Copy Price, Copy Summary and Compare sit in the section bar. Definitions (?) stay on demand in beginner mode.
+
+### The views connect
+
+* **The selection in focus**: opening a row, a Markets row or a game on Research puts that selection in a chip in the top bar (desktops 1180 px and wider) with one-step routes: **Board** (the same row, panel open), **Markets** (the same selection's move), **Research** (the game), **Record**, and a clear. It persists for the tab.
+* Research > a game shows **On The Board**: the board's selections for that game with net EV and status, each returning to its row in the panel; the one in focus is marked.
+* Markets' evidence offers **Open On Board** when the selection is on the board. The Journal's context drawer and the comparison view say Open On Board (was Open In Lens).
+* **Scroll memory**: returning to a page restores where you were; tab and filter changes on a page keep the scroll; deep links start at the top. The `open` and `sel` parameters still select a row and are consumed from the address.
+* **Keyboard**: ArrowUp and ArrowDown move between board rows; Enter opens or updates the panel and keeps focus on the row; ArrowLeft and ArrowRight move across the panel's sections; Escape closes the panel, and a dialog's own Escape closes only the dialog. Ctrl+K remains the command menu.
+
+### Recording, not ordering
+
+* The Record Bet dialog is titled Record Bet with the line "A bet you placed yourself, at the price you took. Nothing is sent to a sportsbook." The save button is **Save To Journal**. Every Record Bet button carries the same note as its tooltip. Nothing in the interface resembles an order ticket.
+
+### Quieter surfaces
+
+* One radius scale (6, 8, 10, 14 px) and one card shadow. Focus rings, the navigation, the league tabs and the panel lose their outer glow; the Scan button keeps a toned one. League tabs are quiet tabs (transparent at rest, filled when pressed, no gradient border, small square counts). Status pills, chips and copy buttons are small rectangles, not capsules. Buttons brighten on hover and no longer lift.
+* The portfolio strip is one container with hairline dividers (two columns under 1024 px). Cohort bars are unboxed. Table headers sit on the base surface; table sublines are one step brighter. Passive cards do not react to hover.
+* **Tabular numerals** at the body level, so prices, percentages, stakes, counts and timestamps align in every column.
+* Nothing decorative was added: no radar, no terminal output, no extra glow or motion. The intro and its playback rules from round 8 are untouched.
+
+### Title Case
+
+* Every word of rendered interface text starts with a capital: labels, buttons, headings, tabs, table cells, status lines, sublines, tooltips, dialogs and explanations alike (one rule on the body, `text-transform: capitalize`, so new copy follows it without being rewritten). Typed values in inputs keep their own case, and the probability-points unit stays `pp` (templates render it through `ptsH()` / `PP`). Clipboard text and exports are unchanged.
+
+### Verification
+
+* `python -m pytest -q`: 102 tests pass. `interaction_qa.py`: 94 checks pass; the drawer and Lens checks were rewritten around the single panel (Enter opens it beside the list with no dialog, the row stays marked and focused, ArrowDown moves, Enter updates in place, ArrowRight moves to Evidence, Escape closes and returns focus; the chip routes to Research where On The Board marks the selection, to Markets where the row is selected, and Open On Board returns to the same row with the panel open; History's Open In Markets navigates; the chip clears; the 360 px sheet carries the summary, the basis line and the four sections and Record Bet opens the form; the ladder, the venue explanation, the evidence columns, the Risk details and the timeline all work in their sections; the open section survives a selection change; Close returns to the list with focus on the row; the record form says nothing is sent to a sportsbook and saves with Save To Journal). `shots.py 1440 390`: no console errors.
+* Before and after screenshots at 1440 and 390 px are in `docs/qa/before-after/round9/` (board, detail panel, evidence, home, markets, research game, journal context, record bet, performance; phone board, detail, home, markets).
+
+---
+
+## Round 8: a working tool (0.8.0)
+
+The brief: Iridium should read like a tool for someone who understands betting. Remove the overexplaining, make Settings scannable, repair the intro's playback without replacing it, tighten the quantitative language, and remove the signs of an unfinished product.
+
+### Less copy, same information
+
+* Every page, dialog, tooltip and empty state was read against one test: does this line change a decision? Repeated definitions, reassurance, obvious instructions ("click a bet", "click a venue", "click a bar"), commentary on how the interface works ("Light communicates interaction", the row explaining that text is selectable), the glossary paragraph under the Opportunities table, the per-page demo paragraph, the Lens section subtitles, the Performance paragraphs under the tables and the Journal's chart hint are gone. Demo status is the DEMO pill in the top bar and the Research Only labels on the data.
+* Methodology moved into expandable details where it belongs: How A Stake Is Sized (Settings), Probability And Sizing and How This Was Built (drawer and Lens), Method (Performance > Model), Providers And Setup (Settings), Help (Settings), How To Read It (player insights). Definitions stay on demand through the "?" buttons (keyboard, click and touch).
+* No visible policy identifiers, scan or decision ids, or file paths (docs/... references, pricing engine versions) anywhere in the interface.
+* Empty states state the condition and the real block, then offer the useful action: **No Eligible Bets** names the most common blocking reasons from the board (exposure limit, not at your books, price stale, no value at this price) and offers View Watch List; No Scan Yet offers Scan Now; No Bets Recorded offers Record Bet; an empty league offers Leagues To Scan.
+
+### Settings
+
+* Four compact cards of label and value rows read from the saved settings: **Profile** (name, bankroll, 1u with its share of bankroll, monthly goal, my books), **Sizing And Limits** (Kelly fraction, max bet, total exposure limit, per game, per team, per venue, every limit stated as a percentage of bankroll), **Data Connections** (odds feed, mode, credits, push alerts, leagues to scan) and **Display** (definitions, glow, motion, density, intro Play On Launch and Replay, forget preferences). Data Health and Quit follow; Help is collapsed.
+* Applies Next Scan appears only when the saved bankroll or books differ from the last scan's. Credits show the reported number (a genuine zero is 0) or Not Reported. No privacy or API-cost promises. Smaller buttons and cards.
+
+### The Iridium Reveal, repaired
+
+* Plays **once per fresh launch** of the app (a new tab or window), never on reloads, navigation, filtering, scans or re-renders. Play On Launch can be turned off in Display; Replay is there and in the command menu.
+* The sequence starts only once the overlay is visible and painted (two animation frames, after the wordmark's font is ready); every animated element is reset and the CSS keyframes and the SVG light start on one clock, on the first play and on every replay.
+* Repaced to about 3.7 s: glow 0.0 to 0.4 s, the light traces the bar 0.4 to 1.5 s with its trail dissipating, the light settles into the detached point and the highlight sweeps 1.5 to 2.25 s, IRIDIUM rises 1.9 to 2.65 s, the finished composition holds to 3.3 s, then a 0.4 s dissolve into the application, which has been loading underneath the whole time.
+* Dismissal is triggered by the end of the last keyframe (the glow); a 5.2 s timeout exists only as a recovery. A hidden tab does not start the reveal until it is shown, and a tab hidden mid-play pauses and resumes. The app is inert under the overlay and the first-run dialog waits for it; Skip is focused, so Enter, Space or Escape skips. Motion set to Reduced shows the finished composition with a gentle fade. Timers and listeners are cleaned up on every end, so replay is consistent and the overlay cannot stick.
+
+### Language and quantitative meaning
+
+* **Suggested Stake** replaces Approved Stake everywhere (column, drawer, Lens, compare, journal context). The sizing text describes the configured Kelly fraction and cap read from the configuration (0.25× Kelly, 3% max bet by default), never "fastest growth without wild swings".
+* **1u ($)** replaces Unit Size ($ Per Bet). **Stake Ratio** (recorded stake ÷ suggested stake) replaces Fill Ratio; Under · Zero Stake replaces Partial · Zero Fills. **Bet CLV (pp)** on recorded bets is distinct from **Signal CLV (pp)** on the reference. EV (%), Edge (pp) and CLV (pp) keep their units in their labels.
+* The scan's actual age replaces Data Is Current (Home, Opportunities strip, phone strip).
+* Consequential labels stay beside the data: Research Only, stale or indicative prices, unknown fees, small samples, missing references, the binding cap.
+
+### Unfinished-product signs
+
+* Shared context is shown once: the environment, scan time and mode live in the top bar; the Journal's range and basis live in its context bar, not in every tile; Performance tiles carry only the sample and range that scope them.
+* Home leads with what is usable now (eligible or research-only count, watching count and the most common block), P&L this month, open exposure with risk left, and scan age. The streak and the monthly goal are secondary (a streak note and a thin goal line inside This Month); the Journal's sixth tile is units rather than the streak.
+* Passive cards stay still; hover is reserved for controls; text stays selectable.
+
+### One shared grid
+
+* Home is laid out on one four-column CSS grid: the header spans all four columns, the four metric cards take one each, and the lower panels take two columns each (This Month beside Up Next, Today's Board beside Recent Bets), so the central divider falls between the second and third card and each pair of panels shares its top and bottom edges. Rows size to their content; panels in a row stretch to the same height with their lists anchored at the top; the cards' actions sit on one bottom line. When there are no upcoming games Recent Bets moves up beside This Month and Today's Board spans the width.
+* One spacing rule everywhere: 28 px outer gutters after the rail and along the right edge (the top bar, the league bar and the page share them), 24 px between cards and 24 px inside them, on Home and across the other pages' cards, tiles and grids; 16 px on phones. Panel headers are separated from their content by a hairline; list rows have 14 px of vertical padding.
+* Settings is two by two (Profile and Sizing And Limits above Data Connections and Display), the cards in each row stretched to share edges.
+* Narrower desktops (under 1280 px) use two metric columns with the panels stacked; under 1024 px the cards become the swipe strip and everything is one column. No horizontal overflow at 1440, 1280, 1024, 768 or 390.
+
+### Verification
+
+* `python -m pytest -q`: 102 tests pass. `interaction_qa.py`: 82 checks pass, including eight new intro checks measured in real time (running at 1.0 s with the app inert and Skip focused; complete at 3.0 s; dissolved by 4.4 s; no replay on reload; Replay restarts in sync; Escape skips; the still version with Motion set to Reduced; Play On Launch off). A separate real-time harness measured fresh launch, replay, Skip, a 1.5 s slow startup, a background tab at start and mid-play, reduced motion and Play On Launch off; a 4.6 s capture of the reveal is included (Iridium-reveal.gif). Screenshots at 1440 and 390 for every screen, plus the empty states on a fresh database.
+
+---
+
+## Round 7: Home and the interface detail pass (0.7.0)
+
+The request: keep the colours, restructure the details after Apple Music, Strava, Copilot (dark) and Uber, and give every user a Strava-style profile screen that opens with their P&L, profit goal and whatever else matters. It is on the desktop as well as the phone, because the same answer ("where do I stand today, what is on, what did I bet") is the first thing a desk wants after launch, and the desktop had no screen that said it in one glance.
+
+### Home (the first screen)
+
+* **Profile header**: your name (set in Settings; the avatar shows your initials, the Iridium mark when no name is set), the environment, the last scan, how many games are in view, bankroll, unit and the books you use. Edit opens the settings dialog.
+* **The card strip** (a four-up row on the desktop, a swipe carousel with dots on the phone): the streak (wins or losses in a row, the all-time record, Record Bet), the monthly goal (profit this month against the goal, a progress bar, settled and pending counts), the risk budget (what is left of the exposure cap, open and planned stakes) and data status (current, ageing, or no scan yet, with Scan Now).
+* **This Month**: Total P&L, ROI, Win Rate and Open Exposure for the month by placement date, the units won or lost in a medal, the best and worst day, the max drawdown, and a cumulative profit curve across the month.
+* **Today's Board**: the four best playable contracts from the last scan, each opening the Lens or drawer on Opportunities (`#/opportunities?open=<selection>`); when nothing passes the price test the top of the watch list is shown instead, labelled as such.
+* **Up Next**: the games starting soonest with their signal count and best movement score, opening the game's research. **Recent Bets**: the latest six, each opening its context drawer in place (price, stake, outcome, closing-line comparison, decision context, audit trail, Edit).
+* Served by `GET /api/home?environment=`; the page re-reads itself after every scan and after every bet saved or edited. Demo data is labelled on the screen. Nothing on Home is a recommendation and nothing on it changes a stake.
+
+### The detail pass (colours unchanged)
+
+* Pill buttons and pill segmented controls, rounded inputs, 20 px cards and 14 px tiles with the same hairline borders, round icon controls in the top bar, bolder page titles on the phone, divider lists (no boxes inside boxes) on Home. Tiles stay still; hover is reserved for controls.
+* **Phone navigation** is five items with a raised central **Record** button (Home, Board, Record, Journal, More), after the pattern the Strava screenshot showed; More holds Markets, Research, Performance and Settings. Home is the first item on the desktop sidebar and the default route.
+* Settings gains **Your Name** (shown on Home; stored locally, never sent anywhere). The command menu lists Home. The top bar's search control is a 300 px field on the desktop (a round button on the phone), set apart from Scan.
+* **One surface.** The sidebar, the top bar and the page share the same background and the same ambient light, with no lines and no brightness steps between them: the sidebar has no panel and no edge, the top bar has no line and no tint at rest (its blurred tint appears only once content scrolls under it, so the title and controls stay clear), and the page is the same surface. On the phone the bar's title matches the bottom-bar label (Board for Opportunities).
+* **The sidebar is an icon rail.** A narrow column (100 px) with the mark at the top and the seven tabs as a 28 px icon over a short label, spread from the level of the page's first element (Home sits beside the profile avatar) down to near the foot of the window, with Settings after a short divider; the spread is capped on a very tall monitor and closes up on a short window. It never runs blank, the pages gain the width, and it sits on the same surface as everything else.
+
+### The Iridium Reveal plays to its end
+
+* The dissolve into the application now starts only once the full 2.2 s sequence has completed (the hold included) and takes 0.4 s, so nothing in the reveal is cut short; previously the dissolve began at 1.85 s, inside the hold. The wordmark's font is preloaded so IRIDIUM is crisp from its first frame on a first launch.
+* The reveal now follows only the app's own Motion switch (Display Preferences). It no longer consults the operating system's animation setting, which Windows often has turned off for performance and which made the intro appear as a 0.9 s still splash with no movement. With Motion set to Reduced in the app the still splash is kept.
+
+### Verification
+
+* `interaction_qa.py` adds 11 checks (Home is the first screen; it shows P&L, goal, risk budget and data status; Record Bet opens the form in the current environment; a board row opens that selection on Opportunities and the `open` parameter is consumed; a recent bet opens its context drawer in place; the name saved in Settings heads the page; no sideways scroll on the phone; the five-item bottom navigation with Record in the centre; the central Record button; Journal and More > Performance reach their destinations). `shots.py` captures Home at every viewport. 102 unit tests pass unchanged.
+
+---
+
+## Round 6: the workspace brief and the Iridium Reveal (0.6.0)
+
+The brief asked for a credible, advanced research workspace organised around Find → Compare → Research → Size → Review → Record → Evaluate, with the previous audit's findings verified against the current build. Most of the audit's interface items were already fixed in rounds 4 and 5 (metric tiles still, badges removed, pp units, Title Case tiles, no-vig wording, Avg. Signal CLV); this round covers what was left, in the brief's order: confirmed data and calculation defects, workflow reliability, content hierarchy, responsive layout, then polish.
+
+### Confirmed defects fixed
+
+* **A bet recorded by hand landed in the wrong environment.** Recording a bet that is not tied to a scanned game stored it as `live` even while the app ran in demo, so it vanished from the Journal's demo cohort and Performance did not reflect it. The record form now carries the environment you are working in (`logform.js`, `journal.add` honours it); `test_workspace.py` pins the behaviour. Saving a bet now updates the Journal and Performance > Your Bets at once (verified in `interaction_qa.py`).
+* **Precision could hide a meaningful value.** `signed`, `pct`, `pts` and `money` now add decimals only when a nonzero value would otherwise round to zero: +0.04% is never shown as +0.0%, $0.40 never as $0, +0.004 pp never as +0.00 pp. Zero stays zero; nothing is rounded upward.
+* **"just now ago."** One helper (`ago()`) writes every age: "just now", "7 min ago", "age unknown".
+* **Raw venue keys** in the Performance tables (paper orders, observations, execution) are now venue names.
+
+### Workflow and hierarchy
+
+* **Record Bet** everywhere a bet is written down (the drawer, the Lens, Markets, Research props, the Journal); the form is titled Record Bet and saves with **Save Bet**. Iridium never places bets, and no label suggests it does. The form records the stake you actually risked and keeps Iridium's suggestion apart (`suggested_stake`, shown exactly, never used as a default when the suggestion was no stake).
+* **Performance** tiles name their sample, date range and calculation basis: Beat The Close Rate (qualified closes, share whose side closed better), Avg. Signal CLV (mean over qualified closes, reference movement, not a price taken), Win Rate (decided games, pushes excluded), Signals Fired (environment and first-to-last date), Net ROI (Paper) (settled orders, fees in the all-in price), Unique Orders (first-to-last order date), and under Your Bets: Total P&L (settled of recorded, date range, placement basis), ROI, Win Rate with its 95% interval, Max Drawdown (peak to trough of cumulative profit), Open Exposure (stake at risk). The ledger, the paper report and the journal summary now return `first_*` / `last_*` dates.
+* **Research**: the team Stats tab states games logged, source, data as-of time and season beside the records, and flags small samples; the game Overview names the no-vig probability as the market reference, states the model's status and completeness with its missing inputs, and warns when player logs are missing for a team.
+* **Settings** reorganised into Data Connections (odds feed state, mode, credits, push alerts, leagues to scan, sources), Sportsbooks And Venues, Bankroll And Units, Exposure Limits, Display Preferences (beginner definitions, glow, motion, density, intro replay, selectable text, workspace memory) and Data Health, each with a plain-language line on what the setting does.
+* **Copy**: Title Case for navigation, headings, buttons, field labels, metric titles and short subtitles across every page and dialog (Open Exposure, Risk Budget Left, Actionable Now, Data Status, What Is Available?, Supports The Thesis, Price History And Timeline, Open In Markets, Return To Latest, Save View, Scan Now, Max Per Game (%), and so on); sentence case for explanations; P&L, ROI, CLV, EV, +EV, N/A, pp and league names preserved.
+* **Text is selectable** everywhere (text, odds, probabilities, explanations) with a brand-coloured selection; only controls and the brand mark opt out. The explicit Copy buttons stay.
+
+### The Iridium Reveal (loading screen)
+
+* Rebuilt from `Iridium.ico` measured pixel by pixel (256 px frame): the rounded plate (radius 52), the bar from (91.2, 210.6) to (127.4, 58.7) at width 58.4 with round caps, the horizontal cyan → blue → violet gradient across x 62 → 156, and the detached white point at (181.5, 69.5), radius 24.5. The sidebar mark, the phone header mark, the favicon and the empty-state mark share the same geometry.
+* About 2.2 s on a charcoal background: 0.00–0.25 a concentrated glow forms where the mark will be; 0.25–0.95 a point of light traces the bar from foot to head (SVG SMIL motion, cubic-bezier .45 0 .2 1), revealing the mark behind it with a short trail that dissipates; 0.95–1.35 the light settles into the detached point and grows into it, one restrained highlight sweeps the completed mark (masked to the bar), the glow softens; 1.15–1.65 IRIDIUM rises 10 px into place with its letter spacing resolving from 0.22 em to 0.34 em; 1.65–2.20 hold, then a 350 ms dissolve into the application. First launch only; Skip while it plays; replay from Display Preferences or the command menu; reduced motion (system or the switch) shows the finished composition still.
+
+**Regression checks**: `test_workspace.py` (2 tests), the suite (102), `interaction_qa.py` (65 checks: adds precision and age wording, selectable text, no "just now ago", stake consistency between the recommendation and the record form, Record Bet / Save Bet labels, saving a bet updates the Journal and Performance at once, table count equals the CSV export of the same cohort, context bar counts, Performance tiles name sample and basis, mobile nav to Research and More > Performance, a scan re-rendering the research status), `shots.py` at 1440 / 1024 / 768 / 390 with no JavaScript errors.
+
+**Limitations**: Net ROI is labelled on the paper record (its prices are all-in); the Journal's ROI stays ROI because a hand-typed price may or may not include venue fees; pitch mix and velocity remain unavailable (DATA_SOURCES.md); the reveal's SMIL light needs a browser with SVG animation (every current browser has it; with it unavailable the mark still draws and the wordmark still rises).
+
+## Round 5: the design brief (0.5.0)
+
+The brief asked for a distinctive, premium research application built on the existing one, in a set order: lighting, typography, spacing and the phone hierarchy first; then Iridium Lens and the visual price comparison; then the historical timeline, the comparison dock and the connected Journal. Every number on the new surfaces comes from the existing engine or from stored records; nothing here changes a stake, a decision or a record.
+
+### 1. The lighting system
+
+* Three coordinated layers, all drawn behind content. **Ambient light**: a stationary cyan-violet glow around the upper edges (`body::before`, plus a one-pixel illuminated top edge). **Selection light**: a fine illuminated border on the active nav item, the active tab, the selected row or card, the open Lens panel. **Interaction light**: a restrained ring that follows the pointer along the border of hovered or selected surfaces (`.lit`, a masked pseudo-element, `--mx/--my` set from `pointermove`; off for touch). The logo's proximity glow and the Scan button's reactive lighting are unchanged.
+* Keyboard focus is as clear as the selection light: a cyan outline plus a soft glow (`:focus-visible`).
+* Transitions run at 150 / 180 / 220 ms; decorative glow fades over 650 ms. **Appearance** (Settings, and the command menu): glow Standard / Subtle / Off, Reduce motion (also follows the system setting), density Comfortable / Compact. Stored in this browser as `iridium.prefs`, applied as `data-glow / data-motion / data-density` on `<html>` before the first paint.
+* Light communicates interaction and selection only. Results (green / red), eligibility and quote freshness keep their explicit labels and semantic colours whatever the glow setting.
+
+### 2. The visual signature
+
+* The mark's rising stroke and detached white point reappear as small details: the active navigation indicator (a tilted gradient stroke with a white point), section markers before every `h3`, the last observation on every price chart (a white point with a faint halo) and the latest point of the cumulative P&L line.
+* Deep graphite surfaces (`#0A0D13` / `#11161F`), slightly raised panels with a fine illuminated top edge, translucent floating controls (top bar, action bars, dock, bottom nav, command menu) with backdrop blur. The brightest treatment is reserved for the focused workspace (the open Lens).
+* Geist stays. Decision-critical numbers are larger and heavier (tile values 27 px / 800), supporting labels quieter, numeric columns aligned with tabular figures. The Lens uses sectioned layout with hairlines instead of a stack of identical cards.
+
+### 3. Iridium Lens
+
+* The quick drawer stays. **Expand** turns it into the Lens: on wide screens the opportunity list (a compact four-column version) stays on the left and the selected contract's analysis fills the right; on phones the Lens is a full-screen sheet with a persistent selection header and a reachable action bar. Filters, the selection and the list's own scroll position survive every selection change; selecting another row updates the panel in place. The split is resizable (drag the separator or use the arrow keys) and remembered.
+* Three questions. **What is available?** the exact selection, line and settlement rule, venue, price (with the after-fee price for prediction markets), size, fee, when the price last changed and when availability was verified. **Why investigate it?** the no-vig probability with its source, the model estimate, confluence and movement score, then the evidence. **What changes the decision?** the minimum price for +EV, the break-even cost at the venue, the current price and EV, offer and reference freshness with their limits, kickoff, the approved stake and the binding exposure cap.
+* Calculations and source records sit behind deliberate expansion: price history with the timeline, price validity, how this was built (policy, scan and decision ids). Copy controls for the price line and the decision summary; a Compare pin; Explain, Journal and Game Research in the action bar.
+
+### 4. The price ruler and the venue ladder
+
+* **Price ruler**: the available quote, the no-vig price and the break-even threshold on one labelled scale, the cost per $1 of payout (the implied chance). The band between quote and no-vig is the edge (green) or the overpayment (red). At sportsbooks break-even equals the no-vig price and the ruler says so; at venues with fees the break-even mark moves.
+* **Venue ladder**: every quote the board saw for the same exact contract, re-priced through the board's own pricing engine (`GET /api/whatif?selection_key=`, `markets.bridge._ev_and_plan`): price and all-in cost, net EV, edge, fee, verification age and status, size. Quotes for a different line or settlement rule are listed apart and labelled. Missing values are written out: fee unknown, size not read, no update time. Clicking a venue explains how its price changes the calculation (edge, net EV, the unconstrained quarter-Kelly, the break-even cost and, for prediction markets, the break-even ask before the fee).
+
+### 5. The explorable price history
+
+* Every price chart can carry a **timeline scrubber** (the Lens and the Markets chart do). It moves through the stored observations only: at each one the readout shows the capture time, the Pinnacle update time, the Pinnacle price and implied chance, the no-vig and soft-consensus probabilities, the line, the best book then, and the **recorded eligibility** of the latest decision saved at or before that observation (never a later one). Lane markers show observations, saved decisions, journal entries and gaps in coverage (two hours or more). The selected observation gets a crisp white point with a halo; the mode is labelled **Historical** with an obvious **Return to Latest**. `GET /api/history?selection_key=` returns the decisions and journal entries behind the markers.
+
+### 6. Balanced evidence
+
+* **Supports the thesis / Challenges the thesis / Still unknown**, in aligned rows. Each supporting item carries its source (Pinnacle price feed, books' prices, team game logs, head-to-head and starter logs, the baseline model), the period it covers (price history since first observation, or the freshness-weighted window of a trend) and the sample size where the signal reports one (effective n, observations) or "sample size not reported". Overlapping statistical windows are grouped (L5 / L10 / L20 share games; price movement and book prices share the same price data) and counted as one line of evidence. Clicking an item opens the underlying research (Markets for price evidence, the game's Stats or Overview for the rest).
+* Challenges list the signals on the other side and a price at or below the no-vig price. Unknowns (no usable price, order book not read, fee unknown, no player logs, no model reading, injuries and lineups) are amber and sit beside the evidence so they affect the reading.
+
+### 7. The comparison dock
+
+* Pin two or three opportunities, players or pitchers from the Lens, the quick drawer, a starter card or a player page; the dock is persistent (remembered as a workspace preference) and inert behind dialogs. **Open comparison** aligns shared rows: for opportunities the game, status, best usable price, no-vig probability, net EV, edge, approved stake, movement score, confluence, signals, conflicts, verification age and model estimate, with the better comparable value marked and every missing value written as missing. For players, the same windows (L5 / L10 / L20 / season) and rates against each player's own line. For pitchers: handedness, ERA (season, last 5, home, away), FIP or K-BB proxy, strikeouts, walks and hits per start, pitch counts, rest pattern, strikeouts over the last ten starts on one shared scale, and verified prior starts against the opponent with the final score where the team log holds it. **Pitch mix and velocity are listed as not available**: they need Statcast pitch-level data, which the current sources do not supply (see DATA_SOURCES.md). No similarity rating is computed.
+
+### 8. Since your last scan
+
+* After a scan, the Opportunities page shows a compact summary derived from the actual differences between the previous and the new board and event lists: prices that changed, selections that became eligible or ineligible, quotes that went stale, newly available research (new games, new signals, player logs or props now loaded), plus new and departed selections. Each item opens in context; changed values flash briefly and settle. The no-reorder protection stays: while a drawer or the Lens is open the list keeps its order and the "new ranking available" control applies the refreshed ranking deliberately. The Scan button reports the real processing state (`aria-busy`, "Scanning…", "Loading…", and it follows the server's `running` flag), and completion is announced with the counts.
+
+### 9. The connected Journal
+
+* A sticky context bar keeps the active range, date basis, environment, sport and counts visible. Click a calendar day or a P&L bar / point and the table shows that day's or period's bets; the calendar highlights the days in the chosen period and a chip clears the selection. Pointer or keyboard focus cross-highlights the matching day, bar and rows. Settled days are green or red, pending days dashed, days with no activity dimmed, with a legend.
+* Click a bet for its context (`GET /api/journal/{id}/context`): the recorded price and implied chance, the stake in units, the outcome, the saved decision it came from (price, no-vig, EV, approved stake, policy, price drift), the closing-line comparison for the exact contract and the price taken (or the reason it is unavailable), notes with a copy control, the audit trail, and Open in Lens when the selection is on the current board. Result colours stay green and red, never the brand gradient.
+
+### 10. The phone
+
+* The opening area is compressed: a concise environment and data-status strip (mode, scan age, warnings, Scan now when the scan is stale), the portfolio metrics in an expandable summary (with the "settings changed, re-scan" warning inside it, next to the stakes it affects), the status filter in the toolbar and the secondary filters (search, market, venue, saved views) in a labelled bottom sheet with a count badge. Cards keep the price, no-vig, EV, stake in units and the quote age visible. The Lens is a full-screen sheet with a persistent selection header; the bottom nav, the dock and sticky action bars respect the safe area, and every hover interaction has a tap or keyboard equivalent (chart points by keyboard, cross-highlighting on focus).
+
+### 11. Daily-use details
+
+* **Command menu** (Ctrl/Cmd+K or the Search control): pages, leagues, teams and games on the board, players (indexed once their team's research was opened), saved views, recent research, opportunities on the board, appearance settings and intro replay. Arrow keys, Enter, Escape.
+* Remembered preferences: density, visible columns, Lens mode and size, comparison pins, saved views, recent research, players index. Settings > Appearance can forget them.
+* Copy controls for the price line, the decision summary, the analyst's text and journal notes. Stale state: the data-status card and the phone strip turn amber with a Scan now action when the last scan is more than two hours old; empty, loading and error states keep their next action.
+* The cinematic intro is unchanged, plays on the first launch only, has a **Skip** control, and can be replayed from Settings > Appearance or the command menu.
+
+**Regression checks**: `iridium/tests/test_lens.py` (3 tests: the ladder reproduces the board's pricing, history is environment-scoped, journal context carries the decision and close), the whole suite (100), `docs/qa/interaction_qa.py` (51 checks: Lens, ruler, ladder explanation, evidence columns, in-place selection with scroll kept, timeline historical mode and readout, dock and comparison, collapse, command menu, scan button state, since-scan summary, appearance), `docs/qa/shots.py` at 1440 / 390 (no JavaScript errors; the only console messages are the sandbox's blocked crest downloads).
+
+**Limitations**: pitch mix and velocity are not available from the current data sources; the timeline shows what the scans stored, so a thinly observed game has a thin timeline; the comparison marks a better value only where higher or lower is unambiguous; preferences live in the browser profile, not in the database.
+
+## Round 4: the October 2026 audit brief (0.4.0)
+
+The brief was applied as written, in its five phases. Three of its interface points reversed earlier requests; the owner chose to apply two (the launch animation plays on the first launch only; the metric tiles stay still) and to keep the third (the page remains uncopyable with the mouse). Every finding in the brief was reproduced on this revision before it was fixed (the 120-minute-old offer, the clock-less offer and the 500-minute-old reference all stayed eligible with a stake; the $1 all-in cost showed +0.05%; the Kalshi fee scaled from one contract).
+
+### Phase 1: pricing integrity
+
+**Changed behaviour**
+
+* Freshness on both sides. Every offer and the reference estimate are checked on two clocks (when the price last changed, when its availability was last verified) against limits that depend on the feed and the time to start: base 30 / 90 minutes (`QUOTE_STALE_MIN` / `QUOTE_EXPIRE_MIN`), halved for prediction markets and inside the last two hours, doubled a day out. Stale, expired, suspended, unverified or clock-less prices never carry a stake; the eligibility states `stale` and `unverified` were added. The stored decision is immutable; `/api/board` overlays `current` (ages, kickoff, actionable) on every read and the page re-reads it each minute, so pregame guidance expires at kickoff on its own. The drawer keeps a visible "not actionable right now" warning above the frozen snapshot.
+* Contract registry (`markets/contracts.py`): venue contract id, canonical game, participants, start, doubleheader number, market, side, signed line, period, tie rule, overtime, resolution source, fee rate, tick, minimum. Binding to a Kalshi or Polymarket market needs both team names and agreement on the start time; two dates or a doubleheader stay unbound ("ambiguous"). NO shares are their own proposition ("not Eagles") unless the sport has no tie state; a declared venue tie rule (YES loses, 50-50) is a separate cash flow in EV and Kelly, shown in the drawer with `rules_verified=False` until checked per contract.
+* Executable offers. Prediction-market prices from a feed or a market list are `indicative`; the venue's order book is read for the bound contract (Kalshi bids mirrored into asks; Polymarket CLOB asks with the book's own timestamp, tick size and minimum). A fill is walked across the asks for the intended quantity; a book that cannot cover 75% of it is `insufficient_depth`. Cached list prices keep the list's fetch time and are never stamped "now".
+* Costs at size: Kelly proposes a stake, the stake becomes a quantity, the quantity is filled, the fee is charged once for that order (Kalshi: 7% x P x (1 - P) per order rounded up to the cent; Polymarket: the published rate, else `POLYMARKET_FEE_RATE`, else UNKNOWN, never zero), the all-in cost re-prices EV and Kelly; the loop repeats until the quantity settles. `contract_ev` no longer clamps a cost of $1 or more: the return is negative and stays negative. A stake under `MIN_STAKE` ($1) is not a genuine order.
+* Arbitrage is execution-aware (`core/arbitrage.py`): legs are fee-inclusive executable prices at venues you can use, every settlement state is priced (a tie that refunds is neutral, a leg that loses on a tie makes the set non-exhaustive), capacity limits the total, and anything indicative or incomplete is a `potential_arbitrage` research signal, never a locked profit. Two 49-cent shares with fees are not an arbitrage.
+
+**Regression checks**: `iridium/tests/test_pricing_integrity.py` (15 tests). **Views**: `docs/qa/before-after/desktop-opportunities-*.jpg`, `desktop-decision-drawer-*.jpg`. **Limitations**: venue rule text is declared, not fetched; Polymarket's fee formula is applied as notional x rate x (1 - price) rounded to five decimals and should be confirmed against the venue's current documentation before trading; order-book reads need the venue APIs reachable (otherwise the price stays indicative and unstaked).
+
+### Phase 2: risk and evidence
+
+* Portfolio allocation (`engine/portfolio.py`) runs on every board: pending journal bets and open paper orders count as open risk; limits for total open risk, per game, per team and per venue (Settings); bets on one game or one team share a cap, stated as a conservative assumption. Each pick keeps the unconstrained Kelly stake, the approved stake, the binding cap and the budget left; the Opportunities page carries a portfolio strip.
+* Exact-line identity everywhere: confluence pools evidence by market, side AND signed line (Home -3.5 and Home -7.5 never share a pool; Away +3.5 opposes Home -3.5 only); line-less leans are bound to the main line explicitly; the board deduplicates by the home-signed line (never |point|); picks only take signals at their own line.
+* Push-aware definitions: model legs are compared with the sportsbook reference as P(win | decided); the full triple travels in the evidence; integer-line EV is scaled by the estimated push mass; Kelly keeps the decided formulation (the standard result for refunded stakes).
+* Replay isolation: the ledger, decisions and paper orders carry a `run_id`; uniqueness is per (environment, run); every backtest or simulation gets its own run and can never touch or be counted with live evidence; reliability can be computed as of a moment (only games that had started), and several signals from one game count as one observation. The signal replay is labelled as signal grading only; `python -m iridium simulate` (and `POST /api/simulate`) is the chronological paper-trading replay of the whole price-evidence policy.
+* Score corrections are versioned (`results_history`) and re-graded with an audit (`engine/settle.regrade_event`, `POST /api/regrade/{event}`): ledger rows, decisions, paper orders and journal entries graded under an older score version are graded again, the previous outcomes kept.
+
+**Regression checks**: `iridium/tests/test_risk_evidence.py` (8 tests). **Limitations**: dependence between bets is assumed, not estimated; the simulation replays price evidence only (stats-based evidence is not stored historically).
+
+### Phase 3: record and workflow
+
+* Paper orders (`engine/paper.py`): one order per selection the first time it is eligible (`first_eligible/1`), unique per (environment, run, selection); repeated scans add observations, never fills; Performance reports unique orders and games, with observations listed separately. Venue contracts settle by their declared tie rule.
+* Journal cohorts: one server-side cohort with an explicit date basis (placed / settled) feeds the tiles, chart, calendar, accuracy, table and CSV; the chart says which basis it uses. The log form records the stake you actually entered, keeps Iridium's exact suggestion separately (`suggested_stake`), gives a pass no default, and reloads the journal and performance records after every save. Create and edit share one validation; an edit rebuilds the selection key and the derived numbers; every settlement and every profit change is written to the corrections log in the same transaction.
+* Caches and failures: research payloads are keyed by scan id and dropped on a new scan (a stale body is labelled when it slips through); a failed refresh keeps the last data on screen with a "live status unavailable since" box and marks every status unknown, so retained data never hides a later failure. Provider fetches report `ok | partial | healthy_empty | unavailable | rate_limited | schema_error` per league, surfaced in Data Health and the scan warnings; a failed fetch is never "no games".
+* Navigation: the drawer's Game Research and Open in Markets links and the mobile More menu are plain anchors (the route change closes the dialog); modified clicks keep native behaviour. Clear in Leagues keeps an intentionally empty list (the Scan button then asks for a league).
+* Local-server protections: the server listens on 127.0.0.1 only (`IRIDIUM_ALLOW_REMOTE=1` to override), refuses foreign Host and Origin headers, and requires a per-process session token (served in the page) on every mutation.
+
+**Regression checks**: `iridium/tests/test_record_workflow.py` (5 tests) and `docs/qa/interaction_qa.py` (30 checks). **Limitations**: a hosted release still needs accounts, per-user isolation and server-side secrets; none of that is claimed.
+
+### Phase 4: design
+
+* Calmer hierarchy: tiles are still (no hover motion), descriptive scores are neutral (no glow or gradient), the brand gradient is confined to brand and action elements, signed P&L keeps its colour even on a hero tile, table text is 14 px with 12 px secondary text.
+* Opportunities is the decision workspace: a portfolio strip (bankroll, open exposure, risk budget left, actionable count, data status), search, market and venue filters, saved views, columns ordered around the decision (selection, venue and price, reference, net EV with the edge in points, available size, approved stake, verification age, status) with Tier and Move as optional columns, full venue codes with accessible names (no `BETRIVER`), selection width before scores, finer precision for small values, and the demo filter labelled Research Only.
+* One drawer with a six-point decision summary (proposition and settlement rules; available price, size and fee; reference and model estimates; net return and worst case at the approved size; approved stake, binding cap and budget left; thesis, counterargument and invalidation), a persistent action area that distinguishes reviewing a prospective position from recording a bet already placed, and provenance, calculation chains and evidence in expandable details.
+* Phones: the game-research comparison stacks into cards (selection, offered price, net EV and freshness together); the drawer is full-screen with a reachable action bar; filter state lives in the module or the URL and keyboard focus moves to the new page's heading.
+* Accessibility: definitions on demand through a focusable "?" in beginner mode (click, tap or keyboard; nothing on hover), arrow-key tabs, `aria-sort` on headers, inert background including the mobile nav during dialogs, a dedicated live region for short announcements instead of a live main area, 44 px targets on touch, contrast at least 4.5:1 (checked), 360 px and 200% zoom checked.
+
+**Views**: `docs/qa/before-after/*.jpg` (desktop Opportunities, decision drawer, Journal, Performance; phone Opportunities and game-research Markets). **Limitations**: Web Vitals are targets, not measurements; text selection stays disabled by the owner's choice.
+
+### Phase 5: advanced research
+
+* Calibration (`/api/calibration`, Performance > Model): decision-time reference and model probabilities are scored once graded (Brier, log loss, ten reliability bins with Wilson ranges), split chronologically by game (earliest 70% train, last 30% untouched holdout); the model is promotable only if it beats the market baseline on holdout log loss with at least 200 decided games, and promotion is a deliberate step: nothing in the stake path reads a model probability.
+* Execution (`/api/execution`, Performance > Execution): placed vs modelled price (drift), actual vs suggested stake (fill ratio, partial and zero fills), and wager CLV against the exact contract and the price taken, kept apart from signal movement.
+* Portfolio (`/api/portfolio`, Performance > Portfolio): exposure by game, team and venue, capital tied up, drawdown, and conservative stress scenarios.
+* Automation: `AUTO_RESCAN_MIN` re-scans only the leagues with games inside `AUTO_HORIZON_HOURS`, in the last scan's mode, while at least `CREDITS_RESERVE` credits remain; alerts fire on eligibility transitions only (new, materially changed, left), deduplicated and expired at kickoff; rankings are not redrawn while a drawer is open.
+* The analyst (`/api/explain`, the Explain button in the drawer): a packet of timestamped inputs with ids (selection, reference, offer, EV, stake, signals, conflicts, reasons, current status, coverage, unknowns) is rendered deterministically, or by a language model when `ANTHROPIC_API_KEY` is set, under the rule that every claim cites an input id and nothing outside the packet exists. Probabilities, EV and sizing stay in the deterministic, versioned code.
+
+**Regression checks**: `iridium/tests/test_advanced.py` (4 tests). **Limitations**: calibration needs graded live decisions to say anything; the language-model path is optional and its text is returned beside the packet so every claim can be checked.
+
+### Metric cards and labels (0.4.1)
+
+* Performance cohort bar: the `policy decision-policy/3` and `close window 180 min` badges are gone from the interface. The policy version and `CLOSE_WINDOW_MIN` are unchanged and still drive every calculation; the policy version stays in `/api/performance` and in the drawer's "How This Was Built" line, and the close window in `/api/status` (`quote_policy.close_window_min`) and `.env` (`CLOSE_WINDOW_MIN`).
+* Title Case on metric tiles and their supporting text (the CSS uppercase treatment is removed); established abbreviations are preserved: P&L, ROI, CLV, EV, N/A. Every "n/a" placeholder became "N/A".
+* Bettor terminology, checked against what each number measures: "No-Vig Probability" replaces "Reference" wherever a probability after removing the bookmaker margin is shown (Opportunities column, drawer, Research, Markets chart view); "Net EV" is explained as "+EV = positive expected value"; "Edge" is in probability points (pp); stakes are shown in "Units" (`1.5 Units`) next to the dollar amount; "CLV" keeps its definition button. The Signals tile that used to read "Avg CLV" measures how the no-vig reference moved after a signal fired (ledger: `close_fair minus pin_fair_at_fire`), not a price anyone took, so it is now "Avg. Signal CLV"; your own bets' closing value stays "Avg. Wager CLV" under Execution. Each term has a "?" definition button in beginner mode.
+* Units: probability-point differences (Avg. Signal CLV, Avg. Wager CLV, Edge, Gap, Divergence, Value Left, net move) display as `+0.29 pp` with the subtitle "Probability Points"; only true percentages (win rate, beat-the-close rate, ROI, net EV as a share of money risked) use `%`. Values and definitions are unchanged; only the presentation moved.
+* Tiles: supporting text wraps fully (no clamp, no ellipsis) and every tile in a row stretches to the same height; the Journal shows the full date basis ("October 2026 · By Placement Date"), bankroll and unit size ("Bankroll $1,500 · Unit $15"), "$0 Staked", "0 Settled · 0 Open", "0 Pending Bets" and "Peak To Trough, By Placement Date". The six Journal tiles use a wider headline tile on desktop, three columns from 1024 to 1279 px and two on phones. Cards inside a grid can no longer widen the page past the viewport on a phone.
+
+**Regression checks**: `docs/qa/interaction_qa.py` (30 checks, the drawer check reads the new labels), `docs/qa/shots.py` at 1440/1024/768/390 (no JavaScript errors), `pytest` (97). **Limitations**: labels inside charts' SVG axes are unchanged; the API field names (`fair_prob`, `avg_clv_points`) keep their old names so saved exports and scripts still work.
+
+## Stage 1: trustworthy identities and calculations
+
+**What changed**
+
+* Quotes carry three clocks (`source_ts`, `captured_ts`, `ingested_ts`) and a status; a missing source timestamp stays unknown. `Quote.age_minutes` and `markets/view.quote_status` mark quotes **stale** after 90 minutes and **expired** after 6 hours; expired quotes are never priced but keep their history. (`models.py`, `data/store.py`, `data/odds_api.py`, `markets/view.py`)
+* One canonical selection key, `event | market | side | signed line`, with home-signed spread lines. Home -1.5 and Home +1.5 never merge; the away spread uses its own signed line in the signal, the card, the journal prefill and settlement. (`models.selection_key`, `markets/view.canonical_line`, `signals/stat_signals.py`, `signals/ledger.grade_side`)
+* Win / loss / push triples (`core/prob.py`): normal and matrix distributions give `p_win + p_loss + p_push = 1`; whole-number lines carry real push mass; Under is its own leg; harder lines are monotonic. Settlement rules are versioned (`rules_version`): 1X2 home loses on a draw, two-way ties push, integer totals push.
+* Tennis: serve strength is hold rate **plus** break rate; raising the break rate can no longer lower the win probability. (`sports/tennis.py`)
+* Eligibility moved to the backend: `eligible`, `watch_price`, `watch_data`, `expired`, `research_only`, each with machine-readable reason codes and one-sentence texts (`models.REASON_TEXT`, `engine/board.build_picks`). Kelly zero stays zero in the API, the card, the drawer, the alert and the journal prefill. Grade B requires positive EV (`TIER_B_MIN_EV` cannot go below 0); there is no negative-EV tier and no minimum pick count.
+* Fees: the Kalshi fee is rounded once per order, not per contract.
+* Events carry `environment`, provider IDs and a game number; demo events are tagged `demo`; a live scan without a key is refused rather than falling back to synthetic data. (`data/providers.py`, `engine/scan.LiveUnavailable`, `cli --live`)
+* Invented fallback odds removed: a prop price is bound to the exact line it was quoted at (`quoted`, `quoted_alt`, `no_quote_at_line`, `no_market`).
+
+**Evidence**: `test_timestamp_round_trip_preserves_source_age`, `test_spread_identity_home_minus_and_plus_never_merge`, `test_away_spread_signal_uses_its_own_signed_line`, `test_negative_ev_is_watch_price_with_zero_stake_everywhere`, `test_kelly_zero_is_preserved_by_bridge`, `test_expired_quotes_are_not_usable`, `test_soccer_three_way_draw_is_a_loss_and_two_way_tie_is_a_push`, `test_integer_total_push_mass_and_monotonic_lines`, `test_tennis_break_rate_direction`, `test_fee_rounds_once_per_order`, `test_prop_line_change_invalidates_the_quoted_price`, `test_live_scan_without_key_is_refused`.
+
+**Limitations**: quarter-line (Asian) markets are not supported and are not pretended to be; draw-no-bet is settled as a two-way market only where a book quotes it as such.
+
+## Stage 2: performance evidence
+
+**What changed**
+
+* Every priced row of every scan is frozen as a **decision snapshot** (`decisions` table: quote with clocks, reference and model estimates, policy version `decision-policy/2`, net EV, eligibility and reasons, stake). Later scans add rows; they never rewrite earlier ones. Scans are recorded with status and counts and published atomically (`scans` table, `scan:{env}:last_json`).
+* The ledger records environment, selection key, rules and score versions; reliability, hit rates and bands count **qualified closes** only (a close seen inside `CLOSE_WINDOW_MIN` = 180 minutes) and only in the same environment. Unqualified closes are stored with a reason. Rated picks are graded **as first fired, at their own line**; no maximum-score or cross-line merging. Cumulative rows are labelled as overlapping and disjoint bands are provided. Every rate carries a Wilson 95% range and a small-sample label. (`signals/ledger.py`)
+* Settlement is an explicit, idempotent job (`engine/settle.py`: Run Settlement in Performance, `python -m iridium settle`, or at the end of a scan). Viewing a page never mutates the record; pages show the last settlement.
+* Backtest uses a strict as-of rule (only observations at or before the cutoff), excludes events whose history begins after the cutoff, reports exclusions by reason, and runs in its own `replay` environment. (`engine/backtest.py`)
+* The journal keeps `unit_size_at_placement`, the actual price and side of every contract (Under is its own contract), an audited corrections log for every edit / settlement / deletion, and one cohort function that drives the summary, curve, calendar, breakdown, table and CSV export. (`journal.py`)
+
+**Evidence**: `test_environments_never_mix_in_ledger`, `test_replay_excludes_events_without_pre_cutoff_history`, `test_unqualified_close_is_recorded_with_reason`, `test_decision_policy_keeps_different_lines_apart`, `test_journal_units_survive_unit_size_change_and_props_bind_side`, `test_cohort_scope_is_shared_by_summary_curve_calendar_table_and_export`, `test_decision_snapshot_carries_its_provenance`, `test_demo_scan_publishes_decisions_and_settlement`, `test_ledger_grading_and_shrinkage`.
+
+**Limitations**: the "paper" environment exists as a scope but no forward-paper run has been started; that needs live scans over time (Stage 5).
+
+## Stage 3: statistics and MLB
+
+**What changed**
+
+* The backend owns sample selection: one pipeline (`stats/windows.select_window`, `select_team_window`) picks the games for H2H / L5 / L10 / L20 / L50 / this season / last season / home / away, and the same list feeds the record, the hit rate, the bars ("Showing N of M", paginated), the dates, the sample table and the CSV export. H2H and prior-season windows read the full log, not the latest 25 games.
+* Missing measurements (a null pitch count) are excluded and counted as excluded, never zero-filled.
+* MLB FIP uses the real formula when hits by pitch and home runs are known (`(13 HR + 3 (BB + HBP) minus 2 K) / IP + 3.15`); otherwise a labelled K/BB proxy (`sp_kbb_proxy`) is used and the stat catalog says which.
+* Team profiles and caches are keyed by event, so two games between the same clubs on the same day keep separate starters, logs, prices, reports and settlements.
+* Metric lineage: every stat definition names its source (`espn`, `mlb_statsapi`, `nhl_api`, `derived`, `external`); every game report carries `coverage` and `freshness`.
+* Models track missing inputs and report a confidence; below `MODEL_MIN_CONFIDENCE` they emit no signal and the row is `watch_data`. The model is labelled experimental everywhere and never used for stakes.
+
+**Evidence**: `test_l50_window_reconciles_count_hits_bars_and_dates`, `test_h2h_and_prior_season_use_the_full_log`, `test_missing_pitch_count_stays_missing`, `test_model_missing_inputs_emit_no_signal`, `test_two_games_same_teams_keep_separate_profiles`, `test_player_windows_and_default_line`, `test_demo_team_report_and_pitcher_patterns`.
+
+**Limitations**: no fitted model has been validated against the market on real chronological data; a "simplest fitted model versus market baseline" report cannot be produced from synthetic data and is therefore not claimed (see VALIDATION.md, section 5).
+
+## Stage 4: the interface
+
+**What changed**
+
+* Rebuilt as vanilla ES modules (`dashboard/static/js/`: `core.js`, `charts.js`, `intro.js`, `logform.js`, `app.js`, `pages/*`) on a design-token stylesheet (`css/app.css`): background #0B0E14 / #121722 / #192131, text #F2F5FA / #B4BECE / #929EB2, cyan-to-violet accent, 4 px spacing scale, 56 px rows, 120 to 180 ms motion, Geist (bundled, OFL) as the only typeface.
+* Four primary destinations (Opportunities, Markets, Research, Performance) plus Journal and Settings; 224 px left navigation and 64 px top bar on desktop; a bottom bar (Opportunities / Research / Journal / More) and card layouts on phones; hash router with deep links for every filter, tab, team, player, stat, line and window.
+* Opportunities: exact-contract table (desktop) and cards (mobile) with eligibility filters, sort, "new ranking available" when a scan lands while a drawer is open; the drawer shows price validity (three clocks and status), the probability chain, evidence for and against, and every book.
+* Markets: the moves table (and phone cards), the evidence panel, the enhanced odds chart, and Hit Rate By Rating with cumulative and disjoint views.
+* Research: all games regardless of signal strength, game pages with Overview / Markets / Stats / Lineups / History, the stat tracker, players, pitchers, props, zone maps.
+* Safety and access: no inline JavaScript; every control is a delegated `data-act` with JSON arguments; all text is escaped; dialogs trap focus, mark the page `inert`, close on Escape and return focus; visible focus on rows and tabs; request versioning so an older response cannot overwrite a newer selection; per-panel skeleton and error states; empty and stale states written in plain words; the intro is about two seconds long on every launch, and reduced-motion users get a still splash of under a second instead of movement.
+* Verified at 1440 / 1024 / 768 / 390 (screenshots in `docs/qa/shots/` are produced by `docs/qa/shots.py`); 17 interaction checks pass (`docs/qa/interaction_qa.py`).
+
+**The user's own list, item by item**
+
+| Asked for | Done |
+|---|---|
+| Cinematic logo intro: the ball rises inside the bar, pops out into place, the wordmark spreads from the centre while fading in, the slogan fades in place, subtle depth and lighting, minimal background | `index.html` + `css/app.css` (`#intro`): plays on every launch, about two seconds; under reduced motion the finished logo is shown still for under a second |
+| Remove the over-explaining paragraphs on the signals screen | gone from Markets for every sport |
+| Capitalise the first letter of every word in tab headings | every heading and tab is Title Case ("Hit Rate By Rating", "Small Sample") |
+| A simpler "Today's board" strip without words | rank, crest, side code, market code and score only |
+| Remove the explanation text under each tab | removed; the plain-English help lives in Settings |
+| Remove the "L10 7-3 · L10 3-7 · H2H" line under each game | removed everywhere |
+| Team logo next to the name and the record under it, every tab | `teamBlock` (crest + name + record) everywhere teams appear; monogram fallback when a crest is unavailable |
+| The logo's glow behind the nav bar, never overlapping it | the glow is a layer under the nav items (`z-index`); the bar always sits in front |
+| Consolidate Games and Stats: open the game, then the stats | Research: game list, then Overview / Markets / Stats / Lineups / History tabs |
+| Games tab lists all games for the day regardless of signal strength | Research lists every event of the scan |
+| Odds chart like the reference: straight segments between dots, gradient under the blue line, dotted orange second line, no Smooth/Step options, exact value and time on hover | `charts.oddsChart`: straight segments, gradient fill, dotted other side, tooltip on pointer and keyboard; Smooth/Step removed |
+| No em dashes anywhere; use a colon if needed | none in the interface, narratives, verdicts, docs or code comments that reach the screen |
+| Signal games at the bottom moved to the top, more space, delete unnecessary elements | the ranked strip is the first element on Markets; descriptions removed |
+| Geist as the main font, bold allowed | Geist 400 to 800 bundled from `@fontsource/geist-sans` (OFL licence included) |
+| Real league logos, dark until selected, then coloured | league marks from the public CDN, desaturated at rest, full colour when selected, with an icon fallback offline |
+
+**Second round (after review)**: the intro plays on every launch and was shortened to about two seconds; the sidebar footer text was removed; team crests are drawn with no box behind them (the monogram fallback keeps its tile); NCAAF and NCAAMB use their own league marks, looked up from ESPN's scoreboard and cached for two weeks, with a fallback chain (college-football / mens-college-basketball, then the NCAA seal, then a neutral icon); the dotted underline under tile labels is gone; the Performance and Journal tiles have the 300 ms hover (label underline sweeping left to right, 1.03 scale that does not move neighbours, a glowing logo-blue #60A5FA border); the six Journal tiles sit on one line from 1024 px up (three per row on phones) and the chart, goal, calendar, accuracy and bets follow directly beneath.
+
+**Third round (after review)**: ESPN's CDN turned out to have no league mark at all for college football, college basketball or tennis (it only publishes generic sport icons for them, which is why those pills showed a neutral icon), so the NCAA mark is now bundled with the app (`static/img/leagues/ncaa.svg`, the public-domain vector from Wikimedia Commons, see the NOTICE file) and used for NCAAF and NCAAMB; tennis keeps a neutral icon. The "messed up" crests were ESPN's standard editions of navy, brown and black crests (Penn State, Duke, Notre Dame, Cowboys, Seahawks, Yankees, Padres and others) disappearing into the dark background; every crest and league mark now loads ESPN's `500-dark` edition first (drawn for dark screens, with a keyline where the crest needs one) and falls back to the standard edition, then to the monogram. Crest images are no longer rounded or clipped at the corners. The page cannot be selected or copied with the mouse (typing fields still work); the hover explanations on words and all hover titles are gone (`docs/DICTIONARY.md` defines every term instead); the tile glow fades in and out over 900 ms while the pop stays at 300 ms.
+
+**Limitations**: crests and league marks come from a public CDN and are trademarks of their owners; offline or for an unknown team the monogram shows. A future commercial release should settle its own licensing position (see DATA_SOURCES.md).
+
+## Stage 5: forward validation
+
+**Status: not claimed.** The pieces are in place (environments, immutable decisions, qualified closes, the settlement job, cohort reports with ranges), but a forward-paper record needs real scans over real time. Nothing in this release asserts that any signal or model is profitable. The hit-rate tracker and the beat-the-close rate are the instruments that will answer that, and they refuse to answer on small samples.
+
+## Stage 6: local deployment
+
+**What changed**
+
+* No third-party runtime dependency: FastAPI, uvicorn, requests and python-dotenv were replaced by the standard library (`dashboard/server.py`, `data/http.py`, `config.load_dotenv`). `requirements.txt` lists only `pytest` for development.
+* `Iridium.exe`: `make_app.py` copies the code-signed `pythonw.exe` and runtime DLLs from the user's Python installation, writes `Iridium._pth` and a `.pth` hook, smoke-tests the result and creates Desktop and in-folder shortcuts with the Iridium icon (COM through `ctypes`; no PowerShell). `iridium_launcher.py` starts the server on 127.0.0.1, opens the browser, reuses a running instance, picks a free port, logs to `data/launcher.log`, and stops on Quit or after ten idle minutes. `Iridium.pyw` is the no-exe fallback; `Start Iridium.py` keeps a console. `install.py` does all of it once. The mechanism was exercised end to end on Linux with a copied interpreter (start, serve, Quit, idle stop). See `packaging/README.md` for the Smart App Control reasoning and the limits (Python icon on the exe; re-run after a Python upgrade; Store Python gets a shortcut instead).
+* Schema migrations (`data/store.migrate`, version 3) that only add columns and tag ambiguous rows `legacy_unverified`; `python -m iridium backup` and `migrate` commands; `doctor` prints the schema version and per-source reachability; the Data Health panel shows source failures and the quote policy.
+* Secrets: the bundle ships `.env.example` only; `.env` is created locally and never packaged; nothing echoes credentials into logs.
+
+**Limitations**: single-user, local only. A public version needs authentication, per-user isolation and server-side secret handling before any write endpoint is exposed; none of that is claimed here.

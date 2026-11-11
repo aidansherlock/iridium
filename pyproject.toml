@@ -1,0 +1,25 @@
+[project]
+name = "iridium"
+version = "0.10.0"
+description = "Iridium: multi-sport betting analytics with an honest, environment-scoped evidence record."
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "playwright>=1.45"]
+
+[project.scripts]
+iridium = "iridium.cli:main"
+
+[tool.pytest.ini_options]
+testpaths = ["iridium/tests"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["iridium*"]
+
+[tool.setuptools.package-data]
+iridium = ["dashboard/static/*", "dashboard/static/fonts/*", "dashboard/static/css/*", "dashboard/static/js/*", "dashboard/static/js/pages/*"]

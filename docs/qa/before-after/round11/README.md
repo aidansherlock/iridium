@@ -1,0 +1,3 @@
+Before (left, the 0.10.0 tree before the supporting-text cleanup, port 8790) and after (right, 0.10.0 with the cleanup, port 8791), captured by `docs/qa/shots.py` on 2026-11-04 with the same demo world and the presentation dataset seeded on both. Composites are downscaled to 1800 px wide (810 px for phone) and cropped to 2600 px tall; rerun `shots.py` against both ports for the full captures.
+
+What to look for: the grey sentences under tiles and headings are gone or reduced to a label and a value; the lines that stay are ice blue (`--text-context`) and sit under near-white values; definitions moved behind the "?" buttons next to the metric names.
