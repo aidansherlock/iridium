@@ -275,7 +275,9 @@ def _track_stats(store: Store, ev: Event, profiles, ev_view: EventView, mode: st
             cached = props_mod.props_payload(props_mod.demo_props(ev, profiles[0], profiles[1]), "demo", 0)
             store.cache_put(f"props:{ev.id}", cached, observed=cached.get("fetched"), expiry_seconds=12 * 3600)
         if cached:
-            ev_view.props = {"source": cached.get("source"), "fetched": cached.get("fetched"), "rows": cached.get("rows", 0), "market_keys": cached.get("market_keys", [])}
+            summ = props_mod.summarize(cached.get("markets") or {})
+            ev_view.props = {"source": cached.get("source"), "fetched": cached.get("fetched"), "rows": cached.get("rows", 0), "market_keys": cached.get("market_keys", []),
+                             "source_oldest": summ["source_oldest"], "source_newest": summ["source_newest"], "quotes_without_source": summ["quotes_without_source"]}
     except Exception as e:
         log.warning("props failed for %s: %s", ev.label(), e)
 

@@ -513,10 +513,36 @@ def register_routes(app: App) -> None:
         from ..stats.windows import profile_lookup
         return profile_lookup(store, settings, state["last"], sport, team, event_id)
 
+    PROPS_EXPIRY_S = 12 * 3600
+
     def _props_cached(event_id: Optional[str]) -> Dict[str, Any]:
+        """The cached props payload, never past its written expiry, with per-quote freshness computed now."""
+        from ..models import utcnow
+        from ..stats import props as props_mod
         if not event_id:
             return {}
-        return store.cache_get(f"props:{event_id}") or {}
+        key = f"props:{event_id}"
+        meta = store.cache_meta(key) or {}
+        payload = store.cache_get(key, max_age_seconds=float(meta.get("expiry_seconds") or PROPS_EXPIRY_S)) or {}
+        if payload.get("markets"):
+            now = utcnow()
+            ev = store.get_event(event_id)
+            mts = (ev.commence - now).total_seconds() / 60.0 if ev and ev.commence else None
+            props_mod.annotate_freshness(payload["markets"], now, settings, mts)
+            payload.update({k: v for k, v in props_mod.summarize(payload["markets"]).items() if k not in payload})
+        return payload
+
+    def _props_summary(e: Dict[str, Any]) -> Dict[str, Any]:
+        """The event's props summary, dropped once the cached props are past their expiry (so it never says loaded)."""
+        summ = e.get("props") or {}
+        if not summ:
+            return {}
+        from ..models import parse_iso, utcnow
+        meta = store.cache_meta(f"props:{e['event']['id']}")
+        if not meta or not meta.get("fetched"):
+            return {}
+        age = (utcnow() - parse_iso(meta["fetched"])).total_seconds()
+        return summ if age <= float(meta.get("expiry_seconds") or PROPS_EXPIRY_S) else {}
 
     @app.route("GET", "/api/team/{sport}/{team}")
     def team_stats(params, q, body):
@@ -618,6 +644,7 @@ def register_routes(app: App) -> None:
         """Fetch player props for one game. Live mode: costs one credit per market (regions=us). Demo: generated from the players' logs."""
         from ..stats import props as props_mod
         from ..stats.windows import DEFAULT_PROP_MARKETS, profile_lookup
+        from ..models import utcnow
         event_id = params["event_id"]
         ev = store.get_event(event_id)
         if not ev:
@@ -639,13 +666,15 @@ def register_routes(app: App) -> None:
                 data = api.event_props(ev.league, ev.id, ",".join(mk), props_mod.PROP_REGIONS)
             except Exception as e:
                 raise HTTPError(502, f"Props fetch failed: {e}")
-            payload = props_mod.props_payload(props_mod.parse_event_props(data or {}, ev.sport), "live", len(mk))
+            fetched = utcnow()
+            payload = props_mod.props_payload(props_mod.parse_event_props(data or {}, ev.sport, captured=fetched), "live", len(mk), fetched=fetched)
             payload["credits_remaining"] = api.remaining
-        store.cache_put(f"props:{event_id}", payload, observed=payload["fetched"], expiry_seconds=12 * 3600)
+        store.cache_put(f"props:{event_id}", payload, observed=payload["fetched"], expiry_seconds=PROPS_EXPIRY_S)
+        summary_keys = ("source", "fetched", "rows", "market_keys", "source_oldest", "source_newest", "quotes_without_source")
         for e in (state["last"] or {}).get("events", []):
             if e["event"]["id"] == event_id:
-                e["props"] = {"source": payload["source"], "fetched": payload["fetched"], "rows": payload["rows"], "market_keys": payload["market_keys"]}
-        return {"event_id": event_id, "sport": ev.sport, "cached": True, **payload}
+                e["props"] = {k: payload.get(k) for k in summary_keys}
+        return {"event_id": event_id, "sport": ev.sport, "cached": True, **payload, **_props_cached(event_id)}
 
     # ---------------------------------------------------------------- scan
     @app.route("POST", "/api/scan")
@@ -745,7 +774,7 @@ def register_routes(app: App) -> None:
         for e in last["events"]:
             out.append({"event": e["event"], "snapshot_count": e["snapshot_count"], "n_signals": len(e["signals"]),
                         "top_confluence": (e["confluence"][0] if e["confluence"] else None), "pinnacle_history": e["pinnacle_history"],
-                        "windows": e.get("windows", {}), "props": e.get("props", {}), "freshness": e.get("freshness", {}), "coverage": e.get("coverage", {}),
+                        "windows": e.get("windows", {}), "props": _props_summary(e), "freshness": e.get("freshness", {}), "coverage": e.get("coverage", {}),
                         "best_psr": max([s["score"] for s in e["signals"] if s["family"] == "pinnacle"], default=0),
                         "markets": {m: {"main_point": v["main_point"], "sides": {k: {"fair": sv["fair"], "fair_source": sv["fair_source"], "point": sv["point"], "best": sv["best"], "pinnacle": sv.get("pinnacle"), "prediction": sv["prediction"], "n_books": sv.get("n_books")} for k, sv in v["sides"].items()}} for m, v in e["markets"].items()}})
         return out
@@ -754,7 +783,7 @@ def register_routes(app: App) -> None:
     def event(params, q, body):
         for e in app.need_last()["events"]:
             if e["event"]["id"] == params["event_id"]:
-                return e
+                return {**e, "props": _props_summary(e)}
         raise HTTPError(404, "Unknown game.")
 
     @app.route("GET", "/api/arbs")

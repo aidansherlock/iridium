@@ -10,6 +10,16 @@ const R = {q: "", tab: "overview", team: null, player: null, stat: null, line: n
   mkt: "h2h", mside: null, cache: {}, busy: false, zoneSplit: {}};
 
 const pcCls = p => p == null ? "" : (p >= 0.6 ? "hi" : (p <= 0.4 ? "lo" : "mid"));
+/** "Nov 11, 1:39 PM": a price time always carries its date. */
+const stamp = iso => iso ? new Date(iso).toLocaleString([], {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"}) : "N/A";
+/** One prop quote's age from the BOOK's clock (server freshness): "stale · price 6.0 h old · Nov 11, 1:39 PM".
+ *  No book clock reads "unknown", never fresh. */
+export function quoteAge(q) {
+  const f = q?.freshness;
+  if (!f) return `<span class="age unknown"><i></i>unknown · no price time</span>`;
+  const t = f.source_ts ? ` · price ${ageText(f.price_age_min)} old · ${stamp(f.source_ts)}` : " · book gave no price time";
+  return `<span class="age ${esc(f.status)}" title="${esc("Fetched " + stamp(f.captured_ts))}"><i></i>${esc(f.status)}${esc(t)}</span>`;
+}
 const median = xs => { const s = xs.slice().sort((a, b) => a - b); const n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : 0; };
 const sameTeam = (a, b) => { if (!a || !b) return false; const n = s => String(s).toLowerCase().replace(/[^a-z0-9 ]/g, "").split(" ").filter(Boolean); const A = new Set(n(a)), B = new Set(n(b)); return [...A].every(x => B.has(x)) || [...B].every(x => A.has(x)); };
 
@@ -135,17 +145,20 @@ function lineupsTab(e) {
       <div id="lineup-${k}">${skeleton(3)}</div></div>`).join("")}</div>
     <div class="card"><div class="flex between"><h2 style="margin:0">Player Props</h2>${propsButton(e)}</div><div class="muted small" style="margin-top:6px">${propsStatus(e)}</div></div>`;
 }
-/** "34 Lines · Updated 9:30 PM · The Odds API", or the not-loaded state; real values only. */
+/** "34 Lines · Fetched Nov 11, 9:30 PM · Oldest Price Nov 11, 3:30 PM · live", or the not-loaded state; real values only.
+ *  The fetch time is ours; the price times are the books'. Neither is presented as the other. */
 export function propsStatus(e) {
   const p = e.props || {};
   if (!p.rows) return "Props Not Loaded";
-  return `${p.rows} Line${p.rows === 1 ? "" : "s"}${p.fetched ? ` · Updated ${esc(clock(p.fetched))}` : ""}${p.source ? ` · ${esc(p.source)}` : ""}`;
+  const prices = p.source_oldest ? ` · Oldest Price ${esc(stamp(p.source_oldest))}` : " · No Book Price Times";
+  const missing = p.source_oldest && p.quotes_without_source ? ` · ${p.quotes_without_source} Without Price Time` : "";
+  return `${p.rows} Line${p.rows === 1 ? "" : "s"}${p.fetched ? ` · Fetched ${esc(stamp(p.fetched))}` : ""}${prices}${missing}${p.source ? ` · ${esc(p.source)}` : ""}`;
 }
 function propsButton(e) {
   const live = (S.status?.last_mode || S.status?.mode) === "live";
   return e.props?.rows ? `<button class="btn ghost sm" ${act("rs.props", e.event.id)}>Refresh Props</button>` : `<button class="btn ghost sm" ${act("rs.props", e.event.id)}>Load Player Props${live ? " (uses API credits)" : ""}</button>`;
 }
-on("rs.props", async id => { if (R.busy) return; R.busy = true; toast("Loading player props…"); try { const r = await post(`/api/props/${encodeURIComponent(id)}`); toast(`Props loaded: ${r.rows} lines across ${r.market_keys.length} markets${r.credits_remaining != null ? " · " + r.credits_remaining + " credits left" : ""}`); R.cache = {}; const e = evOf(id); if (e) e.props = {rows: r.rows, source: r.source, fetched: r.fetched}; } catch (err) { toast("Props: " + err.message, true); } R.busy = false; emit(); });
+on("rs.props", async id => { if (R.busy) return; R.busy = true; toast("Loading player props…"); try { const r = await post(`/api/props/${encodeURIComponent(id)}`); toast(`Props loaded: ${r.rows} lines across ${r.market_keys.length} markets${r.credits_remaining != null ? " · " + r.credits_remaining + " credits left" : ""}`); R.cache = {}; const e = evOf(id); if (e) e.props = {rows: r.rows, source: r.source, fetched: r.fetched, source_oldest: r.source_oldest, source_newest: r.source_newest, quotes_without_source: r.quotes_without_source}; } catch (err) { toast("Props: " + err.message, true); } R.busy = false; emit(); });
 
 async function fillLineups(e) {
   for (const [k, team] of [["away", e.event.away], ["home", e.event.home]]) {
@@ -302,7 +315,9 @@ async function playerPage(r, p, e) {
   const pill = price.status === "quoted" || price.status === "quoted_alt"
     ? `${price.best_over ? `<div class="pricepill ${over ? "" : "dark"}"><span>Over ${p.line} <small>${esc(statLabel)}</small></span><span>${amer(price.best_over.decimal)} <small>${esc(price.best_over.name)}</small></span></div>` : ""}${price.best_under ? `<div class="pricepill ${over ? "dark" : ""}"><span>Under ${p.line}</span><span>${amer(price.best_under.decimal)} <small>${esc(price.best_under.name)}</small></span></div>` : ""}`
     : `<div class="pricepill dark"><span>${price.status === "no_quote_at_line" ? `No book quotes ${p.line}` : "No prop line loaded"}</span>${price.status === "no_quote_at_line" ? `<button class="btn ghost sm" ${act("rs.line", price.market_line)}>Market line ${price.market_line}</button>` : (e.event.id ? propsButton(e) : "")}</div>`;
-  const pricebar = `<div class="flex" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line)">${pill}${alts.length ? `<details><summary class="btn ghost sm" style="display:inline-block">Alt Lines · ${alts.length}</summary><div style="margin-top:8px">${alts.map(a => `<div class="altrow"><b>${a.line}</b><span>Over ${a.best_over ? `<b>${amer(a.best_over.decimal)}</b> <span class="muted small">${esc(a.best_over.name)}</span>` : "N/A"}</span><span>Under ${a.best_under ? `<b>${amer(a.best_under.decimal)}</b> <span class="muted small">${esc(a.best_under.name)}</span>` : "N/A"}</span></div>`).join("")}</div></details>` : ""}<button class="btn good sm" ${act("rs.logprop", {team: r.team, event: e.event.id})}>Record ${over ? "Over" : "Under"} Bet</button></div>`;
+  const quoted = price.status === "quoted" || price.status === "quoted_alt";
+  const ages = quoted ? `<div class="flex small" style="margin-top:8px;gap:14px">${price.best_over ? `<span class="muted">Over ${esc(price.best_over.name)}</span> ${quoteAge(price.best_over)}` : ""}${price.best_under ? `<span class="muted">Under ${esc(price.best_under.name)}</span> ${quoteAge(price.best_under)}` : ""}</div>` : "";
+  const pricebar = `<div class="flex" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line)">${pill}${alts.length ? `<details><summary class="btn ghost sm" style="display:inline-block">Alt Lines · ${alts.length}</summary><div style="margin-top:8px">${alts.map(a => `<div class="altrow"><b>${a.line}</b><span>Over ${a.best_over ? `<b>${amer(a.best_over.decimal)}</b> <span class="muted small">${esc(a.best_over.name)}</span><span class="sub">${quoteAge(a.best_over)}</span>` : "N/A"}</span><span>Under ${a.best_under ? `<b>${amer(a.best_under.decimal)}</b> <span class="muted small">${esc(a.best_under.name)}</span><span class="sub">${quoteAge(a.best_under)}</span>` : "N/A"}</span></div>`).join("")}</div></details>` : ""}<button class="btn good sm" ${act("rs.logprop", {team: r.team, event: e.event.id})}>Record ${over ? "Over" : "Under"} Bet</button></div>${ages}`;
   return `<div class="card"><div class="flex between" style="margin-bottom:6px"><div><h2 style="margin:0;font-size:19px">${esc(p.player)} <span class="muted" style="font-size:13px;font-weight:500">${esc(hand || p.position || "")} · ${esc(shortTeam(p.team))}${p.opponent ? " vs " + esc(shortTeam(p.opponent)) : ""}</span></h2><div class="muted small">${esc(statLabel)} · ${esc(active)} · line ${p.line} (${esc(p.line_source === "market" ? "market line" : (p.line_source === "user" ? "your line" : "median line"))})</div></div>
       <div class="flex"><div class="seg" role="group" aria-label="Side"><button type="button" aria-pressed="${over}" ${act("rs.side", "over")}>Over</button><button type="button" aria-pressed="${!over}" ${act("rs.side", "under")}>Under</button></div>${lineCtl(p.line, "rs.line")}${p.prop && p.prop.line !== p.line ? `<button class="btn ghost sm" ${act("rs.line", p.prop.line)}>market ${p.prop.line}</button>` : ""}<button class="btn ghost sm" ${act("dock.pin", {type: p.role === "pitcher" ? "pitcher" : "player", sport: p.sport, team: p.team, name: p.player, eventId: e.event.id, opponent: p.opponent || null, stat: p.stat, label: p.player})}>＋ Compare</button></div></div>
     ${chips}${subtabs}${body}${pricebar}</div>`;

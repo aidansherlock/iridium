@@ -9,8 +9,13 @@ Demo:  lines are set from each player's median and priced like a real
        market (-105 to -125, a couple of books off by half a point).
 
 Output shape (one row per player per market):
-  {"player", "stat", "market", "line", "over": [{book,name,decimal,american}], "under": [...],
+  {"player", "stat", "market", "line", "over": [{book,name,decimal,american,line,source_ts,captured_ts}], "under": [...],
    "best_over": {...}, "best_under": {...}, "books": n}
+
+Clocks on every quote (ISO strings, UTC):
+  source_ts    the book's own last-update time: market level, else bookmaker level, else None (the feed gave no clock).
+  captured_ts  when Iridium fetched it.
+A quote with no source clock is never treated as fresh: `annotate_freshness` marks it "unknown" (markets.view rules).
 """
 from __future__ import annotations
 
@@ -20,7 +25,7 @@ from typing import Any, Dict, List, Optional
 
 from ..core.odds import decimal_to_american
 from ..markets import book_name
-from ..models import Event, utcnow
+from ..models import Event, Quote, parse_iso, utcnow
 from .profile import TeamProfile
 from .windows import DEFAULT_PROP_MARKETS, PROP_MARKETS, default_line
 
@@ -31,16 +36,30 @@ def cost_estimate(sport: str, markets: Optional[List[str]] = None) -> int:
     return len(markets or DEFAULT_PROP_MARKETS.get(sport, []))
 
 
-def parse_event_props(data: Dict[str, Any], sport: str) -> Dict[str, List[Dict[str, Any]]]:
-    """The Odds API event-odds JSON -> {market_key: rows}. Player-prop outcomes carry the player in `description`."""
+def _clock(raw: Any, fallback: Optional[str]) -> Optional[str]:
+    """A provider last_update as a UTC ISO string; missing or unparseable -> the fallback (never our own clock)."""
+    if not raw:
+        return fallback
+    try:
+        return parse_iso(str(raw)).isoformat()
+    except ValueError:
+        return fallback
+
+
+def parse_event_props(data: Dict[str, Any], sport: str, captured: Optional[datetime] = None) -> Dict[str, List[Dict[str, Any]]]:
+    """The Odds API event-odds JSON -> {market_key: rows}. Player-prop outcomes carry the player in `description`.
+    Each quote keeps the book's clock (market last_update, else bookmaker last_update) and our capture time."""
     stat_map = PROP_MARKETS.get(sport, {})
+    cap = (captured or utcnow()).isoformat()
     rows: Dict[str, Dict[str, Dict[str, Any]]] = {}
     for bm in data.get("bookmakers") or []:
         book = bm.get("key")
+        bts = _clock(bm.get("last_update"), None)
         for m in bm.get("markets") or []:
             mk = m.get("key")
             if mk not in stat_map:
                 continue
+            mts = _clock(m.get("last_update"), bts)
             for o in m.get("outcomes") or []:
                 player = o.get("description") or o.get("participant")
                 side = str(o.get("name", "")).lower()
@@ -54,7 +73,8 @@ def parse_event_props(data: Dict[str, Any], sport: str) -> Dict[str, List[Dict[s
                 if price <= 1.0 or point is None:
                     continue
                 r = rows.setdefault(mk, {}).setdefault(player, {"player": player, "stat": stat_map[mk], "market": mk, "line": None, "over": [], "under": [], "lines": {}})
-                r[side].append({"book": book, "name": book_name(book), "decimal": price, "american": decimal_to_american(price), "line": point})
+                r[side].append({"book": book, "name": book_name(book), "decimal": price, "american": decimal_to_american(price), "line": point,
+                                "source_ts": mts, "captured_ts": cap})
                 r["lines"][point] = r["lines"].get(point, 0) + 1
     out: Dict[str, List[Dict[str, Any]]] = {}
     for mk, by_player in rows.items():
@@ -85,6 +105,8 @@ def _finish(r: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def demo_props(event: Event, home: TeamProfile, away: TeamProfile, seed: int = 7) -> Dict[str, List[Dict[str, Any]]]:
+    # generated prices carry no book clock, so they always read as freshness "unknown", never fresh
+    clocks = {"source_ts": None, "captured_ts": utcnow().isoformat()}
     rng = random.Random(seed + sum(ord(c) for c in event.id))
     stat_map = PROP_MARKETS.get(event.sport, {})
     books = ["draftkings", "fanduel", "betmgm", "williamhill_us", "betrivers"]
@@ -116,8 +138,8 @@ def demo_props(event: Event, home: TeamProfile, away: TeamProfile, seed: int = 7
                     hold = rng.uniform(0.04, 0.07)
                     over_dec = 1.0 / (po * (1 + hold)) if po else 1.9
                     under_dec = 1.0 / ((1 - po) * (1 + hold))
-                    r["over"].append({"book": b, "name": book_name(b), "decimal": round(over_dec, 3), "american": decimal_to_american(over_dec), "line": line})
-                    r["under"].append({"book": b, "name": book_name(b), "decimal": round(under_dec, 3), "american": decimal_to_american(under_dec), "line": line})
+                    r["over"].append({"book": b, "name": book_name(b), "decimal": round(over_dec, 3), "american": decimal_to_american(over_dec), "line": line, **clocks})
+                    r["under"].append({"book": b, "name": book_name(b), "decimal": round(under_dec, 3), "american": decimal_to_american(under_dec), "line": line, **clocks})
                     r["lines"][line] = r["lines"].get(line, 0) + 1
                 # a couple of books post an alternate line half a point away, priced accordingly
                 for b in books[:2]:
@@ -127,8 +149,8 @@ def demo_props(event: Event, home: TeamProfile, away: TeamProfile, seed: int = 7
                             continue
                         shift = 0.18 if alt > line else -0.18
                         po = min(0.85, max(0.15, p_over - shift))
-                        r["over"].append({"book": b, "name": book_name(b), "decimal": round(1 / (po * 1.05), 3), "american": decimal_to_american(1 / (po * 1.05)), "line": alt})
-                        r["under"].append({"book": b, "name": book_name(b), "decimal": round(1 / ((1 - po) * 1.05), 3), "american": decimal_to_american(1 / ((1 - po) * 1.05)), "line": alt})
+                        r["over"].append({"book": b, "name": book_name(b), "decimal": round(1 / (po * 1.05), 3), "american": decimal_to_american(1 / (po * 1.05)), "line": alt, **clocks})
+                        r["under"].append({"book": b, "name": book_name(b), "decimal": round(1 / ((1 - po) * 1.05), 3), "american": decimal_to_american(1 / ((1 - po) * 1.05)), "line": alt, **clocks})
                         r["lines"][alt] = r["lines"].get(alt, 0) + 1
                 if r["over"]:
                     rows.append(_finish(r))
@@ -137,10 +159,58 @@ def demo_props(event: Event, home: TeamProfile, away: TeamProfile, seed: int = 7
     return out
 
 
+def _quotes(props: Dict[str, List[Dict[str, Any]]]):
+    """Every distinct quote dict in a props map (main-line sides, then alternate-line bests)."""
+    for rows in (props or {}).values():
+        for r in rows:
+            for side in ("over", "under"):
+                for q in r.get(side) or []:
+                    yield q
+            for a in r.get("alts") or []:
+                for side in ("best_over", "best_under"):
+                    if a.get(side):
+                        yield a[side]
+
+
 def summarize(props: Dict[str, List[Dict[str, Any]]]) -> Dict[str, Any]:
+    """Row count plus the span of book clocks, so a summary never implies the prices are as new as the fetch."""
     n = sum(len(v) for v in props.values())
-    return {"market_keys": list(props.keys()), "rows": n}
+    clocks = [q.get("source_ts") for q in _quotes(props)]
+    known = sorted(parse_iso(c) for c in clocks if c)
+    return {"market_keys": list(props.keys()), "rows": n,
+            "source_oldest": known[0].isoformat() if known else None, "source_newest": known[-1].isoformat() if known else None,
+            "quotes_without_source": sum(1 for c in clocks if not c)}
 
 
-def props_payload(props: Dict[str, List[Dict[str, Any]]], source: str, cost: int = 0) -> Dict[str, Any]:
-    return {"fetched": utcnow().isoformat(), "source": source, "cost": cost, "markets": props, **summarize(props)}
+def props_payload(props: Dict[str, List[Dict[str, Any]]], source: str, cost: int = 0, fetched: Optional[datetime] = None) -> Dict[str, Any]:
+    return {"fetched": (fetched or utcnow()).isoformat(), "source": source, "cost": cost, "markets": props, **summarize(props)}
+
+
+def _dt(v: Any) -> Optional[datetime]:
+    if not v:
+        return None
+    try:
+        return parse_iso(str(v))
+    except ValueError:
+        return None
+
+
+def quote_freshness(q: Dict[str, Any], now: datetime, settings, minutes_to_start: Optional[float]) -> Dict[str, Any]:
+    """markets.view.freshness for one prop quote dict (same limits as game markets): no source clock -> "unknown"."""
+    from ..markets import view as mview
+    qq = Quote(str(q.get("book") or ""), "prop", "", float(q.get("decimal") or 2.0), q.get("line"),
+               _dt(q.get("source_ts")), _dt(q.get("captured_ts")), "open", "feed")
+    out = mview.freshness(qq, now, settings, minutes_to_start)
+    out["source_ts"], out["captured_ts"] = q.get("source_ts"), q.get("captured_ts")
+    return out
+
+
+def annotate_freshness(props: Dict[str, List[Dict[str, Any]]], now: datetime, settings, minutes_to_start: Optional[float]) -> Dict[str, List[Dict[str, Any]]]:
+    """Adds `freshness` to every quote, computed at READ time so a cached payload ages honestly."""
+    for rows in (props or {}).values():
+        for r in rows:
+            holders = [r] + list(r.get("alts") or [])
+            qs = list(r.get("over") or []) + list(r.get("under") or []) + [h[k] for h in holders for k in ("best_over", "best_under") if h.get(k)]
+            for q in qs:
+                q["freshness"] = quote_freshness(q, now, settings, minutes_to_start)
+    return props
