@@ -307,18 +307,23 @@ def bind_prop_price(prop: Optional[Dict[str, Any]], line: Optional[float]) -> Di
     if line is None or market_line is None:
         return {"status": "no_market", "line": line, "best_over": None, "best_under": None, "market_line": market_line}
     if abs(float(line) - float(market_line)) < 1e-9:
-        return {"status": "quoted", "line": line, "best_over": prop.get("best_over"), "best_under": prop.get("best_under"), "market_line": market_line, "books": prop.get("books"),
+        return {"status": "quoted", "line": line, "best_over": _best_at(prop.get("best_over"), line), "best_under": _best_at(prop.get("best_under"), line), "market_line": market_line, "books": prop.get("books"),
                 "over": _at_line(prop.get("over"), line), "under": _at_line(prop.get("under"), line),
                 "best_note": prop.get("best_note") or {}, "best_skipped": prop.get("best_skipped") or []}
     for a in prop.get("alts") or []:
         if a.get("line") is not None and abs(float(a["line"]) - float(line)) < 1e-9:
             over = _at_line(a.get("over") or ([a["best_over"]] if a.get("best_over") else []), line)
             under = _at_line(a.get("under") or ([a["best_under"]] if a.get("best_under") else []), line)
-            return {"status": "quoted_alt", "line": line, "best_over": a.get("best_over"), "best_under": a.get("best_under"), "market_line": market_line,
+            return {"status": "quoted_alt", "line": line, "best_over": _best_at(a.get("best_over"), line), "best_under": _best_at(a.get("best_under"), line), "market_line": market_line,
                     "books": len({q.get("book") for q in over + under}), "over": over, "under": under,
                     "best_note": a.get("best_note") or {}, "best_skipped": a.get("best_skipped") or []}
     return {"status": "no_quote_at_line", "line": line, "best_over": None, "best_under": None, "market_line": market_line,
             "reason": f"No book quotes {line:g}; the market line is {market_line:g}. Prices at a different line do not apply."}
+
+
+def _best_at(q: Optional[Dict[str, Any]], line: float) -> Optional[Dict[str, Any]]:
+    """Exact-line guard on the bound Best Price: a best quoted at another line is dropped, never shown as this line's price."""
+    return q if _at_line([q], line) else None
 
 
 def _at_line(quotes, line: float) -> List[Dict[str, Any]]:

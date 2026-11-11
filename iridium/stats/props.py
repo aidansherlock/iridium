@@ -264,6 +264,14 @@ def _why_not(q: Dict[str, Any]) -> str:
 _KEY = ("quote_id", "book", "line", "decimal", "source_ts", "captured_ts")
 
 
+def _at(q: Dict[str, Any], line: Any) -> bool:
+    """True only when the quote is at exactly `line` (same tolerance as windows._at_line). No line on either side: False."""
+    try:
+        return q.get("line") is not None and line is not None and abs(float(q["line"]) - float(line)) < 1e-9
+    except (TypeError, ValueError):
+        return False
+
+
 def _same(a: Dict[str, Any], b: Dict[str, Any]) -> bool:
     """The same quote, even when a cached payload holds the best as a separate copy of the list item."""
     return a is b or all(a.get(k) == b.get(k) for k in _KEY)
@@ -275,7 +283,8 @@ def annotate_freshness(props: Dict[str, List[Dict[str, Any]]], now: datetime, se
     usable meaning freshness status "fresh" (markets.bridge.usable): a stale, expired, unknown-clock (incl. no book clock),
     clock-error, unverified or suspended quote is never the Best Price. A better-paying quote that was passed over is
     listed in `best_skipped` with its status; if no usable quote exists, best_<side> is None and `best_note[side]` says
-    why. Every quote stays in the per-book lists with its own freshness."""
+    why. Exact line: only quotes whose own `line` equals the holder's line compete; a quote at another line is never
+    that line's Best Price. Every quote stays in the per-book lists with its own freshness."""
     for rows in (props or {}).values():
         for r in rows:
             holders = [r] + list(r.get("alts") or [])
@@ -290,7 +299,8 @@ def annotate_freshness(props: Dict[str, List[Dict[str, Any]]], now: datetime, se
             for h in holders:
                 h["best_skipped"], h["best_note"] = [], {}
                 for side in ("over", "under"):
-                    ranked = sorted(h.get(side) or [], key=lambda q: -float(q.get("decimal") or 0))
+                    # exact-line guard: a quote at another line (hand-built or legacy payload) never competes here
+                    ranked = sorted((q for q in (h.get(side) or []) if _at(q, h.get("line"))), key=lambda q: -float(q.get("decimal") or 0))
                     best = next((q for q in ranked if q["freshness"].get("status") == USABLE_STATUS), None)
                     h["best_" + side] = best
                     for q in ranked:
@@ -301,4 +311,6 @@ def annotate_freshness(props: Dict[str, List[Dict[str, Any]]], now: datetime, se
                     if best is None and ranked:
                         why = sorted({_why_not(q) for q in ranked})
                         h["best_note"][side] = f"No current price at this line: every {side} quote is {' or '.join(why)}."
+                    elif best is None and h.get(side):
+                        h["best_note"][side] = f"No {side} quote at exactly this line. No Best Price is marked."
     return props
