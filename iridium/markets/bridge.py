@@ -79,6 +79,7 @@ def venue_prices(ov: OutcomeView, settings: Settings, now: Optional[datetime] = 
         else:
             vp = VenuePrice(q.book, q.decimal, None, 0.0, None, None, q.source_ts, q.captured_ts, q.point, f["status"], q.verification,
                             None, None, False, None, True, f["price_age_min"], f["verified_age_min"])
+        vp.clock_error = str(f.get("clock_error") or "")
         vp.status_reason = _status_reason(vp, f)
         out.append(vp)
     out.sort(key=lambda v: v.decimal, reverse=True)
@@ -90,6 +91,8 @@ def _status_reason(v: VenuePrice, f: Dict[str, object]) -> str:
         return ""
     if v.quote_status == "unverified":
         return "indicative price, no executable offer" if v.verification == "indicative" else "cached price, not re-verified"
+    if v.clock_error:
+        return f"clock error: {v.clock_error}, so the price is not treated as current"
     if v.quote_status == "unknown":
         return "feed gave no update time"
     if v.quote_status == "suspended":
@@ -185,14 +188,17 @@ def best_for(ov: OutcomeView, settings: Settings, now: Optional[datetime] = None
         if mine:
             top = mine[0]
             code = {"stale": "quote_stale", "expired": "quote_expired", "unknown": "quote_clock_unknown", "unverified": "quote_unverified", "suspended": "market_suspended"}.get(top.quote_status, "quote_stale")
+            if top.clock_error:
+                code = "quote_clock_error"
             if not top.fee_known:
                 code = "fee_unknown"
             reasons.append(code)
             result["best"] = top
-            result["freshness"]["offer"] = {"status": top.quote_status, "price_age_min": top.price_age_min, "verified_age_min": top.verified_age_min, "verification": top.verification}
+            result["freshness"]["offer"] = {"status": top.quote_status, "price_age_min": top.price_age_min, "verified_age_min": top.verified_age_min, "verification": top.verification, "clock_error": top.clock_error or None}
             result["stake_note"] = {"quote_stale": "The best price at your books is past the freshness limit for this feed; re-scan before betting.",
                                     "quote_expired": "Every price at your books is far past the freshness limit; re-scan before betting.",
                                     "quote_clock_unknown": "The feed did not say when this price was last updated.",
+                                    "quote_clock_error": "The book's price time is later than our capture time or the current time, a data error; re-scan before betting.",
                                     "quote_unverified": "The venue shows a price but no executable offer was read.",
                                     "market_suspended": "The market is suspended.", "fee_unknown": "The venue's fee for this market is unknown; set it before trading."}[code]
         elif best_any is not None and my_books(settings):
@@ -212,7 +218,7 @@ def best_for(ov: OutcomeView, settings: Settings, now: Optional[datetime] = None
         reasons.append("settlement_unknown")
         result["best"] = best
         result["settlement"] = {"tie_probability": p_tie, "push_probability": p_push, "venue_tie_rule": None, "status": "unknown"}
-        result["freshness"]["offer"] = {"status": best.quote_status, "price_age_min": best.price_age_min, "verified_age_min": best.verified_age_min, "verification": best.verification}
+        result["freshness"]["offer"] = {"status": best.quote_status, "price_age_min": best.price_age_min, "verified_age_min": best.verified_age_min, "verification": best.verification, "clock_error": best.clock_error or None}
         result["stake_note"] = "The venue has not declared how this contract settles a tie or push, so it cannot be compared with the sportsbook line."
         return result
     # ---- solve size, fill, fee and EV together (prediction markets) ----
@@ -236,7 +242,7 @@ def best_for(ov: OutcomeView, settings: Settings, now: Optional[datetime] = None
     result["push_probability"], result["tie_probability"] = p_push, p_tie
     result["ev"], result["edge"] = ep["ev"], ep["edge"]
     plan = ep["plan"]
-    result["freshness"]["offer"] = {"status": best.quote_status, "price_age_min": best.price_age_min, "verified_age_min": best.verified_age_min, "verification": best.verification}
+    result["freshness"]["offer"] = {"status": best.quote_status, "price_age_min": best.price_age_min, "verified_age_min": best.verified_age_min, "verification": best.verification, "clock_error": best.clock_error or None}
     best_any = result["best_anywhere"]
     if best_any is not None and best_any.venue != best.venue and best_any.decimal > best.decimal + 1e-9 and usable(best_any):
         gap = (best_any.decimal - best.decimal) / best.decimal

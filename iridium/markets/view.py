@@ -254,6 +254,8 @@ def quote_status(q: Optional[Quote], now: datetime, stale_after_min: float = 30.
 def age_status(age_min: Optional[float], stale_after_min: float, expire_after_min: float, clock_known: bool = True) -> str:
     if age_min is None or not clock_known:
         return "unknown"
+    if age_min < -1.0:                    # a clock more than 60 s ahead of the evaluation time is a data error, never fresh
+        return "unknown"
     if age_min > expire_after_min:
         return "expired"
     if age_min > stale_after_min:
@@ -289,14 +291,35 @@ def freshness_limits(settings, book_cls: str, verification: str, minutes_to_star
     return base_stale * k, base_expire * k
 
 
+CLOCK_SKEW_SEC = 60.0     # a book clock may run at most this far ahead of ours before it is a data error
+
+
+def clock_error(source_ts: Optional[datetime], captured_ts: Optional[datetime], now: datetime) -> str:
+    """'' when the book clock is plausible, else why it is a data error (DICTIONARY "Price age"): a price cannot have
+    changed after we captured it or after the time we evaluate it at. Such a quote is never fresh."""
+    if source_ts is None:
+        return ""
+    if captured_ts is not None and (source_ts - captured_ts).total_seconds() > CLOCK_SKEW_SEC:
+        return "book time is after our capture time"
+    if (source_ts - now).total_seconds() > CLOCK_SKEW_SEC:
+        return "book time is in the future"
+    return ""
+
+
 def freshness(q: Quote, now: datetime, settings, minutes_to_start: Optional[float]) -> Dict[str, object]:
     """Status and both ages of a quote: when the PRICE last changed (source clock) and when its AVAILABILITY was last
-    verified (capture clock). Both must be inside the limits for the quote to be usable."""
+    verified (capture clock). Both must be inside the limits for the quote to be usable. A book clock later than our
+    capture or evaluation time (beyond CLOCK_SKEW_SEC) is a data error: status "unknown" with `clock_error` set."""
     cls = book_class(q.book)
     stale, expire = freshness_limits(settings, cls, q.verification, minutes_to_start)
+    err = clock_error(q.source_ts, q.captured_ts, now)
     price_age = (now - q.source_ts).total_seconds() / 60.0 if q.source_ts else None
+    if price_age is not None and not err:
+        price_age = max(0.0, price_age)   # inside the skew allowance: "just now", never a negative age
     verified_age = (now - q.captured_ts).total_seconds() / 60.0 if q.captured_ts else None
-    if q.verification in ("indicative", "cached"):
+    if err:
+        status = "unknown"                # a data error never reads as fresh; the raw (negative) age is kept for the audit
+    elif q.verification in ("indicative", "cached"):
         status = "unverified"
     elif q.status != "open":
         status = "suspended"
@@ -307,4 +330,5 @@ def freshness(q: Quote, now: datetime, settings, minutes_to_start: Optional[floa
         status = age_status(age, stale, expire, True)
     return {"status": status, "price_age_min": (round(price_age, 1) if price_age is not None else None),
             "verified_age_min": (round(verified_age, 1) if verified_age is not None else None),
-            "stale_after_min": round(stale, 1), "expire_after_min": round(expire, 1), "verification": q.verification}
+            "stale_after_min": round(stale, 1), "expire_after_min": round(expire, 1), "verification": q.verification,
+            "clock_error": err or None}

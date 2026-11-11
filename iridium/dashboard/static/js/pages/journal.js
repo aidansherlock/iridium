@@ -185,7 +185,7 @@ function savedQuote(r) {
       <b>Price</b><span>${q ? esc(q.american > 0 ? "+" + q.american : String(q.american)) + " · decimal " + Number(q.decimal).toFixed(4) : "N/A"}</span>
       <b>Book Time</b><span>${esc(stampT(r.quote_source_ts || q?.source_ts))}${(r.quote_source_ts || q?.source_ts) ? "" : " (the book gave no time)"}</span>
       <b>Captured</b><span>${esc(stampT(r.quote_captured_ts || q?.captured_ts))}</span>
-      <b>Freshness At Save</b><span>${f ? `<span class="age ${esc(f.status)}"><i></i>${esc(f.status)}</span>${f.price_age_min != null ? " · " + Math.round(f.price_age_min) + " min old" : ""}${q?.clock ? ` · measured at ${esc(q.clock.basis === "sample as_of" ? "the sample's fixed time" : "save time")} ${esc(stampT(q.clock.at))}` : ""}` : "unknown"}</span>
+      <b>Freshness At Save</b><span>${f ? `<span class="age ${esc(f.status)}"><i></i>${esc(f.status)}</span>${f.clock_error ? " · clock error: " + esc(f.clock_error) : ""}${f.price_age_min != null && !f.clock_error ?" · " + Math.round(f.price_age_min) + " min old" : ""}${q?.clock ? ` · measured at ${esc(q.clock.basis === "sample as_of" ? "the sample's fixed time" : "save time")} ${esc(stampT(q.clock.at))}` : ""}` : "unknown"}</span>
       <b>Data Label</b><span>${labelChip(r)}${r.quote_id ? ` <span class="muted small">quote ${esc(r.quote_id)}</span>` : ""}</span></div></div>`;
 }
 function contextHtml(c) {

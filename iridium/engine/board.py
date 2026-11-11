@@ -32,7 +32,7 @@ from typing import Dict, List, Optional
 from ..config import Settings
 from ..markets import book_class, bridge
 from ..markets.contracts import TIE_PAYOUT, sportsbook_contract, tie_probability
-from ..markets.view import MarketView, age_status, freshness_limits
+from ..markets.view import MarketView, age_status, clock_error, freshness_limits
 from ..models import Event, Pick, Signal, parse_iso, utcnow
 from ..signals import signal_label
 from ..signals.scoring import Confluence
@@ -42,7 +42,7 @@ from . import explain as explain_mod
 POLICY_VERSION = "decision-policy/3"
 EXPIRE_CODES = {"quote_expired", "reference_expired", "event_started"}
 STALE_CODES = {"quote_stale", "reference_stale", "source_failed"}
-UNVERIFIED_CODES = {"quote_clock_unknown", "quote_unverified", "reference_clock_unknown", "fee_unknown", "contract_mismatch", "settlement_unknown"}
+UNVERIFIED_CODES = {"quote_clock_unknown", "quote_clock_error","quote_unverified", "reference_clock_unknown", "fee_unknown", "contract_mismatch", "settlement_unknown"}
 PRICE_CODES = {"nonpositive_net_ev", "no_price", "no_price_at_my_books", "insufficient_depth", "below_minimum", "exposure_limit"}
 
 
@@ -228,7 +228,11 @@ def project_status(d: Dict[str, object], settings: Settings, now: Optional[datet
         src = parse_iso(v["source_ts"]) if v.get("source_ts") else None
         cap = parse_iso(v["captured_ts"]) if v.get("captured_ts") else None
         ages = [(now - t).total_seconds() / 60.0 for t in (src, cap) if t]
-        if (v.get("verification") or "feed") in ("indicative", "cached"):
+        cerr = clock_error(src, cap, now)
+        if cerr:
+            st = "unknown"                 # a book clock after our capture / evaluation time is a data error, never fresh
+            reasons.append("quote_clock_error")
+        elif (v.get("verification") or "feed") in ("indicative", "cached"):
             st = "unverified"
             reasons.append("quote_unverified")
         elif src is None and (v.get("verification") or "feed") != "book_read":
@@ -244,7 +248,7 @@ def project_status(d: Dict[str, object], settings: Settings, now: Optional[datet
                 reasons.append("quote_clock_unknown")
         if not v.get("fee_known", True):
             reasons.append("fee_unknown")
-        out["offer"] = {"status": st, "price_age_min": (round((now - src).total_seconds() / 60.0, 1) if src else None),
+        out["offer"] = {"status": st, "clock_error": cerr or None, "price_age_min": ((round((now - src).total_seconds() / 60.0, 1) if cerr else round(max(0.0, (now - src).total_seconds() / 60.0), 1)) if src else None),
                         "verified_age_min": (round((now - cap).total_seconds() / 60.0, 1) if cap else None), "stale_after_min": round(stale, 1), "expire_after_min": round(expire, 1)}
     ref = ((d.get("freshness") or {}).get("reference")) or {}
     if ref:

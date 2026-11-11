@@ -17,6 +17,7 @@ const stamp = iso => iso ? new Date(iso).toLocaleString([], {month: "short", day
 export function quoteAge(q) {
   const f = q?.freshness;
   if (!f) return `<span class="age unknown"><i></i>unknown · no price time</span>`;
+  if (f.clock_error) return `<span class="age unknown" title="${esc("Book time " + stamp(f.source_ts) + ", fetched " + stamp(f.captured_ts) + ". A price cannot change after we fetched it: data error.")}"><i></i>unknown · clock error: ${esc(f.clock_error)}</span>`;
   const t = f.source_ts ? ` · price ${ageText(f.price_age_min)} old · ${stamp(f.source_ts)}` : " · book gave no price time";
   return `<span class="age ${esc(f.status)}" title="${esc("Fetched " + stamp(f.captured_ts))}"><i></i>${esc(f.status)}${esc(t)}</span>`;
 }
