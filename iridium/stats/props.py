@@ -343,8 +343,10 @@ def _pick_best(h: Dict[str, Any]) -> None:
             h["best_skipped"].append({"side": side, "book": q.get("book"), "quote_id": q.get("quote_id"), "status": q["freshness"].get("status"),
                                       "clock_error": q["freshness"].get("clock_error"), "reason": _why_not(q)})
         if best is None and ranked:
+            # "clock error" alone reads badly after "is"; use the rule-doc phrase (IRI-24)
             why = sorted({_why_not(q) for q in ranked})
-            h["best_note"][side] = f"No current price at this line: every {side} quote is {' or '.join(why)}."
+            phrases = ["has a clock error" if w == "clock error" else f"is {w}" for w in why]
+            h["best_note"][side] = f"No current price at this line: every {side} quote {' or '.join(phrases)}."
         elif best is None and h.get(side):
             h["best_note"][side] = f"No {side} quote at exactly this line. No Best Price is marked."
 

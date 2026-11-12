@@ -25,6 +25,29 @@ export function quoteAge(q) {
   const t = f.source_ts ? ` · price ${ageText(f.price_age_min)} old · ${stamp(f.source_ts)}` : " · book gave no price time";
   return `<span class="age ${esc(f.status)}" title="${esc("Fetched " + stamp(f.captured_ts))}"><i></i>${esc(f.status)}${esc(t)}</span>`;
 }
+/** Same usable rule as Best Price / Record Bet (IRI-18): only a fresh quote with no clock error. */
+function quoteUsable(q) {
+  const f = q?.freshness;
+  return !!(f && f.status === "fresh" && !f.clock_error);
+}
+/** Short status word for a quote that cannot be used as a current price. */
+function quoteStatusWord(q) {
+  const f = q?.freshness;
+  if (!f) return "unknown";
+  if (f.clock_error) return "clock error";
+  return f.status || "unknown";
+}
+/** Alt/Quoted Lines cell: a usable best price, or "no current price" + status when quotes exist but none are usable. */
+function altSideCell(a, side) {
+  const best = a["best_" + side];
+  if (best) return `<b>${amer(best.decimal)}</b> <span class="muted small">${esc(best.name)}</span><span class="sub">${quoteAge(best)}</span>`;
+  const qs = a[side] || [];
+  if (qs.length) {
+    const words = [...new Set(qs.map(quoteStatusWord))];
+    return `no current price · ${esc(words.join(" / "))}`;
+  }
+  return "N/A";
+}
 /** The data label, always on screen with the data: Fixture (a published test sample), Demo (synthetic), Replay, Live. */
 export function dataLabel(label, version) {
   const l = String(label || "unknown").toLowerCase();
@@ -334,7 +357,7 @@ async function playerPage(r, p, e) {
   const quoted = price.status === "quoted" || price.status === "quoted_alt";
   const ages = quoted ? `<div class="flex small" style="margin-top:8px;gap:14px">${price.best_over ? `<span class="muted">Over ${esc(price.best_over.name)}</span> ${quoteAge(price.best_over)}` : ""}${price.best_under ? `<span class="muted">Under ${esc(price.best_under.name)}</span> ${quoteAge(price.best_under)}` : ""}</div>` : "";
   const altLabel = noMarketLine ? "Quoted Lines" : "Alt Lines";
-  const pricebar = `<div class="flex" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line)">${pill}${alts.length ? `<details><summary class="btn ghost sm" style="display:inline-block">${altLabel} · ${alts.length}</summary><div style="margin-top:8px">${alts.map(a => `<div class="altrow"><b>${a.line}</b><span>Over ${a.best_over ? `<b>${amer(a.best_over.decimal)}</b> <span class="muted small">${esc(a.best_over.name)}</span><span class="sub">${quoteAge(a.best_over)}</span>` : "N/A"}</span><span>Under ${a.best_under ? `<b>${amer(a.best_under.decimal)}</b> <span class="muted small">${esc(a.best_under.name)}</span><span class="sub">${quoteAge(a.best_under)}</span>` : "N/A"}</span></div>`).join("")}</div></details>` : ""}<button class="btn good sm" ${act("rs.logprop", {team: r.team, event: e.event.id})}>Record ${over ? "Over" : "Under"} Bet</button></div>${ages}`;
+  const pricebar = `<div class="flex" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line)">${pill}${alts.length ? `<details><summary class="btn ghost sm" style="display:inline-block">${altLabel} · ${alts.length}</summary><div style="margin-top:8px">${alts.map(a => `<div class="altrow"><b>${a.line}</b><span>Over ${altSideCell(a, "over")}</span><span>Under ${altSideCell(a, "under")}</span></div>`).join("")}</div></details>` : ""}<button class="btn good sm" ${act("rs.logprop", {team: r.team, event: e.event.id})}>Record ${over ? "Over" : "Under"} Bet</button></div>${ages}`;
   const dl = p.data || {};
   const banner = `<div class="dbanner ${esc(dl.label || "unknown")}">${dataLabel(dl.label, dl.sample_version)}<span>${dl.label === "fixture" ? "Made-up player, books and prices for testing. Never live and never a performance claim." : (dl.label === "demo" ? "Synthetic data. Never live." : (dl.label === "live" ? "Provider feed." : "Source not known."))}${dl.clock ? ` Price ages are measured at ${dl.clock.basis === "sample as_of" ? "the sample's fixed time" : "now"}: ${esc(stamp(dl.clock.at))}.` : ""}</span></div>`;
   const lineSrc = noMarketLine && p.line_source !== "user" ? "median line (no current market line)" : (p.line_source === "market" ? "market line" : (p.line_source === "user" ? "your line" : "median line"));
@@ -370,11 +393,15 @@ function compareCard(p, statLabel, over, e) {
     const nv = opp ? (1 / q.decimal) / (1 / q.decimal + 1 / opp.decimal) : null;
     const key = `${p.event_id}|${p.player}|${p.stat}|${side}|${p.line}|${q.book}`;
     const done = saved[key];
+    const usable = quoteUsable(q);
+    const saveCell = done ? `<a class="btn ghost sm" href="${hrefTo("journal", [], {open: done})}">Saved · Open</a>`
+      : (usable ? `<button class="btn sm" ${act("rs.save", {book: q.book, side, line: p.line})} aria-label="Save ${esc(q.name)} ${sideT} ${p.line}">Save</button>`
+        : `<span class="muted small" title="Only a current (fresh) price can be saved">Not current</span>`);
     return `<tr class="${best ? "bestrow" : ""}"><td data-label="Book"><b>${esc(q.name)}</b>${best ? ` <span class="chip good">${rows.length > 1 ? "Best Price" : "Only Book"}</span>` : ""}</td>
       <td class="num" data-label="Price"><b>${esc(fmtAm(q.american))}</b><span class="sub">decimal ${Number(q.decimal).toFixed(4)}</span></td>
       <td class="num" data-label="Market-implied"><span>${pct(1 / q.decimal)}</span><span class="sub">${nv != null ? "no-vig " + pct(nv) : "no-vig N/A (one side)"}</span></td>
       <td data-label="Book time">${quoteAge(q)}</td>
-      <td data-label="">${done ? `<a class="btn ghost sm" href="${hrefTo("journal", [], {open: done})}">Saved · Open</a>` : `<button class="btn sm" ${act("rs.save", {book: q.book, side, line: p.line})} aria-label="Save ${esc(q.name)} ${sideT} ${p.line}">Save</button>`}</td></tr>`;
+      <td data-label="">${saveCell}</td></tr>`;
   }).join("");
   const sup = ((p.data || {}).superseded || []).filter(s => s.side === side && Number(s.line) === Number(p.line));
   return head + `<div class="tblwrap"><table class="tbl compact stack-m cmp"><thead><tr><th>Book</th><th class="num">Price</th><th class="num">Market-Implied<span class="sub">from the price, with vig</span></th><th>Freshness · Book Time</th><th><span class="sr-only">Save</span></th></tr></thead><tbody>${tr || `<tr><td colspan="5" class="empty">No ${side} price at ${esc(String(p.line))}.</td></tr>`}</tbody></table></div>
@@ -388,6 +415,7 @@ on("rs.save", async a => {
   if (Number(a.line) !== Number(p.line) || !(pr.status === "quoted" || pr.status === "quoted_alt")) { toast("That price belongs to another line; nothing was saved.", true); return; }
   const q = (pr[a.side] || []).find(x => x.book === a.book && Number(x.line) === Number(p.line));
   if (!q) { toast("That book does not quote this selection; nothing was saved.", true); return; }
+  if (!quoteUsable(q)) { toast("That price is not current; nothing was saved.", true); return; }
   const e = evOf(p.event_id); const dl = p.data || {};
   const sideT = a.side === "over" ? "Over" : "Under";
   const r = await post("/api/journal", {market: "prop", side: sideT, point: p.line, prop_player: p.player, prop_stat: p.stat, sport: p.sport, event_id: p.event_id,
