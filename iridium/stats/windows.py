@@ -300,11 +300,34 @@ def player_report(prof: TeamProfile, opp: Optional[TeamProfile], player: str, st
 
 def bind_prop_price(prop: Optional[Dict[str, Any]], line: Optional[float]) -> Dict[str, Any]:
     """Prices are only valid at the exact line they were quoted at. Main line -> main prices; an alternate line ->
-    that alternate's prices; anything else -> no price, with a reason (never a made-up -115)."""
+    that alternate's prices; anything else -> no price, with a reason (never a made-up -115).
+    No current market line (IRI-23): returns no_market when the viewed line is unset; a hand-picked line still lists
+    quotes at that exact line with their status, never as Best Price."""
     if not prop:
         return {"status": "no_market", "line": line, "best_over": None, "best_under": None, "market_line": None}
     market_line = prop.get("line")
-    if line is None or market_line is None:
+    line_note = prop.get("line_note")
+    if market_line is None:
+        if line is None:
+            return {"status": "no_market", "line": line, "best_over": None, "best_under": None, "market_line": None,
+                    "line_note": line_note, "best_note": prop.get("best_note") or {}}
+        for a in prop.get("alts") or []:
+            if a.get("line") is not None and abs(float(a["line"]) - float(line)) < 1e-9:
+                over = _at_line(a.get("over") or ([a["best_over"]] if a.get("best_over") else []), line)
+                under = _at_line(a.get("under") or ([a["best_under"]] if a.get("best_under") else []), line)
+                return {"status": "quoted_alt", "line": line, "best_over": None, "best_under": None, "market_line": None,
+                        "books": len({q.get("book") for q in over + under}), "over": over, "under": under,
+                        "best_note": prop.get("best_note") or {}, "best_skipped": [], "line_note": line_note}
+        over = _at_line(prop.get("over"), line)
+        under = _at_line(prop.get("under"), line)
+        if over or under:
+            return {"status": "quoted_alt", "line": line, "best_over": None, "best_under": None, "market_line": None,
+                    "books": len({q.get("book") for q in over + under}), "over": over, "under": under,
+                    "best_note": prop.get("best_note") or {}, "best_skipped": [], "line_note": line_note}
+        return {"status": "no_quote_at_line", "line": line, "best_over": None, "best_under": None, "market_line": None,
+                "line_note": line_note, "best_note": prop.get("best_note") or {},
+                "reason": f"No book quotes {line:g}. There is no current market line."}
+    if line is None:
         return {"status": "no_market", "line": line, "best_over": None, "best_under": None, "market_line": market_line}
     if abs(float(line) - float(market_line)) < 1e-9:
         return {"status": "quoted", "line": line, "best_over": _best_at(prop.get("best_over"), line), "best_under": _best_at(prop.get("best_under"), line), "market_line": market_line, "books": prop.get("books"),
@@ -345,13 +368,14 @@ def supporting_stats(logs, available, chips, prof: TeamProfile, props, name) -> 
         if not vals:
             continue
         prop = _prop_for(props, name, k) if props else None
-        line = float(prop["line"]) if prop and prop.get("line") is not None else default_line(vals, k)
+        has_market = bool(prop and prop.get("line") is not None)
+        line = float(prop["line"]) if has_market else default_line(vals, k)
         l10 = vals[-10:]
         dec = [v for v in l10 if line is None or v != line]
         hits = sum(1 for v in dec if line is not None and v > line)
         price = bind_prop_price(prop, line)
         out.append({"key": k, "label": labels.get(k, k), "l5": _mean(vals[-5:]), "l10": _mean(l10), "season": _mean(cvals) if cvals else _mean(vals), "median": _median(l10),
-                    "high": max(vals[-25:]), "line": line, "line_source": "market" if prop else "median", "l10_hits": hits, "l10_n": len(dec),
+                    "high": max(vals[-25:]), "line": line, "line_source": "market" if has_market else "median", "l10_hits": hits, "l10_n": len(dec),
                     "l10_pct": (hits / len(dec)) if dec else None, "l10_interval": _wilson(hits, len(dec)) if dec else None,
                     "best_over": price.get("best_over"), "best_under": price.get("best_under"), "price_status": price.get("status"), "n": len(vals),
                     "unit": "per game", "definition": f"{labels.get(k, k)} per game from the game log; L5/L10 = last 5/10 games with a value"})

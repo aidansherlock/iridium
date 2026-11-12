@@ -120,29 +120,41 @@ def consensus_line(r: Dict[str, Any]) -> Optional[float]:
     return max(quoting, key=lambda ln: (votes.get(ln, 0), quoting[ln], -ln))
 
 
-def _finish(r: Dict[str, Any]) -> Dict[str, Any]:
-    # consensus line = one book one vote (consensus_line); prices are compared at that line, other lines are kept as alternates
-    line = consensus_line(r)
+def _partition_by_line(r: Dict[str, Any], line: Optional[float], over: List[Dict[str, Any]], under: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """Split flat over/under lists into the main line holder and alternate-line holders. Best_* here is price-only;
+    annotate_freshness re-picks Best Price from usable quotes after freshness is known."""
     r["line"] = line
     alts: Dict[float, Dict[str, Any]] = {}
-    for side in ("over", "under"):
-        at_line = [q for q in r[side] if q["line"] == line]
-        at_line.sort(key=lambda q: -q["decimal"])
-        for q in r[side]:
-            if q["line"] != line:
-                a = alts.setdefault(q["line"], {"line": q["line"], "best_over": None, "best_under": None, "over": [], "under": []})
-                a[side].append(q)        # every book's quote at this alternate line, so a comparison never borrows another line's price
+    for side, qs in (("over", over), ("under", under)):
+        at_line: List[Dict[str, Any]] = []
+        for q in qs:
+            ql = q.get("line")
+            if line is not None and ql is not None and abs(float(ql) - float(line)) < 1e-9:
+                at_line.append(q)
+            elif ql is not None:
+                a = alts.setdefault(float(ql), {"line": ql, "best_over": None, "best_under": None, "over": [], "under": []})
+                a[side].append(q)
                 if a["best_" + side] is None or q["decimal"] > a["best_" + side]["decimal"]:
                     a["best_" + side] = q
+            else:
+                at_line.append(q)   # no line on the quote: keep on the main list; never a Best Price (exact-line guard)
+        at_line.sort(key=lambda q: -q["decimal"])
         r[side] = at_line
-        r["best_" + side] = at_line[0] if at_line else None
+        r["best_" + side] = next((q for q in at_line if q.get("line") is not None), None) if line is not None else None
     for a in alts.values():
         for side in ("over", "under"):
             a[side].sort(key=lambda q: -q["decimal"])
     r["alts"] = [alts[k] for k in sorted(alts)]
     r["books"] = len({q["book"] for q in r["over"] + r["under"]})
     r.pop("lines", None)
+    r.pop("line_note", None)
     return r
+
+
+def _finish(r: Dict[str, Any]) -> Dict[str, Any]:
+    # Parse-time provisional line from every quote. Freshness is not known yet; annotate_freshness re-chooses the line
+    # at read time from usable (fresh) quotes only (IRI-23).
+    return _partition_by_line(r, consensus_line(r), list(r.get("over") or []), list(r.get("under") or []))
 
 
 def demo_props(event: Event, home: TeamProfile, away: TeamProfile, seed: int = 7) -> Dict[str, List[Dict[str, Any]]]:
@@ -250,8 +262,14 @@ def quote_freshness(q: Dict[str, Any], now: datetime, settings, minutes_to_start
 
 
 USABLE_STATUS = "fresh"      # same rule as game markets (markets.bridge.usable): only a fresh quote can be the Best Price
+                               # and only a fresh quote votes on the consensus line (IRI-23)
 
 _STATUS_TEXT = {"stale": "stale", "expired": "expired", "unknown": "unknown book time", "unverified": "unverified", "suspended": "suspended"}
+
+# IRI-22 / IRI-23: reasons when no usable quote is left to vote a line (order and wording fixed by the rule doc)
+_LINE_REASON_ORDER = ("stale", "expired", "unknown", "clock_error", "unverified", "suspended")
+_LINE_REASON_TEXT = {"stale": "is stale", "expired": "is expired", "unknown": "has no book time", "clock_error": "has a clock error",
+                     "unverified": "is unverified", "suspended": "is suspended"}
 
 
 def _why_not(q: Dict[str, Any]) -> str:
@@ -259,6 +277,22 @@ def _why_not(q: Dict[str, Any]) -> str:
     if f.get("clock_error"):
         return "clock error"
     return _STATUS_TEXT.get(str(f.get("status")), str(f.get("status") or "unknown"))
+
+
+def _line_absent_label(qs: List[Dict[str, Any]]) -> str:
+    """`No current line. Every quote for this player <reasons>.` with the rule-doc reason order and wording."""
+    keys = set()
+    for q in qs:
+        f = q.get("freshness") or {}
+        if f.get("clock_error"):
+            keys.add("clock_error")
+        else:
+            keys.add(str(f.get("status") or "unknown"))
+    parts = [_LINE_REASON_TEXT[k] for k in _LINE_REASON_ORDER if k in keys]
+    if not parts:
+        parts = ["has no book time"]
+    txt = parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " or " + parts[-1]
+    return f"No current line. Every quote for this player {txt}."
 
 
 _KEY = ("quote_id", "book", "line", "decimal", "source_ts", "captured_ts")
@@ -277,40 +311,69 @@ def _same(a: Dict[str, Any], b: Dict[str, Any]) -> bool:
     return a is b or all(a.get(k) == b.get(k) for k in _KEY)
 
 
+def _flatten_sides(r: Dict[str, Any]):
+    """Every distinct over/under quote on the row (main + alts), preserving object identity. Dedupes a best-only copy."""
+    over: List[Dict[str, Any]] = []
+    under: List[Dict[str, Any]] = []
+    seen = set()
+    holders = [r] + list(r.get("alts") or [])
+    for h in holders:
+        for side in ("over", "under"):
+            b = h.get("best_" + side)
+            if b is not None and not any(_same(q, b) for q in (h.get(side) or [])):
+                h.setdefault(side, []).append(b)
+        for side, bucket in (("over", over), ("under", under)):
+            for q in h.get(side) or []:
+                if id(q) not in seen:
+                    seen.add(id(q))
+                    bucket.append(q)
+    return over, under
+
+
+def _pick_best(h: Dict[str, Any]) -> None:
+    """IRI-18 Best Price at this holder's exact line: best-paying usable quote only."""
+    h["best_skipped"], h["best_note"] = [], {}
+    for side in ("over", "under"):
+        ranked = sorted((q for q in (h.get(side) or []) if _at(q, h.get("line"))), key=lambda q: -float(q.get("decimal") or 0))
+        best = next((q for q in ranked if q["freshness"].get("status") == USABLE_STATUS), None)
+        h["best_" + side] = best
+        for q in ranked:
+            if q is best:
+                break
+            h["best_skipped"].append({"side": side, "book": q.get("book"), "quote_id": q.get("quote_id"), "status": q["freshness"].get("status"),
+                                      "clock_error": q["freshness"].get("clock_error"), "reason": _why_not(q)})
+        if best is None and ranked:
+            why = sorted({_why_not(q) for q in ranked})
+            h["best_note"][side] = f"No current price at this line: every {side} quote is {' or '.join(why)}."
+        elif best is None and h.get(side):
+            h["best_note"][side] = f"No {side} quote at exactly this line. No Best Price is marked."
+
+
 def annotate_freshness(props: Dict[str, List[Dict[str, Any]]], now: datetime, settings, minutes_to_start: Optional[float]) -> Dict[str, List[Dict[str, Any]]]:
-    """Adds `freshness` to every quote, computed at READ time so a cached payload ages honestly, then re-picks the Best
-    Price per line and side from the full per-book list. Best Price = the best-paying USABLE quote at that exact line,
-    usable meaning freshness status "fresh" (markets.bridge.usable): a stale, expired, unknown-clock (incl. no book clock),
-    clock-error, unverified or suspended quote is never the Best Price. A better-paying quote that was passed over is
-    listed in `best_skipped` with its status; if no usable quote exists, best_<side> is None and `best_note[side]` says
-    why. Exact line: only quotes whose own `line` equals the holder's line compete; a quote at another line is never
-    that line's Best Price. Every quote stays in the per-book lists with its own freshness."""
+    """Read-time props pass (IRI-23 then IRI-18):
+    1. Compute every quote's freshness at `now` (fixture as_of or wall clock).
+    2. Drop unusable quotes from the vote; run the IRI-20 ladder rule on usable quotes only; rebuild main/alt holders.
+       Unusable quotes never vote and never count as quoting a line. No usable quote -> line None, no Best Price, and
+       `line_note` / `best_note` carry the rule-doc label (never fall back to a line from unusable quotes).
+    3. Re-pick Best Price per holder/side from usable quotes at that exact line (IRI-18).
+    Every quote stays listed at its own exact line with its status."""
     for rows in (props or {}).values():
         for r in rows:
-            holders = [r] + list(r.get("alts") or [])
-            for h in holders:            # a quote held only as best (no per-book list) still competes
-                for side in ("over", "under"):
-                    b = h.get("best_" + side)
-                    if b is not None and not any(_same(q, b) for q in (h.get(side) or [])):
-                        h.setdefault(side, []).append(b)
-            qs = [q for h in holders for k in ("over", "under") for q in (h.get(k) or [])]
+            over, under = _flatten_sides(r)
+            qs = over + under
             for q in qs:
                 q["freshness"] = quote_freshness(q, now, settings, minutes_to_start)
+            usable = {"over": [q for q in over if q.get("line") is not None and q["freshness"].get("status") == USABLE_STATUS],
+                      "under": [q for q in under if q.get("line") is not None and q["freshness"].get("status") == USABLE_STATUS]}
+            line = consensus_line(usable) if (usable["over"] or usable["under"]) else None
+            _partition_by_line(r, line, over, under)
+            holders = [r] + list(r.get("alts") or [])
             for h in holders:
-                h["best_skipped"], h["best_note"] = [], {}
-                for side in ("over", "under"):
-                    # exact-line guard: a quote at another line (hand-built or legacy payload) never competes here
-                    ranked = sorted((q for q in (h.get(side) or []) if _at(q, h.get("line"))), key=lambda q: -float(q.get("decimal") or 0))
-                    best = next((q for q in ranked if q["freshness"].get("status") == USABLE_STATUS), None)
-                    h["best_" + side] = best
-                    for q in ranked:
-                        if q is best:
-                            break
-                        h["best_skipped"].append({"side": side, "book": q.get("book"), "quote_id": q.get("quote_id"), "status": q["freshness"].get("status"),
-                                                  "clock_error": q["freshness"].get("clock_error"), "reason": _why_not(q)})
-                    if best is None and ranked:
-                        why = sorted({_why_not(q) for q in ranked})
-                        h["best_note"][side] = f"No current price at this line: every {side} quote is {' or '.join(why)}."
-                    elif best is None and h.get(side):
-                        h["best_note"][side] = f"No {side} quote at exactly this line. No Best Price is marked."
+                _pick_best(h)
+            if line is None:
+                label = _line_absent_label(qs) if qs else "No current line. Every quote for this player has no book time."
+                r["line_note"] = label
+                r["best_over"] = r["best_under"] = None
+                r["best_skipped"] = []
+                r["best_note"] = {"over": label, "under": label}
     return props
