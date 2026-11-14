@@ -207,7 +207,7 @@ export function basisLine(p) {
 export function lensHead(p, opts = {}) {
   const c = p.contract || {};
   return `<div class="lhead"><div class="lrow1"><div class="grow" style="min-width:0"><div class="eyebrow">${esc(SPORT_NAMES[p.event.sport])} · ${esc(when(p.event.commence))}${opts.historical ? ` · <span class="histbadge">Historical view</span>` : ""}</div>
-      <h2>${esc(selText(p))} <span class="muted" style="font-weight:500;font-size:13px">${esc(mktLabel(p.event.sport, p.market))}</span></h2>
+      <h2>${esc(selText(p))} <span class="muted" style="font-weight:500;font-size:.8125rem">${esc(mktLabel(p.event.sport, p.market))}</span></h2>
       <div class="muted small">${esc(p.event.away)} @ ${esc(p.event.home)} · ${esc(c.period === "full_game" ? "full game, overtime counts" : (c.period || "full game"))}${p.event.sport === "soccer" && p.market === "h2h" ? " · 1X2 (a draw loses)" : ""}</div></div>
       <div class="flex" style="gap:6px;flex:none;align-items:flex-start">${eligChip(p)}<span class="tier ${esc(p.tier)}" aria-label="Tier ${esc(p.tier)}">${esc(p.tier)}</span>${opts.mobile ? closeBtn("drawer") : `<button class="btn ghost sm" ${act("opp.lensOff")} aria-label="Close the detail panel">Close</button>`}</div></div>
     <div class="ltabs" role="tablist" aria-label="Detail sections">${TABS.map(([k, l]) => `<button type="button" role="tab" aria-selected="${L.tab === k}" tabindex="${L.tab === k ? 0 : -1}" ${act("lens.tab", k)}>${l}</button>`).join("")}<span class="grow"></span><span class="ltools">${copyBtn(copyPriceText(p), "Copy Price", "Price copied")}${copyBtn(summaryText(p), "Copy Summary", "Summary copied")}<button type="button" class="copybtn" ${act("dock.pin", {type: "opp", key: p.selection_key, label: selText(p), sub: `${p.event.away} @ ${p.event.home}`})}>＋ Compare</button></span></div></div>`;
@@ -222,7 +222,7 @@ export function lensSummary(p) {
     <div><b>${T("ev", "Net EV")}</b><span class="${v ? (p.ev > 0 ? "pos" : (p.ev < 0 ? "neg" : "")) : "muted"}">${v ? evPctC(p.ev) : "N/A"}</span><small>${v ? "edge " + ptsH(p.edge) + " · after fees" : (p.min_price_american != null ? "needs " + esc(amerTxt(p.min_price_american)) + " or better" : "")}</small></div>
     <div><b>${T("kelly", "Suggested Stake")}</b><span>${stakeOk ? stakeTxt(p.stake) : "$0"}</span><small>${stakeOk ? `${units(p.stake)} · ${pct(p.kelly_pct, 2)} of bankroll${pf.binding ? ` · ${esc(pf.binding)} cap` : ""}` : esc(REASON_TEXT[(cur?.reasons || p.reason_codes || [])[0]] ? titleCase(String((cur?.reasons || p.reason_codes)[0]).replace(/_/g, " ")) : "no stake")}</small></div>
     <div><b>${T("exposure", "Actual Exposure")}</b><span>${pf.exposure_before != null ? `${money(pf.exposure_before)} <span class="muted" style="font-weight:500">/</span> ${money(pf.exposure_after)}` : money(port.open ?? 0)}</span><small>${pf.exposure_before != null ? "before / after this stake" : ""}${pf.room_left?.total != null ? ` · ${money(pf.room_left.total)} left under total cap` : (port.remaining != null ? ` · ${money(port.remaining)} of ${money(port.caps?.total ?? 0)} left` : "")}</small></div>
-    <div><b>Verified</b><span class="${esc(o ? o.status : (v ? v.quote_status : ""))}" style="font-size:14px">${o ? esc(titleCase(o.status)) : (v ? esc(titleCase(v.quote_status)) : "N/A")}</span><small>${o && o.verified_age_min != null ? esc(ago(o.verified_age_min)) + ` · limit ${Math.round(o.stale_after_min)} min` : (v && v.captured_ts ? esc(stamp(v.captured_ts)) + " · " + esc(v.verification) : "no verification time")}</small></div>
+    <div><b>Verified</b><span class="${esc(o ? o.status : (v ? v.quote_status : ""))}" style="font-size:.875rem">${o ? esc(titleCase(o.status)) : (v ? esc(titleCase(v.quote_status)) : "N/A")}</span><small>${o && o.verified_age_min != null ? esc(ago(o.verified_age_min)) + ` · limit ${Math.round(o.stale_after_min)} min` : (v && v.captured_ts ? esc(stamp(v.captured_ts)) + " · " + esc(v.verification) : "no verification time")}</small></div>
     <div class="basis">${esc(basisLine(p))}${degraded() ? ' · <span class="warn">status refresh failed</span>' : ""}</div></div>`;
 }
 function pricesTab(p, w, d = null) {
@@ -242,7 +242,7 @@ function pricesTab(p, w, d = null) {
 }
 function evidenceTab(p) {
   return `<section class="lq" aria-label="Evidence">
-    <div class="facts" style="margin-bottom:14px"><div><b>${T("fair", "No-Vig Probability")}</b><span style="font-size:20px;font-weight:800">${pct(p.fair_prob)}</span> <span class="muted small">${esc(p.fair_source === "pinnacle" ? "Pinnacle" : p.fair_source)}</span></div>
+    <div class="facts" style="margin-bottom:14px"><div><b>${T("fair", "No-Vig Probability")}</b><span style="font-size:1.25rem;font-weight:800">${pct(p.fair_prob)}</span> <span class="muted small">${esc(p.fair_source === "pinnacle" ? "Pinnacle" : p.fair_source)}</span></div>
       <div><b>Model</b><span>${p.model_prob != null ? pct(p.model_prob) + " · experimental" : "none"}</span></div>
       <div><b>${T("confluence", "Confluence")}</b><span>${Math.round(p.confluence)} / 100</span></div><div><b>${T("psr", "Movement Score")}</b><span>${p.psr ? Math.round(p.psr) + " / 100" : "no Pinnacle move"}</span></div></div>
     ${evidence(p)}</section>`;
