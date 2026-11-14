@@ -11,8 +11,8 @@
 // speed it was moving; otherwise it springs back. A sheet caught in the middle of arriving or springing back is picked up where
 // it is. Release is a spring (position and velocity), not a fixed-length tween, so it never restarts from rest.
 //
-// Plays only with Settings > Motion on Full (html[data-motion="full"]); with Motion reduced a sheet is simply there, and gone.
-// The drag still works with Motion reduced: it is the control, not decoration; only the release is instant.
+// The movement plays only with Settings > Motion on Full (html[data-motion="full"]); what happens with Motion reduced is at the
+// end of this file. The drag still works with Motion reduced: it is the control, not decoration; only the release is instant.
 // ============================================================================
 const root = document.documentElement;
 const motionOn = () => root.dataset.motion === "full";
@@ -44,26 +44,56 @@ function stop(el) { const s = springs.get(el); if (s) s.cancel(); for (const a o
 const yOf = el => { const m = getComputedStyle(el).transform; return m && m !== "none" ? new DOMMatrixReadOnly(m).m42 : 0; };
 const setY = (el, y) => { el.style.transform = y ? `translateY(${y.toFixed(1)}px)` : ""; };
 
-// ------------------------------------------------------------------ arriving
-/** Call when a dialog has just been put in its root (`rootEl` is #modal-root or #drawer-root). */
-export function enter(rootEl) {
-  if (!motionOn() || document.hidden) return;
-  const bg = rootEl.querySelector(".modal-bg"), dlg = rootEl.querySelector('[role="dialog"]');
-  if (!dlg) return;
-  if (bg) bg.animate([{opacity: 0}, {opacity: 1}], {duration: 160, easing: "ease-out"});
-  if (isSheet(dlg)) dlg.animate([{transform: "translateY(100%)"}, {transform: "none"}], {duration: 460, easing: "cubic-bezier(.32,.72,0,1)"});   // steep at the start, a long gentle settle: an edge-attached sheet
-  else if (dlg.matches(".drawer")) dlg.animate([{transform: "translateX(28px)", opacity: 0}, {transform: "none", opacity: 1}], {duration: 220, easing: OUT});
-  else dlg.animate([{transform: "translateY(8px)"}, {transform: "none"}], {duration: 180, easing: OUT});
+// ------------------------------------------------------------------ arriving and leaving, one kind of surface at a time
+// A phone sheet, a desktop side drawer and a centred dialog each arrive and leave in their own pair of functions.
+// `el` is the root's top element (a modal's backdrop, or the drawer itself), `dlg` the dialog inside it (or the same element),
+// `p` what park() returned: where the dialog was (`y`), how opaque (`o`), and `gone`, which removes it when its exit is over.
+
+// -- a phone sheet: up from the bottom edge, and out by it
+function sheetIn(dlg) {
+  dlg.animate([{transform: "translateY(100%)"}, {transform: "none"}], {duration: 460, easing: "cubic-bezier(.32,.72,0,1)"});   // steep at the start, a long gentle settle: an edge-attached sheet
+}
+function sheetOut(el, dlg, p, v) {
+  const h = dlg.getBoundingClientRect().height || innerHeight;
+  if (dlg !== el) el.animate([{opacity: p.o}, {opacity: 0}], {duration: 220, easing: "ease-in", fill: "forwards"});
+  setY(dlg, p.y);
+  if (v > 0 || p.y > 0) spring(dlg, p.y, h + 24, Math.max(v, 900), x => setY(dlg, x), p.gone);      // carried on from the finger
+  else dlg.animate([{transform: "none"}, {transform: "translateY(100%)"}], {duration: 220, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards"}).finished.then(p.gone, p.gone);
 }
 
-// ------------------------------------------------------------------ leaving
-let layer = null;
-/** Call with a root's top element (the backdrop for a modal, the aside for a drawer) just before the root is emptied. The element
- *  is moved to its own layer and leaves from wherever it is. `v` is its downward speed in px/s when a drag let it go. */
-export function leave(el, v = 0) {
-  if (!el || !motionOn() || document.hidden) return;
-  const dlg = el.matches('[role="dialog"]') ? el : el.querySelector('[role="dialog"]');
+// -- a desktop side drawer: in from the right
+function drawerIn(dlg) {
+  dlg.animate([{transform: "translateX(28px)", opacity: 0}, {transform: "none", opacity: 1}], {duration: 220, easing: OUT});
+}
+// -- a desktop side drawer: out to the right
+function drawerOut(el, dlg, p) {
+  dlg.animate([{transform: "none", opacity: 1}, {transform: "translateX(28px)", opacity: 0}], {duration: 150, easing: "ease-in", fill: "forwards"}).finished.then(p.gone, p.gone);
+}
+
+// -- a centred dialog: arriving
+function dialogIn(dlg) {
+  dlg.animate([{transform: "translateY(8px)"}, {transform: "none"}], {duration: 180, easing: OUT});
+}
+// -- a centred dialog: leaving
+function dialogOut(el, dlg, p) {
+  el.animate([{opacity: p.o}, {opacity: 0}], {duration: 120, easing: "ease-in", fill: "forwards"}).finished.then(p.gone, p.gone);
+}
+
+/** Call when a dialog has just been put in its root (`rootEl` is #modal-root or #drawer-root). */
+export function enter(rootEl) {
+  if (document.hidden) return;
+  const bg = rootEl.querySelector(".modal-bg"), dlg = rootEl.querySelector('[role="dialog"]');
   if (!dlg) return;
+  if (!motionOn()) return;
+  if (bg) bg.animate([{opacity: 0}, {opacity: 1}], {duration: 160, easing: "ease-out"});
+  if (isSheet(dlg)) sheetIn(dlg);
+  else if (dlg.matches(".drawer")) drawerIn(dlg);
+  else dialogIn(dlg);
+}
+
+let layer = null;
+/** What is leaving is taken out of the app and parked on a layer of its own, where it finishes its exit and is removed. */
+function park(el, dlg) {
   const y = yOf(dlg), o = Number(getComputedStyle(el).opacity);
   stop(dlg); if (dlg !== el) stop(el);
   if (!layer) { layer = document.createElement("div"); layer.id = "leaving"; layer.setAttribute("aria-hidden", "true"); layer.inert = true; document.body.appendChild(layer); }
@@ -71,15 +101,20 @@ export function leave(el, v = 0) {
   el.querySelectorAll('[role="dialog"]').forEach(x => x.removeAttribute("role")); el.removeAttribute("role");
   layer.appendChild(el);
   const gone = () => el.remove();
-  if (isSheet(dlg)) {
-    const h = dlg.getBoundingClientRect().height || innerHeight;
-    if (dlg !== el) el.animate([{opacity: o}, {opacity: 0}], {duration: 220, easing: "ease-in", fill: "forwards"});
-    setY(dlg, y);
-    if (v > 0 || y > 0) spring(dlg, y, h + 24, Math.max(v, 900), x => setY(dlg, x), gone);      // carried on from the finger
-    else dlg.animate([{transform: "none"}, {transform: "translateY(100%)"}], {duration: 220, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards"}).finished.then(gone, gone);
-  } else if (dlg.matches(".drawer")) dlg.animate([{transform: "none", opacity: 1}, {transform: "translateX(28px)", opacity: 0}], {duration: 150, easing: "ease-in", fill: "forwards"}).finished.then(gone, gone);
-  else el.animate([{opacity: o}, {opacity: 0}], {duration: 120, easing: "ease-in", fill: "forwards"}).finished.then(gone, gone);
   setTimeout(gone, 1000);
+  return {y, o, gone};
+}
+/** Call with a root's top element (the backdrop for a modal, the aside for a drawer) just before the root is emptied. The element
+ *  is moved to its own layer and leaves from wherever it is. `v` is its downward speed in px/s when a drag let it go. */
+export function leave(el, v = 0) {
+  if (!el || document.hidden) return;
+  const dlg = el.matches('[role="dialog"]') ? el : el.querySelector('[role="dialog"]');
+  if (!dlg) return;
+  if (!motionOn()) return;
+  const p = park(el, dlg);
+  if (isSheet(dlg)) sheetOut(el, dlg, p, v);
+  else if (dlg.matches(".drawer")) drawerOut(el, dlg, p);
+  else dialogOut(el, dlg, p);
 }
 
 // ------------------------------------------------------------------ the drag
@@ -131,3 +166,6 @@ function swallowClick() {
   const t = setTimeout(off, 350);
   document.addEventListener("click", eat, true);
 }
+
+// ------------------------------------------------------------------ Motion reduced
+// With Motion reduced a dialog, drawer or sheet is simply there, and gone: enter() and leave() return before anything moves.

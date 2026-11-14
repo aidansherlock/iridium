@@ -1068,3 +1068,20 @@ header.top .selchip{min-width:0;flex:0 1 auto}
   .hcard .btn{white-space:normal;text-align:left}                    /* "Review Last Scan" wraps inside a half-width card */
   .hrow{flex-wrap:wrap} .hrow .elig{margin-left:66px}                /* the status drops under the selection it belongs to */
 }
+
+/* ==== Apple polish pass (docs/APPLE_POLISH_AUDIT.md) ====================================================================
+   One block per section, each added by its own commit under its own heading below, so any one section can be reverted by
+   itself (git revert <its commit>). A block only adds to, or overrides, the rules above it. Section E has no styles. */
+/* ---- A: instant response */
+
+/* ---- B: the top bar as a translucent layer */
+
+/* ---- C: typography and larger text */
+
+/* ---- D: phone sheets */
+
+/* ---- F: modal and non-modal */
+
+/* ---- G: feedback */
+
+/* ---- H: accessibility */
