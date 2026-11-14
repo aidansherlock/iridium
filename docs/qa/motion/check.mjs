@@ -67,7 +67,7 @@ const swell = p => p.evaluate(() => { const f = document.getElementById("flow");
   const clockAt = () => p.evaluate(async () => (await import("/static/js/motion.js")).lightClock());
   const pace0 = await clockAt(); await sleep(1000); const pace = (await clockAt()) - pace0;
   const tab0 = await clockAt();
-  await p.locator('nav.side a[href^="#/markets"]').click(); await sleep(120);
+  await p.locator('nav.side a[href^="#/markets"]').click(); await sleep(40);      // the old page is gone in 120 ms (it was 350): look while it is still leaving
   const early = await p.evaluate(() => ({nav: document.querySelector("nav.side a[aria-current]").getAttribute("href"), op: Number(getComputedStyle(document.getElementById("page")).opacity), home: !!document.querySelector("#page .home")}));
   check("a tab change: the rail marks the destination at once while the old page is still leaving", /markets/.test(early.nav) && early.home && early.op < 1, JSON.stringify(early));
   await sleep(350);

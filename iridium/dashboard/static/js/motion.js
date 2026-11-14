@@ -14,7 +14,7 @@ const root = document.documentElement;
 const motionOn = () => root.dataset.motion === "full";
 const live = () => motionOn() && !document.hidden;               // nothing is animated in a tab nobody is looking at
 const OUT = "cubic-bezier(.22,1,.36,1)";
-const TAB = {out: 350, beat: 250, in: 300};                      // between pages: leave, a beat of the light alone, arrive
+const TAB = {out: 120, beat: 0, in: 200};                        // between pages: the old page is gone in an eighth of a second and the new one is drawn at once (it was 350 + 250 + 300: the destination waited 600 ms)
 const DETAIL = {out: 100, beat: 0, in: 240};                     // into Game Research and back: one short handoff
 const visible = el => !!el && el.getClientRects().length > 0;
 
@@ -163,7 +163,7 @@ function units(el, out = []) {
   for (const c of el.children) { if (c.matches(".home, .hgrid, .grid")) units(c, out); else if (c.offsetParent !== null) out.push(c); }
   return out;
 }
-function lift(el, delay) { el.classList.remove("rv-wait"); el.animate(LIFT, {duration: 420, delay, easing: OUT, fill: "backwards"}); }
+function lift(el, delay) { el.classList.remove("rv-wait"); el.animate(LIFT, {duration: 320, delay, easing: OUT, fill: "backwards"}); }
 /** The page title sweeps in left to right. `delay` holds it back until the destination lands. */
 export function sweepTitle(delay = 0) {
   const h = document.getElementById("page-title");
@@ -191,7 +191,7 @@ export function arrive(page) {
   }, {rootMargin: "0px 0px -8% 0px"});
   let n = 0;
   for (const u of units(page)) {
-    if (u.getBoundingClientRect().top < window.innerHeight * 0.92) lift(u, 60 + Math.min(n++, 7) * 70);
+    if (u.getBoundingClientRect().top < window.innerHeight * 0.92) lift(u, Math.min(n++, 7) * 30);          // the first card starts with the page; the last waits 210 ms, not 550
     else { u.classList.add("rv-wait"); io.observe(u); }
   }
 }
@@ -241,10 +241,11 @@ document.addEventListener("pointerdown", onPointer, {passive: true});
 document.addEventListener("pointerup", () => { const s = over && tilts.get(over); if (s) { s.tp = 0; wake(); } }, {passive: true});
 root.addEventListener("pointerleave", () => { if (over) { release(over); over = null; } });
 // Touch has no hover to turn toward, so a card or button gives under the finger and comes back: a press and a release.
+const PRESSABLE = ".btn, .topbtn, .seg button, .tabs button, .tab, .chipbtn, button.chip, .league, nav.side a.item, .bottom a, .bottom .rec";
 let pressed = null;
 document.addEventListener("pointerdown", e => {
-  if (e.pointerType !== "touch" || !motionOn() || !(e.target instanceof Element)) return;
-  pressed = e.target.closest("a.game, .btn");
+  if (e.pointerType !== "touch" || !(e.target instanceof Element)) return;
+  pressed = e.target.closest(motionOn() ? "a.game, " + PRESSABLE : PRESSABLE);           // a control's press is feedback and plays in every Motion mode; the card's is motion
   if (pressed) pressed.classList.add("pressed");
 }, {passive: true});
 function letGo() { const el = pressed; pressed = null; if (el) setTimeout(() => el.classList.remove("pressed"), 140); }   // long enough to see on a quick tap
@@ -274,10 +275,15 @@ export function isDetail(from, to) {
   return false;
 }
 /** Call after every render: once the row that opened the game is back on the page, put focus on it and let the edge fade from it. */
+let kept = null;   // the row focus was just returned to: a redraw in the next moment (the page re-reading its data) replaces that row, and focus must not fall to the body
 export function returnFocus(page) {
-  if (!wanted) return;
+  if (!wanted) {
+    if (kept && performance.now() < kept.until && document.activeElement === document.body) { const a = [...page.querySelectorAll(GAME_LINK)].find(x => x.getAttribute("href") === kept.href); if (visible(a)) a.focus({preventScroll: true}); }
+    return;
+  }
   const a = [...page.querySelectorAll(GAME_LINK)].find(x => x.getAttribute("href") === wanted.href);
   if (!visible(a)) { if (++wanted.tries > 6) wanted = null; return; }   // an async page fills in after its skeleton
+  kept = {href: wanted.href, until: performance.now() + 1000};
   wanted = null;
   const b = a.getBoundingClientRect();
   if (b.top < 70 || b.bottom > window.innerHeight - 8) a.scrollIntoView({block: "center"});

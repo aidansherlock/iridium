@@ -1073,6 +1073,19 @@ header.top .selchip{min-width:0;flex:0 1 auto}
    One block per section, each added by its own commit under its own heading below, so any one section can be reverted by
    itself (git revert <its commit>). A block only adds to, or overrides, the rules above it. Section E has no styles. */
 /* ---- A: instant response */
+/* Every control answers on the press itself, not on release: it gives by 3% for a tenth of a second. This is feedback, so it
+   does not depend on the Motion setting. Surfaces (metric tiles, cards) are not controls and are not named here: they stay still.
+   .pressed is the same look held for a moment after a quick touch (js/motion.js), so a tap is long enough to see.
+   The first three rules restate each control's own transition with the press added to it. */
+nav.side a.item{transition:background var(--fast),color var(--fast),transform .1s ease-out}
+.league{transition:background var(--fast),color var(--fast),border-color var(--fast),transform .1s ease-out}
+.btn{transition:box-shadow var(--fast),filter var(--fast),background var(--fast),transform .1s ease-out}
+.seg button,.tabs button,.tab,.chipbtn,button.chip,.linectl button,.bottom a,.bottom .rec,.topbtn,#toast .tact,.day[role="button"]{transition:transform .1s ease-out}
+.btn:not(.link):not(:disabled):active,.btn.pressed,.topbtn:active,.seg button:active,.tabs button:active,.tab:active,.chipbtn:active,button.chip:active,.league:active,.linectl button:active,
+nav.side a.item:active,.bottom a:active,.bottom .rec:active,#toast .tact:active,.day[role="button"]:active,
+.topbtn.pressed,.seg button.pressed,.tabs button.pressed,.tab.pressed,.chipbtn.pressed,button.chip.pressed,.league.pressed,nav.side a.item.pressed,.bottom a.pressed,.bottom .rec.pressed{transform:scale(.97)}
+/* no 300 ms wait for a possible double tap on anything that can be pressed; the sheet grips keep their own rule (they own the drag) */
+a,button,input,select,textarea,label,summary,[role="button"],[tabindex]{touch-action:manipulation}
 
 /* ---- B: the top bar as a translucent layer */
 

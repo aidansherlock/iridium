@@ -221,4 +221,4 @@ function contextHtml(c) {
   ${(c.corrections || []).length ? `<div class="section"><h3>Audit Trail</h3>${c.corrections.map(x => `<div class="small muted">${esc(when(x.at))} · ${esc(x.field)}: ${esc(String(x.old_value ?? ""))} → ${esc(String(x.new_value ?? ""))}${x.note ? " · " + esc(x.note) : ""}</div>`).join("")}</div>` : ""}
   <div class="actions">${onBoard ? `<button class="btn ghost" ${act("jr.lens", r.selection_key)}>Open On Board</button>` : ""}${r.event_id ? `<a class="btn ghost" href="${hrefTo("research", ["game", r.event_id])}">Game Research</a>` : ""}<button class="btn ghost" ${act("jr.edit", r.id)}>Edit</button></div>`;
 }
-on("jr.lens", async key => { closeDialogs(); const {go} = await import("../core.js"); go("opportunities"); const m = await import("./opportunities.js"); setTimeout(() => m.openPick(key), 300); });
+on("jr.lens", async key => { closeDialogs(); const {go} = await import("../core.js"); go("opportunities", [], {open: key}); });   // Opportunities opens the pick as it draws (its ?open= path): no fixed wait
