@@ -17,6 +17,24 @@ const COUNT = () => {
   const seen = new WeakSet();
   const look = () => { const el = document.getElementById("intro"); if (el && (el.classList.contains("run") || el.classList.contains("still")) && !seen.has(el)) { seen.add(el); window.__plays++; window.__startAt = performance.now(); } if (!el && window.__startAt && !window.__endAt) window.__endAt = performance.now(); };
   new MutationObserver(look).observe(document, {subtree: true, childList: true, attributes: true, attributeFilter: ["class"]});
+  // the point of light, frame by frame: how far any lit part strays from the path it travels (the slash, then across to the dot),
+  // how far the point is from the end of the slash while it draws it, and the aura's strength before the climb, after it and at the flash
+  const L = window.__light = {frames: 0, stray: 0, lead: 0, g0: null, g1: null, peak: 0, h0: null, h1: null}; let t0 = 0;
+  const seg = (q, a, b) => { const vx = b[0] - a[0], vy = b[1] - a[1], k = Math.max(0, Math.min(1, ((q[0] - a[0]) * vx + (q[1] - a[1]) * vy) / (vx * vx + vy * vy))); return Math.hypot(q[0] - a[0] - k * vx, q[1] - a[1] - k * vy); };
+  const tick = () => {
+    const el = document.getElementById("intro"), svg = el && el.querySelector("svg.mark");
+    if (el && svg && el.classList.contains("run") && !el.classList.contains("out")) {
+      if (!t0) t0 = performance.now();
+      const t = performance.now() - t0, m = svg.getScreenCTM().inverse(), at = c => { const r = c.getBoundingClientRect(), q = new DOMPoint(r.x + r.width / 2, r.y + r.height / 2).matrixTransform(m); return [q.x, q.y, r.width / 2 * m.a]; };
+      for (const c of svg.querySelectorAll(".light circle")) if (+getComputedStyle(c).opacity > 0.02) { const q = at(c); L.stray = Math.max(L.stray, Math.min(seg(q, [91.2, 210.6], [127.4, 58.7]), seg(q, [127.4, 58.7], [181.5, 69.5]))); }
+      const head = at(svg.querySelector(".light .head")), halo = svg.querySelector(".light .halo"), drawn = 1 - parseFloat(getComputedStyle(svg.querySelector(".bar")).strokeDashoffset) / 100;
+      if (t > 400 && t < 1500) L.lead = Math.max(L.lead, Math.abs((210.6 - head[1]) / 151.9 - drawn) * 156.2);
+      const g = +getComputedStyle(el.querySelector(".glow")).opacity, h = [+getComputedStyle(halo).opacity, at(halo)[2]];
+      if (t <= 400) { L.g0 = g; L.h0 = h; } if (t <= 1500) { L.g1 = g; L.h1 = h; } L.peak = Math.max(L.peak, g); L.frames++;
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
 };
 async function open(opts = {}) {
   const ctx = await browser.newContext({viewport: {width: 1440, height: 900}, deviceScaleFactor: 1, reducedMotion: "no-preference", ...opts});
@@ -50,6 +68,9 @@ const home = p => p.evaluate(() => ({title: document.getElementById("page-title"
   const d = await p.evaluate(() => Math.round(window.__endAt - window.__startAt));
   check("it plays through uninterrupted and dismisses itself after its last hold (about 4.2 s)", took > 0 && d > 3900 && d < 4700, d + " ms from start to removal");
   check("exactly one play on this load", (await plays(p)) === 1, String(await plays(p)));
+  const L = await p.evaluate(() => window.__light);
+  check("the point of light never shows off its path, and stays on the end of the slash it draws (within 3 units of 256)", L.frames > 60 && L.stray < 3 && L.lead < 3, JSON.stringify({frames: L.frames, stray: +L.stray.toFixed(1), lead: +L.lead.toFixed(1)}));
+  check("the aura builds as the point climbs (the glow and the point's halo both brighten, the halo widens), then the flash", L.g0 < 0.15 && L.g1 > L.g0 + 0.3 && L.h1[0] > L.h0[0] + 0.4 && L.h1[1] > L.h0[1] * 2 && L.peak > 0.9 && L.peak > L.g1 + 0.35, JSON.stringify({glow: [L.g0, L.g1, L.peak].map(x => +x.toFixed(2)), halo: [L.h0, L.h1].map(x => x.map(y => +y.toFixed(2)))}));
   const h = await home(p);
   check("Home is the original layout: side rail, top bar, four KPI cards, profile, then This Month / Up Next over Today's Board / Recent Bets", h.title === "Home" && h.side && !h.bottom && h.kpis === 4 && h.profile && h.sections.join("|") === "This Month|Today's Board|Up Next|Recent Bets" && h.overflow <= 0, JSON.stringify(h));
   check("existing records load (Up Next games, Recent Bets rows)", h.next > 0 && h.recent > 0, `${h.next} games, ${h.recent} bets`);

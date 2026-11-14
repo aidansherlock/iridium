@@ -10,8 +10,8 @@
 // recovery timeout stop it. A browser that does not allow sound before the first click plays the reveal silently.
 //
 // Playback: the sequence starts only once the overlay is visible and painted (two animation frames, after the wordmark's
-// font is ready); every animated element is reset and the CSS keyframes and the SVG light start on one clock, on the first
-// play and on every replay; the dissolve is triggered by the end of the last keyframe (the glow), with a timeout only as a
+// font is ready); every animated element is reset and everything, the point of light included, runs on the CSS keyframes' one
+// clock, on the first play and on every replay; the dissolve is triggered by the end of the last keyframe (the glow), with a timeout only as a
 // recovery; a hidden tab pauses the reveal and resumes when it is shown again; the app underneath is inert until the end;
 // Skip is focused, so Enter, Space or Escape skips. Reduced motion (Motion set to Reduced in Settings, or set to System on a
 // machine that asks for less motion; Full, the default, plays the reveal) shows the finished composition with a gentle fade instead. The recovery timer only
@@ -47,12 +47,12 @@ function end(el, natural = false) {
   el.classList.add("out"); el.setAttribute("aria-hidden", "true");
   setTimeout(() => { el.remove(); for (const id of ["app", "bottom-nav"]) document.getElementById(id)?.removeAttribute("inert"); doneResolve(); }, FADE + 50);   // the dissolve, then the app is live
 }
-function pause(el, svg) {
-  el.classList.add("paused"); try { svg && svg.pauseAnimations(); } catch (e) {} cueStop();
+function pause(el) {
+  el.classList.add("paused"); cueStop();
   if (state && state.recovery) { clearTimeout(state.recovery); state.recoveryLeft = Math.max(0, state.recoveryLeft - (performance.now() - state.recoveryStarted)); state.recovery = null; }
 }
-function resume(el, svg) {
-  el.classList.remove("paused"); try { svg && svg.unpauseAnimations(); } catch (e) {} if (el.classList.contains("run") && cue && !cue.ended) cuePlay();
+function resume(el) {
+  el.classList.remove("paused"); if (el.classList.contains("run") && cue && !cue.ended) cuePlay();
   if (state && state.recoveryLeft != null && !state.recovery) armRecovery(el);
 }
 /** The recovery timeout is measured in VISIBLE time: it is armed when the reveal starts, suspended while the tab is hidden and resumed on return. */
@@ -65,7 +65,6 @@ function armRecovery(el) {
 function play(el) {
   cleanup();
   const reduced = reducedMotion();                   // Settings > Motion: Full (the default) plays it; Reduced, or System on a reduced-motion machine, shows the still
-  const svg = el.querySelector("svg.mark");
   const glow = el.querySelector(".glow"), stage = el.querySelector(".stage");
   el.classList.remove("run", "out", "paused", "still"); el.removeAttribute("aria-hidden");
   for (const id of ["app", "bottom-nav"]) document.getElementById(id)?.setAttribute("inert", "");
@@ -76,7 +75,7 @@ function play(el) {
   if (!reduced) { try { cue = cue || new Audio(CUE + "#t=" + CUE_LEAD); cue.preload = "auto"; cue.volume = 1; } catch (e) { cue = null; } }   // fetched while the fonts settle, so it can start with the picture
   state.onKey = e => { if (!el.isConnected) return; if (["Escape", "Enter", " "].includes(e.key)) { e.preventDefault(); end(el); } e.stopPropagation(); };   // the app underneath gets no keys while the reveal is up
   document.addEventListener("keydown", state.onKey, true);
-  state.onVis = () => { if (document.hidden) pause(el, svg); else resume(el, svg); };
+  state.onVis = () => { if (document.hidden) pause(el); else resume(el); };
   document.addEventListener("visibilitychange", state.onVis);
 
   const start = () => {
@@ -84,15 +83,13 @@ function play(el) {
     if (document.hidden) { state.timer = setTimeout(start, 250); return; }   // a background tab: wait until it is shown, then play from the beginning
     if (reduced) {
       el.classList.add("still");
-      if (svg && svg.pauseAnimations) try { svg.pauseAnimations(); } catch (e) {}
       stage.addEventListener("animationend", () => { if (state) state.hold = setTimeout(() => end(el), STILL_HOLD); }, {once: true});
       state.recoveryLeft = RECOVERY; armRecovery(el);
       skip.focus({preventScroll: true});
       return;
     }
-    // reset and synchronise: CSS keyframes restart when .run is applied, the SVG light restarts on the same clock
+    // reset: every keyframe, the point of light's included, restarts when .run is applied
     void el.offsetWidth;
-    if (svg && svg.setCurrentTime) { try { svg.unpauseAnimations(); svg.setCurrentTime(0); } catch (e) {} }
     el.classList.add("run");
     if (cue) { try { cue.currentTime = CUE_LEAD; } catch (e) {} cuePlay(); }                 // the cue and the keyframes start together
     glow.addEventListener("animationend", () => end(el, true), {once: true});   // the glow is the last keyframe to finish: it includes the hold
