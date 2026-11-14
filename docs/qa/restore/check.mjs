@@ -153,8 +153,7 @@ const home = p => p.evaluate(() => ({title: document.getElementById("page-title"
   await ctx.addInitScript(() => { try { localStorage.setItem("iridium.prefs", JSON.stringify({motion: "auto"})); } catch (e) {} });
   await p.goto(SITE + "/?v=9#/home", {waitUntil: "commit"}); await sleep(700);
   const i = await intro(p);
-  const took = await gone(p, 5000);
-  check("Motion set to System there: the still composition is shown instead, then leaves on its own", i && i.still && !i.run && i.covers && took >= 0 && (await plays(p)) === 1, JSON.stringify(i) + " left after " + took + " ms");
+  check("Motion set to System there: the intro is skipped entirely and the app is simply there", i === null && (await plays(p)) === 0 && (await p.evaluate(() => document.documentElement.dataset.motion === "reduced" && !document.getElementById("app").hasAttribute("inert") && document.getElementById("page-title").textContent === "Home")), JSON.stringify(i));
   check("reduced motion: Home is there and a page change is immediate", await p.evaluate(async () => { location.hash = "#/markets"; await new Promise(r => setTimeout(r, 150)); return document.getElementById("page-title").textContent === "Markets"; }));
   await ctx.close();
 }

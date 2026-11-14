@@ -119,7 +119,7 @@ export function enter(rootEl) {
   if (document.hidden) return;
   const bg = rootEl.querySelector(".modal-bg"), dlg = rootEl.querySelector('[role="dialog"]');
   if (!dlg) return;
-  if (!motionOn()) return;
+  if (!motionOn()) { fadeIn(bg || dlg); return; }
   if (bg) bg.animate([{opacity: 0}, {opacity: 1}], {duration: 160, easing: "ease-out"});
   if (isSheet(dlg)) sheetIn(dlg);
   else if (dlg.matches(".drawer")) drawerIn(dlg);
@@ -145,7 +145,7 @@ export function leave(el, v = 0) {
   if (!el || document.hidden) return;
   const dlg = el.matches('[role="dialog"]') ? el : el.querySelector('[role="dialog"]');
   if (!dlg) return;
-  if (!motionOn()) return;
+  if (!motionOn()) { fadeOut(el, park(el, dlg)); return; }
   const p = park(el, dlg);
   if (isSheet(dlg)) sheetOut(el, dlg, p, v);
   else if (dlg.matches(".drawer")) drawerOut(el, dlg, p);
@@ -207,4 +207,7 @@ function swallowClick() {
 }
 
 // ------------------------------------------------------------------ Motion reduced
-// With Motion reduced a dialog, drawer or sheet is simply there, and gone: enter() and leave() return before anything moves.
+// With Motion reduced nothing slides, springs or scales: a dialog, drawer or sheet cross-fades in and out over a fifth of a second
+// where it stands (opacity only). enter() and leave() take this path before anything else.
+function fadeIn(el) { el.animate([{opacity: 0}, {opacity: 1}], {duration: 200, easing: "ease"}); }
+function fadeOut(el, p) { el.animate([{opacity: p.o}, {opacity: 0}], {duration: 200, easing: "ease", fill: "forwards"}).finished.then(p.gone, p.gone); }

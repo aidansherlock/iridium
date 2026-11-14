@@ -51,6 +51,7 @@ function render() {
     m.animate([{opacity: 0}, {opacity: 1}], {duration: 160, easing: "ease-out"}); grow(m.querySelector(".box"), btn && btn.getClientRects().length ? btn : null);
   }
   const inp = root.querySelector("input"); inp.value = K.q; inp.focus();
+  if (document.documentElement.dataset.motion !== "full" && !document.hidden) root.querySelector(".cmdk").animate([{opacity: 0}, {opacity: 1}], {duration: 200, easing: "ease"});   // Motion reduced: it cross-fades in, nothing scales
   root.querySelector(".cmdk").addEventListener("click", e => { if (e.target.classList.contains("cmdk")) close(); });
 }
 export function openMenu() { if (K.open) return; K.open = true; K.q = ""; K.sel = 0; K.items = sources(); pushDialog(); render(); announce("Command menu open"); }

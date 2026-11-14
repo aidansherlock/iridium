@@ -1137,3 +1137,25 @@ label.f input[aria-invalid="true"]{border-color:var(--bad)}
 .changed{animation:none;position:relative} .changed::after{content:"";position:absolute;inset:0;border-radius:6px;background:rgba(103,232,249,.18);pointer-events:none;opacity:0;animation:changed .5s ease-out}
 
 /* ---- H: accessibility */
+/* Motion is switched by Settings > Motion (Full by default; System follows the device; Reduced). When it resolves to reduced,
+   sheets, drawers and dialogs cross-fade instead of moving (js/sheets.js) and the intro is skipped (js/intro.js).
+   Outside the intro only opacity and transform are animated: the busy Scan button breathes (it used to pulse its shadow, with
+   the pulse and voltpulse keyframes above, now unused), and the goal bar and page dots no longer animate their width. */
+@keyframes busy{50%{opacity:.68}}
+.btn.scan[aria-busy="true"]{animation:busy 1.2s ease-in-out infinite}
+.hcard .bar i{transition:none} .hdots i{transition:background var(--fast)}
+/* Reduce transparency (the device's own setting, followed directly): every glass surface becomes a solid one. No blur anywhere. */
+@media (prefers-reduced-transparency:reduce){
+  header.top::before,header.top::after{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--bg0)}
+  .modal-bg,.cmdk{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(3,6,12,.94)}
+  .cmdk .box,.drawer.side,.drawer.side .head,.bottom,.jctx{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--bg1)}
+}
+/* Increase contrast (the device's own setting): near-solid surfaces with a border that can be seen, and the two quieter text
+   colours brought up. The top bar becomes solid too, and keeps its soft lower edge: there is still no line under it. */
+@media (prefers-contrast:more){
+  :root{--line:#7896B8;--line2:#9FBBDC;--t2:#DCE6F2;--t3:#C3D3E7;--text-context:#CFE2F7}
+  header.top::before,header.top::after{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--bg0)}
+  .card,.tile,.hcard,.hact,.hlist,.game,.pstrip,.goalcard,.modal,.drawer,.cmdk .box,.bottom,.jctx,#toast{background:var(--bg1);border:1px solid var(--line2)}
+  .drawer.side,.drawer.side .head,.cmdk .box,.bottom,.jctx{-webkit-backdrop-filter:none;backdrop-filter:none}
+  .modal-bg,.cmdk{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(3,6,12,.94)}
+}

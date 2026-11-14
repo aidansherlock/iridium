@@ -172,16 +172,18 @@ const entries = p => p.evaluate(async () => (await (await fetch("/api/journal?en
   await ctx.close();
 }
 
-{ // ================================================================ Motion reduced: no fades, sheets simply appear
+{ // ================================================================ Motion reduced: nothing moves; a drawer cross-fades in and out (200 ms, opacity only)
   const {ctx, p} = await open(1440, 900, {}, {intro: "off", motion: "reduced"});
   await p.goto(BASE + "/#/performance"); await p.waitForSelector("#page .tile"); await sleep(600);
   await p.evaluate(() => { window.__vt = 0; const real = document.startViewTransition.bind(document); document.startViewTransition = f => { window.__vt++; return real(f); }; });
   await go(p, "#/performance?scope=journal", 500);
   await go(p, "#/journal", 1200);
   await p.locator("#page .jrow").first().click(); await p.waitForSelector("#drawer-root [role=dialog]");
-  const still = await p.evaluate(() => ({vt: window.__vt, anims: document.querySelector("#drawer-root .drawer").getAnimations().length}));
+  const still = await p.evaluate(() => ({vt: window.__vt, anims: document.querySelector("#drawer-root .drawer").getAnimations().map(a => { const k = a.effect.getKeyframes(); return [Object.keys(k[0]).filter(x => !["offset", "easing", "composite", "computedOffset"].includes(x)).join(), a.effect.getTiming().duration]; })}));
   await p.keyboard.press("Escape"); await sleep(60);
-  check("Motion reduced: no view transition, the drawer simply appears and nothing lingers when it closes", still.vt === 0 && still.anims === 0 && (await p.evaluate(() => (document.getElementById("leaving")?.children.length || 0))) === 0, JSON.stringify(still));
+  const out = await p.evaluate(() => { const l = document.querySelector("#leaving .drawer"); return l ? l.getAnimations().map(a => Object.keys(a.effect.getKeyframes()[0]).filter(x => !["offset", "easing", "composite", "computedOffset"].includes(x)).join()) : []; });
+  await sleep(400);
+  check("Motion reduced: no view transition; the drawer cross-fades in and out (opacity only, 200 ms) and nothing lingers", still.vt === 0 && still.anims.length === 1 && still.anims[0][0] === "opacity" && still.anims[0][1] === 200 && out.join() === "opacity" && (await p.evaluate(() => (document.getElementById("leaving")?.children.length || 0))) === 0, JSON.stringify({still, out}));
   await ctx.close();
 }
 

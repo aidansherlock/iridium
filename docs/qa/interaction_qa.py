@@ -52,7 +52,7 @@ async def main():
         await ctx_r.add_init_script("try { localStorage.setItem('iridium.prefs', JSON.stringify({motion: 'auto'})); } catch (e) {}")
         page_r = await ctx_r.new_page()
         await page_r.goto(BASE + "/?r=1#/"); await page_r.wait_for_timeout(500)
-        ok("system reduced motion + Motion set to System: the still composition plays instead of the full reveal", await page_r.evaluate("() => { const i = document.getElementById('intro'); return !!i && i.classList.contains('still') && !i.classList.contains('run'); }"))
+        ok("system reduced motion + Motion set to System: the reveal is skipped entirely and the app is live", await page_r.evaluate("() => !document.getElementById('intro') && !document.getElementById('app').hasAttribute('inert') && document.documentElement.dataset.motion === 'reduced'"))
         await ctx_r.close()
         ctx_r = await b.new_context(viewport={"width": 1280, "height": 900}, reduced_motion="reduce")   # a fresh launch: the reveal plays once per session
         await ctx_r.add_init_script("try { localStorage.setItem('iridium.prefs', JSON.stringify({motion: 'full'})); } catch (e) {}")
@@ -61,7 +61,7 @@ async def main():
         await ctx_r.close()
         await page.evaluate("() => localStorage.setItem('iridium.prefs', JSON.stringify({...JSON.parse(localStorage.getItem('iridium.prefs') || '{}'), motion: 'reduced'}))")
         await page.goto(BASE + "/?m=1#/research?league=nfl&intro=1"); await page.wait_for_timeout(300)   # a new query string forces a full load (a hash change alone would not)
-        ok("Motion set to Reduced: the still composition with a gentle fade", await page.evaluate("() => { const i = document.getElementById('intro'); return !!i && i.classList.contains('still'); }"))
+        ok("Motion set to Reduced, intro forced by the address (intro=1, a test hook): the still composition with a gentle fade", await page.evaluate("() => { const i = document.getElementById('intro'); return !!i && i.classList.contains('still'); }"))
         await page.wait_for_timeout(2400)
         ok("Motion set to Reduced: it leaves within 2.7 s", not await page.evaluate("() => !!document.getElementById('intro')"))
         await page.evaluate("() => localStorage.setItem('iridium.prefs', JSON.stringify({...JSON.parse(localStorage.getItem('iridium.prefs') || '{}'), motion: 'auto', intro: 'off'}))")

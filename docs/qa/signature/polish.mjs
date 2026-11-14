@@ -65,7 +65,8 @@ const go = async (p, hash, wait = 1200) => { await p.evaluate(x => { location.ha
   const {ctx, p} = await open(1440, 900, {intro: "off", motion: "reduced"});
   await p.goto(BASE + "/#/home"); await p.waitForSelector(".hcard"); await sleep(800);
   await p.keyboard.press("Control+K"); await sleep(60);
-  check("Motion reduced: the command menu simply appears", (await p.evaluate(() => document.querySelector(".cmdk").getAnimations({subtree: true}).length)) === 0);
+  const cm = await p.evaluate(() => document.querySelector(".cmdk").getAnimations({subtree: true}).map(a => Object.keys(a.effect.getKeyframes()[0]).filter(k => !["offset", "easing", "composite", "computedOffset"].includes(k)).join() + "/" + a.effect.getTiming().duration));
+  check("Motion reduced: the command menu cross-fades in (opacity only, 200 ms); nothing scales or slides", cm.join() === "opacity/200", cm.join());
   await p.keyboard.press("Escape");
   const id = await p.evaluate(async () => { const es = await (await fetch("/api/events")).json(); return es.find(e => Object.keys(e.markets || {}).length).event.id; });
   await p.evaluate(i => { location.hash = "#/research/game/" + encodeURIComponent(i) + "?tab=stats"; }, id); await p.waitForSelector(".bars svg rect"); await sleep(30);

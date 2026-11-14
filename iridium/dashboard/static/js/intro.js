@@ -14,11 +14,11 @@
 // clock, on the first play and on every replay; the dissolve is triggered by the end of the last keyframe (the glow), with a timeout only as a
 // recovery; a hidden tab pauses the reveal and resumes when it is shown again; the app underneath is inert until the end;
 // Skip is focused, so Enter, Space or Escape skips. Reduced motion (Motion set to Reduced in Settings, or set to System on a
-// machine that asks for less motion; Full, the default, plays the reveal) shows the finished composition with a gentle fade instead. The recovery timer only
+// machine that asks for less motion; Full, the default, plays the reveal) skips the intro entirely: the app is simply there. The recovery timer only
 // counts while the tab is visible: hiding the tab pauses the reveal AND its timers, so a long absence resumes where it left off.
 // Settings has Play On Launch and Replay.
 // ============================================================================
-import {prefs, reducedMotion} from "./core.js";
+import {prefs, reducedMotion, toast} from "./core.js";
 const FADE = 300;                 // the dissolve into the application (matches #intro's opacity transition)
 const RECOVERY = 6800;            // failure only: if the end-of-animation event never arrives (an unusual browser), the overlay still leaves
 const CUE = "/static/audio/intro-cue.m4a", CUE_LEAD = 0.23;   // the cue as recorded opens with 0.23 s of silence; starting past it keeps the sound on the picture's clock
@@ -106,11 +106,12 @@ export function maybeIntro() {
   // One reveal per page load: this runs once at boot, so a route change can never replay it. Earlier builds kept a per-tab
   // "played" flag (sessionStorage iridium.intro.played) that silenced every refresh; it is no longer read.
   const forced = location.hash.includes("intro=1");
-  if (!forced && prefs().intro === "off") { el.remove(); doneResolve(); return; }
+  if (!forced && (prefs().intro === "off" || reducedMotion())) { el.remove(); doneResolve(); return; }   // off, or Motion reduced: straight to the app, no intro at all
   play(el);
 }
 export function replayIntro() {
   if (!markup) return;
+  if (reducedMotion()) { toast("Motion is set to Reduced, so the intro is skipped. Set Motion to Full to play it."); return; }
   const old = document.getElementById("intro"); if (old) { cleanup(); old.remove(); }
   document.body.insertAdjacentHTML("afterbegin", markup);
   play(document.getElementById("intro"));
