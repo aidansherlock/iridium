@@ -1110,6 +1110,8 @@ html.scrolled header.top .pill,html.scrolled header.top .topbtn{color:var(--t1)}
 .hcard .btn{max-width:100%;white-space:normal}
 
 /* ---- D: phone sheets */
+/* a phone sheet's surface carries on below its lower edge, so the small bounce after a flick never shows the page under it */
+@media (max-width:1023px){ .drawer,.modal.sheet{box-shadow:0 80px 0 0 var(--bg1),var(--shadow)} }
 
 /* ---- F: modal and non-modal */
 

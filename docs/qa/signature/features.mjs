@@ -189,8 +189,8 @@ const entries = p => p.evaluate(async () => (await (await fetch("/api/journal?en
   const {ctx, p} = await open(390, 844);
   const cdp = await ctx.newCDPSession(p);
   await p.goto(BASE + "/#/opportunities?filter=all"); await p.waitForSelector("#page .opp-cards [data-key]"); await sleep(900);
-  const drag = async (sel, dy, steps = 8, hold = 0) => {           // a finger on the sheet's header
-    const b = await p.locator(sel).first().boundingBox(); const x = b.x + b.width / 2, y = b.y + 10;
+  const drag = async (sel, dy, steps = 8, hold = 0, lead = 0) => { // a finger on the sheet's header (`lead`: aim that far ahead of a header that is moving)
+    const b = await p.locator(sel).first().boundingBox(); const x = b.x + b.width / 2, y = b.y + 10 + lead;
     await cdp.send("Input.dispatchTouchEvent", {type: "touchStart", touchPoints: [{x, y, id: 1}]});
     for (let i = 1; i <= steps; i++) { await cdp.send("Input.dispatchTouchEvent", {type: "touchMove", touchPoints: [{x, y: y + dy * i / steps, id: 1}]}); await sleep(16); }
     if (hold) await sleep(hold);
@@ -198,10 +198,11 @@ const entries = p => p.evaluate(async () => (await (await fetch("/api/journal?en
   };
   const lift = () => cdp.send("Input.dispatchTouchEvent", {type: "touchEnd", touchPoints: []});
   const ty = sel => p.evaluate(s => { const e = document.querySelector(s); if (!e) return null; const m = getComputedStyle(e).transform; return m === "none" ? 0 : Math.round(new DOMMatrixReadOnly(m).m42); }, sel);
-  await p.locator("#page [data-key]:visible").first().tap(); await p.waitForSelector("#drawer-root .drawer"); await sleep(120);
-  const arriving = await p.evaluate(() => document.querySelector("#drawer-root .drawer").getAnimations().map(a => a.effect.getKeyframes()[0].transform).join());
-  check("phone: the pick detail arrives from the bottom as a sheet with a grip", /translateY\(100%\)/.test(arriving) && (await p.evaluate(() => getComputedStyle(document.querySelector("#drawer-root .lens > .lhead"), "::before").width)) === "40px", arriving);
-  await sleep(500);
+  await p.locator("#page [data-key]:visible").first().tap(); await p.waitForSelector("#drawer-root .drawer"); await sleep(60);
+  const arriving = await ty("#drawer-root .drawer"); await sleep(60); const arriving2 = await ty("#drawer-root .drawer");
+  check("phone: the pick detail arrives from the bottom on a spring, as a sheet with a grip", arriving > 40 && arriving2 < arriving && (await p.evaluate(() => getComputedStyle(document.querySelector("#drawer-root .lens > .lhead"), "::before").width)) === "40px", arriving + " then " + arriving2);
+  await sleep(700);
+  check("phone: it settles exactly in place, with no keyframe animation left on it", (await ty("#drawer-root .drawer")) === 0 && (await p.evaluate(() => document.querySelector("#drawer-root .drawer").getAnimations().length)) === 0);
   // it follows the finger one for one
   const at = await drag("#drawer-root .lens > .lhead", 60, 6, 60);
   const y1 = await ty("#drawer-root .drawer");
@@ -218,14 +219,33 @@ const entries = p => p.evaluate(async () => (await (await fetch("/api/journal?en
   const caught = await ty("#drawer-root .drawer");
   await lift(); await sleep(700);
   check("phone: a sheet caught while it is springing back is picked up where it is", midway > 20 && caught > 20 && (await p.locator("#drawer-root [role=dialog]").count()) === 1, midway + " " + caught);
-  // a long pull dismisses it
-  await drag("#drawer-root .lens > .lhead", 380, 10, 180); await lift(); await sleep(80);
+  // open or closed is decided by where the release is heading: a slow pull has to pass the middle
+  await drag("#drawer-root .lens > .lhead", 330, 10, 180); await lift(); await sleep(800);
+  check("phone: a slow pull that stops short of the middle springs back open", (await ty("#drawer-root .drawer")) === 0 && (await p.locator("#drawer-root [role=dialog]").count()) === 1, String(await ty("#drawer-root .drawer")));
+  // a closing sheet can be caught and taken back. It closes in about 300 ms, so the second touch is sent at once, a little below
+  // where the finger let go (the header has already moved on): no round trip to ask where the header is.
+  const hold = await drag("#drawer-root .lens > .lhead", 480, 10, 180); await lift();
+  await cdp.send("Input.dispatchTouchEvent", {type: "touchStart", touchPoints: [{x: hold.x, y: hold.y + 40, id: 1}]});
+  await sleep(120);
+  const caughtAt = await ty("#drawer-root .drawer"); await sleep(120); const stillAt = await ty("#drawer-root .drawer");
+  for (let i = 1; i <= 8; i++) { await cdp.send("Input.dispatchTouchEvent", {type: "touchMove", touchPoints: [{x: hold.x, y: hold.y + 40 - 50 * i, id: 1}]}); await sleep(16); }
+  await sleep(180); await lift(); await sleep(800);
+  check("phone: a sheet on its way out stops under a finger and can be brought back open", caughtAt !== null && caughtAt > 430 && stillAt === caughtAt && (await ty("#drawer-root .drawer")) === 0 && (await p.locator("#drawer-root [role=dialog]").count()) === 1 && (await p.evaluate(() => document.getElementById("app").hasAttribute("inert"))), caughtAt + " held at " + stillAt + ", then " + (await ty("#drawer-root .drawer")));
+  // a pull past the middle dismisses it
+  await drag("#drawer-root .lens > .lhead", 480, 10, 180); await lift(); await sleep(320);
   const gone = await p.evaluate(() => ({open: document.querySelectorAll("#drawer-root [role=dialog]").length, leaving: document.getElementById("leaving")?.children.length || 0, inert: document.getElementById("app").hasAttribute("inert")}));
   await sleep(900);
-  check("phone: pulled past a third of its height the sheet is dismissed, leaving from where it was", gone.open === 0 && gone.leaving === 1 && !gone.inert && (await p.evaluate(() => document.getElementById("leaving").children.length)) === 0, JSON.stringify(gone));
+  check("phone: pulled past the middle the sheet is dismissed, leaving by the bottom from where it was, and the page answers again", gone.open === 0 && !gone.inert && (await p.evaluate(() => document.getElementById("leaving").children.length)) === 0, JSON.stringify(gone));
+  await p.locator("#page [data-key]:visible").first().tap(); await p.waitForSelector("#drawer-root .drawer"); await sleep(700);
+  // above its resting place it rubber-bands
+  await drag("#drawer-root .lens > .lhead", -120, 6, 120);
+  const band = await ty("#drawer-root .drawer");
+  await lift(); await sleep(700);
+  check("phone: pushed up past its resting place the sheet resists (120 px of finger moves it well under half that) and returns", band < 0 && band > -60 && (await ty("#drawer-root .drawer")) === 0, String(band));
+  await p.goBack(); await sleep(700);
   // a flick dismisses it too
   await p.locator("#page [data-key]:visible").first().tap(); await p.waitForSelector("#drawer-root .drawer"); await sleep(600);
-  await drag("#drawer-root .lens > .lhead", 90, 3); await lift(); await sleep(120);
+  await drag("#drawer-root .lens > .lhead", 180, 3); await lift(); await sleep(450);     // a real flick (well over 1,000 px/s): where it is heading is far past the middle, though the finger moved 180 px
   check("phone: a short downward flick dismisses it", (await p.locator("#drawer-root [role=dialog]").count()) === 0);
   await sleep(700);
   // a tap on a header button is still a tap
