@@ -1122,5 +1122,18 @@ html.scrolled header.top .pill,html.scrolled header.top .topbtn{color:var(--t1)}
 .drawer.side .head{background:none;margin:calc(-1*var(--s5)) calc(-1*var(--s6)) var(--s4);padding:var(--s5) var(--s6) var(--s3);border-radius:var(--r3) var(--r3) 0 0;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
 
 /* ---- G: feedback */
+/* Four kinds, each with its own look: status (the Scan button, placeholders, the syncing dot), completion (a plain message),
+   warning (amber: the credits pill when they run low, a warning message), error (rose: a failed save, a field that is wrong). */
+#toast.warn{border-left-color:var(--warn)}
+.pill.low{border-color:var(--warn);color:var(--warn-ink);background:color-mix(in srgb,var(--warn) 14%,var(--bg1))} .pill.low .dot{background:var(--warn)}
+html.scrolled header.top .pill.low{color:var(--warn-ink)}
+label.f .ferr{display:block;font-size:.71875rem;font-weight:600;line-height:1.35;color:var(--bad-ink);text-transform:none;letter-spacing:0}
+label.f .ferr.warn{color:var(--warn-ink)}
+label.f input[aria-invalid="true"]{border-color:var(--bad)}
+.form:has(.ferr){align-items:start}   /* a message under one field does not push its neighbours' inputs out of line */
+/* A value that just changed takes a brief tint and lets it go: half a second, a wash drawn over the cell (only its opacity
+   moves), no outline, nothing that bounces. This replaces the 1.8 s background-and-outline flash defined earlier in the file. */
+@keyframes changed{from{opacity:1}to{opacity:0}}
+.changed{animation:none;position:relative} .changed::after{content:"";position:absolute;inset:0;border-radius:6px;background:rgba(103,232,249,.18);pointer-events:none;opacity:0;animation:changed .5s ease-out}
 
 /* ---- H: accessibility */

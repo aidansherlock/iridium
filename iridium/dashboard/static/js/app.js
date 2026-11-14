@@ -95,7 +95,8 @@ function renderStatus() {
   const el = document.getElementById("status-chips");
   if (!st) { el.innerHTML = S.errors.status ? `<span class="pill"><span class="dot" style="background:var(--bad)"></span>Server Unreachable</span>` : ""; return; }
   const mode = st.last_mode || st.mode;
-  el.innerHTML = `<span class="pill ${esc(mode)}"><span class="dot"></span>${esc(mode.toUpperCase())}</span><span class="pill">Last Scan · ${st.last_scan ? esc(when(st.last_scan)) : "Never"}</span>${st.credits_remaining ? `<span class="pill">${esc(st.credits_remaining)} Credits</span>` : ""}` + focusChip();
+  el.innerHTML = `<span class="pill ${esc(mode)}"><span class="dot"></span>${esc(mode.toUpperCase())}</span><span class="pill">Last Scan · ${st.last_scan ? esc(when(st.last_scan)) : "Never"}</span>${st.credits_remaining ? `<span class="pill${lowCredits ? " low" : ""}"${lowCredits ? ` title="${esc(lowCredits)}"` : ""}>${lowCredits ? '<span class="dot"></span>' : ""}${esc(st.credits_remaining)} Credits${lowCredits ? '<span class="sr-only"> (running low)</span>' : ""}</span>` : ""}` + focusChip();
+  creditCheck(st);
   if (st.running && !scanning) scanState("Scanning…", true); else if (!st.running && !scanning) scanState("Scan", false);   // the button follows the server's real state
 }
 
@@ -110,6 +111,25 @@ on("focus.clear", () => { setFocus(null); renderStatus(); });
 document.addEventListener("iridium:focus", renderStatus);
 let scanning = false;
 function scanState(text, busy) { const b = document.getElementById("scan-btn"); if (!b) return; b.disabled = busy; b.textContent = text; b.setAttribute("aria-busy", busy ? "true" : "false"); }
+// A warning before the problem: the credits pill turns to the warning style when what is left above the reserve would not cover
+// two more scans at the current settings. The estimate is the server's own arithmetic over the saved settings (it makes no request
+// to the odds provider and spends nothing); it is re-read only when the count or the scan changes.
+let lowCredits = "", creditKey = null;
+async function creditCheck(st) {
+  const key = String(st.credits_remaining) + "|" + (st.scan_id ?? "");
+  if (key === creditKey) return;
+  creditKey = key;
+  let note = "";
+  try {
+    const e = await api("/api/scan/estimate");
+    const per = Number(e.total), left = Number(e.remaining) - Number(e.reserve || 0);
+    if (e.remaining != null && per > 0 && left < 2 * per) {
+      const n = Math.max(0, Math.floor(left / per));
+      note = `${n === 0 ? "Not enough for another scan" : "Enough for about one more scan"} at the current settings: a scan uses about ${per} credits${Number(e.reserve) ? `, and ${Number(e.reserve)} are kept in reserve` : ""}. Narrow the leagues in Settings or wait for the quota to renew.`;
+    }
+  } catch (err) { note = ""; }
+  if (note !== lowCredits) { lowCredits = note; renderStatus(); }
+}
 async function runScan() {
   const sel = scanPrefs();
   if (!sel.sports.length) { toast("Pick at least one league to scan in Settings.", true); return; }
@@ -126,7 +146,8 @@ async function runScan() {
     const d = diffBoards(prevBoard, S.board, prevEvents, S.events);
     S.sinceScan = d;
     const changes = d ? [d.prices.length && `${d.prices.length} price change${d.prices.length === 1 ? "" : "s"}`, d.eligibility.length && `${d.eligibility.length} eligibility change${d.eligibility.length === 1 ? "" : "s"}`, d.stale.length && `${d.stale.length} stale`, d.research.length && `${d.research.length} research update${d.research.length === 1 ? "" : "s"}`].filter(Boolean).join(", ") : "";
-    toast(`Scan complete: ${r.n_events} games, ${r.n_signals} signals, ${r.eligibility?.eligible || 0} eligible${changes ? " · " + changes : (d ? " · nothing changed" : "")}${r.errors?.length ? " · " + r.errors.length + " warnings (see Settings)" : ""}`);
+    if (S.status) { creditKey = null; await creditCheck(S.status); }                       // the count just changed: is it low now?
+    toast(`Scan complete: ${r.n_events} games, ${r.n_signals} signals, ${r.eligibility?.eligible || 0} eligible${changes ? " · " + changes : (d ? " · nothing changed" : "")}${r.errors?.length ? " · " + r.errors.length + " warnings (see Settings)" : ""}${lowCredits ? " · credits are running low" : ""}`, lowCredits ? "warn" : false);
     announce(`Scan complete. ${r.n_events} games, ${r.eligibility?.eligible || 0} eligible. ${changes || ""}`);
     if (S.route.page === "opportunities" || S.route.page === "home") emit();
   } catch (e) {

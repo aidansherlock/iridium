@@ -262,7 +262,7 @@ export function toast(msg, bad = false, action = null) {
   const t = document.getElementById("toast");
   const prev = t._gone; t._gone = null; t._run = null; clearTimeout(t._h);
   if (prev) prev();                                                     // a message that is replaced has left
-  t.textContent = msg; t.className = bad ? "bad" : "";
+  t.textContent = msg; t.className = bad === "warn" ? "warn" : bad ? "bad" : "";     // three kinds: done (plain), warning ("warn"), error (true)
   const hide = () => { t.style.display = "none"; const g = t._gone; t._gone = null; t._run = null; if (g) g(); };
   if (action) {
     const b = document.createElement("button"); b.type = "button"; b.className = "tact"; b.textContent = action.label;
