@@ -1088,6 +1088,17 @@ nav.side a.item:active,.bottom a:active,.bottom .rec:active,#toast .tact:active,
 a,button,input,select,textarea,label,summary,[role="button"],[tabindex]{touch-action:manipulation}
 
 /* ---- B: the top bar as a translucent layer */
+/* The bar is a floating translucent layer and the page scrolls underneath it. Two layers, and only their opacity ever changes.
+   At rest (::before) it is clear glass: a blur and no tint, so the page's light runs through it unbroken. Once content is
+   actually under it (html.scrolled, js/app.js) the material arrives (::after): a 60% graphite tint over a 20 px blur with the
+   colour beneath lifted, and a soft scroll edge that reaches a little below the bar. There is still no line.
+   (These override the bar's earlier rules above: its tint used to deepen in place on the one layer.) */
+header.top::before,header.top::after{content:"";position:absolute;z-index:-1;pointer-events:none;transition:opacity var(--slow)}
+header.top::before{background:none;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+header.top::after{inset:0 calc(-1*env(safe-area-inset-right,0px)) 0 calc(-1*(var(--nav-w) + env(safe-area-inset-left,0px)));bottom:-14px;opacity:0;background:rgba(10,13,19,.6);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);-webkit-mask-image:linear-gradient(180deg,#000 60%,transparent);mask-image:linear-gradient(180deg,#000 60%,transparent)}
+html.scrolled header.top::before{background:none;opacity:0} html.scrolled header.top::after{opacity:1}
+html.scrolled header.top .pill,html.scrolled header.top .topbtn{color:var(--t1)}   /* over the material, text is not left grey */
+.topbtn{background:var(--bg2)}   /* solid: a translucent control is never stacked on the translucent bar */
 
 /* ---- C: typography and larger text */
 
