@@ -3,10 +3,11 @@
 // (narrative, chart, components) expands on request. Then the hit-rate tracker by rating.
 // ============================================================================
 import {S, esc, act, pct, pts, money, amer, fmtAm, fmtPt, mktLabel, when, clock, ageText, crest, abbr, SPORT_NAMES, T, modal, closeBtn, inLeague, evOf, noScan, leagueEmpty, demoBanner, on, emit, bookName, loadLedger, api, hrefTo, setFocus, ptsH, C} from "../core.js";
-import {oddsChart, initTimelines} from "../charts.js";
+import {oddsChart} from "../charts.js";
+import {pathSlot, mountPaths, setPathEvents} from "../pricepath.js";
 import {historyEvents} from "../lens.js";
 
-const M = {tier: "all", flag: "", open: null, trackMin: 85, view: "odds", bandView: "cum"};
+const M = {tier: "all", flag: "", open: null, trackMin: 85, bandView: "cum"};
 const FLAG_LABEL = {line_move: "Line Move", steam: "Fast Move", reference_divergence: "Reference Divergence", consensus_divergence: "Consensus Lean", soft_book_lag: "Soft Book Lag", key_number_cross: "Key Number", late_move: "Late Move", cross_market_confirm: "Cross Market"};
 const mktShort = (sport, m, side) => m === "h2h" ? "ML" : (m === "totals" ? (String(side).toLowerCase() === "over" ? "O" : "U") : ({mlb: "RL", nhl: "PL"}[sport] || "SP"));
 const sideCode = s => s.market === "totals" ? (String(s.side).toLowerCase() === "over" ? "OVER " : "UNDER ") + (s.point ?? "") : abbr(s.side) + (s.market === "spreads" && s.point != null ? " " + (s.point > 0 ? "+" + s.point : s.point) : "");
@@ -99,7 +100,6 @@ on("mk.bands", v => { M.bandView = v; emit(); });
 const focusOn = key => { const s = (S.pinnacle || []).find(x => x.selection_key === key); const e = s && evOf(s.event_id); if (s && e) setFocus({key, eventId: s.event_id, market: s.market, side: s.side, label: `${s.side}${fmtPt(s.market, s.point)}`, sub: `${abbr(e.event.away)} @ ${abbr(e.event.home)}`, sport: s.sport}); };
 on("mk.open", key => { M.open = M.open === key ? null : key; if (M.open) focusOn(key); emit(); });
 on("mk.jump", key => { M.open = key; focusOn(key); emit(); const r = document.getElementById("row-" + key); const t = r && r.offsetParent ? r : document.getElementById("mrow-" + key); if (t) t.scrollIntoView({behavior: "smooth", block: "center"}); });
-on("mk.view", v => { M.view = v; if (M.enh) enhance(M.enh); });
 on("mk.enhance", key => enhance(key));
 
 export async function enhance(key) {
@@ -109,12 +109,13 @@ export async function enhance(key) {
   const e = evOf(id); if (!e) return;
   const st = s?.evidence?.story || {};
   modal(`<div class="flex between" style="margin-bottom:8px"><div><div class="muted xs" style="text-transform:uppercase;letter-spacing:.8px;color:var(--acc);font-weight:700">${esc(SPORT_NAMES[e.event.sport])} · ${esc(mktLabel(e.event.sport, market))} · ${esc(when(e.event.commence))}</div><h2 style="margin:4px 0 0">${esc(e.event.away)} <span class="muted">@</span> ${esc(e.event.home)} <span style="color:${C.cyan}">${esc(side)}${esc(fmtPt(market, s?.point))}</span></h2></div>${closeBtn()}</div>
-    <div class="flex between" style="margin:8px 0 10px"><div class="seg" role="group" aria-label="Chart view">${[["odds", "Offered Odds"], ["fair", "No-Vig %"], ["line", "Line"]].map(([k, l]) => `<button type="button" aria-pressed="${M.view === k}" ${act("mk.view", k)}>${l}</button>`).join("")}</div><span class="muted small">${M.view === "odds" ? "Pinnacle, this side · up = shorter price · dotted = other side" : (M.view === "fair" ? "Pinnacle no-vig · dotted = soft-book consensus" : "Line over time · steps at each observation")}</span></div>
-    ${oddsChart(e, market, side, {W: 940, H: 400, big: true, view: M.view, timeline: true, events: M.hist[key] || []})}
+    <div style="margin-top:10px">${pathSlot(id, market, side, {big: true})}</div>
     ${st.narrative ? `<p class="small dim" style="margin-top:12px;line-height:1.7">${esc(st.narrative)}</p>` : ""}`, "", "Odds movement chart");
-  initTimelines(document.getElementById("modal-root"));
+  const slot = `${id}|${market}|${side}`;      // the chart is per (game, market, side); its line selector picks the exact line
+  setPathEvents(slot, M.hist[key] || []);
+  mountPaths(document.getElementById("modal-root"));
   if (!M.hist[key]) {
-    try { const h = await api(`/api/history?selection_key=${encodeURIComponent(key)}&environment=${encodeURIComponent(S.status?.environment || "")}`); M.hist[key] = historyEvents(h); if (M.enh === key && document.querySelector("#modal-root [data-tl]")) enhance(key); }
+    try { const h = await api(`/api/history?selection_key=${encodeURIComponent(key)}&environment=${encodeURIComponent(S.status?.environment || "")}`); M.hist[key] = historyEvents(h); setPathEvents(slot, M.hist[key]); }
     catch (err) { M.hist[key] = []; }
   }
 }

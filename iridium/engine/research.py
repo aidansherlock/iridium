@@ -297,7 +297,7 @@ def portfolio(store: Store, environment: str, bankroll: float, limits: Dict[str,
         scenarios.append({"scenario": f"every bet on {team} loses", "loss": round(amt, 2), "pct_bankroll": round(amt / bankroll, 4) if bankroll else None})
     for eid, amt in sorted(by_event.items(), key=lambda kv: -kv[1])[:5]:
         ev = store.get_event(eid)
-        scenarios.append({"scenario": f"every bet on {ev.label() if ev else eid} loses", "loss": round(amt, 2), "pct_bankroll": round(amt / bankroll, 4) if bankroll else None})
+        scenarios.append({"scenario": (f"every bet on {ev.label()} loses" if ev else "every bet without a linked game loses"), "loss": round(amt, 2), "pct_bankroll": round(amt / bankroll, 4) if bankroll else None})
     scenarios.append({"scenario": "every open bet loses", "loss": round(ex["total"], 2), "pct_bankroll": round(ex["total"] / bankroll, 4) if bankroll else None})
     settled = [dict(r) for r in store.query("SELECT profit, settled_at FROM journal WHERE environment=? AND result IN ('WIN','LOSS','PUSH') ORDER BY settled_at", (environment,))]
     peak = run = dd = 0.0

@@ -10,7 +10,8 @@ def ok(name, cond, info=""):
     print(("PASS " if cond else "FAIL ") + name + (("  " + str(info)) if info else ""))
 
 
-PLAYED = "try { sessionStorage.setItem('iridium.intro.played', '1'); } catch (e) {}"   # the reveal plays once per fresh launch; ordinary checks start past it
+# The reveal plays on every page load, so ordinary checks switch it off the way a person would (Settings > Play On Launch). A context that sets the choice itself keeps it.
+PLAYED = "try { const p = JSON.parse(localStorage.getItem('iridium.prefs') || '{}'); if (!('intro' in p)) { p.intro = 'off'; localStorage.setItem('iridium.prefs', JSON.stringify(p)); } } catch (e) {}"
 
 
 async def main():
@@ -21,22 +22,35 @@ async def main():
         page = await ctx.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        # the reveal: once per fresh launch, synchronised, about 3.7 s, dismissed by its own last keyframe; the app inert underneath
-        await page.goto(BASE + "/"); await page.wait_for_timeout(1000)
+        # the reveal: once per page load, synchronised, about 4.2 s, dismissed by its own last keyframe; the app inert underneath
+        await page.goto(BASE + "/", wait_until="commit"); await page.wait_for_timeout(1000)   # timed from the start of the load, as a person sees it, not from the last asset arriving
         st = await page.evaluate("() => { const e = document.getElementById('intro'); return e ? {run: e.classList.contains('run'), bar: getComputedStyle(e.querySelector('.bar')).strokeDashoffset, inert: document.getElementById('app').hasAttribute('inert'), focus: document.activeElement.className} : null; }")
         ok("fresh launch: the reveal is running at 1.0 s with the bar mid-trace, the app inert and Skip focused", st and st["run"] and st["bar"] not in ("0px", "100px") and st["inert"] and st["focus"] == "skip", st)
-        await page.wait_for_timeout(2000)
-        ok("at 3.0 s the composition holds complete (wordmark and dot in place)", await page.evaluate("() => { const e = document.getElementById('intro'); return !!e && getComputedStyle(e.querySelector('.word')).opacity === '1' && getComputedStyle(e.querySelector('.dot')).opacity === '1' && getComputedStyle(e).opacity === '1'; }"))
-        await page.wait_for_timeout(1400)
-        ok("by 4.4 s it has dissolved and the app is live", await page.evaluate("() => !document.getElementById('intro') && !document.getElementById('app').hasAttribute('inert')"))
-        await page.reload(); await page.wait_for_timeout(500)
-        ok("a reload does not replay it", not await page.evaluate("() => !!document.getElementById('intro')"))
+        await page.wait_for_timeout(1600)
+        ok("at 2.6 s the wordmark is being revealed where it will stay (never more than 12 px from centre under the mark)", await page.evaluate("() => { const e = document.getElementById('intro'); if (!e) return false; const w = e.querySelector('.word').getBoundingClientRect(), m = e.querySelector('svg.mark').getBoundingClientRect(); return Math.abs((w.left + w.right) / 2 - (m.left + m.right) / 2) <= 12 && Number(getComputedStyle(e.querySelector('.word')).opacity) > 0.5; }"))
+        await page.wait_for_timeout(1000)
+        ok("at 3.6 s the composition holds complete (wordmark centred and lit, dot in place, no plate behind the mark)", await page.evaluate("() => { const e = document.getElementById('intro'); if (!e) return false; const w = e.querySelector('.word').getBoundingClientRect(), m = e.querySelector('svg.mark').getBoundingClientRect(); return !e.querySelector('.plate') && Math.abs((w.left + w.right) / 2 - (m.left + m.right) / 2) < 1 && getComputedStyle(e.querySelector('.word')).opacity === '1' && getComputedStyle(e.querySelector('.dot')).opacity === '1' && getComputedStyle(e).opacity === '1'; }"))
+        await page.wait_for_timeout(1300)
+        ok("by 4.9 s it has dissolved and the app is live", await page.evaluate("() => !document.getElementById('intro') && !document.getElementById('app').hasAttribute('inert')"))
+        await page.evaluate("() => { location.hash = '#/markets'; }"); await page.wait_for_timeout(1500)
+        ok("a route change inside the app does not replay it", await page.evaluate("() => !document.getElementById('intro') && document.getElementById('page-title').textContent === 'Markets'"))
+        await page.evaluate("() => sessionStorage.setItem('iridium.intro.played', '1')")   # the per-tab flag older builds left behind: it used to silence every refresh
+        await page.reload(); await page.wait_for_timeout(1000)
+        ok("a refresh in the same tab plays it again, exactly once, even with the old played flag in the tab", await page.evaluate("() => { const all = document.querySelectorAll('#intro'); return all.length === 1 && all[0].classList.contains('run') && document.getElementById('app').hasAttribute('inert'); }"))
+        await page.click("#intro .skip"); await page.wait_for_timeout(600)
+        ok("Skip dismisses it and the app is live on the page the refresh was made from", await page.evaluate("() => !document.getElementById('intro') && !document.getElementById('app').hasAttribute('inert') && document.getElementById('page-title').textContent === 'Markets'"))
         await page.evaluate("() => import('/static/js/intro.js').then(m => m.replayIntro())"); await page.wait_for_timeout(1000)
         ok("Replay restarts it in sync", await page.evaluate("() => { const e = document.getElementById('intro'); const b = e && getComputedStyle(e.querySelector('.bar')).strokeDashoffset; return !!e && b !== '0px' && b !== '100px'; }"))
         await page.keyboard.press("Escape"); await page.wait_for_timeout(600)
         ok("Escape skips it", not await page.evaluate("() => !!document.getElementById('intro')"))
-        # the system's reduced-motion preference is respected by default (Motion: System); Settings can override it either way
+        # Motion is Full by default, even on a machine that asks for reduced motion; Settings can follow the system (System) or reduce it
         ctx_r = await b.new_context(viewport={"width": 1280, "height": 900}, reduced_motion="reduce"); page_r = await ctx_r.new_page()
+        await page_r.goto(BASE + "/?r=0#/"); await page_r.wait_for_timeout(1000)
+        ok("system reduced motion, nothing chosen: Motion is Full and the full reveal runs", await page_r.evaluate("() => { const i = document.getElementById('intro'); return !!i && i.classList.contains('run') && document.documentElement.dataset.motion === 'full'; }"))
+        await ctx_r.close()
+        ctx_r = await b.new_context(viewport={"width": 1280, "height": 900}, reduced_motion="reduce")
+        await ctx_r.add_init_script("try { localStorage.setItem('iridium.prefs', JSON.stringify({motion: 'auto'})); } catch (e) {}")
+        page_r = await ctx_r.new_page()
         await page_r.goto(BASE + "/?r=1#/"); await page_r.wait_for_timeout(500)
         ok("system reduced motion + Motion set to System: the still composition plays instead of the full reveal", await page_r.evaluate("() => { const i = document.getElementById('intro'); return !!i && i.classList.contains('still') && !i.classList.contains('run'); }"))
         await ctx_r.close()
@@ -55,6 +69,8 @@ async def main():
         ok("Play On Launch off: no intro", not await page.evaluate("() => !!document.getElementById('intro')"))
         await page.evaluate("() => localStorage.setItem('iridium.prefs', JSON.stringify({...JSON.parse(localStorage.getItem('iridium.prefs') || '{}'), intro: 'on'}))")
         await page.goto(BASE + "/#/research?league=nfl"); await page.wait_for_timeout(300)
+        ok("direct entry into Research: the reveal plays over it", await page.evaluate("() => { const i = document.getElementById('intro'); return !!i && i.classList.contains('run'); }"))
+        await page.keyboard.press("Escape"); await page.wait_for_timeout(600)
         title = await page.text_content("#page-title")
         ok("deep link lands on Research", (title or "").strip() == "Research", title)
         pressed = await page.get_attribute("button.league[aria-pressed='true']", "data-arg")
@@ -227,13 +243,20 @@ async def main():
         if await cards.count():
             await cards.first.click(); await page.wait_for_timeout(900)
             seen = await page.evaluate("() => { const d = document.querySelector('#drawer-root #lens .lsum'); return d ? d.textContent : ''; }")
-            ok("360px: price, no-vig, net EV, stake, exposure and freshness in one sheet", all(k in seen for k in ("Available Price", "No-Vig", "Net EV", "Suggested Stake", "Exposure", "Verified", "Pinnacle reference")))
+            # the price is labelled Available while the game is ahead and Last Observed once it has started: either is the price fact
+            ok("360px: price, no-vig, net EV, stake, exposure and freshness in one sheet", ("Available Price" in seen or "Last Observed Price" in seen) and all(k in seen for k in ("No-Vig", "Net EV", "Suggested Stake", "Exposure", "Verified", "Pinnacle reference")))
             ok("360px: the sheet has the same four sections", await page.locator("#drawer-root #lens .ltabs [role=tab]").count() == 4)
             await page.locator("#drawer-root #lens .lactions button[data-act='log.pick']").click(); await page.wait_for_timeout(500)
             ok("360px: Record Bet opens the log form", await page.locator("#modal-root form#logf").count() == 1)
             await page.keyboard.press("Escape")
         await page.goto(BASE + "/#/research?league=nba"); await page.wait_for_timeout(1000)
-        await page.locator("a.game").first.click(); await page.wait_for_timeout(1200)
+        no_lines = page.locator("a.game:not(:has(.cell b:not(.muted)))")      # a sample game with no market lines stored: its Markets tab says so, with no controls
+        if await no_lines.count():
+            await no_lines.first.click(); await page.wait_for_timeout(1200)
+            await page.locator("[data-act='rs.tab'][data-arg='\"markets\"']").first.click(); await page.wait_for_timeout(800)
+            ok("360px: a game with no market lines says so on its Markets tab and offers no chart controls", "No market prices are stored" in await page.locator("#game-body").inner_text() and await page.locator("#game-body [data-act='mk.enhance'], #game-body .card:empty").count() == 0)
+            await page.goto(BASE + "/#/research?league=nba"); await page.wait_for_timeout(1000)
+        await page.locator("a.game:has(.cell b:not(.muted))").first.click(); await page.wait_for_timeout(1200)      # a game that has market lines
         await page.locator("[data-act='rs.tab'][data-arg='\"markets\"']").first.click(); await page.wait_for_timeout(1000)
         wide = await page.evaluate("document.documentElement.scrollWidth")
         ok("360px: game research markets stack without sideways scroll", wide <= 360 and await page.locator(".tbl.stack-m").count() > 0, wide)

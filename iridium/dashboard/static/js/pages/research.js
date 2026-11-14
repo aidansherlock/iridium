@@ -2,16 +2,21 @@
 // Research: every game today -> game page (Overview / Markets / Stats / Lineups / History)
 // -> team stats -> player page. One entity header, one filter toolbar, samples that reconcile.
 // ============================================================================
-import {S, esc, act, attr, pct, signed, pts, PP, titleCase, money, amer, fmtAm, fmtPt, mktLabel, when, clock, dshort, ageText, crest, abbr, shortTeam, teamBlock, SPORT_NAMES, FAM, T, api, post, latest, isStale, toast, skeleton, errorBox, inLeague, evOf, noScan, leagueEmpty, demoBanner, on, emit, go, hrefTo, bookName, myBooks, sigOf, modal, closeBtn, sigType, prefs, setPref, ELIG_LABEL, stateOf, setFocus, ptsH} from "../core.js";
-import {oddsChart, barChart, seqStrip, zoneSvg} from "../charts.js";
+import {S, esc, act, attr, pct, signed, pts, PP, titleCase, money, amer, fmtAm, fmtPt, mktLabel, when, stamp, stampFull, dshort, ageText, crest, abbr, shortTeam, teamBlock, SPORT_NAMES, FAM, T, api, post, latest, isStale, toast, skeleton, skel, create, errorBox, inLeague, evOf, noScan, leagueEmpty, demoBanner, on, emit, go, hrefTo, bookName, myBooks, sigOf, modal, closeBtn, sigType, prefs, setPref, ELIG_LABEL, stateOf, setFocus, ptsH} from "../core.js";
+import {barChart, seqStrip, zoneSvg} from "../charts.js";
+import {pathSlot, mountPaths} from "../pricepath.js";
+import {riseBars} from "../motion.js";
 import {openLogForm} from "../logform.js";
 
 const R = {q: "", tab: "overview", team: null, player: null, stat: null, line: null, window: "L10", side: "over", teamStat: "for", teamWindow: "L25", teamLine: null, sub: "stats",
   mkt: "h2h", mside: null, cache: {}, busy: false, zoneSplit: {}};
 
 const pcCls = p => p == null ? "" : (p >= 0.6 ? "hi" : (p <= 0.4 ? "lo" : "mid"));
-/** "Nov 11, 1:39 PM": a price time always carries its date. */
-const stamp = iso => iso ? new Date(iso).toLocaleString([], {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"}) : "N/A";
+/** "Started 1.5 d ago" for a game that has begun at the evaluation time, else "". Its prices are then records, not offers. */
+const startedText = e => hasStarted(e) ? `Started ${ageText(-minsToStart(e))} ago` : "";
+/** Minutes to the start as of this render, so a page left open cannot keep calling a game upcoming: the wall clock for a real game, the sample's own fixed clock for a fixture. */
+const minsToStart = e => e.current?.clock === "sample" ? e.current.minutes_to_start : (e.event?.commence ? (new Date(e.event.commence).getTime() - Date.now()) / 60000 : null);
+const hasStarted = e => { const m = minsToStart(e); return m != null && m <= 0; };
 /** One prop quote's age from the BOOK's clock (server freshness): "stale · price 6.0 h old · Nov 11, 1:39 PM".
  *  No book clock reads "unknown", never fresh. */
 export function quoteAge(q) {
@@ -58,9 +63,9 @@ export function dataLabel(label, version) {
 const median = xs => { const s = xs.slice().sort((a, b) => a - b); const n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : 0; };
 const sameTeam = (a, b) => { if (!a || !b) return false; const n = s => String(s).toLowerCase().replace(/[^a-z0-9 ]/g, "").split(" ").filter(Boolean); const A = new Set(n(a)), B = new Set(n(b)); return [...A].every(x => B.has(x)) || [...B].every(x => A.has(x)); };
 
-function priceCell(sv, m, side, sport) {
+function priceCell(sv, m, side, sport, started = false) {
   if (!sv || !sv.best) return `<div class="cell"><b class="muted">N/A</b><small>no price</small></div>`;
-  const b = sv.best; const hot = sv.fair && (sv.fair * b.decimal - 1) > 0;
+  const b = sv.best; const hot = !started && sv.fair && (sv.fair * b.decimal - 1) > 0;   // a started game's price is a record: never highlighted as value
   const pt = sv.point != null && m !== "h2h" ? (m === "totals" ? "" : (sv.point > 0 ? "+" + sv.point : sv.point) + " ") : "";
   return `<div class="cell ${hot ? "hot" : ""}"><b>${esc(pt)}${amer(b.decimal)}</b><small>${esc(b.name || b.book)}</small></div>`;
 }
@@ -83,9 +88,9 @@ export function renderResearch(root) {
     const m = e.markets || {}; const W = e.windows || {}; const sp = e.event.sport;
     const tot = m.totals?.main_point;
     return `<a class="game lit" href="${hrefTo("research", ["game", e.event.id])}" aria-label="${esc(e.event.away + " at " + e.event.home)}">
-      <div class="gh"><span class="lg">${esc(SPORT_NAMES[sp])} ${dataLabel(e.data_label, e.sample_version)}</span><span>${esc(when(e.event.commence))}${e.freshness?.pinnacle_status && e.freshness.pinnacle_status !== "fresh" ? ` · <span class="${esc(e.freshness.pinnacle_status)}">${esc(e.freshness.pinnacle_status)} quote</span>` : ""}</span></div>
+      <div class="gh"><span class="lg">${esc(SPORT_NAMES[sp])} ${dataLabel(e.data_label, e.sample_version)}</span><span>${esc(when(e.event.commence))}${hasStarted(e) ? ` · <span class="expired">${esc(startedText(e))}</span>` : (e.freshness?.pinnacle_status && e.freshness.pinnacle_status !== "fresh" ? ` · <span class="${esc(e.freshness.pinnacle_status)}">${esc(e.freshness.pinnacle_status)} quote</span>` : "")}</span></div>
       <div class="lines"><span></span><span class="h">${esc(mktLabel(sp, "h2h"))}</span><span class="h">${esc(mktLabel(sp, "spreads"))}</span><span class="h tot">${esc(mktLabel(sp, "totals"))}${tot != null ? " " + tot : ""}</span>
-        ${[["away", e.event.away], ["home", e.event.home]].map(([k, team]) => `${teamBlock(sp, team, W[k]?.record)}${priceCell(m.h2h?.sides?.[team], "h2h", team, sp)}${priceCell(m.spreads?.sides?.[team], "spreads", team, sp)}<div class="tot">${priceCell(m.totals?.sides?.[k === "away" ? "Over" : "Under"], "totals", k === "away" ? "Over" : "Under", sp)}</div>`).join("")}
+        ${[["away", e.event.away], ["home", e.event.home]].map(([k, team]) => `${teamBlock(sp, team, W[k]?.record)}${priceCell(m.h2h?.sides?.[team], "h2h", team, sp, hasStarted(e))}${priceCell(m.spreads?.sides?.[team], "spreads", team, sp, hasStarted(e))}<div class="tot">${priceCell(m.totals?.sides?.[k === "away" ? "Over" : "Under"], "totals", k === "away" ? "Over" : "Under", sp, hasStarted(e))}</div>`).join("")}
       </div>${m.h2h?.sides?.Draw ? `<div class="muted small" style="margin-top:6px">Draw ${amer(m.h2h.sides.Draw.best?.decimal)} ${esc(m.h2h.sides.Draw.best?.name || "")}</div>` : ""}${!Object.keys(m).length && e.props?.rows ? `<div class="muted small" style="margin-top:6px">Player Props Only · ${e.props.rows} Player${e.props.rows === 1 ? "" : "s"} Quoted</div>` : ""}</a>`;
   }).join("");
   root.innerHTML = demoBanner() + search + (cards ? `<div class="grid">${cards}</div>` : (q ? `<div class="card empty">Nothing matches "${esc(R.q)}".</div>` : leagueEmpty()));
@@ -93,20 +98,27 @@ export function renderResearch(root) {
 on("rs.q", (a, el) => { R.q = el.value; emit(); });
 
 // ------------------------------------------------------------------ game page
-async function fullEvent(id) {
-  if (R.cache["ev:" + id]) return R.cache["ev:" + id];
-  const e = await api("/api/event/" + encodeURIComponent(id));
-  e._scanKey = S.status?.scan_id ?? null;
-  R.cache["ev:" + id] = e; return e;
+/** A game's full record. One that has been read before is returned at once; when that copy is more than a minute old (quote ages
+ *  are read at fetch time) it is re-read behind the page and `fresh` is told when the newer one has arrived. */
+async function fullEvent(id, fresh) {
+  const read = async () => { const e = await api("/api/event/" + encodeURIComponent(id)); e._scanKey = S.status?.scan_id ?? null; e._at = Date.now(); R.cache["ev:" + id] = e; return e; };
+  const hit = R.cache["ev:" + id];
+  if (!hit) return read();
+  if (Date.now() - hit._at >= 60000 && !hit._reading) { hit._reading = true; read().then(e => fresh && fresh(e)).catch(() => { hit._reading = false; }); }
+  return hit;
 }
+/** Read a game ahead of the click (the pointer has settled on its card): the page then opens without a wait. Reads this machine's own record only. */
+export function warmGame(id) { if (R.cacheScan === (S.status?.scan_id ?? null) && !R.cache["ev:" + id] && evOf(id)) fullEvent(id).catch(() => {}); }
+const gameSkeleton = () => skel.page(`<div class="skline">${skel.bar(40, 34)}</div><div class="grid two">${skel.card(5, 220)}${skel.card(5, 220)}</div>${skel.rows(4)}`);
 function renderGame(root, id) {
   const p = S.route.params;
   R.tab = p.tab || "overview"; R.team = p.team || null; R.player = p.player || null; R.stat = p.stat || null; R.line = p.line != null && p.line !== "" ? Number(p.line) : null; R.window = p.window || "L10"; R.side = p.side || "over"; R.sub = p.sub || "stats";
   const brief = evOf(id);
   if (brief && S.focus?.eventId !== id) { const p = (S.board?.picks || []).filter(x => x.event.id === id).sort((a, b) => b.ev - a.ev)[0]; if (p) setFocus({key: p.selection_key, eventId: id, market: p.market, side: p.side, label: `${p.side}${fmtPt(p.market, p.point)}`, sub: `${abbr(brief.event.away)} @ ${abbr(brief.event.home)}`, sport: brief.event.sport}); }   // the game's best board selection comes into focus
   const head = brief ? gameHeader(brief) : "";
-  root.innerHTML = head + `<div id="game-body">${skeleton(4)}</div>`;
-  latest("game", () => fullEvent(id)).then(e => { const body = document.getElementById("game-body"); if (!body) return; renderGameBody(body, e); }).catch(err => { if (isStale(err)) return; const body = document.getElementById("game-body"); if (body) body.innerHTML = errorBox(err.message, "rs.retry"); });
+  root.innerHTML = head + `<div id="game-body">${gameSkeleton()}</div>`;
+  const fresh = () => { if (S.route.page === "research" && S.route.parts[1] === id && !(document.activeElement && document.activeElement.matches("input, select, textarea"))) emit(); };
+  latest("game", () => fullEvent(id, fresh)).then(e => { const body = document.getElementById("game-body"); if (!body) return; renderGameBody(body, e); }).catch(err => { if (isStale(err)) return; const body = document.getElementById("game-body"); if (body) body.innerHTML = errorBox(err.message, "rs.retry"); });
 }
 on("rs.retry", () => { R.cache = {}; emit(); });
 /** The board's selections for this game: the bridge back to the decision (the same row, the same panel). */
@@ -119,7 +131,7 @@ function onBoard(e) {
 function gameHeader(e) {
   const sp = e.event.sport; const W = e.windows || {}; const f = e.freshness || {};
   const tabs = [["overview", "Overview"], ["markets", "Markets"], ["stats", "Stats"], ["lineups", "Lineups"], ["history", "History"]];
-  return `<div class="flex between" style="margin-bottom:12px"><a class="btn ghost sm" href="${hrefTo("research")}">← All Games</a><span class="muted small">${dataLabel(e.data_label, e.sample_version)} ${esc(SPORT_NAMES[sp])} · ${esc(when(e.event.commence))}${f.pinnacle_age_min != null ? ` · Pinnacle quote ${esc(ageText(f.pinnacle_age_min))} old (<span class="${esc(f.pinnacle_status)}">${esc(f.pinnacle_status)}</span>)` : ""} · ${e.snapshot_count} observations</span></div>
+  return `<div class="flex between" style="margin-bottom:12px"><a class="btn ghost sm" href="${hrefTo("research")}">← All Games</a><span class="muted small">${dataLabel(e.data_label, e.sample_version)} ${esc(SPORT_NAMES[sp])} · ${esc(when(e.event.commence))}${hasStarted(e) ? ` · <span class="expired" title="${esc("Start: " + stampFull(e.event.commence))}">${esc(startedText(e))}</span>` : ""}${e.current?.clock === "sample" ? ` · <span title="${esc("This sample is read at its own fixed time, not the wall clock: " + stampFull(e.current.as_of))}">sample clock ${esc(stamp(e.current.as_of))}</span>` : ""}${f.pinnacle_age_min != null ? ` · Pinnacle quote ${esc(ageText(f.pinnacle_age_min))} old (<span class="${esc(f.pinnacle_status)}">${esc(f.pinnacle_status)}</span>)` : ""} · ${e.snapshot_count} observations</span></div>
     <div class="card" style="padding:16px 20px"><div class="vs">${teamBlock(sp, e.event.away, W.away?.record, "lg")}<span class="muted" style="font-weight:700">@</span>${teamBlock(sp, e.event.home, W.home?.record, "lg", "rev")}</div>
       ${W.home?.starter || W.away?.starter ? `<div class="muted small" style="margin-top:10px">Starters: ${esc(W.away?.starter || "N/A")} vs ${esc(W.home?.starter || "N/A")}</div>` : ""}${onBoard(e)}</div>
     <div class="subtabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" aria-selected="${R.tab === k}" ${act("rs.tab", k)}>${l}</button>`).join("")}</div>`;
@@ -129,8 +141,9 @@ on("rs.tab", k => { const id = S.route.parts[1]; go("research", ["game", id], {t
 function renderGameBody(body, e) {
   const sp = e.event.sport;
   const stamp = e._scanKey != null && e._scanKey !== (S.status?.scan_id ?? null) ? `<div class="warnbox">From an earlier scan. <button class="btn link" style="padding:0" ${act("scan.run")}>Scan Now</button></div>` : "";
+  if (R.tab !== "stats") riseBars(null);      // leaving the Stats tab: its chart plays again when it is next opened
   if (R.tab === "overview") body.innerHTML = stamp + overview(e);
-  else if (R.tab === "markets") body.innerHTML = marketsTab(e);
+  else if (R.tab === "markets") { body.innerHTML = marketsTab(e); mountPaths(body); }
   else if (R.tab === "stats") { body.innerHTML = statsTab(e); }
   else if (R.tab === "lineups") { body.innerHTML = lineupsTab(e); fillLineups(e); }
   else body.innerHTML = historyTab(e);
@@ -138,35 +151,38 @@ function renderGameBody(body, e) {
 
 function overview(e) {
   const sp = e.event.sport; const model = e.model; const mi = e.matchup_info || {}; const cov = e.coverage || {};
-  const sideRows = Object.entries(e.markets).flatMap(([m, mv]) => Object.entries(mv.sides).map(([name, s]) => { const mp = model ? modelProb(model, m, name, e.event) : null; return `<tr><td><b>${esc(name)}${esc(fmtPt(m, s.point))}</b><span class="sub">${esc(mktLabel(sp, m))}</span></td><td class="num">${pct(s.fair)}<span class="sub">${esc(titleCase(s.fair_source || ""))}</span></td><td class="num">${mp != null ? pct(mp) : "N/A"}</td><td class="num ${mp != null && s.fair != null ? (mp - s.fair > 0.02 ? "pos" : (mp - s.fair < -0.02 ? "neg" : "")) : ""}">${mp != null && s.fair != null ? ptsH(mp - s.fair) : "N/A"}</td><td>${s.best ? `${amer(s.best.decimal)} <span class="muted small">${esc(s.best.name)}</span>` : "N/A"}</td></tr>`; })).join("");
+  // ONE model number per side, from this scan's own record (e.model_sides), on the no-vig reference's basis: P(win | decided).
+  // The gap is model minus no-vig from the unrounded values; a side the model has no leg for reads "Unavailable", never a number.
+  const rec = e.model_record; const started = hasStarted(e); const none = `<span class="muted">Unavailable</span>`;
+  const sideRows = Object.entries(e.markets).flatMap(([m, mv]) => Object.entries(mv.sides).map(([name, s]) => { const ms = e.model_sides?.[m]?.[name]; const gap = ms && s.fair != null ? ms.prob - s.fair : null; return `<tr><td><b>${esc(name)}${esc(fmtPt(m, s.point))}</b><span class="sub">${esc(mktLabel(sp, m))}</span></td><td class="num">${s.fair != null ? pct(s.fair) : none}<span class="sub">${esc(titleCase(s.fair_source || ""))}</span></td><td class="num">${ms ? pct(ms.prob) + (ms.p_push > 0 ? `<span class="sub" style="white-space:nowrap">push ${pct(ms.p_push)}</span>` : "") : none}</td><td class="num ${gap != null ? (gap > 0.02 ? "pos" : (gap < -0.02 ? "neg" : "")) : ""}">${gap != null ? ptsH(gap) : none}</td><td>${s.best ? `${amer(s.best.decimal)} <span class="muted small">${esc(s.best.name)}</span>` : "N/A"}</td></tr>`; })).join("");
   const sigs = (e.signals || []).filter(s => s.side !== "*").sort((a, b) => b.score - a.score).slice(0, 6);
+  // a signal is a stored record: its text is never rewritten. It carries its issue time and, for the model, its basis; a model
+  // signal whose number is not this scan's record is from another run and says so, with both times.
+  const sigMeta = s => { const ms = e.model_sides?.[s.market]?.[s.side]; const mine = s.family === "model" && s.evidence?.model_prob != null; const earlier = mine && ms && Math.abs(s.evidence.model_prob - ms.prob) > 1e-6;
+    return `<div class="muted small" title="${esc(stampFull(s.fired_at))}">${earlier ? `<span class="warn">Earlier model run</span> · ` : ""}Issued ${esc(stamp(s.fired_at))}${mine && s.evidence.definition ? " · " + esc(s.evidence.definition) : ""}${earlier && rec ? ` · the table shows the run issued ${esc(stamp(rec.issued))}` : ""}</div>`; };
   return `<div class="grid two">
-    <div class="card"><h2>No-Vig vs Model</h2><div class="tblwrap"><table class="tbl compact"><thead><tr><th>Selection</th><th class="num">${T("fair", "No-Vig Probability")}</th><th class="num">Model</th><th class="num">Gap (${PP})</th><th>Best Price</th></tr></thead><tbody>${sideRows}</tbody></table></div>
-      <div class="muted small" style="margin-top:8px">${model ? `Model: ${esc(model.status)}, inputs ${pct(model.confidence, 0)} complete${model.missing_inputs?.length ? ` <span class="warn">(missing ${esc(model.missing_inputs.join(", "))})</span>` : ""}` : "No model estimate"}${cov.player_logs && (!cov.player_logs.home || !cov.player_logs.away) ? ' · <span class="warn">player logs missing for one team</span>' : ""}</div></div>
+    <div class="card"><h2>No-Vig vs Model</h2><div class="tblwrap"><table class="tbl compact"><thead><tr><th>Selection</th><th class="num">${T("fair", "No-Vig Probability")}</th><th class="num">Model</th><th class="num">${T("gap", "Model − No-Vig (pp)")}</th><th>${started ? "Last Observed Price" : "Best Price"}</th></tr></thead><tbody>${sideRows}</tbody></table></div>
+      <div class="muted small" style="margin-top:8px"${rec ? ` title="${esc("Model run issued " + stampFull(rec.issued))}"` : ""}>${model ? `Model: ${esc(model.status)}, inputs ${pct(model.confidence, 0)} complete${model.missing_inputs?.length ? ` <span class="warn">(missing ${esc(model.missing_inputs.join(", "))})</span>` : ""} · P(win | decided), pushes left out like the no-vig price${rec ? ` · issued ${esc(stamp(rec.issued))} · scan ${esc(String(rec.scan_id ?? "N/A"))} · ${esc(rec.version || "version not recorded")}` : ""}` : "No model estimate"}${cov.player_logs && (!cov.player_logs.home || !cov.player_logs.away) ? ' · <span class="warn">player logs missing for one team</span>' : ""}</div></div>
     <div class="card"><h2>Key Differences</h2>
       <div class="kv">${mi.h2h ? `<b>Head-To-Head</b><span>${esc(mi.h2h.summary)}</span>` : ""}${mi.starter_home ? `<b>Home Starter</b><span>${esc(mi.starter_home.summary)}</span>` : ""}${mi.starter_away ? `<b>Away Starter</b><span>${esc(mi.starter_away.summary)}</span>` : ""}
       <b>Data Coverage</b><span>${esc(cov.profiles?.home || "N/A")} / ${esc(cov.profiles?.away || "N/A")} · player logs ${cov.player_logs?.away ?? 0} + ${cov.player_logs?.home ?? 0}</span>${[...new Set(cov.notes || [])].slice(0, 2).map(n => `<b>Note</b><span>${esc(n)}</span>`).join("")}</div>
-      <h3>Top Signals</h3>${sigs.map(s => `<div class="flex" style="gap:8px;padding:6px 0;border-bottom:1px solid var(--line)"><span class="score sm ${s.family === "pinnacle" ? s.tier : ""}">${s.score.toFixed(0)}</span><div class="grow"><b>${esc(s.side)}${esc(fmtPt(s.market, s.point))}</b> <span class="muted small">${esc(FAM[s.family] || s.family)} · ${esc(sigType(s.type))}</span><div class="muted small">${esc((s.explanation || [])[0] || "")}</div></div></div>`).join("") || '<div class="muted small">No signals on this game.</div>'}</div>
+      <h3>Top Signals</h3>${sigs.map(s => `<div class="flex" style="gap:8px;padding:6px 0;border-bottom:1px solid var(--line)"><span class="score sm ${s.family === "pinnacle" ? s.tier : ""}">${s.score.toFixed(0)}</span><div class="grow"><b>${esc(s.side)}${esc(fmtPt(s.market, s.point))}</b> <span class="muted small">${esc(FAM[s.family] || s.family)} · ${esc(sigType(s.type))}</span><div class="muted small">${esc((s.explanation || [])[0] || "")}</div>${sigMeta(s)}</div></div>`).join("") || '<div class="muted small">No signals on this game.</div>'}</div>
   </div>`;
-}
-function modelProb(model, m, side, ev) {
-  if (m === "h2h") return side === ev.home ? model.home_prob : (side === ev.away ? model.away_prob : (side === "Draw" ? model.draw_prob : null));
-  if (m === "spreads") return side === ev.home ? model.home_cover_prob : (side === ev.away ? model.away_cover_prob : null);
-  if (m === "totals") return side.toLowerCase() === "over" ? model.over_prob : model.under_prob;
-  return null;
 }
 
 function marketsTab(e) {
-  const sp = e.event.sport;
+  const sp = e.event.sport; const started = hasStarted(e); const bestLabel = started ? "Last Observed Price" : "Best Price";
   const mk = e.markets[R.mkt] ? R.mkt : Object.keys(e.markets)[0];
+  // a game with no stored market (a props-only sample): say so once; no chart controls for a market that does not exist, no empty table card
+  if (!mk) return `<div class="card"><h2>Price History</h2><div class="muted small">No market prices are stored for this game.${e.props?.rows ? " Its player props are on the Lineups tab." : ""}</div></div>`;
   const sides = Object.keys(e.markets[mk]?.sides || {});
   const side = sides.includes(R.mside) ? R.mside : sides[0];
   const tables = Object.entries(e.markets).map(([m, mv]) => `<h3>${esc(mktLabel(sp, m))} ${mv.main_point != null ? "· line " + esc(String(mv.main_point)) : ""} ${mv.pinnacle_hold != null ? "· Pinnacle hold " + pct(mv.pinnacle_hold, 2) : ""}</h3>
-    <div class="tblwrap"><table class="tbl compact stack-m"><thead><tr><th>Selection</th><th>Best Price</th><th class="num">EV (Before Fees)</th><th class="num">${T("fair", "No-Vig Probability")}</th><th class="num">Pinnacle</th><th class="num">Soft Avg</th><th class="num">Books</th></tr></thead><tbody>
-    ${Object.entries(mv.sides).map(([name, s]) => { const ev = s.fair && s.best ? s.fair * s.best.decimal - 1 : null; return `<tr><td data-label=""><b>${esc(name)}${s.point != null ? " " + esc(fmtPt(m, s.point).trim()) : ""}</b><span class="sub">${esc(mktLabel(sp, m))} · full game</span></td><td data-label="Best price">${s.best ? `<b>${amer(s.best.decimal)}</b> <span class="muted small">${esc(s.best.name)}</span><span class="sub"><span class="age ${esc(s.best.status)}"><i></i>${esc(s.best.status)}${s.best.age_min != null ? " · " + esc(ageText(s.best.age_min)) : ""}</span></span>` : "N/A"}</td><td class="num ${ev != null ? (ev > 0 ? "pos" : "neg") : ""}" data-label="EV (Before Fees)">${ev != null ? signed(ev) : "N/A"}</td><td class="num" data-label="No-Vig Probability"><b>${pct(s.fair)}</b> <span class="sub">${esc(titleCase(s.fair_source || ""))}</span></td><td class="num" data-label="Pinnacle">${s.pinnacle ? amer(s.pinnacle.decimal) + `<span class="sub ${esc(s.pinnacle.status)}">${esc(ageText(s.pinnacle.age_min))}</span>` : "N/A"}</td><td class="num" data-label="Soft average">${pct(s.consensus_soft)}</td><td class="num" data-label="Books"><button class="btn link" ${act("rs.books", {m, name})}>${(s.quotes || []).length}</button></td></tr>
-      <tr id="books-${esc(m)}-${esc(name)}" hidden><td colspan="7" data-label=""><div class="books">${(s.quotes || []).map((q, k) => `<div class="book ${k === 0 ? "best" : ""}"><span class="nm">${esc(q.name)}<span class="cls">${esc(q.class.replace("_", " "))}</span>${myBooks().includes(q.book) ? '<span class="cls">yours</span>' : ""}${q.verification && q.verification !== "feed" ? `<span class="cls">${esc(q.verification.replace("_", " "))}</span>` : ""}</span><span class="odds">${q.point != null && m !== "h2h" ? esc(fmtPt(m, q.point)) + " " : ""}${amer(q.decimal)}</span><span class="muted small num">${s.fair ? signed(s.fair * q.decimal - 1) + " EV" : ""} · <span class="${esc(q.status)}">${esc(q.status)}</span> ${q.source_ts ? clock(q.source_ts) : ""}</span></div>`).join("")}</div></td></tr>`; }).join("")}</tbody></table></div>`).join("");
+    <div class="tblwrap"><table class="tbl compact stack-m"><thead><tr><th>Selection</th><th>${bestLabel}</th><th class="num">EV (Before Fees)</th><th class="num">${T("fair", "No-Vig Probability")}</th><th class="num">Pinnacle</th><th class="num">Soft Avg</th><th class="num">Books</th></tr></thead><tbody>
+    ${Object.entries(mv.sides).map(([name, s]) => { const ev = s.fair && s.best ? s.fair * s.best.decimal - 1 : null; return `<tr><td data-label=""><b>${esc(name)}${s.point != null ? " " + esc(fmtPt(m, s.point).trim()) : ""}</b><span class="sub">${esc(mktLabel(sp, m))} · full game</span></td><td data-label="${bestLabel}">${s.best ? `<b>${amer(s.best.decimal)}</b> <span class="muted small">${esc(s.best.name)}</span><span class="sub"><span class="age ${esc(s.best.status)}" title="${esc("Book's time: " + stampFull(s.best.source_ts) + " · fetched: " + stampFull(s.best.captured_ts))}"><i></i>${esc(s.best.status)}${s.best.age_min != null ? " · " + esc(ageText(s.best.age_min)) + " old" : " · no price time"}</span></span>` : "N/A"}</td><td class="num ${ev != null && !started ? (ev > 0 ? "pos" : "neg") : ""}" data-label="EV (Before Fees)">${ev != null ? signed(ev) : "N/A"}</td><td class="num" data-label="No-Vig Probability"><b>${pct(s.fair)}</b> <span class="sub">${esc(titleCase(s.fair_source || ""))}</span></td><td class="num" data-label="Pinnacle">${s.pinnacle ? amer(s.pinnacle.decimal) + `<span class="sub ${esc(s.pinnacle.status)}">${esc(ageText(s.pinnacle.age_min))}</span>` : "N/A"}</td><td class="num" data-label="Soft average">${pct(s.consensus_soft)}</td><td class="num" data-label="Books"><button class="btn link" ${act("rs.books", {m, name})}>${(s.quotes || []).length}</button></td></tr>
+      <tr id="books-${esc(m)}-${esc(name)}" hidden><td colspan="7" data-label=""><div class="books">${(s.quotes || []).map((q, k) => `<div class="book ${k === 0 ? "best" : ""}"><span class="nm">${esc(q.name)}<span class="cls">${esc(q.class.replace("_", " "))}</span>${myBooks().includes(q.book) ? '<span class="cls">yours</span>' : ""}${q.verification && q.verification !== "feed" ? `<span class="cls">${esc(q.verification.replace("_", " "))}</span>` : ""}</span><span class="odds">${q.point != null && m !== "h2h" ? esc(fmtPt(m, q.point)) + " " : ""}${amer(q.decimal)}</span><span class="muted small num">${s.fair ? signed(s.fair * q.decimal - 1) + " EV" : ""} · <span class="${esc(q.status)}">${esc(q.status)}</span> <span title="${esc("Book's time: " + stampFull(q.source_ts) + " · fetched: " + stampFull(q.captured_ts))}">${q.source_ts ? esc(stamp(q.source_ts)) : "price time not reported by the feed"}</span></span></div>`).join("")}</div></td></tr>`; }).join("")}</tbody></table></div>`).join("");
   return `<div class="card"><div class="flex between" style="margin-bottom:8px"><h2 style="margin:0">Price History</h2><div class="flex"><div class="seg">${Object.keys(e.markets).map(m => `<button type="button" aria-pressed="${m === mk}" ${act("rs.mkt", m)}>${esc(mktLabel(sp, m))}</button>`).join("")}</div><div class="seg">${sides.map(s => `<button type="button" aria-pressed="${s === side}" ${act("rs.mside", s)}>${esc(shortTeam(s))}</button>`).join("")}</div></div></div>
-    ${oddsChart(e, mk, side, {W: 900, H: 240})}<div style="margin-top:8px"><button class="btn ghost sm" ${act("mk.enhance", `${e.event.id}|${mk}|${side}`)}>Enhance Chart</button> <button class="btn good sm" ${act("log.pick", {id: e.event.id, market: mk, side})}>Record Bet</button></div></div>
+    ${mk && side ? pathSlot(e.event.id, mk, side) : `<div class="muted small">No market prices are stored for this game.</div>`}<div style="margin-top:8px"><button class="btn ghost sm" ${act("mk.enhance", `${e.event.id}|${mk}|${side}`)}>Enhance Chart</button> <button class="btn good sm" ${act("log.pick", {id: e.event.id, market: mk, side})}>Record Bet</button></div></div>
     <div class="card">${tables}</div>`;
 }
 on("rs.mkt", m => { R.mkt = m; R.mside = null; emit(); });
@@ -229,7 +245,7 @@ function statsTab(e) {
   const team = R.team || e.event.away;
   const sel = `<div class="flex" style="margin-bottom:12px"><div class="seg" role="group" aria-label="Team">${[e.event.away, e.event.home].map(t => `<button type="button" aria-pressed="${t === team}" ${act("rs.team", t)}>${esc(t)}</button>`).join("")}</div>${R.player ? `<button class="btn ghost sm" ${act("rs.team", team)}>← ${esc(shortTeam(team))} Team Stats</button>` : ""}</div>`;
   setTimeout(() => fillStats(e, team), 0);
-  return sel + `<div id="stats-body">${skeleton(4)}</div>`;
+  return sel + `<div id="stats-body">${skel.page(skel.tiles(4, "") + skel.card(5, 200))}</div>`;
 }
 on("rs.team", t => { const id = S.route.parts[1]; go("research", ["game", id], {tab: "stats", team: t}); });
 async function fillStats(e, team) {
@@ -237,8 +253,8 @@ async function fillStats(e, team) {
   try {
     const r = await latest("stats", () => teamReport(e.event.sport, team, e.event.id));
     if (!document.getElementById("stats-body")) return;
-    if (R.player) { body.innerHTML = skeleton(4); await fillPlayer(e, r); return; }
-    body.innerHTML = teamPage(r, e);
+    if (R.player) { body.innerHTML = skel.page(skel.tiles(4, "") + skel.card(5, 200)); await fillPlayer(e, r); return; }
+    body.innerHTML = teamPage(r, e); riseBars(body, `${e.event.id}|${team}|team|${R.teamStat}`);
   } catch (err) { if (!isStale(err)) body.innerHTML = errorBox(err.message, "rs.retry"); }
 }
 function teamPage(r, e) {
@@ -296,7 +312,7 @@ async function fillPlayer(e, r) {
     const p = await latest("player", () => playerReport(r, e));
     if (!document.getElementById("stats-body")) return;
     R.current = p;      // the ONE report on screen: every save and record action reads this, never another cached line
-    body.innerHTML = await playerPage(r, p, e);
+    body.innerHTML = await playerPage(r, p, e); riseBars(body, `${e.event.id}|${r.team}|${p.player}|${p.stat}|${R.sub}`);
   } catch (err) { if (!isStale(err)) body.innerHTML = errorBox(err.message, "rs.retry"); }
 }
 function setPlayerParams(patch) { const id = S.route.parts[1]; go("research", ["game", id], {tab: "stats", team: R.team, player: R.player, stat: R.stat, line: R.line, window: R.window, side: R.side, sub: R.sub, ...patch}); }
@@ -418,10 +434,10 @@ on("rs.save", async a => {
   if (!quoteUsable(q)) { toast("That price is not current; nothing was saved.", true); return; }
   const e = evOf(p.event_id); const dl = p.data || {};
   const sideT = a.side === "over" ? "Over" : "Under";
-  const r = await post("/api/journal", {market: "prop", side: sideT, point: p.line, prop_player: p.player, prop_stat: p.stat, sport: p.sport, event_id: p.event_id,
+  const r = await create("/api/journal", {market: "prop", side: sideT, point: p.line, prop_player: p.player, prop_stat: p.stat, sport: p.sport, event_id: p.event_id,
     event_label: e ? `${e.event.away} @ ${e.event.home}` : "", commence: e?.event.commence, odds_decimal: q.decimal, venue: q.book, stake: 0, units: 0,
     price_source: dl.label === "fixture" ? "fixture_quote" : "book_quote", entry_kind: "saved_selection", data_label: dl.label, sample_version: dl.sample_version,
-    quote: {...q, side: a.side, clock: dl.clock}, notes: "Saved selection from Research. No bet placed."});
+    quote: {...q, side: a.side, clock: dl.clock}, notes: "Saved selection from Research. No bet placed."}, `save|${p.event_id}|${p.player}|${p.stat}|${a.side}|${p.line}|${q.book}`);
   R.saved = {...(R.saved || {}), [`${p.event_id}|${p.player}|${p.stat}|${a.side}|${p.line}|${q.book}`]: r.entry.id};
   toast(`Saved to the Journal: ${q.name} ${sideT} ${p.line} ${fmtAm(q.american)}`);
   const body = document.getElementById("stats-body"); if (body) emit();

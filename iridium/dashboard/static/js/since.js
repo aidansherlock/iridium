@@ -3,7 +3,7 @@
 // Prices that changed, selections that became eligible or ineligible, quotes that went stale, newly available research.
 // Each item opens in context. Rows never reorder on their own: the existing "new ranking available" step stays deliberate.
 // ============================================================================
-import {S, esc, act, amer, clock, ELIG_LABEL, stateOf, fmtPt, hrefTo, on} from "./core.js";
+import {S, esc, act, amer, stamp, ELIG_LABEL, stateOf, fmtPt, hrefTo, on} from "./core.js";
 
 const selText = p => `${p.side}${fmtPt(p.market, p.point)}`;
 const quoteState = p => p.current?.offer?.status || p.best_venue?.quote_status || null;
@@ -58,7 +58,7 @@ export function sincePanel() {
     removed: d.removed.map(x => `<div class="it" style="cursor:default"><span class="w">Gone</span><span>${esc(x.label)}</span><span class="d">Left The Board</span></div>`),
   };
   const body = SV.show && lists[SV.show]?.length ? `<div class="list">${lists[SV.show].join("")}</div>` : "";
-  return `<div class="since" role="region" aria-label="Since your last scan"><div class="sh"><b>Since Your Last Scan</b><span class="muted small">· ${esc(clock(d.at))}${d.total ? "" : " · Nothing Changed"}</span><span class="cnt">${chip("prices", d.prices.length, "Price Change" + (d.prices.length === 1 ? "" : "s"))}${chip("eligibility", d.eligibility.length, "Eligibility Change" + (d.eligibility.length === 1 ? "" : "s"))}${chip("stale", d.stale.length, "Quote" + (d.stale.length === 1 ? "" : "s") + " Went Stale", "warn")}${chip("research", d.research.length, "Research Update" + (d.research.length === 1 ? "" : "s"))}${chip("added", d.added.length, "New On The Board", "good")}${chip("removed", d.removed.length, "Left The Board")}</span><span class="grow"></span><button type="button" class="btn link" ${act("since.dismiss")} aria-label="Dismiss the summary">Dismiss</button></div>${body}</div>`;
+  return `<div class="since" role="region" aria-label="Since your last scan"><div class="sh"><b>Since Your Last Scan</b><span class="muted small">· ${esc(stamp(d.at))}${d.total ? "" : " · Nothing Changed"}</span><span class="cnt">${chip("prices", d.prices.length, "Price Change" + (d.prices.length === 1 ? "" : "s"))}${chip("eligibility", d.eligibility.length, "Eligibility Change" + (d.eligibility.length === 1 ? "" : "s"))}${chip("stale", d.stale.length, "Quote" + (d.stale.length === 1 ? "" : "s") + " Went Stale", "warn")}${chip("research", d.research.length, "Research Update" + (d.research.length === 1 ? "" : "s"))}${chip("added", d.added.length, "New On The Board", "good")}${chip("removed", d.removed.length, "Left The Board")}</span><span class="grow"></span><button type="button" class="btn link" ${act("since.dismiss")} aria-label="Dismiss the summary">Dismiss</button></div>${body}</div>`;
 }
 /** Briefly highlight the cells of rows whose values changed, then let them settle (CSS animation). */
 export function flashChanged(root) {

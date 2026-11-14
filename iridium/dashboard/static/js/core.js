@@ -2,6 +2,7 @@
 // core: state, API client, router, formatters, safe DOM, actions, dialogs, panels
 // Text is always escaped; behaviour is bound with data-act / data-arg, never inline JS.
 // ============================================================================
+import {enter, leave, onDismiss} from "./sheets.js";
 export const SPORTS = ["mlb", "nfl", "ncaaf", "soccer", "wnba", "nba", "nhl", "ncaamb", "tennis"];
 export const SPORT_NAMES = {mlb: "MLB", nfl: "NFL", ncaaf: "NCAAF", soccer: "Soccer", wnba: "WNBA", nba: "NBA", nhl: "NHL", ncaamb: "NCAAMB", tennis: "Tennis"};
 export const FAM = {pinnacle: "Pinnacle", market: "Market", model: "Model", trend: "Trends", matchup: "Matchup", situational: "Situation"};
@@ -25,11 +26,17 @@ export const REASON_TEXT = {
 export const ELIG_LABEL = {eligible: "Eligible", watch_price: "Watch Price", watch_data: "Watch Data", stale: "Stale Price", unverified: "Unverified", expired: "Expired", suspended: "Suspended", research_only: "Research Only"};
 /** The state a decision is in NOW (the read-time overlay), falling back to the stored state. */
 export const stateOf = p => (p.current && p.current.eligibility) || p.eligibility;
+/** The ONE list a pick belongs to, on Home and on Opportunities alike: playable (eligible, or research-only on demo data),
+ *  expired (the game started or the price is far past its limit), or watching (everything else: the evidence is there, the price or data is not). */
+export const scopeOf = p => { const s = stateOf(p); return s === "eligible" || s === "research_only" ? "playable" : (s === "expired" ? "expired" : "watching"); };
+/** True when a pick's price is a record, not an offer: the game has started or the pick has expired. It is then shown as "Last Observed". */
+export const lastObserved = p => stateOf(p) === "expired" || (p.current?.minutes_to_start != null && p.current.minutes_to_start <= 0);
 export const TIP = {
   fair: "No-vig probability: Pinnacle's price with the bookmaker's margin (the vig) removed. It is the market's estimate of the chance, not Iridium's.",
   ev: "EV (%): expected return per $1 risked at this exact price, after fees. +3% is $3 per $100 on average. At or below 0 there is no stake.",
   signal_clv: "Signal CLV (pp): how far the no-vig reference moved toward the signal's side between the signal and the close. It measures the reference's movement, not a price anyone took.",
   wager_clv: () => `Bet CLV (pp): the Pinnacle closing no-vig probability for the exact contract and signed line minus the probability implied by the price you took. Positive means you beat the close. Only closes captured within ${S.status?.quote_policy?.close_window_min ?? 180} minutes of the start qualify. It is separate from Signal CLV, which measures the reference's own move.`,
+  gap: "Model minus no-vig, in probability points (pp), for the same contract and the same scan. Positive means the model rates this side higher than the market does. Both numbers are on one basis, P(win | decided): a push is a refund, so it is left out of both and shown beside the model's number.",
   edge: "Edge in probability points (pp): the no-vig probability minus the probability implied by the offered price. A difference between two chances, so it is not a percentage return.",
   psr: "Movement score (0-100): how notable the move at Pinnacle was. It describes an observation; it is not a win probability.",
   confluence: "Confluence (0-100): how many kinds of evidence point the same way. Kinds of evidence share data, so agreement is not proof.",
@@ -76,6 +83,9 @@ export function setFocus(f) { S.focus = f; try { if (f) sessionStorage.setItem("
 /** True when a required source (status or board) failed on its last read while older data is still shown. */
 export const degraded = () => !!(S.errors.status || S.errors.board) && !!(S.status || S.board);
 export const degradedSince = () => { const t = Math.min(...["status", "board"].filter(k => S.errors[k]).map(k => S.lastOk[k] || 0)); return isFinite(t) && t > 0 ? new Date(t) : null; };
+/** The command key as this machine shows it: the Command sign on Apple keyboards, Ctrl elsewhere. */
+export const IS_MAC = /Mac|iPhone|iPad|iPod/.test((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "");
+export const MOD = IS_MAC ? "⌘" : "Ctrl";
 const listeners = new Set();
 export const onChange = fn => listeners.add(fn);
 export const emit = () => listeners.forEach(f => { try { f(); } catch (e) { console.error(e); } });
@@ -83,19 +93,32 @@ export const emit = () => listeners.forEach(f => { try { f(); } catch (e) { cons
 // ------------------------------------------------------------------ API + request versioning
 const TOKEN = document.querySelector('meta[name="iridium-token"]')?.content || "";
 export async function api(path, opts) {
-  if (opts && opts.method && opts.method !== "GET") opts.headers = {...(opts.headers || {}), "X-Iridium-Token": TOKEN};   // every mutation carries the session token
-  const r = await fetch(path, opts);
+  const read = !(opts && opts.method && opts.method !== "GET");
+  if (!read) opts.headers = {...(opts.headers || {}), "X-Iridium-Token": TOKEN};   // every mutation carries the session token
+  if (read) syncing(1);
+  let r;
+  try { r = await fetch(path, opts); } finally { if (read) syncing(-1); }
   if (!r.ok) {
     let m = r.statusText;
     try { m = (await r.json()).detail || m; } catch (e) {}
     const err = new Error(m); err.status = r.status; throw err;
   }
+  if (read) S.syncedAt = Date.now();        // the screen last matched the server's record now (the "Synced" note in the top bar)
   const ct = r.headers.get("content-type") || "";
   return ct.includes("json") ? r.json() : r.text();
 }
-export const post = (path, body) => api(path, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body || {})});
+let reads = 0;
+function syncing(d) { reads = Math.max(0, reads + d); document.documentElement.classList.toggle("syncing", reads > 0); }
+/** A key for one creating action. The server keeps its first answer to a key and repeats it, so a double click or a retry after a
+ *  dropped connection never creates a second record. */
+export const idemKey = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + "-" + Math.random().toString(36).slice(2));
+export const post = (path, body, key) => api(path, {method: "POST", headers: {"Content-Type": "application/json", ...(key ? {"Idempotency-Key": key} : {})}, body: JSON.stringify(body || {})});
+const creating = {};
+/** POST that creates a record. `what` names the thing being created: a repeat while the first request is in flight, or after it
+ *  failed, reuses the same key; the key is retired once the server has answered. */
+export async function create(path, body, what = path) { const key = (creating[what] = creating[what] || idemKey()); const r = await post(path, body, key); delete creating[what]; return r; }
 export const patch = (path, body) => api(path, {method: "PATCH", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body || {})});
-export const del = path => api(path, {method: "DELETE"});
+export const del = path => api(path, {method: "DELETE", keepalive: true});   // keepalive: a delete confirmed as the page closes still arrives
 const seq = {};
 export class Stale extends Error {}
 /** Run an async fetch keyed by `key`; if a newer call for the same key started meanwhile, the result is thrown away. */
@@ -134,6 +157,10 @@ export const fmtPt = (m, p) => { const l = fmtLine(m, p); return l ? " " + l : "
 export const mktLabel = (sport, m) => (MARKET_LABEL_SPORT[sport] || {})[m] || MARKET_LABEL[m] || m;
 export const when = iso => { if (!iso) return "N/A"; const d = new Date(iso); return d.toLocaleString([], {weekday: "short", hour: "numeric", minute: "2-digit"}); };
 export const clock = iso => { if (!iso) return "N/A"; return new Date(iso).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}); };
+/** "Nov 11, 6:34 PM": a price or verification time always carries its date, so a two-day-old price never reads like one from today. */
+export const stamp = iso => iso ? new Date(iso).toLocaleString([], {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"}) : "N/A";
+/** The full timestamp shown on inspection (title text): weekday, date, time to the second and the time zone. */
+export const stampFull = iso => iso ? new Date(iso).toLocaleString([], {weekday: "short", year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit", timeZoneName: "short"}) : "not reported by the feed";
 export const dshort = iso => { if (!iso) return ""; const d = new Date(iso.length <= 10 ? iso + "T12:00:00" : iso); return d.toLocaleDateString([], {month: "short", day: "numeric"}); };
 export const dlong = iso => { if (!iso) return ""; const d = new Date(iso.length <= 10 ? iso + "T12:00:00" : iso); return d.toLocaleDateString([], {weekday: "short", month: "short", day: "numeric"}); };
 export const ageText = min => min == null ? "age unknown" : (min < 0 ? "clock error" : min < 1 ? "just now" : (min < 60 ? Math.round(min) + " min" : (min < 1440 ? (min / 60).toFixed(1) + " h" : Math.round(min / 1440) + " d")));
@@ -146,7 +173,7 @@ export const kellyX = () => { const k = S.status?.kelly_fraction; return k != nu
 export const maxBetPct = () => { const m = S.status?.max_stake_pct; return m != null ? Math.round(100 * m) + "%" : "the max bet"; };
 export const tipText = key => { const t = TIP[key]; return typeof t === "function" ? t() : (t || ""); };
 export const TERM_NAMES = {cumulative: "Cumulative Rows", bands: "Rating Bands", observations: "Decision Observations", paper_orders: "Paper Orders", price_drift: "Price Drift", stake_ratio: "Stake Ratio", stress: "Stress Scenarios", snapshot: "Share Snapshot", fip: "FIP", line_source: "Line", zones: "Strike Zones", divergence_col: "Divergence", watch: "Watch This Contract", evidence_groups: "Evidence Groups",
-  fair: "No-Vig Probability", ev: "EV (%)", psr: "Movement Score", confluence: "Confluence", clv: "CLV", signal_clv: "Signal CLV (pp)", wager_clv: "Bet CLV (pp)", edge: "Edge (pp)", kelly: "Suggested Stake", units: "Units", steam: "Fast move", divergence: "Reference divergence", key: "Key number", freshness: "Freshness", h2h: "Head-to-head", ats: "Against the spread", ou: "Over/under", hitrate: "Hit rate", line: "Line", median: "Median", roi: "ROI", drawdown: "Max drawdown", exposure: "Exposure", eligibility: "Eligibility", quote: "Quote age"};
+  gap: "Model − No-Vig (pp)", fair: "No-Vig Probability", ev: "EV (%)", psr: "Movement Score", confluence: "Confluence", clv: "CLV", signal_clv: "Signal CLV (pp)", wager_clv: "Bet CLV (pp)", edge: "Edge (pp)", kelly: "Suggested Stake", units: "Units", steam: "Fast move", divergence: "Reference divergence", key: "Key number", freshness: "Freshness", h2h: "Head-to-head", ats: "Against the spread", ou: "Over/under", hitrate: "Hit rate", line: "Line", median: "Median", roi: "ROI", drawdown: "Max drawdown", exposure: "Exposure", eligibility: "Eligibility", quote: "Quote age"};
 export const BOOK_SHORT = {pinnacle: "PIN", draftkings: "DK", fanduel: "FD", betmgm: "MGM", williamhill_us: "CZR", kalshi: "KAL", polymarket: "POLY", betrivers: "BR", bovada: "BOV", betonlineag: "BOL", espnbet: "ESPN", fanatics: "FAN", novig: "NOV", prophetx: "PX", hardrockbet: "HR", fliff: "FLF", bet365: "365", lowvig: "LV", circa: "CIR", superbook: "SB", betus: "BUS", mybookieag: "MYB", ballybet: "BAL", betparx: "PARX", unibet_us: "UNI", pointsbetus: "PB", wynnbet: "WYNN", demo_soft_a: "BKA", demo_soft_b: "BKB", demo_soft_c: "BKC"};
 export const bookShort = k => BOOK_SHORT[k] || (k || "").replace(/_/g, "").slice(0, 4).toUpperCase();
 export const bookName = k => { const d = (S.books?.directory || []).find(b => b.key === k); return d ? d.name : titleCase((k || "").replace(/_/g, " ")); };
@@ -182,7 +209,7 @@ document.addEventListener("error", e => {
     t.hidden = true; const fb = t.nextElementSibling; if (fb) fb.hidden = false;
   }
 }, true);
-export const teamBlock = (sport, team, record, size = "", cls = "") => `<div class="team ${cls}">${crest(sport, team, size)}<div class="grow"><div class="nm">${esc(team)}</div>${record ? `<div class="trec">${esc(record)}</div>` : ""}</div></div>`;
+export const teamBlock = (sport, team, record, size = "", cls = "") => `<div class="team ${cls}">${crest(sport, team, size)}<div class="grow"><div class="nm" title="${esc(team)}">${esc(team)}</div>${record ? `<div class="trec">${esc(record)}</div>` : ""}</div></div>`;
 
 // ------------------------------------------------------------------ actions (event delegation; no inline handlers)
 const ACT = {};
@@ -229,7 +256,47 @@ document.addEventListener("submit", ev => {
 });
 
 // ------------------------------------------------------------------ toast, dialogs (focus trap, inert background, Escape, return focus)
-export function toast(msg, bad = false) { const t = document.getElementById("toast"); t.textContent = msg; t.className = bad ? "bad" : ""; t.style.display = "block"; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = "none", 4600); }
+/** A short message at the foot of the window. `action` adds one button to it ({label, run, gone}): `run` on a press, `gone` when
+ *  the message leaves without one (its time is up, another message replaces it, the page closes). */
+export function toast(msg, bad = false, action = null) {
+  const t = document.getElementById("toast");
+  const prev = t._gone; t._gone = null; t._run = null; clearTimeout(t._h);
+  if (prev) prev();                                                     // a message that is replaced has left
+  t.textContent = msg; t.className = bad ? "bad" : "";
+  const hide = () => { t.style.display = "none"; const g = t._gone; t._gone = null; t._run = null; if (g) g(); };
+  if (action) {
+    const b = document.createElement("button"); b.type = "button"; b.className = "tact"; b.textContent = action.label;
+    if (action.keys) { const k = document.createElement("kbd"); k.textContent = action.keys; b.appendChild(k); }
+    t._gone = action.gone || null;
+    t._run = () => { t._gone = null; t._run = null; clearTimeout(t._h); t.style.display = "none"; action.run(); };
+    b.addEventListener("click", t._run); t.appendChild(b);
+  }
+  t.style.display = "flex"; t._h = setTimeout(hide, action ? 5200 : 4600);
+}
+addEventListener("pagehide", () => { const t = document.getElementById("toast"); const g = t && t._gone; if (g) { t._gone = null; g(); } });
+/** A reversible action, with no "are you sure?" in front of it: `apply` changes the screen at once and the message offers Undo for
+ *  five seconds (its button, or Ctrl/Cmd+Z). Undo runs `revert`. Otherwise `commit` sends the request when the message leaves; if the
+ *  server refuses, `revert` runs and the reason is shown. */
+export function undoable(msg, {apply, commit, revert}) {
+  apply();
+  let settled = false;
+  const finish = async () => { if (settled) return; settled = true; try { await commit(); } catch (e) { revert(); toast(`Not done: ${e.message}`, true); announce("That change was not made."); } };
+  const undo = () => { if (settled) return; settled = true; revert(); toast("Restored."); announce("Restored."); };
+  toast(msg, false, {label: "Undo", keys: `${MOD} Z`, run: undo, gone: finish});
+  announce(`${msg} Undo is available for five seconds: ${IS_MAC ? "Command" : "Control"} Z.`);
+}
+document.addEventListener("keydown", e => {
+  if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== "z") return;
+  if (e.target instanceof Element && e.target.closest("input, textarea, select, [contenteditable]")) return;   // a field keeps its own undo
+  const t = document.getElementById("toast"); if (t && t._run) { e.preventDefault(); t._run(); }
+});
+/** Do it on screen first, then on the server. If the server refuses, `revert` puts the screen back and the reason is shown, so
+ *  nothing is left half done. Resolves true when the server accepted. */
+export async function optimistic(apply, commit, revert, what = "That change") {
+  apply();
+  try { await commit(); return true; }
+  catch (e) { revert(); toast(`${what} was not saved: ${e.message}`, true); announce(`${what} was not saved.`); return false; }
+}
 /** One short message for screen readers (a dedicated live region, so a whole changing page is never announced). */
 export function announce(msg) { const a = document.getElementById("announce"); if (!a) return; a.textContent = ""; setTimeout(() => { a.textContent = msg; }, 30); }
 // tabs: arrow keys move between tabs in a tablist and activate them (the buttons already carry data-act). Roving tabindex: only the
@@ -257,7 +324,7 @@ export function roveTabs(root) {
 }
 let lastFocus = null;
 const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
-function trap(root) {
+export function trap(root) {
   root.addEventListener("keydown", e => {
     if (e.key !== "Tab") return;
     const items = [...root.querySelectorAll(FOCUSABLE)].filter(x => x.offsetParent !== null);
@@ -267,10 +334,35 @@ function trap(root) {
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   });
 }
+// ---- Back closes what is open before it leaves the page. Every dialog, sheet and the command menu adds one history entry (same
+// address); Back removes it and closes the top one. Closing any other way takes the entry back out, and a link followed from
+// inside a dialog replaces the entry, so history never keeps a step that does nothing.
+const dialogDepth = () => (history.state && history.state.iridiumDialog) || 0;
+let selfBack = 0, byBack = false;                      // byBack: this close IS the Back step, so there is no entry left to take out
+const closers = [];                                    // other layers (the command menu) say how to close themselves: fn() -> true if it closed something
+export const onBack = fn => closers.push(fn);
+export function pushDialog() { try { history.pushState({iridiumDialog: dialogDepth() + 1}, ""); } catch (e) {} }
+export function popDialog(n = 1) { if (n > 0) setTimeout(() => { const k = Math.min(n, dialogDepth()); if (k > 0) { selfBack++; history.go(-k); } }, 0); }   // deferred: a navigation in the same tick replaces the entry instead (nav)
+addEventListener("popstate", () => {
+  if (selfBack) { selfBack--; return; }
+  if (closers.some(f => f())) return;
+  byBack = true;
+  try { if (document.querySelector("#modal-root [role=dialog]")) closeDialogs("modal"); else if (document.querySelector("#drawer-root [role=dialog]")) closeDialogs("drawer"); } finally { byBack = false; }
+});
+/** Go to an in-app address. With a dialog's history entry on top, the entry is replaced, not stacked on. */
+export function nav(hash) { if (dialogDepth()) { history.replaceState(null, "", hash); route(); } else location.hash = hash; }
+document.addEventListener("click", e => {             // a real link inside a dialog or the command menu
+  if (!dialogDepth() || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !(e.target instanceof Element)) return;
+  const a = e.target.closest('a[href^="#/"]'); if (!a || a.target) return;
+  e.preventDefault(); nav(a.getAttribute("href"));
+});
 function openDialog(rootId, html, cls, label) {
   lastFocus = document.activeElement;
   const root = document.getElementById(rootId);
+  const arriving = !root.querySelector("[role=dialog]");            // replacing an open dialog's content is not a new arrival
+  if (arriving) pushDialog();
   root.innerHTML = html;
+  if (arriving) enter(root);
   const dlg = root.querySelector('[role="dialog"]');
   if (dlg) { dlg.setAttribute("aria-label", label || "Dialog"); trap(dlg); const f = dlg.querySelector("[autofocus]") || dlg.querySelector(FOCUSABLE); if (f) f.focus(); }
   document.getElementById("app").setAttribute("inert", "");
@@ -285,14 +377,16 @@ export function modal(html, cls = "", label = "Dialog") {
 }
 export function drawer(html, cls = "", label = "Details") { return openDialog("drawer-root", `<aside class="drawer ${esc(cls)}" role="dialog" aria-modal="true">${html}</aside>`, cls, label); }
 export function closeDialogs(which = "all") {
-  if (which === "all" || which === "modal") document.getElementById("modal-root").innerHTML = "";
-  if (which === "all" || which === "drawer") document.getElementById("drawer-root").innerHTML = "";
+  let n = 0;
+  for (const k of ["modal", "drawer"]) if (which === "all" || which === k) { const r = document.getElementById(k + "-root"); const d = r.querySelector("[role=dialog]"); if (d) { n++; leave(r.firstElementChild, d._v || 0); } r.innerHTML = ""; }   // gone from the app at once; what is seen leaving is handed to sheets.js
+  if (!byBack) popDialog(n);
   if (!document.querySelector("#modal-root [role=dialog], #drawer-root [role=dialog]")) {
     if (!document.getElementById("intro")) document.getElementById("app").removeAttribute("inert");   // while the reveal is up the app stays inert
     for (const id of ["bottom-nav", "dock"]) { const x = document.getElementById(id); if (x) x.removeAttribute("inert"); }
     if (lastFocus && lastFocus.focus) { try { lastFocus.focus(); } catch (e) {} }
   }
 }
+onDismiss(which => closeDialogs(which));                // a sheet dragged away on a phone
 on("modal.close", () => closeDialogs("modal"));
 on("drawer.close", () => closeDialogs("drawer"));
 on("term.explain", key => { modal(`<div class="flex between"><h2 style="margin:0">${esc(TERM_NAMES[key] || key)}</h2>${closeBtn()}</div><div class="defbox" style="margin-top:10px;max-width:none">${esc(tipText(key))}</div>`, "narrow", "Definition"); });
@@ -301,15 +395,28 @@ export const closeBtn = (which = "modal") => `<button class="btn ghost sm" ${act
 
 // ------------------------------------------------------------------ panels: skeleton / error / empty states per panel
 export const skeleton = (n = 3) => Array.from({length: n}, () => `<div class="skeleton" style="margin-bottom:10px"></div>`).join("");
+/** Placeholders shaped like what is loading, built from the page's own layout classes so nothing moves when the data lands:
+ *  bar(width %, height px) is one line of text; tiles, rows and card are the three surfaces every data page is made of. */
+const bar = (w, h = 12) => `<i class="skl" style="width:${w}%;height:${h}px"></i>`;
+const times = (n, f) => Array.from({length: n}, (_, i) => f(i)).join("");
+export const skel = {
+  bar,
+  tiles: (n = 6, cls = "six") => `<div class="tiles ${cls}">${times(n, () => `<div class="tile sk">${bar(46, 22)}${bar(62, 10)}${bar(78, 10)}</div>`)}</div>`,
+  rows: (n = 6, head = true) => `<div class="card flush sk">${head ? `<div class="skrow head">${bar(12, 9)}${bar(20, 9)}${bar(14, 9)}${bar(10, 9)}${bar(10, 9)}</div>` : ""}${times(n, i => `<div class="skrow">${bar(14 + (i * 7) % 9)}${bar(26 - (i * 5) % 8)}${bar(16)}${bar(9)}${bar(11)}</div>`)}</div>`,
+  card: (lines = 4, min = 0) => `<div class="card sk"${min ? ` style="min-height:${min}px"` : ""}>${bar(28, 15)}${times(lines, i => bar(88 - (i * 13) % 34))}</div>`,
+  /** Wrap a page's placeholders: one label for screen readers, nothing announced per bar. */
+  page: html => `<div class="skpage" role="status" aria-busy="true"><span class="sr-only">Loading</span><div aria-hidden="true">${html}</div></div>`,
+};
 export const errorBox = (msg, retry) => `<div class="errbox" role="alert"><span>${esc(msg)}</span>${retry ? `<button class="btn ghost sm" ${act(retry)}>Retry</button>` : ""}</div>`;
 /** Color tokens for inline SVG and canvas drawing: the same values as the CSS custom properties in app.css (docs/BRAND.md).
  *  cyan = selection / primary series, violet = secondary analytical series, blue = tertiary, green/amber/red = economic meaning only. */
 export const C = {canvas: "#0A0D13", panel: "#11161F", elevated: "#182030", selected: "#212B3D", line: "#395574", line2: "#4A6A8C", t1: "#F5F9FF", t2: "#BBCADD", t3: "#8FA7C4", context: "#A8C7E8",
-  cyan: "#38DDF8", blue: "#5C9DFF", violet: "#B29AFF", good: "#3CE1AF", warn: "#FFD166", bad: "#FF7E97", onBright: "#07111F", white: "#FFFFFF"};
+  cyan: "#38DDF8", blue: "#5C9DFF", violet: "#B29AFF", volt: "#C6F432", good: "#3CE1AF", warn: "#FFD166", bad: "#FF7E97", onBright: "#07111F", white: "#FFFFFF"};
 
 export const LOGO_MARK = `<svg class="mark" viewBox="0 0 256 256" aria-hidden="true"><defs><linearGradient id="eg" gradientUnits="userSpaceOnUse" x1="62" y1="0" x2="156" y2="0"><stop offset="0" stop-color="#38DDF8"/><stop offset=".5" stop-color="#5C9DFF"/><stop offset="1" stop-color="#B29AFF"/></linearGradient></defs><line x1="91.2" y1="210.6" x2="127.4" y2="58.7" stroke="url(#eg)" stroke-width="58.4" stroke-linecap="round"/><circle cx="181.5" cy="69.5" r="24.5" fill="#fff"/></svg>`;
 export const emptyState = (msg, actionHtml = "") => `<div class="card empty">${LOGO_MARK}<div>${msg}</div>${actionHtml ? `<div style="margin-top:12px">${actionHtml}</div>` : ""}</div>`;
-export const noScan = () => emptyState("No Scan Yet", `<button class="btn sm" ${act("scan.run")}>Scan Now</button>`);
+// before the first read has answered there is no telling whether a scan exists: the list's shape is shown, not "No Scan Yet"
+export const noScan = () => S.loaded ? emptyState("No Scan Yet", `<button class="btn sm" ${act("scan.run")}>Scan Now</button>`) : skel.page(skel.rows(8));
 export const leagueEmpty = () => emptyState(`No ${esc(SPORT_NAMES[S.league] || "")} Games In The Last Scan`, `<a class="btn ghost sm" href="${hrefTo("settings")}">Leagues To Scan</a>`);
 export const demoBanner = () => degradedBanner();   // demo status is the DEMO pill in the top bar and the Research Only labels on the data
 /** Shown whenever retained data is older than the last failed refresh: the data stays, its state is not hidden. */
@@ -330,8 +437,7 @@ export function go(page, parts = [], params = {}, replace = false) {
   Object.entries(params).forEach(([k, v]) => { if (v != null && v !== "") q.set(k, v); });
   if (!("league" in params) && S.league !== "all") q.set("league", S.league);
   const h = "#/" + [page, ...parts.map(encodeURIComponent)].join("/") + (q.toString() ? "?" + q.toString() : "");
-  if (replace) history.replaceState(null, "", h); else location.hash = h;
-  if (replace) route();
+  if (replace) { history.replaceState(null, "", h); route(); } else nav(h);
 }
 export function route() {
   const r = parseHash();
@@ -355,6 +461,7 @@ export async function loadScan() {
   }));
   try { S.books = await api("/api/books"); } catch (e) { S.errors.books = e.message; }
   try { S.logos = await api("/api/logos"); } catch (e) { S.logos = S.logos || null; }
+  S.loaded = true;
 }
 export async function loadLedger(env) {
   try { S.ledger = await api("/api/ledger" + (env ? `?environment=${env}` : "")); delete S.errors.ledger; } catch (e) { S.errors.ledger = e.message; }
@@ -368,10 +475,12 @@ const PREFS_KEY = "iridium.prefs";
 let _prefs = null;
 export function prefs() { if (!_prefs) { try { _prefs = JSON.parse(localStorage.getItem(PREFS_KEY) || "{}"); } catch (e) { _prefs = {}; } } return _prefs; }
 export function setPref(key, value) { const p = prefs(); p[key] = value; try { localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } catch (e) {} }
-/** Appearance: glow Standard / Subtle / Off, motion Auto (follow the system) / Full / Reduced, density comfortable / compact.
- *  Applied as data attributes the stylesheet reads; data-motion is the EFFECTIVE value, so Auto becomes "reduced" when the system asks for it. */
+/** Appearance: glow Standard / Subtle / Off, motion Full / System (follow the system) / Reduced, density comfortable / compact.
+ *  Applied as data attributes the stylesheet reads; data-motion is the EFFECTIVE value, so System becomes "reduced" when the system asks for it.
+ *  Motion is Full until someone chooses otherwise: the reveal and the page motion are part of the product, and a machine with
+ *  animation effects switched off system-wide would otherwise never show them. System and Reduced are one click away in Settings. */
 const systemReduced = () => !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-export const motionPref = () => (["auto", "full", "reduced"].includes(prefs().motion) ? prefs().motion : "auto");
+export const motionPref = () => (["auto", "full", "reduced"].includes(prefs().motion) ? prefs().motion : "full");
 export const reducedMotion = () => { const m = motionPref(); return m === "reduced" || (m === "auto" && systemReduced()); };
 export function applyAppearance() {
   const p = prefs(); const h = document.documentElement;

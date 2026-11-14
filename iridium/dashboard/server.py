@@ -12,6 +12,7 @@ Endpoints (all JSON unless noted):
   GET  /api/pinnacle          ranked Pinnacle movement signals
   GET  /api/events            every game from the latest scan (compact)
   GET  /api/event/{id}        one game, everything
+  GET  /api/pricepath/{id}    one selection's recorded quotes, no-vig benchmark and forecasts (the Research chart)
   GET  /api/arbs              arbitrage opportunities
   GET  /api/ledger            reliability report (?sport&environment)
   GET  /api/decisions         immutable decision snapshots (?environment&sport&limit)
@@ -87,6 +88,8 @@ class App:
         self.store = Store(settings.db_path)
         self.journal = Journal(self.store)
         self.state: Dict[str, Any] = {"last": None, "running": False, "lock": threading.Lock(), "errors": [], "shutdown": None}
+        self._once: Dict[str, Tuple[float, Response]] = {}      # Idempotency-Key -> (when, first answer)
+        self._once_lock = threading.Lock()
         self.last_request: float = time.time()     # the desktop launcher's idle watchdog reads this
         # Every request must come from this machine's browser: the server binds to loopback, checks Host and Origin, and every
         # mutation (scan, settle, journal, settings, props, shutdown) must carry the per-process token the page was served with.
@@ -245,7 +248,10 @@ class App:
                 self.send_header("Content-Type", resp.content_type)
                 self.send_header("Content-Length", str(len(body)))
                 self.send_header("Cache-Control", "no-cache")
-                for k, v in resp.headers.items():
+                headers = {**HARDENING, **resp.headers}
+                if resp.content_type.startswith("text/html"):
+                    headers.setdefault("Content-Security-Policy", CSP)
+                for k, v in headers.items():
                     self.send_header(k, v)
                 self.end_headers()
                 if self.command != "HEAD":
@@ -254,18 +260,30 @@ class App:
             def _handle(self):
                 u = urllib.parse.urlsplit(self.path)
                 query = {k: v[-1] for k, v in urllib.parse.parse_qs(u.query, keep_blank_values=True).items()}
-                length = int(self.headers.get("Content-Length") or 0)
+                # Who is asking is settled BEFORE a byte of the body is read: a refused caller cannot make the server wait for, or hold, its upload.
+                refused = app.authorize(self.command, u.path, {k.lower(): v for k, v in self.headers.items()})
+                if refused:
+                    self.close_connection = True      # whatever body was announced is never read, so the connection is not reused
+                    self._send(refused)
+                    return
+                try:
+                    length = int(self.headers.get("Content-Length") or 0)
+                except ValueError:
+                    length = -1
+                if length < 0 or length > MAX_BODY:
+                    self.close_connection = True
+                    self._send(Response({"detail": "Content-Length must be a number" if length < 0 else f"request body is larger than {MAX_BODY} bytes"}, 400 if length < 0 else 413))
+                    return
                 body = None
                 if length:
                     raw = self.rfile.read(length)
                     try:
                         body = json.loads(raw.decode("utf-8")) if raw.strip() else None
-                    except json.JSONDecodeError:
+                    except (json.JSONDecodeError, UnicodeDecodeError):
                         self._send(Response({"detail": "body must be JSON"}, 400))
                         return
                 app.last_request = time.time()
-                refused = app.authorize(self.command, u.path, {k.lower(): v for k, v in self.headers.items()})
-                resp = refused or app.handle(self.command, u.path, query, body)
+                resp = app.handle(self.command, u.path, query, body, idem=self.headers.get("Idempotency-Key"))
                 self._send(resp)
                 if u.path == "/api/shutdown" and resp.status == 200:
                     app.state["shutdown"] = time.time()
@@ -277,16 +295,35 @@ class App:
         srv.daemon_threads = True
         return srv
 
-    def handle(self, method: str, path: str, query: Dict[str, Any], body: Any) -> Response:
+    def once(self, key: str, run: Callable[[], Response]) -> Response:
+        """Run a creating request at most once per key: a repeat (a double click, a retry after a dropped connection) gets the
+        first answer back instead of a second record. Refusals are not remembered, so a corrected retry goes through."""
+        # ponytail: one lock and an in-memory table (last 256 keys, 24 h). Keys do not survive a restart; store them in the
+        # database if a retry across a restart ever has to be caught.
+        with self._once_lock:
+            now = time.time()
+            hit = self._once.get(key)
+            if hit and now - hit[0] < 86400:
+                first = hit[1]
+                return Response(first.payload, first.status, first.content_type, first.raw, {**first.headers, "Idempotent-Replayed": "true"})
+            resp = run()
+            if resp.status < 400:
+                self._once[key] = (now, resp)
+                for old in sorted(self._once, key=lambda k: self._once[k][0])[:-256]:
+                    del self._once[old]
+            return resp
+
+    def handle(self, method: str, path: str, query: Dict[str, Any], body: Any, idem: Optional[str] = None) -> Response:
+        if method == "POST" and idem and path.startswith("/api/"):
+            return self.once(f"{path}|{idem[:200]}", lambda: self.dispatch(method, path, query, body))
         if method in ("GET", "HEAD") and (path == "/" or path == "/index.html"):
             page = (STATIC / "index.html").read_text(encoding="utf-8").replace('<meta name="iridium-token" content="">', f'<meta name="iridium-token" content="{self.token}">', 1)
             return Response(raw=page.encode("utf-8"), content_type=MIME[".html"], headers={"X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer"})
         if method in ("GET", "HEAD") and path in ("/overview", "/overview/"):
             return Response(raw=overview_page(self.settings).encode("utf-8"), content_type=MIME[".html"], headers={"X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer"})
         if method in ("GET", "HEAD") and path.startswith("/static/"):
-            rel = urllib.parse.unquote(path[len("/static/"):])
-            target = (STATIC / rel).resolve()
-            if not str(target).startswith(str(STATIC.resolve())) or not target.is_file():
+            target = static_target(STATIC, urllib.parse.unquote(path[len("/static/"):]))
+            if target is None:
                 return Response({"detail": "not found"}, 404)
             return static_file(target)
         return self.dispatch(method, path, query, body)
@@ -302,6 +339,28 @@ def overview_page(settings: Settings) -> str:
               if contact else '<p class="fine">Contact: not configured for this build (CONTACT_EMAIL is empty). Ask the person who gave you this link.</p>')
     page = (STATIC / "overview.html").read_text(encoding="utf-8")
     return page.replace("{{VERSION}}", html.escape(__version__)).replace("{{CONTACT_ACTION}}", action)
+
+
+MAX_BODY = 1_000_000      # bytes; every request body is a small JSON document
+# Sent with every response. The API is for this page only: nothing else may embed it, sniff it into another type, or frame it.
+HARDENING = {"X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer", "Cross-Origin-Resource-Policy": "same-origin"}
+# The pages run only their own module scripts; no inline script, no eval, no plugin, no outside connection. Styles may be inline
+# (templates carry style attributes) and images may come from https hosts (team crests) or data: (the tab icon).
+CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; media-src 'self'; "
+       "connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
+
+
+def static_target(root: Path, rel: str) -> Optional[Path]:
+    """The file `rel` names inside `root`, or None. Inside means inside: a path that climbs out, an absolute or drive path, or a
+    sibling folder whose name merely begins with the root's name is refused (a text prefix test would let that last one through)."""
+    try:
+        base = root.resolve()
+        target = (base / rel).resolve()
+        if target == base or not target.is_relative_to(base) or not target.is_file():
+            return None
+        return target
+    except (OSError, ValueError):      # a NUL byte, a reserved device name, a path too long
+        return None
 
 
 def static_file(path: Path) -> Response:
@@ -595,10 +654,11 @@ def register_routes(app: App) -> None:
         if rep is None:
             raise HTTPError(404, "No game log for that player.")
         buf = io.StringIO()
+        from ..journal import csv_cell
         w = csv.writer(buf)
         w.writerow(["date", "opponent", "home", "value", "line", "hit", "push"])
         for b in rep["bars"]:
-            w.writerow([b["date"], b["opponent"], b["home"], b["value"], b["line"], b["hit"], b["push"]])
+            w.writerow([csv_cell(x) for x in (b["date"], b["opponent"], b["home"], b["value"], b["line"], b["hit"], b["push"])])
         return Response(raw=buf.getvalue().encode("utf-8"), content_type="text/csv; charset=utf-8", headers={"Content-Disposition": "attachment; filename=player-sample.csv"})
 
     @app.route("GET", "/api/zones/{sport}/{team}/{player}")
@@ -766,7 +826,7 @@ def register_routes(app: App) -> None:
     def board(params, q, body):
         """The latest board with a read-time overlay: the stored decisions are untouched, `current` says what each one
         looks like now (ages on both clocks, kickoff, whether a stake is still actionable)."""
-        from ..engine.board import project_status
+        from ..engine.board import project_status, venue_now
         from ..models import utcnow
         now = utcnow()
         b = dict(app.need_last()["board"])
@@ -775,6 +835,11 @@ def register_routes(app: App) -> None:
         for p in b.get("picks", []):
             d = dict(p)
             d["current"] = project_status(d, settings, now)
+            # the venue quotes keep their prices; their status and ages are read at `now`, like the decision itself
+            mts = d["current"]["minutes_to_start"]
+            for k in ("best_venue", "best_anywhere"):
+                d[k] = venue_now(d.get(k), settings, now, mts)
+            d["all_venues"] = [venue_now(v, settings, now, mts) for v in d.get("all_venues") or []]
             counts[d["current"]["eligibility"]] = counts.get(d["current"]["eligibility"], 0) + 1
             picks.append(d)
         b["picks"], b["as_of"], b["current_counts"] = picks, now.isoformat(), counts
@@ -789,10 +854,12 @@ def register_routes(app: App) -> None:
 
     @app.route("GET", "/api/events")
     def events(params, q, body):
+        from ..engine.board import project_event
         last = app.need_last()
         out = []
         for e in last["events"]:
-            out.append({"event": e["event"], "snapshot_count": e["snapshot_count"], "n_signals": len(e["signals"]),
+            e = {**e, **project_event(e, settings)}         # quote ages and the started flag are read now, not at scan time
+            out.append({"event": e["event"], "snapshot_count": e["snapshot_count"], "n_signals": len(e["signals"]), "current": e["current"],
                         "data_label": e.get("data_label") or ("demo" if e["event"].get("environment") == "demo" else e["event"].get("environment")),
                         "sample_version": e.get("sample_version"), "as_of": e.get("as_of"),
                         "top_confluence": (e["confluence"][0] if e["confluence"] else None), "pinnacle_history": e["pinnacle_history"],
@@ -803,9 +870,15 @@ def register_routes(app: App) -> None:
 
     @app.route("GET", "/api/event/{event_id}")
     def event(params, q, body):
-        for e in app.need_last()["events"]:
+        from ..engine.board import project_event
+        last = app.need_last()
+        for e in last["events"]:
             if e["event"]["id"] == params["event_id"]:
-                return {**e, "props": _props_summary(e), "data_label": e.get("data_label") or ("demo" if e["event"].get("environment") == "demo" else e["event"].get("environment"))}
+                m = e.get("model") or {}
+                # the model's sides come from this scan's own record on the reference's basis; the record says which scan and when
+                record = {"scan_id": last.get("scan_id"), "issued": last.get("finished"), "status": m.get("status"), "confidence": m.get("confidence"), "version": m.get("version")} if m else None
+                return {**e, **project_event(e, settings), "model_record": record, "props": _props_summary(e),
+                        "data_label": e.get("data_label") or ("demo" if e["event"].get("environment") == "demo" else e["event"].get("environment"))}
         raise HTTPError(404, "Unknown game.")
 
     @app.route("GET", "/api/arbs")
@@ -973,8 +1046,17 @@ def register_routes(app: App) -> None:
         """Iridium Lens: every venue quote for one exact contract re-priced through the board's pricing engine (?selection_key=)."""
         from ..engine import lens
         from ..engine.scan import apply_user_settings
+        from ..engine.board import venue_now
+        from ..models import parse_iso, utcnow
         try:
-            return lens.whatif(app.need_last(), apply_user_settings(settings, store), str(q.get("selection_key") or ""))
+            last = app.need_last()
+            w = lens.whatif(last, apply_user_settings(settings, store), str(q.get("selection_key") or ""))
+            pick = next(p for p in last["board"]["picks"] if p.get("selection_key") == w["selection_key"])
+            now = utcnow()
+            mts = (parse_iso(pick["event"]["commence"]) - now).total_seconds() / 60.0
+            w["venues"] = [venue_now(r, settings, now, mts) for r in w["venues"]]      # prices as stored; status and ages as of now
+            w["as_of"] = now.isoformat()
+            return w
         except KeyError:
             raise HTTPError(404, "That selection is not on the current board.")
 
@@ -983,6 +1065,23 @@ def register_routes(app: App) -> None:
         """The stored record for one selection: saved decisions and journal entries (?selection_key=&environment=)."""
         from ..engine import lens
         return lens.history(store, app.environment(q), str(q.get("selection_key") or ""), q.get("run") or None)
+
+    @app.route("GET", "/api/pricepath/{event_id}")
+    def pricepath(params, q, body):
+        """Recorded history of one exact selection for the Research chart (?market=&side=): every book's quotes with their
+        clocks, Pinnacle no-vig per capture and the model forecasts by the time each became available. `example` as the
+        event id serves a labelled fixture case (?case=)."""
+        from ..engine import pricepath as pp
+        from ..engine.scan import apply_user_settings
+        s = apply_user_settings(settings, store)
+        try:
+            if params["event_id"] == "example":
+                return pp.example(str(q.get("case") or "fixed51"), s)
+            e = next((x for x in (state.get("last") or {}).get("events", []) if x["event"]["id"] == params["event_id"]), None)
+            label = (e or {}).get("data_label") or ("demo" if store.get_event(params["event_id"]) and store.get_event(params["event_id"]).environment == "demo" else "live")
+            return pp.load(store, s, params["event_id"], str(q.get("market") or "h2h"), str(q.get("side") or ""), label)
+        except KeyError:
+            raise HTTPError(404, "Unknown game or example.")
 
     @app.route("GET", "/api/journal/{rid}/context")
     def journal_context(params, q, body):

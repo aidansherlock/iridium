@@ -18,7 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 VERSION = re.search(r'__version__\s*=\s*"([^"]+)"', (ROOT / "iridium" / "__init__.py").read_text(encoding="utf-8")).group(1)
 ALLOW_FILES = ["README.md", "pyproject.toml", "requirements.txt", ".env.example", "Iridium.ico", "Iridium.pyw", "Start Iridium.py", "Scan and Alert.py", "install.py", "iridium_launcher.py", "make_app.py", "make_release.py"]
-ALLOW_DIRS = {"iridium": {".py", ".html", ".css", ".js", ".mjs", ".svg", ".png", ".ico", ".woff2", ".woff", ".json", ".txt", ".webmanifest"},
+ALLOW_DIRS = {"iridium": {".py", ".html", ".css", ".js", ".mjs", ".svg", ".png", ".ico", ".woff2", ".woff", ".json", ".txt", ".webmanifest", ".m4a"},
               "docs": {".md", ".py", ".png", ".jpg", ".webm"}, "packaging": {".md", ".spec", ".yml"}}
 DENY_TOP = {"data", "dist", "showcase"}            # top-level only: iridium/data is the data-source package and must ship
 DENY_PARTS = {"__pycache__", ".pytest_cache", "backups", "shots", "node_modules", ".git", "tests"}

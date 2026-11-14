@@ -2,7 +2,7 @@
 // Journal: what you actually bet, graded honestly. One cohort (environment + range + sport)
 // feeds the tiles, the P&L chart, the calendar, the table and the export. Edits are audited.
 // ============================================================================
-import {S, SPORTS, SPORT_NAMES, MARKET_LABEL, ELIG_LABEL, REASON_TEXT, titleCase, esc, act, pct, signed, pts, money, amer, when, clock, dshort, dlong, unitSize, units, T, api, post, patch, del, latest, isStale, toast, skeleton, errorBox, on, emit, bookName, modal, drawer, closeBtn, closeDialogs, fmtPt, demoBanner, copyBtn, hrefTo, ptsH, PP, C} from "../core.js";
+import {S, SPORTS, SPORT_NAMES, MARKET_LABEL, ELIG_LABEL, REASON_TEXT, titleCase, esc, act, pct, signed, pts, money, amer, when, stamp, dshort, dlong, unitSize, units, T, api, post, patch, del, latest, isStale, toast, skeleton, skel, optimistic, undoable, errorBox, on, emit, bookName, modal, drawer, closeBtn, closeDialogs, fmtPt, demoBanner, copyBtn, hrefTo, ptsH, PP, C} from "../core.js";
 import {pnlChart} from "../charts.js";
 import {openLogForm, invalidateRecords} from "../logform.js";
 
@@ -34,6 +34,7 @@ export function cohortQuery() {
   return q.toString();
 }
 export async function loadJournal() {
+  if (!J.year) { const now = new Date(); J.year = now.getFullYear(); J.month = now.getMonth() + 1; }   // a read made before the page has ever been drawn
   const url = `/api/journal?${cohortQuery()}`;
   J.loading = true; J.error = null;
   try { J.data = await latest("journal", () => api(url)); J.data._scanKey = S.status?.scan_id ?? null; S.journal = J.data; }
@@ -41,11 +42,13 @@ export async function loadJournal() {
   J.loading = false;
 }
 
+/** The page's own shape while its first read is on the way: cohort line, six tiles, chart beside calendar, then the bets. */
+const journalSkeleton = () => skel.page(`<div class="skline">${skel.bar(22, 30)}</div><div class="skline">${skel.bar(48, 32)}</div>${skel.tiles(6, "six")}<div class="jgrid"><div class="stack">${skel.card(6, 300)}</div>${skel.card(8, 300)}</div>${skel.rows(6)}`);
 export function renderJournal(root) {
   const now = new Date(); if (!J.year) { J.year = now.getFullYear(); J.month = now.getMonth() + 1; }
   if (J.data && J.data._scanKey !== (S.status?.scan_id ?? null)) { J.data = null; }     // a new scan (settlement) invalidates the cohort
-  if (!J.data && !J.error && !J.loading) { root.innerHTML = skeleton(5); loadJournal().then(emit); return; }
-  if (J.loading && !J.data) { root.innerHTML = skeleton(5); return; }
+  if (!J.data && !J.error && !J.loading) { root.innerHTML = journalSkeleton(); loadJournal().then(emit); return; }
+  if (J.loading && !J.data) { root.innerHTML = journalSkeleton(); return; }
   if (J.error && !J.data) { root.innerHTML = errorBox(J.error, "jr.reload"); return; }
   const d = J.data; const u = d.settings; const rows = d.entries; const s = d.summary;   // ONE cohort from the server: tiles, chart, calendar, accuracy, table and CSV all use it
   const m = d.month; const goal = m.goal; const prog = goal ? Math.max(0, m.summary.profit) / goal : null;
@@ -65,7 +68,7 @@ export function renderJournal(root) {
     <div class="tile"><div class="v">${s.win_rate != null ? pct(s.win_rate, 0) : "N/A"}</div><div class="l">Win Rate</div><div class="s">${s.win_interval ? `95% Range ${pct(s.win_interval.lo, 0)} To ${pct(s.win_interval.hi, 0)}` : "Nothing Settled"}</div></div>
     <div class="tile"><div class="v ${s.max_drawdown ? "neg" : ""}">${s.max_drawdown ? money(-s.max_drawdown) : "$0"}</div><div class="l">${T("drawdown", "Max Drawdown")}</div></div>
     <div class="tile"><div class="v">${money(s.exposure)}</div><div class="l">${T("exposure", "Open Exposure")}</div><div class="s">${esc(plural(s.pending, "Pending Bet"))}</div></div>
-    <div class="tile"><div class="v ${s.units > 0 ? "pos" : (s.units < 0 ? "neg" : "")}">${s.units >= 0 ? "+" : ""}${Number(s.units || 0).toFixed(1)}u</div><div class="l">${T("units", "Units")}</div><div class="s">1u = ${money(u.unit_size)}${s.streak ? ` · ${s.streak > 0 ? "W" : "L"}${Math.abs(s.streak)} Streak` : ""}</div></div>
+    <div class="tile"><div class="v ${s.units > 0 ? "pos" : (s.units < 0 ? "neg" : "")}">${s.units >= 0 ? "+" : ""}${Number(s.units || 0).toLocaleString(undefined, {minimumFractionDigits: 1, maximumFractionDigits: 1})}u</div><div class="l">${T("units", "Units")}</div><div class="s">1u = ${money(u.unit_size)}${s.streak ? ` · ${s.streak > 0 ? "W" : "L"}${Math.abs(s.streak)} Streak` : ""}</div></div>
   </div>`;
   const ctx = `<div class="jctx" role="status" aria-label="Active cohort"><b>${esc(rangeLabel)}</b><span class="sep">·</span><span>${esc(basisLabel)}</span><span class="sep">·</span><span>${esc(titleCase(env || ""))}</span><span class="sep">·</span><span>${J.sport ? esc(SPORT_NAMES[J.sport] || J.sport) : "All Sports"}</span><span class="sep">·</span><span>${s.settled} Settled · ${s.pending} Pending</span>${J.selDay ? `<span class="selchip">${esc(dlong(J.selDay))}<button type="button" ${act("jr.clearSel")} aria-label="Clear the selected day">✕</button></span>` : ""}${J.selPeriod ? `<span class="selchip">${esc(periodLabel(J.selPeriod))}<button type="button" ${act("jr.clearSel")} aria-label="Clear the selected period">✕</button></span>` : ""}</div>`;
   root.innerHTML = demoBanner() + `<div class="flex between" style="margin-bottom:12px"><div class="flex"><button class="btn sm" ${act("log.open", {environment: J.env || S.status?.environment || ""})}>Record Bet</button><button class="btn ghost sm" ${act("jr.settle")}>Settle From Scores</button></div><span class="muted small">${S.status?.last_settlement ? "last settlement " + esc(when(S.status.last_settlement.ran_at)) : "not settled yet"}</span></div>` +
@@ -130,11 +133,25 @@ on("jr.month", d => { let y = J.year, mo = J.month + d; if (mo < 1) { mo = 12; y
 on("jr.sport", (a, el) => { J.sport = el.value; reload(); });
 on("jr.env", (a, el) => { J.env = el.value; reload(); });
 on("jr.settle", async () => { const r = await post(`/api/settle?environment=${J.env || S.status?.environment || ""}`); toast(`Settled ${r.journal_settled} bet${r.journal_settled === 1 ? "" : "s"} from final scores; ${r.graded_results} signals graded.`); await reload(); });
-on("jr.settleOne", async a => { await post(`/api/journal/${a.id}/settle`, {result: a.result}); await reload(); });
-on("jr.del", async id => {
-  modal(`<h2>Delete This Entry?</h2><p class="muted small">The entry is removed from the journal; the deletion is kept in the audit log.</p><div class="flex" style="justify-content:flex-end"><button class="btn ghost" ${act("modal.close")}>Cancel</button><button class="btn bad" ${act("jr.delConfirm", id)}>Delete</button></div>`, "narrow", "Delete entry");
+// A result is shown the moment it is marked (the row's result and profit), then the server grades it and the totals follow.
+// If the server refuses, the row goes back to what it was.
+on("jr.settleOne", async a => {
+  const r = (J.data?.entries || []).find(x => x.id === a.id); if (!r) { await post(`/api/journal/${a.id}/settle`, {result: a.result}); return reload(); }
+  const was = {result: r.result, profit: r.profit};
+  const profit = a.result === "WIN" ? +(r.stake * ((r.odds_decimal || 1) - 1)).toFixed(2) : (a.result === "LOSS" ? -r.stake : (a.result === "PENDING" ? null : 0));
+  if (await optimistic(() => { r.result = a.result; r.profit = profit; emit(); }, () => post(`/api/journal/${a.id}/settle`, {result: a.result}), () => { Object.assign(r, was); emit(); }, "That result")) await reload();
 });
-on("jr.delConfirm", async id => { await del(`/api/journal/${id}`); closeDialogs("modal"); await reload(); });
+// Delete has no "are you sure?": the row leaves at once and the message offers Undo for five seconds; the entry is deleted on the
+// server (and noted in the audit log) only when that time is up.
+on("jr.del", id => {
+  const list = J.data?.entries || []; const i = list.findIndex(x => x.id === id); if (i < 0) return;
+  const row = list[i];
+  undoable("Entry deleted.", {
+    apply: () => { list.splice(i, 1); closeDialogs("drawer"); emit(); },
+    commit: async () => { await del(`/api/journal/${id}`); await reload(); },
+    revert: () => { if (J.data?.entries === list) { list.splice(Math.min(i, list.length), 0, row); emit(); } else reload(); },
+  });
+});
 on("jr.edit", id => {
   const r = (J.data?.entries || []).find(x => x.id === id) || (lastOpened && lastOpened.id === id ? lastOpened : null); if (!r) return;
   modal(`<div class="flex between"><h2 style="margin:0">Edit Entry</h2>${closeBtn()}</div><p class="muted small">Logged in the audit trail with the old and new value.</p>
@@ -197,7 +214,7 @@ function contextHtml(c) {
     <div><b>Recorded Price</b><span class="big">${r.odds_american != null ? (r.odds_american > 0 ? "+" : "") + r.odds_american : amer(r.odds_decimal)}</span><div class="sub">${r.venue ? esc(bookName(r.venue)) + " · " : ""}${r.price_source === "user" ? "typed by you" : (r.price_source === "fixture_quote" ? "fixture book quote" : (r.price_source === "book_quote" ? "book quote" : "from the board"))} · implied ${taken != null ? pct(taken) : "N/A"}</div></div>
     <div><b>Stake</b><span class="big">${money(r.stake, 2)}</span><div class="sub">${r.units ? r.units.toFixed(1).replace(/\.0$/, "") + " Units at " + money(r.unit_size_at_placement || 0) : ""}${r.suggested_stake != null ? " · suggested " + money(r.suggested_stake, 2) : ""}</div></div>
     <div><b>Outcome</b><span class="big ${r.profit > 0 ? "pos" : (r.profit < 0 ? "neg" : "")}">${r.result === "PENDING" ? "Pending" : esc(r.result)}</span><div class="sub">${r.profit != null ? money(r.profit, 2) + " profit" : "not settled"}${r.settled_at ? " · settled " + esc(when(r.settled_at)) : ""}${r.settled_by ? " · by " + esc(r.settled_by) : ""}</div></div>
-    <div><b>Bet CLV (${PP})</b><span class="big ${cl.status === "qualified" ? (cl.wager_clv_points > 0 ? "pos" : (cl.wager_clv_points < 0 ? "neg" : "")) : "muted"}">${cl.status === "qualified" ? ptsH(cl.wager_clv_points) : "N/A"}</span><div class="sub">${cl.status === "qualified" ? `close no-vig ${pct(cl.close_fair)} vs taken ${pct(cl.taken_implied)} · ${cl.beat_close ? "beat the close" : "did not beat the close"} · close ${esc(clock(cl.close_ts))}` : esc(cl.note || "unavailable")}</div></div>
+    <div><b>Bet CLV (${PP})</b><span class="big ${cl.status === "qualified" ? (cl.wager_clv_points > 0 ? "pos" : (cl.wager_clv_points < 0 ? "neg" : "")) : "muted"}">${cl.status === "qualified" ? ptsH(cl.wager_clv_points) : "N/A"}</span><div class="sub">${cl.status === "qualified" ? `close no-vig ${pct(cl.close_fair)} vs taken ${pct(cl.taken_implied)} · ${cl.beat_close ? "beat the close" : "did not beat the close"} · close ${esc(stamp(cl.close_ts))}` : esc(cl.note || "unavailable")}</div></div>
     <div class="wide"><b>Saved Decision Context</b>${d ? `${esc(ELIG_LABEL[d.eligibility] || d.eligibility)} at ${esc(when(d.created))} · board price ${amer(d.decimal)}${d.venue ? " at " + esc(bookName(d.venue)) : ""} · no-vig ${pct(d.fair_prob)} · net EV ${d.ev != null ? signed(d.ev) : "N/A"} · suggested stake ${money(d.stake, 2)}${drift != null ? ` · price drift ${signed(drift, 2)} vs the modelled price` : ""}${d.reason_codes && d.reason_codes !== "[]" ? `<div class="muted small" style="margin-top:4px">${esc(String(d.reason_codes).replace(/[\[\]"]/g, "").split(",").filter(Boolean).map(x => REASON_TEXT[x.trim()] || x.trim()).join(" "))}</div>` : ""}` : `<span class="muted">No saved decision is linked to this entry${r.price_source === "user" ? " (recorded by hand)" : ""}.</span>`}</div>
     ${r.notes ? `<div class="wide"><b>Notes</b>${esc(r.notes)} ${copyBtn(r.notes, "Copy Note", "Note copied")}</div>` : ""}
   </div>

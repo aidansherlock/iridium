@@ -2,7 +2,7 @@
 // Log a bet: one validated dialog used by Opportunities, Markets, Research (props) and Journal.
 // Odds are required (no invented price); props record player, stat, side and the exact line.
 // ============================================================================
-import {S, SPORTS, SPORT_NAMES, esc, act, amer, bookName, unitSize, modal, closeDialogs, closeBtn, post, toast, on, evOf, sigOf, api, emit, money, stateOf, ELIG_LABEL} from "./core.js";
+import {S, SPORTS, SPORT_NAMES, esc, act, amer, bookName, unitSize, modal, closeDialogs, closeBtn, post, idemKey, announce, toast, on, evOf, sigOf, api, emit, money, stateOf, ELIG_LABEL} from "./core.js";
 
 export function openLogForm(pre = {}) {
   const today = new Date().toISOString().slice(0, 10);
@@ -28,12 +28,12 @@ export function openLogForm(pre = {}) {
       <label class="f">Stake ($)<input name="stake" type="number" step="0.01" min="0" value="${stakePre.toFixed(2)}" data-change="journal.stake" data-arg="${u}" required></label>
       <label class="f">Units<input name="units" type="number" step="0.01" min="0" value="${unitsPre.toFixed(2)}" data-change="journal.units" data-arg="${u}"></label>
       <label class="f">Sportsbook<input name="venue" value="${esc(pre.venue || "")}" placeholder="draftkings"></label>
-      <label class="f">Date<input name="placed_on" type="date" value="${today}"></label>
+      <label class="f">Date<input name="placed_on" type="date" value="${esc(pre.placed_on || today)}"></label>
       <label class="f">Tier<select name="tier"><option value="">N/A</option>${["A", "B", "C"].map(t => `<option ${t === pre.tier ? "selected" : ""}>${t}</option>`).join("")}</select></label>
       <label class="f">Movement Score<input name="psr" type="number" min="0" max="100" value="${pre.psr !== "" && pre.psr != null ? Number(pre.psr).toFixed(0) : ""}" placeholder="0-100"></label>
-      <label class="f">Result<select name="result">${["PENDING", "WIN", "LOSS", "PUSH", "VOID"].map(r => `<option>${r}</option>`).join("")}</select></label>
-      <label class="f" style="grid-column:1/-1">Notes<input name="notes" placeholder="why you took it, what you saw"></label>
-      <input type="hidden" name="environment" value="${esc(pre.environment || S.status?.environment || "")}"><input type="hidden" name="confluence" value="${pre.confluence ?? ""}"><input type="hidden" name="fair_prob" value="${pre.fair_prob ?? ""}"><input type="hidden" name="commence" value="${esc(pre.commence || "")}"><input type="hidden" name="flags" value="${esc(JSON.stringify(pre.flags || []))}"><input type="hidden" name="decision_id" value="${pre.decision_id ?? ""}"><input type="hidden" name="price_source" value="${esc(pre.price_source || "user")}"><input type="hidden" name="suggested_stake" value="${pre.suggested_stake ?? ""}"><input type="hidden" name="suggested_odds_decimal" value="${pre.suggested_odds_decimal ?? ""}"><input type="hidden" name="data_label" value="${esc(pre.data_label || "")}"><input type="hidden" name="sample_version" value="${esc(pre.sample_version || "")}"><input type="hidden" name="quote" value="${esc(pre.quote ? JSON.stringify(pre.quote) : "")}">
+      <label class="f">Result<select name="result">${["PENDING", "WIN", "LOSS", "PUSH", "VOID"].map(r => `<option ${r === pre.result ? "selected" : ""}>${r}</option>`).join("")}</select></label>
+      <label class="f" style="grid-column:1/-1">Notes<input name="notes" value="${esc(pre.notes || "")}" placeholder="why you took it, what you saw"></label>
+      <input type="hidden" name="idem" value="${esc(pre.idem || idemKey())}"><input type="hidden" name="environment" value="${esc(pre.environment || S.status?.environment || "")}"><input type="hidden" name="confluence" value="${pre.confluence ?? ""}"><input type="hidden" name="fair_prob" value="${pre.fair_prob ?? ""}"><input type="hidden" name="commence" value="${esc(pre.commence || "")}"><input type="hidden" name="flags" value="${esc(JSON.stringify(pre.flags || []))}"><input type="hidden" name="decision_id" value="${pre.decision_id ?? ""}"><input type="hidden" name="price_source" value="${esc(pre.price_source || "user")}"><input type="hidden" name="suggested_stake" value="${pre.suggested_stake ?? ""}"><input type="hidden" name="suggested_odds_decimal" value="${pre.suggested_odds_decimal ?? ""}"><input type="hidden" name="data_label" value="${esc(pre.data_label || "")}"><input type="hidden" name="sample_version" value="${esc(pre.sample_version || "")}"><input type="hidden" name="quote" value="${esc(pre.quote ? JSON.stringify(pre.quote) : "")}">
       ${pre.data_label === "fixture" ? `<div class="infobox" style="grid-column:1/-1">Fixture data (sample ${esc(pre.sample_version || "")}): this entry is saved in the Demo cohort with the fixture label and never counts as live.</div>` : ""}
       <div style="grid-column:1/-1;display:flex;gap:10px;justify-content:flex-end;margin-top:6px"><button type="button" class="btn ghost" ${act("modal.close")}>Cancel</button><button class="btn good">Save To Journal</button></div>
     </form>`, "narrow", "Record bet");
@@ -56,6 +56,8 @@ export async function invalidateRecords() {
   try { S.status = await api("/api/status"); } catch (e) {}
 }
 on("journal.submit", async d => {
+  const typed = {...d};                    // exactly what the form held, to put it back if the server refuses
+  const key = d.idem; delete d.idem;       // one key per opened form: a second press, or a retry, can never record the bet twice
   ["point", "psr", "confluence", "fair_prob", "units", "stake", "decision_id", "suggested_stake", "suggested_odds_decimal", "environment"].forEach(k => { if (d[k] === "") delete d[k]; });
   try { d.flags = JSON.parse(d.flags || "[]"); } catch (e) { d.flags = []; }
   d.venue = (d.venue || "").trim().toLowerCase();
@@ -67,8 +69,14 @@ on("journal.submit", async d => {
     const same = Number(d.odds_american) === Number(q.american) && d.venue === String(q.book || "").toLowerCase() && Number(d.point) === Number(q.line) && String(d.side || "").toLowerCase() === String(q.side || "").toLowerCase();
     if (same) d.quote = q; else d.price_source = "user";
   }
-  await post("/api/journal", d);
   closeDialogs("modal"); toast("Bet recorded in your journal.");
+  try { await post("/api/journal", d, key); }
+  catch (e) {
+    let flags = []; try { flags = JSON.parse(typed.flags || "[]"); } catch (err) {}
+    openLogForm({...typed, flags, quote: q, idem: key, stake: typed.stake === "" ? null : Number(typed.stake), suggested_stake: typed.suggested_stake === "" ? null : Number(typed.suggested_stake)});
+    toast(`Not recorded: ${e.message}`, true); announce("The bet was not recorded; the form is open again.");
+    return;
+  }
   await invalidateRecords();
   emit();
 });

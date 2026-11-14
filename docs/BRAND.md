@@ -28,6 +28,7 @@ The surfaces are the original 0.9 dark canvas (restored 2026-10-31 at the owner'
 | Cyan | `--acc` | `#38DDF8` | selection, primary navigation, the available quote |
 | Blue | `--acc3` | `#5C9DFF` | gradient partner, model bars |
 | Violet | `--acc2` | `#B29AFF` | secondary analytical series (break-even, book series) |
+| Volt (the outlier) | `--volt` / `--volt-ink` | `#C6F432` / `#10160A` | the one colour outside the cool palette, added 2026-11-13. Its jobs and no others: the Scan action; the mark that says where you are (rail marker, selected tab and league underline, the phone bar's active mark); keyboard focus; what is yours (your books, a watch that fired). It is not in the page's light: a thread along the line where cyan meets violet was tried and removed the same day at the owner's request. It never colours a number, a result or a price age: mint, amber and rose keep those meanings. As a dim wash over graphite it reads as olive, so it is only ever used solid |
 | Positive | `--good` | `#3CE1AF` | profit, +EV, a win |
 | Warning | `--warn` | `#FFD166` | stale, demo, caution |
 | Negative | `--bad` | `#FF7E97` | loss, negative EV |

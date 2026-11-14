@@ -9,7 +9,8 @@
 <style>
 :root{--bg0:#0A0D13;--bg1:#11161F;--bg2:#182030;--line:#395574;--t1:#F5F9FF;--t2:#BBCADD;--t3:#8FA7C4;--acc:#38DDF8;--acc2:#B29AFF;--acc3:#5C9DFF;--good:#3CE1AF;--warn:#FFD166;--bad:#FF7E97;--on-bright:#07111F}
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg0);color:var(--t1);font:16px/1.55 Geist,Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+@font-face{font-family:"Source Sans 3";font-weight:200 900;font-display:swap;src:url(/static/fonts/source-sans-3-variable.woff2) format("woff2")}
+html,body{margin:0;background:var(--bg0);color:var(--t1);font:16px/1.55 "Source Sans 3","Segoe UI",system-ui,-apple-system,sans-serif;font-size-adjust:.53;font-variant-numeric:tabular-nums}
 main{max-width:920px;margin:0 auto;padding:40px 24px 64px}
 header{display:flex;align-items:center;gap:14px;margin-bottom:28px}
 .mark{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--acc),var(--acc3) 55%,var(--acc2))}

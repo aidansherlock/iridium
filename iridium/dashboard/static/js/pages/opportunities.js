@@ -6,7 +6,7 @@
 // phones) with the same structure for every selection: summary, then Prices / Evidence / Risk / History.
 // Filters, the selection, the open section and the list's scroll position survive every selection change and re-render.
 // ============================================================================
-import {S, esc, act, pct, signed, pts, money, amer, fmtPt, mktLabel, when, clock, ageText, units, titleCase, crest, abbr, SPORT_NAMES, ELIG_LABEL, FAM, sigType, T, drawer, modal, closeBtn, closeDialogs, inLeague, evOf, noScan, leagueEmpty, demoBanner, degradedBanner, rescanBanner, on, emit, bookName, bookShort, myBooks, hrefTo, go, stateOf, degraded, toast, announce, prefs, setPref, copyBtn, ago, kellyX, maxBetPct, REASON_SHORT, setFocus as setFocusCore, ptsH} from "../core.js";
+import {S, esc, act, pct, signed, pts, money, amer, fmtPt, mktLabel, when, clock, stamp, ageText, units, titleCase, crest, abbr, SPORT_NAMES, ELIG_LABEL, FAM, sigType, T, drawer, modal, closeBtn, closeDialogs, inLeague, evOf, noScan, leagueEmpty, demoBanner, degradedBanner, rescanBanner, on, emit, bookName, bookShort, myBooks, hrefTo, go, stateOf, degraded, toast, announce, prefs, setPref, copyBtn, ago, kellyX, maxBetPct, REASON_SHORT, setFocus as setFocusCore, ptsH, scopeOf, lastObserved} from "../core.js";
 import {oddsChart} from "../charts.js";
 import {mountLens, selText, playable, actionable, priceRow, copyPriceText} from "../lens.js";
 import {sincePanel, flashChanged} from "../since.js";
@@ -28,8 +28,8 @@ const scanAgeMin = () => S.status?.last_scan ? (Date.now() - new Date(S.status.l
 
 const rows = () => {
   let ps = (S.board?.picks || []).filter(p => inLeague(p.event.sport));
-  if (O.filter === "eligible") ps = ps.filter(playable);
-  else if (O.filter === "watch") ps = ps.filter(p => !playable(p));
+  const scope = {eligible: "playable", watch: "watching", expired: "expired"}[O.filter];      // the same three lists Home counts (core.scopeOf); "all" is every pick
+  if (scope) ps = ps.filter(p => scopeOf(p) === scope);
   if (O.market) ps = ps.filter(p => p.market === O.market);
   if (O.venue) ps = ps.filter(p => (p.best_venue && p.best_venue.venue === O.venue) || (p.all_venues || []).some(v => v.venue === O.venue));
   const q = O.q.trim().toLowerCase();
@@ -43,7 +43,7 @@ const priceCell = (p, compact = false) => {
   if (!v && !a) return `<span class="muted">no price</span>`;
   const show = v || a;
   const chip = `<span class="price ${v && myBooks().length ? "mine" : ""}">${venueCode(show)}${show.raw_price != null ? "$" + Number(show.raw_price).toFixed(2) : amer(show.decimal)}</span>`;
-  return compact ? chip : chip + `<span class="sub">${esc(show.name || bookName(show.venue))}${show.raw_price != null ? " · " + amer(show.decimal) + " after fees" : ""}${!v && a ? " · not at your books" : ""}</span>`;
+  return compact ? chip : chip + `<span class="sub">${esc(show.name || bookName(show.venue))}${show.raw_price != null ? " · " + amer(show.decimal) + " after fees" : ""}${!v && a ? " · not at your books" : ""}${lastObserved(p) ? " · last observed" : ""}</span>`;
 };
 const sizeCell = p => { const v = p.best_venue; if (!v) return `<span class="muted">N/A</span>`;
   if (v.raw_price == null) return `<span class="muted">limit not published</span>`;
@@ -75,7 +75,7 @@ function portfolioCards() {
     <div class="pc"><div class="k">Actual Exposure</div><div class="v">${money(pf.open ?? 0)}</div><div class="s">${pf.open_positions || 0} Pending Bet${pf.open_positions === 1 ? "" : "s"}${pf.scopes?.paper?.n ? ` · Paper ${money(pf.scopes.paper.total)} Apart` : ""}</div></div>
     <div class="pc ${pf.remaining != null && pf.remaining <= 0 ? "warn" : ""}"><div class="k">Risk Budget Left</div><div class="v">${money(pf.remaining ?? 0)}</div><div class="s">Of ${money(pf.caps?.total ?? 0)} · ${money(pf.planned ?? 0)} Planned</div></div>
     <div class="pc"><div class="k">${isDemo() ? "Research Only" : "Eligible"}</div><div class="v">${isDemo() ? (cur.research_only || 0) : nAct}</div><div class="s">${cur.watch_price || 0} Watching Price</div></div>
-    <div class="pc ${ds[0]}"><div class="k">Last Scan</div><div class="v" style="font-size:14px">${esc(ds[1])}</div><div class="s">${S.scanErrors?.length ? `${S.scanErrors.length} Warning${S.scanErrors.length === 1 ? "" : "s"}` : (S.status?.last_scan ? esc(clock(S.status.last_scan)) : "")}${ds[0] === "stale" || ds[0] === "warn" ? ` · <button class="btn link" style="padding:0" ${act("scan.run")}>Scan Now</button>` : ""}</div></div>
+    <div class="pc ${ds[0]}"><div class="k">Last Scan</div><div class="v" style="font-size:14px">${esc(ds[1])}</div><div class="s">${S.scanErrors?.length ? `${S.scanErrors.length} Warning${S.scanErrors.length === 1 ? "" : "s"}` : (S.status?.last_scan ? esc(stamp(S.status.last_scan)) : "")}${ds[0] === "stale" || ds[0] === "warn" ? ` · <button class="btn link" style="padding:0" ${act("scan.run")}>Scan Now</button>` : ""}</div></div>
   </div>`;
 }
 function mobileStrip() {
@@ -87,11 +87,13 @@ function mobileStrip() {
 
 function toolbar(all) {
   const venues = [...new Set(all.flatMap(p => (p.all_venues || []).map(v => v.venue)))].sort();
-  const nE = all.filter(playable).length;
+  const nE = all.filter(playable).length, nX = all.filter(p => scopeOf(p) === "expired").length;
   const eligLabel = isDemo() ? `Research Only · ${nE}` : `Eligible · ${nE}`;
+  // Watch is what is still being watched; an expired pick is a record of the last scan and has its own list, shown when there is one
+  const segs = [["eligible", eligLabel], ["watch", `Watch · ${all.length - nE - nX}`], ...(nX || O.filter === "expired" ? [["expired", `Expired · ${nX}`]] : []), ["all", "All"]];
   const nSec = [O.q.trim(), O.market, O.venue].filter(Boolean).length;
   return `<div class="toolbar" role="group" aria-label="Filters">
-    <div class="seg" role="group" aria-label="Status filter">${[["eligible", eligLabel], ["watch", `Watch · ${all.length - nE}`], ["all", "All"]].map(([k, l]) => `<button type="button" aria-pressed="${O.filter === k}" ${act("opp.filter", k)}>${l}</button>`).join("")}</div>
+    <div class="seg" role="group" aria-label="Status filter">${segs.map(([k, l]) => `<button type="button" aria-pressed="${O.filter === k}" ${act("opp.filter", k)}>${l}</button>`).join("")}</div>
     <button type="button" class="btn ghost sm filters-m" ${act("opp.filters")} aria-haspopup="dialog">Filters${nSec ? ` <span class="chip acc" style="padding:1px 7px">${nSec}</span>` : ""}</button>
     <div class="secondary flex" style="gap:8px">${secondaryFilters(venues)}</div>
     <span class="grow"></span>
@@ -136,12 +138,13 @@ function emptyText() {
   if (!all.length) return "No contracts on the board.";
   const counts = {}; all.filter(p => !playable(p)).forEach(p => { const r = (p.current?.reasons || p.reason_codes || [])[0]; if (r) counts[r] = (counts[r] || 0) + 1; });
   const top = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, n]) => `${esc(REASON_SHORT[k] || k.replace(/_/g, " "))} (${n})`).join(", ");
-  return `<b>No Eligible Bets</b>${top ? `<span class="sub">${top}</span>` : ""}<div style="margin-top:8px"><button class="btn ghost sm" ${act("opp.filter", "watch")}>View Watch List</button></div>`;
+  const allGone = all.every(p => scopeOf(p) === "expired");      // nothing left to watch: the way on is the last scan's record
+  return `<b>No Eligible Bets</b>${top ? `<span class="sub">${top}</span>` : ""}<div style="margin-top:8px"><button class="btn ghost sm" ${act("opp.filter", allGone ? "expired" : "watch")}>${allGone ? "Review Last Scan" : "View Watch List"}</button></div>`;
 }
 
 export function renderOpportunities(root) {
   const wantFilter = S.route.params.filter;
-  if (wantFilter && ["eligible", "watch", "all"].includes(wantFilter)) { O.filter = wantFilter; O.rendered = false; delete S.route.params.filter; const u = new URLSearchParams(location.hash.split("?")[1] || ""); u.delete("filter"); history.replaceState(null, "", "#/opportunities" + (u.toString() ? "?" + u : "")); }
+  if (wantFilter && ["eligible", "watch", "expired", "all"].includes(wantFilter)) { O.filter = wantFilter; O.rendered = false; delete S.route.params.filter; const u = new URLSearchParams(location.hash.split("?")[1] || ""); u.delete("filter"); history.replaceState(null, "", "#/opportunities" + (u.toString() ? "?" + u : "")); }
   if (S.errors.board && !S.board) { root.innerHTML = `<div class="errbox" role="alert">${esc(S.errors.board)} <button class="btn ghost sm" ${act("reload")}>Retry</button></div>`; return; }
   if (!S.board) { root.innerHTML = noScan(); return; }
   const investigating = document.querySelector("#drawer-root [role=dialog]") || (O.open && document.getElementById("lens"));
@@ -223,7 +226,7 @@ on("opp.explain", async key => {
   const r = await (await import("../core.js")).post("/api/explain", {selection_key: key});
   modal(`<div class="flex between"><h2 style="margin:0">Analyst</h2>${closeBtn()}</div><div class="muted small" style="margin:4px 0 10px">${esc(r.source)}</div>
     <div class="explain">${esc(r.text)}</div><div style="margin-top:8px">${copyBtn(r.text, "Copy analysis", "Analysis copied")}</div>
-    <details style="margin-top:12px"><summary class="small muted" style="cursor:pointer">Inputs (${r.packet.items.length}) and unknowns</summary><div class="tblwrap" style="margin-top:8px"><table class="tbl compact"><thead><tr><th>Id</th><th>Kind</th><th>Value</th><th>Source</th><th>Time</th></tr></thead><tbody>${r.packet.items.map(i => `<tr><td><b>${esc(i.id)}</b></td><td>${esc(i.kind)}</td><td class="small">${esc(typeof i.value === "object" ? JSON.stringify(i.value) : String(i.value))}${i.note ? `<span class="sub">${esc(i.note)}</span>` : ""}</td><td class="small">${esc(i.source || "")}</td><td class="small">${esc(i.ts ? clock(i.ts) : "")}</td></tr>`).join("")}</tbody></table></div><div class="warn small" style="margin-top:8px">Unknown: ${esc((r.packet.unknowns || []).join("; "))}</div></details>`, "", "Analyst explanation");
+    <details style="margin-top:12px"><summary class="small muted" style="cursor:pointer">Inputs (${r.packet.items.length}) and unknowns</summary><div class="tblwrap" style="margin-top:8px"><table class="tbl compact"><thead><tr><th>Id</th><th>Kind</th><th>Value</th><th>Source</th><th>Time</th></tr></thead><tbody>${r.packet.items.map(i => `<tr><td><b>${esc(i.id)}</b></td><td>${esc(i.kind)}</td><td class="small">${esc(typeof i.value === "object" ? JSON.stringify(i.value) : String(i.value))}${i.note ? `<span class="sub">${esc(i.note)}</span>` : ""}</td><td class="small">${esc(i.source || "")}</td><td class="small">${esc(i.ts ? stamp(i.ts) : "")}</td></tr>`).join("")}</tbody></table></div><div class="warn small" style="margin-top:8px">Unknown: ${esc((r.packet.unknowns || []).join("; "))}</div></details>`, "", "Analyst explanation");
 });
 // Lens panel size: drag the separator or use the arrow keys; remembered
 (function resize() {

@@ -4,6 +4,60 @@ This release works through the audit brief (`Iridium_Quant_Product_Audit_AI_Brie
 
 ---
 
+## Round 12: the polish and performance pass, and the outlier colour (0.10.0, 2026-11-13)
+
+A 21-item list of perceived-speed, power-user, motion, typography and mobile features was worked through against this codebase. The list assumed React and Tailwind with component libraries (Componentry, Skiper UI, Motion, GSAP). Iridium is a standard-library Python server with plain ES modules and CSS and no build step, so nothing was installed: every item is built on the browser's own features and a few lines of code, or was already here, or is skipped with the reason. **New dependencies: none.**
+
+### Phase 1: perceived speed and data
+
+* **Placeholders shaped like the page** (`core.js` `skel`, `.skl` in `app.css`). Home, Journal, Performance, Game Research and the first read of the board load as their own grids, tiles and rows instead of five grey bars; one "Loading" label for screen readers. "No Scan Yet" no longer flashes before the first read has answered.
+* **Shown at once, re-read behind the page** (`app.js` `revalidate`, `research.js` `fullEvent`). A page that has been read is drawn from that copy the moment it is opened and read again behind it; it is redrawn only if something changed. The re-read also runs when the window comes back into view after half a minute. The top bar carries a quiet "Synced 12s ago" note (worded so it cannot be read as a price time; its tooltip says prices are as of the last scan). In memory only: nothing is written to browser storage.
+* **Optimistic updates** (`core.js` `optimistic`). Marking a bet won, lost or pushed shows on the row before the server answers; Record Bet closes at once; the settings dialog and the two switches apply at once. A refusal puts the screen back and says why (Record Bet reopens with everything as typed).
+* **One record per create** (`server.py` `App.once`, `core.js` `create` / `idemKey`). Record Bet and Save from Research send an `Idempotency-Key`; the server answers a repeated key with its first answer (header `Idempotent-Replayed: true`) instead of a second record. Refusals are not remembered. In memory (256 keys, 24 h): a retry across a server restart is not caught. Tests: three new ones in `test_security.py`.
+* **Read ahead of the click** (`app.js` `warm`), in place of pre-rendering. Resting the pointer or keyboard focus on a page link or a game card reads that page's data from this machine's own record. Nothing that reaches a data provider is read ahead. Pre-rendering and the Speculation Rules API do not apply: the app is one document with a hash router, and `overview.html` is already a static page.
+* **Blurhash: skipped.** The only images are 20 to 40 px team and league crests from a CDN. They already reserve their box and fall back to a monogram; a blur hash needs an image pipeline and a new dependency to produce and shows nothing useful at that size.
+
+### Phase 2: power-user controls
+
+* **Command menu: already here** (Ctrl/Cmd+K). Added: Tab stays inside it, and the Back button closes it.
+* **Key hints** (`app.js` `keys`, `cmdk.js`). G then a letter goes to a page (H O M R P J S) and `/` opens the menu; the menu's page rows, the rail's tooltips and the search control show the keys. An Apple keyboard is shown the Command sign.
+* **Undo instead of "are you sure?"** (`core.js` `undoable`). Deleting a journal entry and cancelling a watch happen on screen at once with a five-second Undo (the button, or Ctrl/Cmd+Z); the server is told only when the time is up, and the deletion is still written to the audit log.
+* **Menu aim (safe triangle): skipped.** The app has no nested menus or hover submenus.
+
+### Phase 3: motion and feel
+
+* **View transitions** (`motion.js` `swap`). A change within a page (a tab, a league, a filter in the address) cross-fades with the browser's View Transitions API, 140 ms, with a plain redraw where the API is missing. A move between pages keeps the existing handoff: it can be redirected in the middle of its fade, which a view transition cannot.
+* **Interruptible motion, springs for the interactive part** (`sheets.js`). Dialogs, drawers and sheets arrive and leave with Web Animations; a dialog is gone from the app the instant it is closed and what the eye follows is handed to a layer of its own. A sheet's release is a spring seeded with the finger's speed.
+* **Sheets that follow the finger** (`sheets.js`). On a phone the pick detail, a bet's context and Filters are sheets with a grip: they follow the finger one for one from their header, dismiss on a pull past a third of their height or a downward flick, spring back otherwise, and can be caught mid-flight. Not tried on a physical phone: checked with emulated touch in Edge.
+* **Reduced motion.** Everything above plays only when Settings > Motion resolves to Full; System follows the operating system and Reduced shows every state at once. The default stays Full by the owner's earlier decision (this machine has system animations off). The drag itself still works with Motion reduced: it is the control.
+
+### Phase 4: typography and visual details
+
+* **Tabular figures: already here** (set once on `body`).
+* **Wrapping.** Headings balance their lines; running text avoids a last line of one word.
+* **Continuous corners.** Cards, tiles, dialogs, buttons and fields use `corner-shape: squircle` where the browser draws it (radii enlarged so they read the same size); elsewhere they keep their round corners.
+
+### Phase 5: mobile and input
+
+* **Safe areas.** `viewport-fit=cover`; the top bar grows by the notch, sheets, the bottom bar, messages and the dock keep clear of the home indicator and the rounded corners.
+* **Tap targets.** On a touch screen every small control answers across at least 44 x 44 px through an invisible area around it; it is not drawn larger.
+* **One-time codes: skipped.** There is no sign-in.
+* **Predictive back: adapted.** Iridium is not an installed app, so the Android gesture preview does not apply. The Back button now closes the open sheet, dialog or command menu first, one at a time, and leaves no dead step in history.
+
+### The outlier colour
+
+Volt, `#C6F432` (`docs/BRAND.md`). The Scan action, the where-you-are marks, keyboard focus and what is yours. It was also drawn in the page's light (first as a soft form, which read as olive, then as a thin thread along the line where cyan meets violet) and taken out again the same day at the owner's request: the light is cyan and violet only. In the same change the light was made slightly brighter: each colour's strength raised to just under its legibility limit (cyan 0.22 to 0.238, violet 0.28 to 0.288) and the foot of the page keeps 58% of the strength instead of 50%. **A surge on sidebar tabs (2026-11-14):** choosing a page in the rail (or the phone's bottom bar) sends the light's current ahead for a moment, up to twelve times its pace for about a second (`SURGE` in `js/flow.js`, triggered in `js/motion.js`); tabs inside a page, leagues, games, the command menu and the keyboard do not. `docs/qa/motion/check.mjs` is 23 of 23 with two checks for it.
+
+### Found by worst-case data (`docs/qa/signature/stress.mjs`)
+
+Long team names, missing prices, sixty picks, seven-figure money, a count of one and nothing at all, at 1440, 390 and 320 px. Fixed: the top bar wrapped onto two rows when every pill and a selection chip were present (it now stays on one row and the chip gives way); at 320 px the title was cut to "Ho…" and a button ran to its card's edge; units lacked a thousands separator; a truncated team name now carries its full text as a tooltip.
+
+### Verification
+
+`python -m pytest -q` 26 passed. `docs/qa/signature/features.mjs` (new) 45 of 45. `docs/qa/signature/stress.mjs` (new) 0 findings in 45 page states. `docs/qa/interaction_qa.py` 100 of 100 (one check now accepts "Last Observed Price" as well as "Available Price": the label depends on whether the game has started). `docs/qa/motion/check.mjs` 21 of 21 (one check added: no accent in the light). `docs/qa/signature/check.mjs` 68 of 68, `polish.mjs` 21 of 21, `docs/qa/restore/check.mjs --scan` 31 of 31, `docs/qa/pricepath/qa.js` 72 and 71. All on private demo instances; nothing was run against live feeds.
+
+---
+
 ## Round 11: the supporting-text cleanup (0.10.0, 2026-11-04)
 
 **2026-11-10 (health check) fixes:** `python -m iridium backup FILE` is the form the README and DATA_SOURCES give, but the command only accepted `--dest` and exited with a usage error; it now takes the file either way. `python -m iridium ledger` always read the live record, so it printed "0 signals fired" for anyone in demo mode; it now reports the environment that was last scanned (the rule `settle` already used) and names it in the first line. One new test covers both (`test_cli_backup_takes_the_file_as_written_in_the_readme_and_ledger_reads_the_scanned_environment`); 126 pass. DATA_SOURCES said schema version 3; the file is version 5. Checked the same day: the project database passes SQLite's integrity check and upgrades from schema 4 to 5 with its automatic backup; every CLI command exits cleanly on it; 95 browser interaction checks pass and the desktop and phone sweeps show no page errors.

@@ -105,6 +105,12 @@ CREATE TABLE IF NOT EXISTS watches (
   triggered_at TEXT, triggered_payload TEXT, last_checked TEXT, note TEXT, baseline TEXT,
   UNIQUE(environment, selection_key, kind, venue)
 );
+CREATE TABLE IF NOT EXISTS model_forecasts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, created TEXT, scan_id INTEGER, environment TEXT NOT NULL DEFAULT 'live',
+  event_id TEXT, market TEXT, side TEXT, point REAL, prob REAL, p_win REAL, p_loss REAL, p_push REAL,
+  basis TEXT, status TEXT, confidence REAL, version TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_model_forecasts_sel ON model_forecasts(event_id, market, side);
 """
 
 # columns added after the first release: (table, column, ddl)
@@ -398,6 +404,18 @@ class Store:
                        confluence, psr, fair_prob, fair_source, model_prob, ev, venue, decimal, quote_source_ts, quote_captured_ts, kelly_pct, stake, policy_version,
                        json.dumps(payload, default=str), run_id or environment))
             return int(c.execute("SELECT last_insert_rowid()").fetchone()[0])
+
+    def save_forecasts(self, scan_id: Optional[int], environment: str, event_id: str, rows: Sequence[Dict[str, Any]], version: str) -> int:
+        """One row per side the model priced in this scan. `created` is when the forecast became available to Iridium."""
+        now = utcnow().isoformat()
+        with self.tx() as c:
+            c.executemany("INSERT INTO model_forecasts(created,scan_id,environment,event_id,market,side,point,prob,p_win,p_loss,p_push,basis,status,confidence,version) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                          [(now, scan_id, environment, event_id, r["market"], r["side"], r.get("point"), r["prob"], r.get("p_win"), r.get("p_loss"), r.get("p_push"),
+                            r.get("basis"), r.get("status"), r.get("confidence"), version) for r in rows])
+        return len(rows)
+
+    def forecasts(self, event_id: str, market: str, side: str) -> List[Dict[str, Any]]:
+        return [dict(r) for r in self.query("SELECT * FROM model_forecasts WHERE event_id=? AND market=? AND side=? ORDER BY created, id", (event_id, market, side))]
 
     def decisions(self, environment: Optional[str] = None, sport: Optional[str] = None, limit: int = 500, eligibility: Optional[str] = None,
                   run_id: Optional[str] = None) -> List[Dict[str, Any]]:

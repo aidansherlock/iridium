@@ -6,7 +6,7 @@
 // The most important numbers are visible at once; calculations and source records sit behind expanders.
 // Every number comes from the board payload or from the pricing engine (/api/whatif); nothing is estimated here.
 // ============================================================================
-import {C, S, esc, act, pct, pts, money, amer, fmtPt, mktLabel, when, clock, ageText, units, titleCase, SPORT_NAMES, ELIG_LABEL, REASON_TEXT, FAM, sigType, T, api, latest, isStale, evOf, hrefTo, stateOf, degraded, bookName, myBooks, copyBtn, closeBtn, on, ago, kellyX, maxBetPct, prefs, setPref, dlong, ptsH, post, del, toast, copyText, roveTabs} from "./core.js";
+import {C, S, esc, act, pct, pts, money, amer, fmtPt, mktLabel, when, stamp, stampFull, lastObserved, ageText, units, titleCase, SPORT_NAMES, ELIG_LABEL, REASON_TEXT, FAM, sigType, T, api, latest, isStale, evOf, hrefTo, stateOf, scopeOf, degraded, bookName, myBooks, copyBtn, closeBtn, on, ago, kellyX, maxBetPct, prefs, setPref, dlong, ptsH, post, del, toast, undoable, copyText, roveTabs} from "./core.js";
 import {oddsChart, initTimelines} from "./charts.js";
 
 export const L = {key: null, data: {}, openVenue: null, opts: {}, tab: ["prices", "evidence", "risk", "history"].includes(prefs().lensTab) ? prefs().lensTab : "prices"};
@@ -17,7 +17,7 @@ const evPct = x => x == null ? "N/A" : ((x >= 0 ? "+" : "") + (100 * x).toFixed(
 const stakeTxt = x => x == null ? "N/A" : money(x, x < 10 ? 2 : 0);
 const cents = c => c == null ? "N/A" : (100 * c).toFixed(1) + "¢";
 export const selText = p => `${p.side}${fmtPt(p.market, p.point)}`;
-export const playable = p => stateOf(p) === "eligible" || stateOf(p) === "research_only";
+export const playable = p => scopeOf(p) === "playable";
 export const actionable = p => p.current ? (p.current.actionable || stateOf(p) === "research_only") : playable(p);
 const amerTxt = a => a == null ? "N/A" : (a > 0 ? "+" + a : String(a));
 const pickOf = key => (S.board?.picks || []).find(x => x.selection_key === key);
@@ -43,16 +43,16 @@ export async function loadLensData(key, only = null) {
 const partError = (d, name, what) => d && d.errors && d.errors[name] ? `<div class="errbox" role="alert">${esc(what)} could not be loaded: ${esc(d.errors[name])} <button type="button" class="btn ghost sm" ${act("lens.retry", name)}>Retry</button></div>` : "";
 on("lens.retry", async name => { if (!L.key) return; await loadLensData(L.key, name); refreshLens(L.opts, "parts"); });
 /** Markers for the timeline: saved decisions and journal entries (stored records only). */
-export const historyEvents = h => h ? [...(h.decisions || []).map(d => ({t: new Date(d.created).getTime(), kind: "dec", label: `Decision ${ELIG_LABEL[d.eligibility] || d.eligibility} · ${clock(d.created)}`, data: d})), ...(h.journal || []).map(j => ({t: new Date(j.placed_at || j.created).getTime(), kind: "jr", label: `Journal: $${j.stake} at ${amer(j.odds_decimal)} · ${clock(j.placed_at || j.created)}`, data: j}))] : [];
+export const historyEvents = h => h ? [...(h.decisions || []).map(d => ({t: new Date(d.created).getTime(), kind: "dec", label: `Decision ${ELIG_LABEL[d.eligibility] || d.eligibility} · ${stamp(d.created)}`, data: d})), ...(h.journal || []).map(j => ({t: new Date(j.placed_at || j.created).getTime(), kind: "jr", label: `Journal: $${j.stake} at ${amer(j.odds_decimal)} · ${stamp(j.placed_at || j.created)}`, data: j}))] : [];
 
 // ------------------------------------------------------------------ pieces
 export function copyPriceText(p) {
-  const v = p.best_venue; return `${selText(p)} ${mktLabel(p.event.sport, p.market)} · ${p.event.away} @ ${p.event.home} · ${v ? (v.raw_price != null ? "$" + Number(v.raw_price).toFixed(2) + " (" + amer(v.decimal) + " after fees)" : amer(v.decimal)) + " at " + (v.name || bookName(v.venue)) : "no usable price"} · no-vig ${pct(p.fair_prob)} · EV ${v ? evPct(p.ev) : "N/A"} · edge ${v ? pts(p.edge) : "N/A"} · suggested stake ${actionable(p) && p.stake > 0 ? stakeTxt(p.stake) : "$0"} · ${ELIG_LABEL[stateOf(p)] || stateOf(p)} · as of ${p.current ? clock(p.current.as_of) : clock(p.scan_at)}`;
+  const v = p.best_venue; return `${selText(p)} ${mktLabel(p.event.sport, p.market)} · ${p.event.away} @ ${p.event.home} · ${v ? (v.raw_price != null ? "$" + Number(v.raw_price).toFixed(2) + " (" + amer(v.decimal) + " after fees)" : amer(v.decimal)) + " at " + (v.name || bookName(v.venue)) : "no usable price"} · no-vig ${pct(p.fair_prob)} · EV ${v ? evPct(p.ev) : "N/A"} · edge ${v ? pts(p.edge) : "N/A"} · suggested stake ${actionable(p) && p.stake > 0 ? stakeTxt(p.stake) : "$0"} · ${ELIG_LABEL[stateOf(p)] || stateOf(p)} · as of ${p.current ? stamp(p.current.as_of) : stamp(p.scan_at)}`;
 }
 export function summaryText(p) {
   const v = p.best_venue; const c = p.contract || {}; const pf = p.portfolio || {};
   return [`1. Proposition: ${selText(p)} · ${mktLabel(p.event.sport, p.market)} · ${c.period === "full_game" ? "full game" : (c.period || "")} · settles on the official score`,
-    `2. Available price: ${v ? (v.raw_price != null ? "$" + Number(v.raw_price).toFixed(2) : amer(v.decimal)) + " at " + (v.name || bookName(v.venue)) : "none"}`,
+    `2. ${lastObserved(p) ? "Last observed price" : "Available price"}: ${v ? (v.raw_price != null ? "$" + Number(v.raw_price).toFixed(2) : amer(v.decimal)) + " at " + (v.name || bookName(v.venue)) : "none"}`,
     `3. No-vig probability: ${pct(p.fair_prob)} (${p.fair_source === "pinnacle" ? "Pinnacle" : p.fair_source})`,
     `4. Net EV: ${v ? evPct(p.ev) : "N/A"} of the money risked after fees · edge ${v ? pts(p.edge) : "N/A"}`,
     `5. Approved stake: ${actionable(p) && p.stake > 0 ? stakeTxt(p.stake) + " (" + units(p.stake) + ")" : "$0"}${pf.binding ? " · limited by the " + pf.binding + " cap" : ""}`,
@@ -80,7 +80,7 @@ export function priceRuler(p, w) {
   const beLabel = row && row.breakeven_american != null ? `Break-Even ${cents(be)} (${amerTxt(row.breakeven_american)})` : `Break-Even ${cents(be)}`;
   const same = Math.abs(be - fair) < 0.0005;
   const svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Price ruler: quote ${qLabel}, no-vig ${pct(fair)}, break-even ${cents(be)}"><line x1="${Lm}" y1="${y}" x2="${W - Rm}" y2="${y}" stroke="${C.line2}" stroke-width="2"/>${ticks}${band}
-    ${quote != null ? mark(quote, "${C.cyan}", qLabel, 14) : ""}${mark(fair, "${C.t1}", `No-Vig ${pct(fair)}`, same ? 14 : 30)}${same ? "" : mark(be, "${C.violet}", beLabel, 30, 'stroke-dasharray="3 3"')}
+    ${quote != null ? mark(quote, C.cyan, qLabel, 14) : ""}${mark(fair, C.t1, `No-Vig ${pct(fair)}`, same ? 14 : 30)}${same ? "" : mark(be, C.violet, beLabel, 30, 'stroke-dasharray="3 3"')}
     ${same ? `<text x="${W - Rm}" y="${y + 32}" text-anchor="end">break-even = no-vig price (no fee at this venue)</text>` : ""}</svg>`;
   return `<div class="ruler">${svg}<div class="lg"><span><i style="background:${C.cyan}"></i>available quote</span><span><i style="background:${C.t1}"></i>no-vig price (Pinnacle)</span><span><i style="background:${C.violet}"></i>break-even after fees</span><span class="muted">scale: cost per $1 of payout${quote != null ? ` · ${quote < fair ? "green band = edge" : "red band = paying over no-vig"}` : ""}</span></div></div>`;
 }
@@ -100,7 +100,7 @@ export function venueLadder(p, w, d = null) {
     const sizeTxt = r.raw_price == null ? `<span class="muted">not published</span>` : (r.verification !== "book_read" ? `<span class="miss">not read</span>` : (r.size != null ? Math.round(r.size) + " sh" : `<span class="miss">not read</span>`));
     const ageTxt = age(r) ? `${esc(age(r))}<small class="${esc(r.quote_status)}">${esc(r.quote_status)}${r.verification && r.verification !== "feed" ? " · " + esc(r.verification) : ""}</small>` : `<span class="miss">no update time</span>`;
     return `<button type="button" class="lrow ${cls} ${i === 0 && !cls ? "best" : ""}" aria-expanded="${open}" ${act("lens.venue", r.venue)}>
-      <span class="nm c1">${esc(r.name || bookName(r.venue))}${mine.length && mine.includes(r.venue) ? `<span class="cls">yours</span>` : ""}${r.raw_price != null ? `<span class="cls">prediction</span>` : ""}${cls ? `<span class="cls">${r.point != null && r.point !== p.point ? "line " + esc(String(r.point)) : "tie " + esc(r.tie_rule || "")}</span>` : ""}<small class="mob ${esc(r.quote_status)}">${esc(r.quote_status)}${age(r) ? " · " + esc(age(r)) : ""}</small></span>
+      <span class="nm c1">${esc(r.name || bookName(r.venue))}${mine.length && mine.includes(r.venue) ? `<span class="cls yours">yours</span>` : ""}${r.raw_price != null ? `<span class="cls">prediction</span>` : ""}${cls ? `<span class="cls">${r.point != null && r.point !== p.point ? "line " + esc(String(r.point)) : "tie " + esc(r.tie_rule || "")}</span>` : ""}<small class="mob ${esc(r.quote_status)}">${esc(r.quote_status)}${age(r) ? " · " + esc(age(r)) : ""}</small></span>
       <span class="n c2">${price}</span><span class="n c3 ${r.ev > 0 ? "pos" : (r.ev < 0 ? "neg" : "")}">${evPct(r.ev)}<small>Net EV</small></span><span class="n c4">${ptsH(r.edge)}<small>Edge</small></span><span class="n c5">${feeTxt}<small>Fee</small></span><span class="n c6">${ageTxt}</span><span class="n c7">${sizeTxt}</span></button>
       ${open ? venueExplain(p, w, r) : ""}`;
   };
@@ -116,7 +116,7 @@ function venueExplain(p, w, r) {
     The no-vig price is ${pct(fair)}, so the edge is <b>${ptsH(r.edge)}</b> and the net EV is <b class="${r.ev > 0 ? "pos" : "neg"}">${evPct(r.ev)}</b> of the money risked${w.push_probability ? ` (pushes refund ${pct(w.push_probability, 1)} of the time and are their own cash flow)` : ""}${w.tie_probability ? ` (ties ${pct(w.tie_probability, 1)}: ${esc(r.tie_rule || "refund")})` : ""}.
     ${r.ev > 0 ? `${esc(kellyX())} at this price: <b>${money(r.stake, 2)}</b> (${pct(r.kelly_pct, 2)} of bankroll, full Kelly ${pct(r.full_kelly, 1)}) before exposure limits and freshness rules.` : `At or below the break-even cost there is no stake.`}
     Break-even for this venue: <b>${cents(r.breakeven_cost)}</b>${r.breakeven_american != null ? ` (${amerTxt(r.breakeven_american)})` : ""}${r.breakeven_raw != null ? `, which is an ask of about $${r.breakeven_raw.toFixed(2)} before the fee` : ""}. ${r.quote_status !== "fresh" ? `<span class="warn">This quote is ${esc(r.quote_status)}: it would carry no stake until re-verified.</span>` : ""}${r.status_reason ? ` <span class="warn">${esc(r.status_reason)}</span>` : ""}
-    <div class="muted small" style="margin-top:6px">Verified ${r.captured_ts ? esc(clock(r.captured_ts)) : "N/A"} (${esc(r.verification || "feed")}, ${esc(r.quote_status)})${r.source_ts ? ` · price changed ${esc(clock(r.source_ts))}` : " · no update time from the feed"} · size ${r.raw_price == null ? "not published by sportsbooks" : (r.size != null ? Math.round(r.size) + " shares" : "not read")}</div></div>`;
+    <div class="muted small" style="margin-top:6px" title="${esc("Fetched: " + stampFull(r.captured_ts) + " · book's time: " + stampFull(r.source_ts))}">Verified ${r.captured_ts ? esc(stamp(r.captured_ts)) : "N/A"} (${esc(r.verification || "feed")}, ${esc(r.quote_status)})${r.source_ts ? ` · price changed ${esc(stamp(r.source_ts))}` : " · no update time from the feed"} · size ${r.raw_price == null ? "not published by sportsbooks" : (r.size != null ? Math.round(r.size) + " shares" : "not read")}</div></div>`;
 }
 
 /** Evidence: supports / challenges / still unknown. Overlapping statistical windows are grouped, never counted twice. */
@@ -126,9 +126,9 @@ const FAM_GROUP = {pinnacle: ["Price movement and book prices", "one line of evi
 const SOURCE = {pinnacle: "Pinnacle price feed", market: "books' prices (The Odds API)", trend: "team game logs", matchup: "game logs (head-to-head, starters)", model: "Iridium baseline model", situational: "schedule"};
 function sigPeriod(s) {
   const e = s.evidence || {};
-  if (s.family === "pinnacle") return (e.first_ts ? `since first observation ${clock(e.first_ts)}` : "price history") + (s.fired_at ? ` · fired ${clock(s.fired_at)}` : "");
+  if (s.family === "pinnacle") return (e.first_ts ? `since first observation ${stamp(e.first_ts)}` : "price history") + (s.fired_at ? ` · fired ${stamp(s.fired_at)}` : "");
   if (s.freshness != null) return `recent games weighted · freshness ${Number(s.freshness).toFixed(2)} (${s.freshness >= 0.6 ? "mostly this season" : (s.freshness >= 0.3 ? "mixed seasons" : "mostly last season")})`;
-  return s.fired_at ? `at ${clock(s.fired_at)}` : "";
+  return s.fired_at ? `at ${stamp(s.fired_at)}` : "";
 }
 function sigSample(s) {
   const e = s.evidence || {};
@@ -177,7 +177,7 @@ export function constraints(p, w, d = null) {
   const facts = `<div class="facts">
     <div><b>Minimum Price For +EV</b><span>${esc(minP)}</span></div>
     <div><b>Break-Even At ${esc(v ? (v.name || bookName(v.venue)) : "the venue")}</b><span>${row ? cents(row.breakeven_cost) + (row.breakeven_american != null ? " (" + amerTxt(row.breakeven_american) + ")" : "") + (row.breakeven_raw != null ? ", ask ≈ $" + row.breakeven_raw.toFixed(2) : "") : (v ? pricing : "N/A")}</span></div>
-    <div><b>Now</b><span>${v ? `${amer(v.decimal)} → net EV ${evPct(p.ev)}, edge ${ptsH(p.edge)}` : "no usable price"}</span></div>
+    <div><b>${lastObserved(p) ? "Last Observed" : "Now"}</b><span>${v ? `${amer(v.decimal)} → net EV ${evPct(p.ev)}, edge ${ptsH(p.edge)}` : "no usable price"}</span></div>
     <div><b>Offer Freshness</b><span>${o ? `${esc(o.status)}${o.verified_age_min != null ? ", verified " + esc(ago(o.verified_age_min)) : ""}, limit ${Math.round(o.stale_after_min)} min` : "N/A"}</span></div>
     <div><b>Reference Freshness</b><span>${r ? `${esc(r.status)}${r.age_min != null ? ", " + esc(ageText(r.age_min)) + " old" : ""}${r.stale_after_min ? ", limit " + Math.round(r.stale_after_min) + " min" : ""}` : "N/A"}</span></div>
     <div><b>Kickoff</b><span>${cur && cur.minutes_to_start != null ? (cur.minutes_to_start <= 0 ? "started" : "in " + esc(ageText(cur.minutes_to_start))) : esc(when(p.event.commence))}</span></div>
@@ -202,7 +202,7 @@ const priceTxt = v => v ? (v.raw_price != null ? "$" + Number(v.raw_price).toFix
 export function basisLine(p) {
   const v = p.best_venue; const cur = p.current; const st = S.status || {};
   const feed = v ? (v.raw_price != null ? `${v.name || bookName(v.venue)} order book (${v.verification === "book_read" ? "book read" : "displayed price"})` : `${v.name || bookName(v.venue)} via ${st.provider || "the odds feed"} (displayed price, no size)`) : "no venue quote";
-  return `${feed} · ${p.fair_source === "pinnacle" ? "Pinnacle" : titleCase(String(p.fair_source || "").replace("_", " "))} reference, ${st.devig_method || "power"} devig · as of ${cur ? clock(cur.as_of) : clock(p.scan_at)} · ${(st.last_mode || st.mode) === "demo" ? "demo data" : (st.environment || "")}`;
+  return `${feed} · ${p.fair_source === "pinnacle" ? "Pinnacle" : titleCase(String(p.fair_source || "").replace("_", " "))} reference, ${st.devig_method || "power"} devig · as of ${cur ? stamp(cur.as_of) : stamp(p.scan_at)} · ${(st.last_mode || st.mode) === "demo" ? "demo data" : (st.environment || "")}`;
 }
 export function lensHead(p, opts = {}) {
   const c = p.contract || {};
@@ -217,12 +217,12 @@ export function lensSummary(p) {
   const stakeOk = actionable(p) && p.stake > 0;
   const port = S.board?.portfolio || {};
   return `<div class="lsum" aria-label="Decision summary">
-    <div><b>Available Price</b><span class="${v ? "" : "muted"}">${esc(priceTxt(v))}</span><small>${v ? esc(v.name || bookName(v.venue)) + (v.raw_price != null ? " · " + amer(v.decimal) + " after fees" : "") + (myBooks().includes(v.venue) ? " · yours" : "") : "no usable price"}</small></div>
+    <div><b>${lastObserved(p) ? "Last Observed Price" : "Available Price"}</b><span class="${v ? "" : "muted"}">${esc(priceTxt(v))}</span><small>${v ? esc(v.name || bookName(v.venue)) + (v.raw_price != null ? " · " + amer(v.decimal) + " after fees" : "") + (myBooks().includes(v.venue) ? " · yours" : "") : "no usable price"}</small></div>
     <div><b>${T("fair", "No-Vig")}</b><span>${pct(p.fair_prob)}</span><small>${esc(p.fair_source === "pinnacle" ? "Pinnacle" : p.fair_source)}</small></div>
     <div><b>${T("ev", "Net EV")}</b><span class="${v ? (p.ev > 0 ? "pos" : (p.ev < 0 ? "neg" : "")) : "muted"}">${v ? evPctC(p.ev) : "N/A"}</span><small>${v ? "edge " + ptsH(p.edge) + " · after fees" : (p.min_price_american != null ? "needs " + esc(amerTxt(p.min_price_american)) + " or better" : "")}</small></div>
     <div><b>${T("kelly", "Suggested Stake")}</b><span>${stakeOk ? stakeTxt(p.stake) : "$0"}</span><small>${stakeOk ? `${units(p.stake)} · ${pct(p.kelly_pct, 2)} of bankroll${pf.binding ? ` · ${esc(pf.binding)} cap` : ""}` : esc(REASON_TEXT[(cur?.reasons || p.reason_codes || [])[0]] ? titleCase(String((cur?.reasons || p.reason_codes)[0]).replace(/_/g, " ")) : "no stake")}</small></div>
     <div><b>${T("exposure", "Actual Exposure")}</b><span>${pf.exposure_before != null ? `${money(pf.exposure_before)} <span class="muted" style="font-weight:500">/</span> ${money(pf.exposure_after)}` : money(port.open ?? 0)}</span><small>${pf.exposure_before != null ? "before / after this stake" : ""}${pf.room_left?.total != null ? ` · ${money(pf.room_left.total)} left under total cap` : (port.remaining != null ? ` · ${money(port.remaining)} of ${money(port.caps?.total ?? 0)} left` : "")}</small></div>
-    <div><b>Verified</b><span class="${esc(o ? o.status : (v ? v.quote_status : ""))}" style="font-size:14px">${o ? esc(titleCase(o.status)) : (v ? esc(titleCase(v.quote_status)) : "N/A")}</span><small>${o && o.verified_age_min != null ? esc(ago(o.verified_age_min)) + ` · limit ${Math.round(o.stale_after_min)} min` : (v && v.captured_ts ? esc(clock(v.captured_ts)) + " · " + esc(v.verification) : "no verification time")}</small></div>
+    <div><b>Verified</b><span class="${esc(o ? o.status : (v ? v.quote_status : ""))}" style="font-size:14px">${o ? esc(titleCase(o.status)) : (v ? esc(titleCase(v.quote_status)) : "N/A")}</span><small>${o && o.verified_age_min != null ? esc(ago(o.verified_age_min)) + ` · limit ${Math.round(o.stale_after_min)} min` : (v && v.captured_ts ? esc(stamp(v.captured_ts)) + " · " + esc(v.verification) : "no verification time")}</small></div>
     <div class="basis">${esc(basisLine(p))}${degraded() ? ' · <span class="warn">status refresh failed</span>' : ""}</div></div>`;
 }
 function pricesTab(p, w, d = null) {
@@ -232,8 +232,9 @@ function pricesTab(p, w, d = null) {
   return `<section class="lq" aria-label="Prices">
     <div class="facts"><div><b>Contract</b><span>${esc(selText(p))} · ${esc(mktLabel(p.event.sport, p.market))}${c.tie_rule === "push" && c.tie_probability > 0 ? " · tie pushes" : (c.venue_contract ? ` · tie: ${esc(c.venue_contract.tie_rule)}` : "")}</span></div>
       <div><b>Size</b>${sizeTxt}</div><div><b>Fee</b>${feeTxt}</div>
-      <div><b>Price Changed</b><span>${v && v.source_ts ? esc(clock(v.source_ts)) + " (" + esc(ago(v.price_age_min)) + ")" : `<span class="miss">not reported by the feed</span>`}</span></div>
-      <div><b>Availability Verified</b><span>${v && v.captured_ts ? esc(clock(v.captured_ts)) + " · " + esc(v.verification) + " · " : ""}${cur?.offer ? `<span class="${esc(cur.offer.status)}">${esc(cur.offer.status)}</span>` : (v ? `<span class="${esc(v.quote_status)}">${esc(v.quote_status)}</span>` : `<span class="miss">N/A</span>`)}</span></div>
+      <div><b>Price Changed</b><span title="${esc("Book's time: " + stampFull(v?.source_ts))}">${v && v.source_ts ? esc(stamp(v.source_ts)) + " (" + esc(ago(cur?.offer ? cur.offer.price_age_min : v.price_age_min)) + ")" : `<span class="miss">not reported by the feed</span>`}</span></div>
+      <div><b>Availability Verified</b><span title="${esc("Fetched: " + stampFull(v?.captured_ts))}">${v && v.captured_ts ? esc(stamp(v.captured_ts)) + " (" + esc(ago(cur?.offer ? cur.offer.verified_age_min : v.verified_age_min)) + ") · " + esc(v.verification) + " · " : ""}${cur?.offer ? `<span class="${esc(cur.offer.status)}">${esc(cur.offer.status)}</span>` : (v ? `<span class="${esc(v.quote_status)}">${esc(v.quote_status)}</span>` : `<span class="miss">N/A</span>`)}</span></div>
+      <div><b>Event Status</b><span title="${esc("Start: " + stampFull(p.event.commence) + " · ages measured at " + stampFull(cur?.as_of))}">${cur && cur.minutes_to_start != null ? (cur.minutes_to_start <= 0 ? `<span class="expired">Started ${esc(ageText(-cur.minutes_to_start))} ago</span>` : "Scheduled · starts in " + esc(ageText(cur.minutes_to_start))) : esc(when(p.event.commence))}</span></div>
       <div><b>Minimum Price For +EV</b><span>${p.min_price_american != null ? esc(amerTxt(p.min_price_american)) : (p.min_price_decimal ? amer(p.min_price_decimal) : "N/A")}</span></div></div>
     <h3>Price Ruler</h3>${priceRuler(p, w)}
     <h3>Every Venue, Same Contract</h3><div data-part="ladder">${venueLadder(p, w, d)}</div>
@@ -250,7 +251,7 @@ function evidenceTab(p) {
 export function watchBox(p, d) {
   const ws = d?.watches; const v = p.best_venue;
   const list = ws == null ? (d && d.errors && d.errors.watches ? partError(d, "watches", "Watches") : `<div class="skeleton" style="min-height:24px"></div>`)
-    : (ws.length ? `<div class="hist">${ws.map(w => `<div class="hrec"><span class="w ${esc(w.status)}">${esc(titleCase(w.status))}</span><span class="grow">${w.kind === "target_price" ? `Target price ${amer(w.threshold)}${w.venue ? " at " + esc(bookName(w.venue)) : " at any venue"}` : `Eligibility change from ${esc(ELIG_LABEL[w.baseline] || w.baseline || "?")}`}${w.status === "triggered" && w.triggered_payload ? ` · fired ${esc(clock(w.triggered_at))}${w.triggered_payload.decimal ? " at " + amer(w.triggered_payload.decimal) : (w.triggered_payload.to ? " → " + esc(ELIG_LABEL[w.triggered_payload.to] || w.triggered_payload.to) : "")}` : (w.expires ? ` · until ${esc(when(w.expires))}` : "")}</span>${w.status === "active" ? `<button type="button" class="btn ghost sm" ${act("lens.watch.cancel", w.id)}>Cancel</button>` : ""}</div>`).join("")}</div>` : `<div class="none">No watch on this selection.</div>`);
+    : (ws.length ? `<div class="hist">${ws.map(w => `<div class="hrec"><span class="w ${esc(w.status)}">${esc(titleCase(w.status))}</span><span class="grow">${w.kind === "target_price" ? `Target price ${amer(w.threshold)}${w.venue ? " at " + esc(bookName(w.venue)) : " at any venue"}` : `Eligibility change from ${esc(ELIG_LABEL[w.baseline] || w.baseline || "?")}`}${w.status === "triggered" && w.triggered_payload ? ` · fired ${esc(stamp(w.triggered_at))}${w.triggered_payload.decimal ? " at " + amer(w.triggered_payload.decimal) : (w.triggered_payload.to ? " → " + esc(ELIG_LABEL[w.triggered_payload.to] || w.triggered_payload.to) : "")}` : (w.expires ? ` · until ${esc(when(w.expires))}` : "")}</span>${w.status === "active" ? `<button type="button" class="btn ghost sm" ${act("lens.watch.cancel", w.id)}>Cancel</button>` : ""}</div>`).join("")}</div>` : `<div class="none">No watch on this selection.</div>`);
   const dflt = v && v.decimal > 1 ? (v.american ?? amer(v.decimal).replace("+", "")) : "";
   const alertsOff = S.status?.user?.notify_watches === false;
   return `<h3>${T("watch", "Watch This Contract")}</h3>${list}
@@ -289,7 +290,17 @@ on("lens.watch.add", async (key, el) => {                                       
   await addWatch(key, {kind: "target_price", threshold: Math.round(dec * 1000) / 1000, venue});
 });
 on("lens.watch.elig", key => addWatch(key, {kind: "eligibility"}));
-on("lens.watch.cancel", async id => { await del(`/api/watches/${id}`); toast("Watch cancelled"); if (L.key) { await loadLensData(L.key, "watches"); refreshLens(L.opts, "parts"); } });
+on("lens.watch.cancel", id => {
+  const key = L.key, d = key && L.data[key]; const ws = d && d.watches; const i = ws ? ws.findIndex(w => w.id === id) : -1;
+  const again = async () => { if (L.key === key) { await loadLensData(key, "watches"); refreshLens(L.opts, "parts"); } };
+  if (i < 0) return del(`/api/watches/${id}`).then(again);
+  const w = ws[i];
+  undoable("Watch cancelled.", {
+    apply: () => { ws.splice(i, 1); if (L.key === key) refreshLens(L.opts, "parts"); },
+    commit: async () => { await del(`/api/watches/${id}`); await again(); },
+    revert: () => { ws.splice(Math.min(i, ws.length), 0, w); if (L.key === key) refreshLens(L.opts, "parts"); },
+  });
+});
 function riskTab(p, w, d = null) {
   const stakeOk = actionable(p) && p.stake > 0;
   return `<section class="lq" aria-label="Risk"><div data-part="constraints">${constraints(p, w, d)}</div>
@@ -316,7 +327,7 @@ export function lensHtml(p, data, opts = {}) {
   return lensHead(p, opts) + lensSummary(p) + `<div class="lbody in" role="tabpanel">${lensBody(p, data)}</div>` + actions;
 }
 export const eligChip = p => { if (degraded() && stateOf(p) !== "research_only") return `<span class="elig unverified">Status Unknown</span>`; const now = stateOf(p); return `<span class="elig ${esc(now)}">${esc(ELIG_LABEL[now] || now)}</span>${p.current && p.current.changed ? `<span class="muted small">was ${esc(ELIG_LABEL[p.eligibility] || p.eligibility)}</span>` : ""}`; };
-export const priceRow = (p, x, lab) => x ? `<div class="kv" style="margin-bottom:8px"><b>${esc(lab)}</b><span><b>${x.raw_price != null ? "$" + Number(x.raw_price).toFixed(2) + " (" + amer(x.decimal) + " after fees)" : amer(x.decimal)}</b> at ${esc(x.name || bookName(x.venue))}${x.point != null && p.market !== "h2h" ? `, line ${esc(fmtPt(p.market, x.point).trim())}` : ""}</span><b>Price changed</b><span>${x.source_ts ? clock(x.source_ts) + " (" + ago(x.price_age_min) + ")" : "not reported by the feed"}</span><b>Availability verified</b><span>${x.captured_ts ? clock(x.captured_ts) + " · " + esc(x.verification) : "N/A"} · <span class="${esc(x.quote_status)}">${esc(x.quote_status)}</span>${x.status_reason ? " · " + esc(x.status_reason) : ""}</span>${x.raw_price != null ? `<b>Size</b><span>${x.size != null ? Math.round(x.size) + " shares on the book" : "not read"}${x.fee ? ` · fee ${money(x.fee, 2)} for the order` : (x.fee_known ? "" : " · fee unknown")}${x.partial ? " · partial fill" : ""}</span>` : ""}</div>` : "";
+export const priceRow = (p, x, lab) => x ? `<div class="kv" style="margin-bottom:8px"><b>${esc(lab)}</b><span><b>${x.raw_price != null ? "$" + Number(x.raw_price).toFixed(2) + " (" + amer(x.decimal) + " after fees)" : amer(x.decimal)}</b> at ${esc(x.name || bookName(x.venue))}${x.point != null && p.market !== "h2h" ? `, line ${esc(fmtPt(p.market, x.point).trim())}` : ""}</span><b>Price changed</b><span title="${esc("Book's time: " + stampFull(x.source_ts))}">${x.source_ts ? stamp(x.source_ts) + " (" + ago(x.price_age_min) + ")" : "not reported by the feed"}</span><b>Availability verified</b><span title="${esc("Fetched: " + stampFull(x.captured_ts))}">${x.captured_ts ? stamp(x.captured_ts) + " (" + ago(x.verified_age_min) + ") · " + esc(x.verification) : "N/A"} · <span class="${esc(x.quote_status)}">${esc(x.quote_status)}</span>${x.status_reason ? " · " + esc(x.status_reason) : ""}</span>${x.raw_price != null ? `<b>Size</b><span>${x.size != null ? Math.round(x.size) + " shares on the book" : "not read"}${x.fee ? ` · fee ${money(x.fee, 2)} for the order` : (x.fee_known ? "" : " · fee unknown")}${x.partial ? " · partial fill" : ""}</span>` : ""}</div>` : "";
 
 const dataFor = key => (L.data[key] && L.data[key].scan === (S.status?.scan_id ?? 0)) ? L.data[key] : null;
 /** Render (or re-render) the panel for `key` into `el`, then load the engine data and fill the parts that need it in place

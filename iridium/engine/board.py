@@ -128,12 +128,7 @@ def build_picks(event: Event, spec: SportSpec, views: Dict[str, MarketView], con
                 conflicts.append(f"{signal_label(s.family, s.type)} favours {s.side} ({s.score:.0f})")
         # the model probability is stored on the SAME basis as the reference and the calibration scorer: P(win | decided).
         # For a spread or total the unconditional P(win) is lower than that by exactly the push mass; win=.50/loss=.40/push=.10 -> 55.56%.
-        model_prob = None
-        if model_out is not None:
-            tri = model_out.side_triple(c.market, c.side, event.home, event.away)
-            if tri is not None and tri.win is not None:
-                dec = float(tri.win) + float(tri.loss or 0.0)
-                model_prob = (float(tri.win) / dec) if dec > 0 else None
+        model_prob = decided_prob(model_out, c.market, c.side, event.home, event.away)
         contract = sportsbook_contract(event, c.market, c.side, ov.point, three_way).to_dict()
         contract["tie_probability"] = tie_probability(event.sport, c.market, three_way)
         contract["push_probability"] = pricing.get("push_probability", 0.0)
@@ -160,6 +155,17 @@ def build_picks(event: Event, spec: SportSpec, views: Dict[str, MarketView], con
             p.explanation.insert(-1, "Price: " + pricing["price_note"])
         picks.append(p)
     return picks
+
+
+def decided_prob(model_out, market: str, side: str, home: str, away: str) -> Optional[float]:
+    """The model's P(win | decided) for one exact side: its win leg over win + loss, None when the model has no leg for it."""
+    if model_out is None:
+        return None
+    tri = model_out.side_triple(market, side, home, away)
+    if tri is None or tri.win is None:
+        return None
+    dec = float(tri.win) + float(tri.loss or 0.0)
+    return (float(tri.win) / dec) if dec > 0 else None
 
 
 def _tier(conf: float, psr: float, ev: float, elig: str, s: Settings) -> Optional[str]:
@@ -210,6 +216,108 @@ def assemble(picks: List[Pick], settings: Settings, open_exposure: Optional[Dict
     return Board(chosen, counts, note, ecounts, POLICY_VERSION, summary)
 
 
+def offer_now(v: Dict[str, object], settings: Settings, now: datetime, mts: Optional[float]) -> tuple:
+    """One stored quote (a pick's venue or a game's book quote) as it stands at `now`: (offer, reason codes). Status and
+    both ages are measured at the evaluation time, never copied from the scan, so a price from two days ago cannot read
+    "just now". `v` carries venue (or book), verification, source_ts and captured_ts."""
+    reasons: List[str] = []
+    stale, expire = freshness_limits(settings, book_class(v.get("venue") or v.get("book") or ""), v.get("verification") or "feed", mts)
+    src = parse_iso(v["source_ts"]) if v.get("source_ts") else None
+    cap = parse_iso(v["captured_ts"]) if v.get("captured_ts") else None
+    ages = [(now - t).total_seconds() / 60.0 for t in (src, cap) if t]
+    cerr = clock_error(src, cap, now)
+    if cerr:
+        st = "unknown"                 # a book or capture clock after the evaluation time is a data error, never fresh
+        reasons.append("quote_clock_error")
+    elif (v.get("verification") or "feed") in ("indicative", "cached"):
+        st = "unverified"
+        reasons.append("quote_unverified")
+    elif src is None and (v.get("verification") or "feed") != "book_read":
+        st = "unknown"
+        reasons.append("quote_clock_unknown")
+    else:
+        st = age_status(max(ages) if ages else None, stale, expire, True)
+        if st == "stale":
+            reasons.append("quote_stale")
+        elif st == "expired":
+            reasons.append("quote_expired")
+        elif st == "unknown":
+            reasons.append("quote_clock_unknown")
+    if not v.get("fee_known", True):
+        reasons.append("fee_unknown")
+    age = lambda t: ((round((now - t).total_seconds() / 60.0, 1) if cerr else round(max(0.0, (now - t).total_seconds() / 60.0), 1)) if t else None)
+    return {"status": st, "clock_error": cerr or None, "price_age_min": age(src), "verified_age_min": age(cap),
+            "stale_after_min": round(stale, 1), "expire_after_min": round(expire, 1)}, reasons
+
+
+def venue_now(v: Optional[Dict[str, object]], settings: Settings, now: datetime, mts: Optional[float]) -> Optional[Dict[str, object]]:
+    """A copy of a stored venue quote with its status and ages re-read at `now` (the scan's own status is kept as scan_status)."""
+    if not v:
+        return v
+    o, _ = offer_now(v, settings, now, mts)
+    key = "quote_status" if "quote_status" in v else "status"
+    st = "suspended" if v.get(key) == "suspended" else o["status"]      # a suspension is the venue's state, not an age
+    if st == "fresh" and mts is not None and mts <= 0:
+        st = "expired"                                                  # at kickoff nothing pregame is current, however recent the capture
+    out = {**v, key: st, "scan_status": v.get(key), "price_age_min": o["price_age_min"], "verified_age_min": o["verified_age_min"]}
+    if "age_min" in v:
+        out["age_min"] = o["price_age_min"] if o["price_age_min"] is not None else o["verified_age_min"]
+    return out
+
+
+def model_sides(e: Dict[str, object]) -> Dict[str, Dict[str, Dict[str, object]]]:
+    """The model's estimate for every quoted side of a stored game, from that scan's own model record and on the ONE basis
+    the no-vig reference uses: P(win | decided), with the push leg beside it. The Research table reads this, the board's
+    model_prob and the model signal are built from the same legs, so one scan cannot show two different model numbers."""
+    m = e.get("model")
+    if not m:
+        return {}
+    from ..core.prob import Triple
+    tri = lambda t: Triple(t["p_win"], t["p_loss"], t["p_push"]) if t else None
+    mo = ModelOutput(home_prob=m.get("home_prob"), away_prob=m.get("away_prob"), draw_prob=m.get("draw_prob") or 0.0,
+                     over_triple=tri(m.get("total_triple")), cover_triple=tri(m.get("spread_triple")))
+    home, away = e["event"]["home"], e["event"]["away"]
+    out: Dict[str, Dict[str, Dict[str, object]]] = {}
+    for market, mv in (e.get("markets") or {}).items():
+        for side in mv.get("sides") or {}:
+            prob = decided_prob(mo, market, side, home, away)
+            if prob is None:
+                continue
+            t = mo.side_triple(market, side, home, away)
+            out.setdefault(market, {})[side] = {"prob": prob, "p_win": t.win, "p_loss": t.loss, "p_push": t.push, "basis": "P(win | decided)"}
+    return out
+
+
+def project_event(e: Dict[str, object], settings: Settings, now: Optional[datetime] = None) -> Dict[str, object]:
+    """What a stored game looks like NOW, for Research: whether it has started, every book quote's status and age at the
+    evaluation time, and the model's sides on the reference's basis. The scan record is untouched. A fixture sample is read
+    at its own fixed as_of (reproducible, labelled "sample"); every other game at the wall clock."""
+    fixed = e.get("as_of") if e.get("data_label") == "fixture" else None
+    now = now or (parse_iso(fixed) if fixed else utcnow())
+    commence = parse_iso(e["event"]["commence"]) if e["event"].get("commence") else None
+    mts = (commence - now).total_seconds() / 60.0 if commence else None
+    markets: Dict[str, object] = {}
+    pins: List[Dict[str, object]] = []
+    for m, mv in (e.get("markets") or {}).items():
+        sides = {}
+        for name, s in (mv.get("sides") or {}).items():
+            s2 = {**s, "pinnacle": venue_now(s.get("pinnacle"), settings, now, mts), "best": venue_now(s.get("best"), settings, now, mts)}
+            for k in ("quotes", "better_numbers"):
+                if s.get(k):
+                    s2[k] = [venue_now(q, settings, now, mts) for q in s[k]]
+            if s2["pinnacle"]:
+                pins.append(s2["pinnacle"])
+            sides[name] = s2
+        markets[m] = {**mv, "sides": sides}
+    fresh = dict(e.get("freshness") or {})
+    aged = [q for q in pins if q.get("age_min") is not None]
+    if aged:
+        oldest = max(aged, key=lambda q: q["age_min"])
+        fresh["pinnacle_age_min"], fresh["pinnacle_status"] = oldest["age_min"], oldest["status"]
+    return {"markets": markets, "freshness": fresh, "model_sides": model_sides(e),
+            "current": {"as_of": now.isoformat(), "clock": "sample" if fixed else "now", "minutes_to_start": (round(mts, 1) if mts is not None else None), "started": mts is not None and mts <= 0}}
+
+
 # ---------------------------------------------------------------- read-time status projection
 def project_status(d: Dict[str, object], settings: Settings, now: Optional[datetime] = None) -> Dict[str, object]:
     """What a stored decision looks like NOW: the snapshot is untouched; ages and kickoff are re-evaluated on read.
@@ -224,32 +332,8 @@ def project_status(d: Dict[str, object], settings: Settings, now: Optional[datet
     out: Dict[str, object] = {"as_of": now.isoformat(), "minutes_to_start": (round(mts, 1) if mts is not None else None)}
     v = d.get("best_venue")
     if v:
-        stale, expire = freshness_limits(settings, book_class(v["venue"]), v.get("verification") or "feed", mts)
-        src = parse_iso(v["source_ts"]) if v.get("source_ts") else None
-        cap = parse_iso(v["captured_ts"]) if v.get("captured_ts") else None
-        ages = [(now - t).total_seconds() / 60.0 for t in (src, cap) if t]
-        cerr = clock_error(src, cap, now)
-        if cerr:
-            st = "unknown"                 # a book or capture clock after the evaluation time is a data error, never fresh
-            reasons.append("quote_clock_error")
-        elif (v.get("verification") or "feed") in ("indicative", "cached"):
-            st = "unverified"
-            reasons.append("quote_unverified")
-        elif src is None and (v.get("verification") or "feed") != "book_read":
-            st = "unknown"
-            reasons.append("quote_clock_unknown")
-        else:
-            st = age_status(max(ages) if ages else None, stale, expire, True)
-            if st == "stale":
-                reasons.append("quote_stale")
-            elif st == "expired":
-                reasons.append("quote_expired")
-            elif st == "unknown":
-                reasons.append("quote_clock_unknown")
-        if not v.get("fee_known", True):
-            reasons.append("fee_unknown")
-        out["offer"] = {"status": st, "clock_error": cerr or None, "price_age_min": ((round((now - src).total_seconds() / 60.0, 1) if cerr else round(max(0.0, (now - src).total_seconds() / 60.0), 1)) if src else None),
-                        "verified_age_min": ((round((now - cap).total_seconds() / 60.0, 1) if cerr else round(max(0.0, (now - cap).total_seconds() / 60.0), 1)) if cap else None), "stale_after_min": round(stale, 1), "expire_after_min": round(expire, 1)}
+        out["offer"], offer_reasons = offer_now(v, settings, now, mts)
+        reasons += offer_reasons
     ref = ((d.get("freshness") or {}).get("reference")) or {}
     if ref:
         cls = "sharp" if d.get("fair_source") == "pinnacle" else "soft"

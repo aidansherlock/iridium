@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Dict, List, Optional, Tuple
 
-from .. import sports
+from .. import __version__, sports
 from ..config import Settings
 from ..data.providers import DemoProvider, LiveProvider, Provider
 from ..data.store import Store
@@ -54,6 +54,7 @@ class EventView:
     props: Dict[str, object] = field(default_factory=dict)     # player props fetched for this game (demo: generated)
     freshness: Dict[str, object] = field(default_factory=dict) # quote ages / status for the latest snapshot
     coverage: Dict[str, object] = field(default_factory=dict)  # which inputs were available for this game
+    forecasts: List[Dict[str, object]] = field(default_factory=list)   # this scan's model forecast per exact side (stored by run_scan, not sent to the UI)
 
     def to_dict(self) -> Dict[str, object]:
         return {
@@ -242,7 +243,7 @@ def analyse_event(event: Event, history: List[Snapshot], profiles, settings: Set
                       "total_triple": model_out.over_triple.as_dict() if model_out.over_triple else None,
                       "spread_triple": model_out.cover_triple.as_dict() if model_out.cover_triple else None,
                       "confidence": model_out.confidence, "missing_inputs": model_out.missing_inputs, "status": model_out.status,
-                      "notes": model_out.notes, "inputs": model_out.inputs_used}
+                      "notes": model_out.notes, "inputs": model_out.inputs_used, "version": f"iridium {__version__}"}
     try:
         from ..stats import windows as win
         windows = win.event_windows_summary(home_prof, away_prof)
@@ -257,6 +258,15 @@ def analyse_event(event: Event, history: List[Snapshot], profiles, settings: Set
         [{"market": c.market, "side": c.side, "score": c.score, "families_for": c.families_for, "families_against": c.families_against, "breakdown": c.breakdown, "explanation": c.explanation} for c in confs],
         trend_table, matchup_info, model_dict, _pinnacle_history(history, settings.devig_method, spec.three_way), windows, {}, _freshness(latest, now, settings), coverage,
     )
+    if model_out is not None:
+        for m, mv in views.items():
+            for name, ov in mv.outcomes.items():
+                prob = board_mod.decided_prob(model_out, m, name, event.home, event.away)
+                if prob is None:
+                    continue
+                tri = model_out.side_triple(m, name, event.home, event.away)
+                ev_view.forecasts.append({"market": m, "side": name, "point": ov.point, "prob": prob, "p_win": tri.win, "p_loss": tri.loss, "p_push": tri.push,
+                                          "basis": "P(win | decided)", "status": model_out.status, "confidence": model_out.confidence})
     return ev_view, signals, picks
 
 
@@ -468,6 +478,8 @@ def run_scan(settings: Settings, store: Store, sport_keys: Optional[List[str]] =
                 profiles = provider.profiles(ev)
                 ev_view, sigs, picks = analyse_event(ev, history, profiles, settings, ledger, now, environment)
                 _track_stats(store, ev, profiles, ev_view, mode)
+                if ev_view.forecasts:
+                    store.save_forecasts(scan_id, environment, ev.id, ev_view.forecasts, f"iridium {__version__}")
                 events_out.append(ev_view)
                 all_signals += sigs
                 all_picks += picks

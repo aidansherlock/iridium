@@ -3,7 +3,7 @@
 // Recommendations (the board's own eligible decisions, paper results), Signals (movement scores
 // graded by close and result), Your Bets (the journal summary). Never blended into one number.
 // ============================================================================
-import {S, SPORTS, SPORT_NAMES, esc, act, pct, signed, pts, money, when, dshort, abbr, fmtPt, mktLabel, T, titleCase, api, latest, isStale, skeleton, errorBox, on, emit, demoBanner, post, toast, bookName, ptsH, PP, C, roveTabs} from "../core.js";
+import {S, SPORTS, SPORT_NAMES, esc, act, pct, signed, pts, money, when, dshort, abbr, fmtPt, mktLabel, T, titleCase, api, latest, isStale, skel, errorBox, on, emit, demoBanner, post, toast, bookName, ptsH, PP, C, roveTabs} from "../core.js";
 
 export const P = {scope: "signals", env: null, sport: "", since: "", until: "", data: null, error: null, loading: false, extra: {}};
 
@@ -14,10 +14,12 @@ export async function loadPerformance() {
   catch (e) { if (!isStale(e)) P.error = e.message; }
   P.loading = false;
 }
+/** The page's own shape while its first read is on the way: cohort line, scope tabs, four tiles, two tables. */
+const perfSkeleton = () => skel.page(`<div class="skline">${skel.bar(52, 32)}</div><div class="skline">${skel.bar(44, 34)}</div>${skel.tiles(4, "")}<div class="grid two">${skel.card(6, 300)}${skel.card(6, 300)}</div>`);
 export function renderPerformance(root) {
   if (S.route.params.scope) { P.scope = S.route.params.scope; delete S.route.params.scope; }   // consumed once: a tab click afterwards must win
-  if (!P.data && !P.error && !P.loading) { root.innerHTML = skeleton(5); loadPerformance().then(emit); return; }
-  if (P.loading && !P.data) { root.innerHTML = skeleton(5); return; }
+  if (!P.data && !P.error && !P.loading) { root.innerHTML = perfSkeleton(); loadPerformance().then(emit); return; }
+  if (P.loading && !P.data) { root.innerHTML = perfSkeleton(); return; }
   if (P.error && !P.data) { root.innerHTML = errorBox(P.error, "pf.reload"); return; }
   const d = P.data;
   const cohort = `<div class="cohort" role="group" aria-label="Cohort"><label>Environment<select data-change="pf.env">${["live", "demo", "replay"].map(x => `<option value="${x}" ${d.environment === x ? "selected" : ""}>${titleCase(x)}</option>`).join("")}</select></label>
@@ -37,7 +39,7 @@ const EXTRA_URL = {model: "/api/calibration", execution: "/api/execution", portf
 function extraScope(scope, d) {
   const key = `${scope}:${d.environment}:${P.sport}`;
   const x = P.extra[key];
-  if (!x) { api(`${EXTRA_URL[scope]}?environment=${esc(d.environment)}${P.sport ? "&sport=" + P.sport : ""}`).then(r => { P.extra[key] = r; emit(); }).catch(e => { P.extra[key] = {error: e.message}; emit(); }); return skeleton(4); }
+  if (!x) { api(`${EXTRA_URL[scope]}?environment=${esc(d.environment)}${P.sport ? "&sport=" + P.sport : ""}`).then(r => { P.extra[key] = r; emit(); }).catch(e => { P.extra[key] = {error: e.message}; emit(); }); return skel.page(skel.tiles(4, "") + skel.rows(5)); }
   if (x.error) return errorBox(x.error, "pf.reload");
   if (scope === "model") return modelScope(x);
   if (scope === "execution") return executionScope(x);
@@ -89,11 +91,11 @@ function signals(d) {
     <div class="tile"><div class="v">${ptsH(o.avg_clv_points)}</div><div class="l">${T("signal_clv", "Avg. Signal CLV (pp)")}</div><div class="s">${o.graded_close || 0} Qualified Closes</div></div>
     <div class="tile"><div class="v">${o.win_rate != null ? pct(o.win_rate, 0) : "N/A"}</div><div class="l">Win Rate</div><div class="s">${o.results || 0} Decided · Pushes Excluded</div></div>
     <div class="tile"><div class="v">${o.fired || 0}</div><div class="l">Signals Fired</div><div class="s">${range}</div></div></div>
-    <div class="grid two"><div class="card"><h2>${T("bands", "Rating Bands")}</h2><div class="tblwrap"><table class="tbl compact"><thead><tr><th>Band</th><th class="num">Fired</th><th class="num">Record</th><th class="num">Win Rate</th><th class="num">Beat The Close</th><th class="num">Avg. Signal CLV (${PP})</th></tr></thead><tbody>
+    <div class="grid two"><div class="card"><h2>${T("bands", "Rating Bands")}</h2><div class="tblwrap"><table class="tbl compact keep"><thead><tr><th>Band</th><th class="num">Fired</th><th class="num">Record</th><th class="num">Win Rate</th><th class="num">Beat The Close</th><th class="num">Avg. Signal CLV (${PP})</th></tr></thead><tbody>
       ${(d.signals.bands || []).map(b => `<tr><td><b>${esc(b.label)}</b></td><td class="num">${b.fired}</td><td class="num">${b.results ? b.wins + "-" + b.losses : "N/A"}</td><td class="num">${b.win_rate != null ? pct(b.win_rate, 0) : "N/A"}${iv(b)}${b.small_sample && b.results ? ' <span class="chip warn">Small Sample</span>' : ""}</td><td class="num">${b.beat_rate != null ? pct(b.beat_rate, 0) + `<span class="sub">Of ${b.graded_close}</span>` : "N/A"}</td><td class="num">${ptsH(b.avg_clv_points)}</td></tr>`).join("")}</tbody></table></div></div>
-    <div class="card"><h2>${T("cumulative", "Cumulative Thresholds")}</h2><div class="tblwrap"><table class="tbl compact"><thead><tr><th>Rating</th><th class="num">Fired</th><th class="num">Record</th><th class="num">Win Rate</th><th class="num">Beat The Close</th><th class="num">Pending</th></tr></thead><tbody>
+    <div class="card"><h2>${T("cumulative", "Cumulative Thresholds")}</h2><div class="tblwrap"><table class="tbl compact keep"><thead><tr><th>Rating</th><th class="num">Fired</th><th class="num">Record</th><th class="num">Win Rate</th><th class="num">Beat The Close</th><th class="num">Pending</th></tr></thead><tbody>
       ${(d.signals.by_rating || []).map(b => `<tr><td><b>${esc(b.label)}</b></td><td class="num">${b.fired}</td><td class="num">${b.results ? b.wins + "-" + b.losses : "N/A"}</td><td class="num">${b.win_rate != null ? pct(b.win_rate, 0) : "N/A"}${iv(b)}</td><td class="num">${b.beat_rate != null ? pct(b.beat_rate, 0) : "N/A"}</td><td class="num muted">${b.pending}</td></tr>`).join("")}</tbody></table></div></div></div>
-    <div class="card"><h2>By Signal Tier</h2><div class="recs">${(d.signals.by_tier || []).map(t => `<div class="rec"><div class="k">${esc(titleCase(t.tier.toLowerCase()))}</div><div class="w">${t.beat_rate != null ? pct(t.beat_rate, 0) : "N/A"}</div><div class="s">${t.graded_close} Closes · Win ${t.win_rate != null ? pct(t.win_rate, 0) : "N/A"} Of ${t.results}</div></div>`).join("")}</div>
+    <div class="card"><h2>By Signal Tier</h2><div class="recs">${(d.signals.by_tier || []).map(t => `<div class="rec"><div class="k">${esc(titleCase(t.tier.toLowerCase()))}</div><div class="w">${t.beat_rate != null ? pct(t.beat_rate, 0) : "N/A"}</div><div class="s">${t.graded_close || t.results ? `${t.graded_close} Closes · Win ${t.win_rate != null ? pct(t.win_rate, 0) : "N/A"} Of ${t.results}` : "No Closes Yet"}</div></div>`).join("")}</div>
 </div>`;
 }
 function recommendations(d) {

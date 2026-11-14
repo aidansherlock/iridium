@@ -86,7 +86,7 @@ iridium/
   data/       The Odds API, ESPN, MLB Stats API, NHL API, Kalshi, Polymarket, SQLite store (schema v3), logos, demo world
   engine/     scan orchestration, board with eligibility, explain, backtest, settlement job
   alerts/     ntfy / Pushover / Telegram
-  dashboard/  standard-library HTTP server + the web app (ES modules, design tokens, Geist)
+  dashboard/  standard-library HTTP server + the web app (ES modules, design tokens, Source Sans 3)
   tests/      126 tests (python -m pytest)
 packaging/    the optional PyInstaller recipe and the honest note about code signing
 ```

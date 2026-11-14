@@ -2,7 +2,7 @@
 // charts: odds movement (straight segments, dots, gradient fill, hover + keyboard tooltip),
 // hit-rate bars, P&L, strike-zone heat maps. Pure SVG strings + a registry for interaction.
 // ============================================================================
-import {C, esc, act, attr, amerNum, fmtAm, pct, clock, dshort, abbr, money, shortTeam, T, S, evOf, on, ELIG_LABEL, when} from "./core.js";
+import {C, esc, act, attr, amerNum, fmtAm, pct, clock, stamp, dshort, abbr, money, shortTeam, T, S, evOf, on, ELIG_LABEL, when} from "./core.js";
 
 const CHARTS = {};
 let cid = 0;
@@ -78,7 +78,7 @@ export function oddsChart(ev, market, side, opts = {}) {
     <text x="${(X(last.t) - 6).toFixed(1)}" y="${(Y(val(last)) - 10).toFixed(1)}" text-anchor="end" fill="${C.t1}" font-weight="700" font-size="${big ? 13 : 11}">${label(val(last))}</text>
     <line class="cursor" x1="0" y1="${Tm}" x2="0" y2="${H - B}" stroke="${C.t1}" stroke-opacity=".5" style="display:none"/><g class="selpt" style="display:none"><circle class="halo" r="${big ? 13 : 10}" fill="none" stroke="#fff" stroke-opacity=".35"/><circle r="${big ? 5.5 : 4.5}" fill="#fff" stroke="${C.canvas}" stroke-width="1.5"/></g></svg>`;
   CHARTS[id] = {pts, P, W, H, view, market, side, other, L, R, Tm, B, events: opts.events || [], tl: !!opts.timeline, label};
-  const legend = `<div class="legend"><span><i style="background:${C.cyan}"></i>${view === "line" ? esc(market === "totals" ? "Pinnacle total" : "Pinnacle line for " + shortTeam(side)) : "Pinnacle " + (view === "fair" ? "fair % for " : "price for ") + esc(shortTeam(side))}</span>${dotted ? `<span><i style="background:${C.warn};height:2px;border-top:2px dotted ${C.warn};background:none"></i>${view === "fair" ? "soft-book consensus" : esc(other ? shortTeam(other) : "other side")}</span>` : ""}${marks.includes("${C.violet}") ? `<span><i style="background:${C.violet}"></i>line changed</span>` : ""}<span class="muted">${pts.length} observations · ${clock(new Date(t0).toISOString())} to ${clock(new Date(t1).toISOString())}${view === "odds" ? " · up = shorter price" : ""}</span></div>`;
+  const legend = `<div class="legend"><span><i style="background:${C.cyan}"></i>${view === "line" ? esc(market === "totals" ? "Pinnacle total" : "Pinnacle line for " + shortTeam(side)) : "Pinnacle " + (view === "fair" ? "fair % for " : "price for ") + esc(shortTeam(side))}</span>${dotted ? `<span><i style="background:${C.warn};height:2px;border-top:2px dotted ${C.warn};background:none"></i>${view === "fair" ? "soft-book consensus" : esc(other ? shortTeam(other) : "other side")}</span>` : ""}${marks.includes(C.violet) ? `<span><i style="background:${C.violet}"></i>line changed</span>` : ""}<span class="muted">${pts.length} observations · ${stamp(new Date(t0).toISOString())} to ${stamp(new Date(t1).toISOString())}${view === "odds" ? " · up = shorter price" : ""}</span></div>`;
   return `<div class="oc" data-chart="${id}" tabindex="0" role="img" aria-label="Odds movement for ${esc(side)}: ${pts.length} observations from ${label(val(pts[0]))} to ${label(val(last))}"><div class="octip" role="status"></div>${svg}</div>${opts.legend === false ? "" : legend}${opts.timeline ? timeline(id) : ""}`;
 }
 
@@ -88,8 +88,8 @@ function showTip(oc, i) {
   const x = c.pts[i]; const tip = oc.querySelector(".octip"); const svg = oc.querySelector("svg"); const cur = svg.querySelector(".cursor");
   const px = c.P[i][0] / c.W; const rect = oc.getBoundingClientRect();
   const first = i === 0;
-  const src = x.src ? `<div class="muted">Pinnacle updated ${clock(new Date(x.src).toISOString())}</div>` : "";
-  tip.innerHTML = `<b>${c.view === "line" ? esc(String(x.pt)) : fmtAm(amerNum(x.pin))}</b> <span class="muted">Pinnacle${first ? " · first observed" : ""}</span><div>${esc(c.side)}${x.pt != null && c.market !== "h2h" ? " " + esc(String(x.pt)) : ""}</div><div>Implied ${pct(1 / x.pin)} · fair ${pct(x.p)}${x.s != null ? " · soft " + pct(x.s) : ""}</div><div class="muted">Captured ${clock(new Date(x.t).toISOString())}</div>${src}${x.best ? `<div class="muted">Best book then: ${fmtAm(amerNum(x.best))} (${esc(x.bestBook || "")})</div>` : ""}`;
+  const src = x.src ? `<div class="muted">Pinnacle updated ${stamp(new Date(x.src).toISOString())}</div>` : "";
+  tip.innerHTML = `<b>${c.view === "line" ? esc(String(x.pt)) : fmtAm(amerNum(x.pin))}</b> <span class="muted">Pinnacle${first ? " · first observed" : ""}</span><div>${esc(c.side)}${x.pt != null && c.market !== "h2h" ? " " + esc(String(x.pt)) : ""}</div><div>Implied ${pct(1 / x.pin)} · fair ${pct(x.p)}${x.s != null ? " · soft " + pct(x.s) : ""}</div><div class="muted">Captured ${stamp(new Date(x.t).toISOString())}</div>${src}${x.best ? `<div class="muted">Best book then: ${fmtAm(amerNum(x.best))} (${esc(x.bestBook || "")})</div>` : ""}`;
   tip.style.display = "block";
   const left = Math.min(Math.max(8, px * rect.width - 75), rect.width - 160);
   tip.style.left = left + "px"; tip.style.top = "6px";
@@ -119,12 +119,12 @@ document.addEventListener("focusout", e => { const oc = e.target.closest && e.ta
 function timeline(id) {
   const c = CHARTS[id]; const n = c.pts.length; const t0 = c.pts[0].t, t1 = c.pts[n - 1].t || t0 + 1;
   const X = t => Math.max(0, Math.min(100, 100 * (t - t0) / Math.max(1, t1 - t0)));
-  let lane = c.pts.map(x => `<i class="obs" style="left:${X(x.t).toFixed(2)}%" title="observation ${clock(new Date(x.t).toISOString())}"></i>`).join("");
+  let lane = c.pts.map(x => `<i class="obs" style="left:${X(x.t).toFixed(2)}%" title="observation ${stamp(new Date(x.t).toISOString())}"></i>`).join("");
   for (let i = 1; i < n; i++) { const gap = (c.pts[i].t - c.pts[i - 1].t) / 60000; if (gap >= 120) lane += `<i class="gap" style="left:${X(c.pts[i - 1].t).toFixed(2)}%;width:${(X(c.pts[i].t) - X(c.pts[i - 1].t)).toFixed(2)}%" title="no observations for ${Math.round(gap)} min"></i>`; }
   lane += (c.events || []).filter(e => e.t >= t0 - 60000 && e.t <= t1 + 60000).map(e => `<i class="${e.kind === "jr" ? "jr" : "dec"}" style="left:${X(e.t).toFixed(2)}%" title="${esc(e.label)}"></i>`).join("");
-  return `<div class="tl" data-tl="${id}"><div class="tlh"><span class="tlstate"><b>Latest Observation</b> · ${esc(clock(new Date(t1).toISOString()))}</span><button type="button" class="btn ghost sm" ${act("chart.latest", id)} hidden>Return To Latest</button></div>
+  return `<div class="tl" data-tl="${id}"><div class="tlh"><span class="tlstate"><b>Latest Observation</b> · ${esc(stamp(new Date(t1).toISOString()))}</span><button type="button" class="btn ghost sm" ${act("chart.latest", id)} hidden>Return To Latest</button></div>
     <div class="lane" aria-hidden="true">${lane}</div>
-    <input type="range" min="0" max="${n - 1}" value="${n - 1}" step="1" data-input="chart.scrub" data-arg="${attr(id)}" aria-label="Move through stored observations" aria-valuetext="${esc(clock(new Date(t1).toISOString()))}">
+    <input type="range" min="0" max="${n - 1}" value="${n - 1}" step="1" data-input="chart.scrub" data-arg="${attr(id)}" aria-label="Move through stored observations" aria-valuetext="${esc(stamp(new Date(t1).toISOString()))}">
     <div class="ro"></div>
     <div class="tlk"><span><i style="background:var(--t3);border-radius:50%"></i>observation</span><span><i style="background:${C.violet};transform:rotate(45deg)"></i>saved decision</span><span><i style="background:${C.warn};border-radius:50%"></i>journal entry</span><span><i style="background:repeating-linear-gradient(90deg,rgba(146,158,178,.6) 0 3px,transparent 3px 5px)"></i>gap in coverage</span></div></div>`;
 }
@@ -138,18 +138,18 @@ export function scrubTo(id, i, el) {
   if (g) { g.style.display = latest ? "none" : ""; g.setAttribute("transform", `translate(${c.P[i][0].toFixed(1)},${c.P[i][1].toFixed(1)})`); }
   if (oc) { if (latest) hideTip(oc); else showTip(oc, i); }
   const range = box.querySelector("input[type=range]"); if (range && Number(range.value) !== i) range.value = i;
-  if (range) range.setAttribute("aria-valuetext", clock(new Date(x.t).toISOString()));
+  if (range) range.setAttribute("aria-valuetext", stamp(new Date(x.t).toISOString()));
   box.querySelector("[data-act='chart.latest']").hidden = latest;
   const prev = i > 0 ? c.pts[i - 1] : null; const gapMin = prev ? (x.t - prev.t) / 60000 : 0;
-  box.querySelector(".tlstate").innerHTML = latest ? `<b>Latest Observation</b> · ${esc(clock(new Date(x.t).toISOString()))}` : `<span class="histbadge">Historical</span> observation ${i + 1} of ${c.pts.length} · ${esc(when(new Date(x.t).toISOString()))}`;
+  box.querySelector(".tlstate").innerHTML = latest ? `<b>Latest Observation</b> · ${esc(stamp(new Date(x.t).toISOString()))}` : `<span class="histbadge">Historical</span> observation ${i + 1} of ${c.pts.length} · ${esc(when(new Date(x.t).toISOString()))}`;
   // the decision recorded at or before this observation (never a later one), and journal entries up to it
   const decs = (c.events || []).filter(e => e.kind === "dec" && e.t <= x.t + 1000).sort((a, b) => b.t - a.t);
   const d = decs[0]; const jr = (c.events || []).filter(e => e.kind === "jr" && e.t <= x.t + 1000).length;
   const after = (c.events || []).filter(e => e.kind === "dec" && e.t > x.t + 1000).length;
-  box.querySelector(".ro").innerHTML = `<div><b>Captured</b><span>${esc(clock(new Date(x.t).toISOString()))}</span></div><div><b>Pinnacle Updated</b><span>${x.src ? esc(clock(new Date(x.src).toISOString())) : "not reported"}</span></div>
+  box.querySelector(".ro").innerHTML = `<div><b>Captured</b><span>${esc(stamp(new Date(x.t).toISOString()))}</span></div><div><b>Pinnacle Updated</b><span>${x.src ? esc(stamp(new Date(x.src).toISOString())) : "not reported"}</span></div>
     <div><b>Pinnacle Price</b><span>${x.pin ? fmtAm(amerNum(x.pin)) + " (" + pct(1 / x.pin) + ")" : "N/A"}</span></div><div><b>No-Vig</b><span>${pct(x.p)}</span></div><div><b>Soft Consensus</b><span>${x.s != null ? pct(x.s) : "not stored"}</span></div>
     ${x.pt != null ? `<div><b>Line</b><span>${esc(String(x.pt))}</span></div>` : ""}<div><b>Best Book Then</b><span>${x.best ? fmtAm(amerNum(x.best)) + " · " + esc(x.bestBook || "") : "not stored"}</span></div>
-    <div><b>Recorded Eligibility</b><span>${d ? `${esc(ELIG_LABEL[d.data.eligibility] || d.data.eligibility)} · ${esc(clock(new Date(d.t).toISOString()))}${d.data.stake ? " · stake $" + d.data.stake : ""}` : "no decision saved at or before this observation"}</span></div>
+    <div><b>Recorded Eligibility</b><span>${d ? `${esc(ELIG_LABEL[d.data.eligibility] || d.data.eligibility)} · ${esc(stamp(new Date(d.t).toISOString()))}${d.data.stake ? " · stake $" + d.data.stake : ""}` : "no decision saved at or before this observation"}</span></div>
     ${jr ? `<div><b>Journal</b><span>${jr} entr${jr === 1 ? "y" : "ies"} by then</span></div>` : ""}${after && !latest ? `<div><b>Later</b><span>${after} decision${after === 1 ? "" : "s"} after this point (not shown)</span></div>` : ""}
     ${gapMin >= 120 ? `<div><b>Coverage</b><span class="warn">gap of ${Math.round(gapMin)} min before this observation</span></div>` : ""}`;
 }

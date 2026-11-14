@@ -2,13 +2,10 @@
    Iridium design system
    Surfaces #0A0D13 / #11161F / #182030 / #212B3D (the original dark canvas), text #F5F9FF / #BBCADD / #8FA7C4 (all >= 4.5:1 on their surfaces),
    cyan accent with the cyan-violet brand gradient, 4px spacing scale, 52-64px rows,
-   motion 120-180ms, Geist everywhere.
+   motion 120-180ms, Source Sans 3 everywhere (Geist 800 only for the IRIDIUM wordmark in the reveal).
    ============================================================================ */
-@font-face{font-family:Geist;font-weight:400;font-display:swap;src:url(/static/fonts/geist-sans-latin-400-normal.woff2) format("woff2")}
-@font-face{font-family:Geist;font-weight:500;font-display:swap;src:url(/static/fonts/geist-sans-latin-500-normal.woff2) format("woff2")}
-@font-face{font-family:Geist;font-weight:600;font-display:swap;src:url(/static/fonts/geist-sans-latin-600-normal.woff2) format("woff2")}
-@font-face{font-family:Geist;font-weight:700;font-display:swap;src:url(/static/fonts/geist-sans-latin-700-normal.woff2) format("woff2")}
-@font-face{font-family:Geist;font-weight:800;font-display:swap;src:url(/static/fonts/geist-sans-latin-800-normal.woff2) format("woff2")}
+@font-face{font-family:"Source Sans 3";font-weight:200 900;font-display:swap;src:url(/static/fonts/source-sans-3-variable.woff2) format("woff2")}   /* the interface: one variable file, every weight */
+@font-face{font-family:Geist;font-weight:800;font-display:swap;src:url(/static/fonts/geist-sans-latin-800-normal.woff2) format("woff2")}   /* the wordmark only: a logo keeps its letterforms */
 
 :root{
   color-scheme:dark;
@@ -21,6 +18,7 @@
   --t1:#F5F9FF; --t2:#BBCADD; --t3:#8FA7C4;
   --text-context:#A8C7E8;   /* retained contextual and supporting text (captions, qualifiers, help): cool ice blue, solid, >= 4.5:1 on every surface incl. selected and tinted */
   --acc:#38DDF8; --acc2:#B29AFF; --acc3:#5C9DFF; --on-bright:#07111F;
+  --volt:#C6F432; --volt-ink:#10160A; --volt-bg:rgba(198,244,50,.14);   /* the outlier: one acid accent against the cool palette. It marks where you are and the one action that starts everything (Scan); it never colours a number or a result */
   --acc-bg:rgba(56,221,248,.16); --acc2-bg:rgba(178,154,255,.18);
   --grad:linear-gradient(135deg,#38DDF8 0%,#5C9DFF 55%,#B29AFF 100%);
   --good:#3CE1AF; --good-bg:rgba(60,225,175,.16); --bad:#FF7E97; --bad-bg:rgba(255,126,151,.16); --warn:#FFD166; --warn-bg:rgba(255,209,102,.16);
@@ -28,14 +26,15 @@
   --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px; --s8:32px; --s10:40px; --s12:48px;
   --gutter:28px; --gap:24px; --pad:24px;   /* one spacing rule: outer gutters, the gap between cards, the padding inside them */
   --r0:6px; --r1:8px; --r2:10px; --r3:14px;
-  --nav-w:100px; --top-h:64px; --row-h:56px;
+  --nav-w:100px; --top-h:calc(64px + env(safe-area-inset-top,0px)); --row-h:56px;   /* the top bar grows by the notch so nothing sits under it */
   --fast:150ms; --base:180ms; --slow:220ms; --glowfade:650ms;
   --shadow:0 12px 32px rgba(0,0,0,.45); --card-shadow:0 1px 0 rgba(255,255,255,.03) inset,0 6px 18px rgba(0,0,0,.22);
-  --font:Geist,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --font:"Source Sans 3","Segoe UI",-apple-system,Roboto,Helvetica,Arial,sans-serif;
 }
 *{box-sizing:border-box}
 html,body{height:100%}
-body{margin:0;background:var(--bg0);color:var(--t1);font:14px/1.5 var(--font);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;font-variant-numeric:tabular-nums}   /* every figure is tabular: prices, percentages, stakes and results line up */
+body{margin:0;background:var(--bg0);color:var(--t1);font:14px/1.5 var(--font);font-size-adjust:.53;   /* Source Sans has a smaller x-height than the face these sizes were tuned for; this keeps every size reading the same */
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;font-variant-numeric:tabular-nums}   /* every figure is tabular: prices, percentages, stakes and results line up */
 /* Title Case for short headings and labels only (buttons, chips, badges, tile labels, table headers, nav); longer help and notes stay sentence case */
 h1,h2,.btn,.chip,.chipbtn,.pill,.elig,.tier,.score,.sc,.tile .l,.hcard .l,.lsum>div b,.facts div b,.seg button,.tab,.tabs button,.bottom .rec span,.nav .item span,th,summary>b,.k,.w,.sh b,.histbadge,.selchip,label.f,.eyebrow,.dk,.gh,.kpi .l,.hstats b,.tl .ro b,.lhead span,.linectl,.league,.check span,.switch span,.hrec .w,.since .w,.cmdk .grp,.hact h2,.hlist h2,.tile .s b,.card>h2,.badge,.state{text-transform:capitalize}
 input,textarea,select,.u,.m,.s,.sub,.note,.help,.muted.small,.small.muted,.xs.muted,td,.erow .m,.lens .note,.ladder .note,.explain,.disclosure,.sentence{text-transform:none}
@@ -45,7 +44,17 @@ button,.seg,.chipbtn,.linectl,.league,.check,.switch,.brand,.bottom,.tier,.score
 ::selection{background:rgba(56,221,248,.38);color:#fff}
 input,textarea,select,[contenteditable="true"]{-webkit-user-select:text;user-select:text}
 img,svg{-webkit-user-drag:none;user-drag:none}
-body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:var(--glow);transition:opacity var(--glowfade);background:radial-gradient(900px 420px at 15% -10%,rgba(56,221,248,.14),transparent 60%),radial-gradient(800px 380px at 90% -12%,rgba(178,154,255,.14),transparent 60%),linear-gradient(180deg,rgba(56,221,248,.05),transparent 140px)}
+/* Ambient light: the brand gradient's two ends as light sources over graphite, in their original places. Cyan upper left (body::before),
+   violet upper right (html::before). Each is bright at its core and gone by mid-page, so the space between them stays dark and the
+   two hues read separately. Two layers so each can drift on its own path (js/motion.js); without motion they rest in those places. */
+/* Each layer is larger than the window (30% spare on every side) so it can drift without showing an edge; positions below are
+   therefore the window position plus 30vw / 30vh. */
+body::before,html::before{content:"";position:fixed;inset:-30%;z-index:-1;pointer-events:none;opacity:var(--glow);transition:opacity var(--glowfade)}
+/* With Motion on, js/flow.js draws these same two sources on #flow and moves them; the still layers then stand down. Change a gradient here and change it there. */
+#flow{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;display:none;opacity:var(--glow);transition:opacity var(--glowfade)}
+html.flowing #flow{display:block} html.flowing::before,html.flowing body::before{display:none}
+body::before{transform-origin:45vw 30vh;background:radial-gradient(min(900px,62vw) 620px at 45vw 20vh,rgba(56,221,248,.5) 0%,rgba(56,221,248,.26) 30%,rgba(56,221,248,.09) 55%,transparent 72%),radial-gradient(64vw 150px at 30vw 30vh,rgba(56,221,248,.07),transparent)}   /* the second layer is the original cyan wash along the top edge, kept to the cyan side so the violet corner stays violet */
+html::before{transform-origin:120vw 30vh;background:radial-gradient(min(820px,57vw) 580px at 120vw 18vh,rgba(178,154,255,.54) 0%,rgba(178,154,255,.28) 30%,rgba(178,154,255,.1) 55%,transparent 72%)}
 body::after{content:"";position:fixed;left:0;right:0;top:0;height:1px;z-index:21;pointer-events:none;opacity:var(--glow);background:linear-gradient(90deg,transparent,rgba(56,221,248,.6) 30%,rgba(178,154,255,.6) 70%,transparent)}
 a{color:var(--acc)}
 button{font:inherit;color:inherit}
@@ -67,6 +76,25 @@ p{margin:0 0 var(--s3)}
 @media (prefers-reduced-motion:reduce){*:not(#intro):not(#intro *),*:not(#intro):not(#intro *)::before,*:not(#intro):not(#intro *)::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}}   /* the intro follows the app's own Motion setting instead */
 html[data-motion="reduced"] *:not(#intro .stage):not(#intro),html[data-motion="reduced"] *::before,html[data-motion="reduced"] *::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}   /* the intro's still fade and dissolve stay gentle */
 html[data-glow="subtle"]{--glow:.45} html[data-glow="off"]{--glow:0}
+/* Reflective surfaces: a card's edge catches whichever light it sits near. The ring is painted from the same two sources in window
+   coordinates, so a card toward the upper left shows a cyan edge, one toward the upper right a violet edge, and one in the dark middle
+   none. js/motion.js tells each card where it sits (--ex/--ey); until it has, the ring is parked off the card. */
+/* Registered so they do NOT inherit: a card's position changes on every scroll, and an inherited custom property would make the
+   browser restyle every row and cell inside the card each time (a 110-130 ms stall per scroll step on a slow machine, measured). */
+@property --ex{syntax:"<length>";inherits:false;initial-value:-9999px}
+@property --ey{syntax:"<length>";inherits:false;initial-value:0px}   /* the ring's ::before asks for them explicitly (--ex:inherit) */
+.card,.hcard,.hact,.hlist,.game{position:relative}
+.card::before,.hcard::before,.hact::before,.hlist::before,.game::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;opacity:var(--glow);--ex:inherit;--ey:inherit;
+  background:radial-gradient(min(680px,48vw) 460px at 13% 0%,rgba(56,221,248,.9),rgba(56,221,248,.28) 45%,transparent 72%),radial-gradient(min(640px,46vw) 430px at 91% 0%,rgba(178,154,255,.95),rgba(178,154,255,.3) 45%,transparent 72%);background-size:100vw 100vh;background-repeat:no-repeat;background-position:var(--ex,-200vw) var(--ey,0);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}
+/* ------------------------------------------------------------------ motion (js/motion.js): cards waiting to lift, press and acknowledgement */
+html[data-motion="full"] .rv-wait{opacity:0}                    /* below the fold: lifts in when its leading edge enters the viewport */
+html[data-motion="full"] .btn:not(.link){position:relative;overflow:hidden}
+html[data-motion="full"] .btn:not(.link)::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(110px circle at var(--bx,50%) var(--by,50%),rgba(191,228,255,.34),rgba(178,154,255,.12) 50%,transparent 72%)}
+@media (hover:hover){html[data-motion="full"] .btn:not(.link):hover::after{opacity:1}}
+html[data-motion="full"] .btn:not(.link):active,html[data-motion="full"] .btn.pressed{transform:scale(.97)}
+html[data-motion="full"] a.game.pressed{transform:scale(.985)}
+.ack{box-shadow:0 0 0 1px rgba(191,228,255,.9),0 0 0 5px rgba(191,228,255,.16) !important}   /* a game was just chosen here: acknowledged at once, before the page changes */
 
 /* ---------- app shell: left nav + top bar ---------- */
 .app{display:grid;grid-template-columns:var(--nav-w) 1fr;min-height:100vh}
@@ -78,7 +106,7 @@ html[data-glow="subtle"]{--glow:.45} html[data-glow="off"]{--glow:0}
 nav.side{position:sticky;top:0;height:100vh;background:none;border:0;display:flex;flex-direction:column;padding:14px 12px 12px;z-index:20}
 .brand{display:flex;align-items:center;justify-content:center;padding:6px 0 10px;position:relative;--g:0;user-select:none}
 .brand .glow{position:absolute;left:50%;top:50%;margin:-35px 0 0 -35px;width:70px;height:70px;border-radius:50%;pointer-events:none;z-index:-1;background:radial-gradient(circle,rgba(34,211,238,calc(.55*var(--g))) 0%,rgba(167,139,250,calc(.35*var(--g))) 45%,transparent 70%);filter:blur(6px);transition:opacity var(--fast)}
-.brand svg{width:40px;height:40px;overflow:visible;filter:drop-shadow(0 0 calc(4px + 14px*var(--g)) rgba(34,211,238,calc(.25 + .55*var(--g))));transition:filter var(--fast) linear;position:relative;z-index:1}
+.brand svg{width:40px;height:40px;overflow:visible;filter:drop-shadow(0 0 calc(7px + 14px*var(--g)) rgba(56,221,248,calc((.46 + .44*var(--g))*var(--glow))));transition:filter var(--fast) linear;position:relative;z-index:1}
 .brand>div{display:none}
 .brand .wordmark{font-weight:800;font-size:22px;letter-spacing:1.5px;line-height:1;background:linear-gradient(90deg,#fff 0%,#DDE6FF 60%,#B29AFF 100%);-webkit-background-clip:text;background-clip:text;color:transparent;position:relative;z-index:1}
 .brand .tagline{font-size:10.5px;color:var(--t3);letter-spacing:1.6px;text-transform:uppercase;font-weight:600;margin-top:5px;position:relative;z-index:1}
@@ -87,8 +115,9 @@ nav.side .items{display:flex;flex-direction:column;justify-content:space-between
 nav.side a.item{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:10px 2px 9px;border-radius:10px;color:var(--t2);text-decoration:none;font-weight:600;font-size:11px;letter-spacing:.1px;text-align:center;transition:background var(--fast),color var(--fast)}
 nav.side a.item svg{width:28px;height:28px;opacity:.8}
 nav.side a.item:hover{background:var(--bg2);color:var(--t1)}
-nav.side a.item{position:relative}
-nav.side a.item[aria-current="page"]{background:var(--bg2);color:var(--t1);box-shadow:inset 0 0 0 1px rgba(103,232,249,calc(.3*var(--glow)))}
+nav.side a.item{position:relative} nav.side a.item span{font-size:10.5px;letter-spacing:0}   /* the longest label, Opportunities, keeps clear of the box's edges */
+nav.side a.item[aria-current="page"]{background:var(--bg2);color:var(--t1);box-shadow:inset 0 0 0 1px rgba(103,232,249,calc(.5*var(--glow))),0 0 18px rgba(56,221,248,calc(.2*var(--glow)))}
+nav.side a.item[aria-current="page"] svg{filter:drop-shadow(0 0 6px rgba(56,221,248,calc(.55*var(--glow))))}
 nav.side a.item[aria-current="page"]::before{content:"";position:absolute;left:0;top:50%;width:3px;height:22px;border-radius:0 2px 2px 0;background:var(--grad);transform:translateY(-50%)}
 nav.side a.item[aria-current="page"]::after{display:none}
 nav.side a.item[aria-current="page"] svg{opacity:1;color:var(--acc)}
@@ -109,7 +138,7 @@ header.top .status{display:flex;gap:var(--s2);align-items:center;flex-wrap:wrap}
 .league svg{width:16px;height:16px;opacity:.7}
 .league:hover{background:var(--bg1);color:var(--t1)}
 .league:hover img{filter:grayscale(.4) brightness(.85)}
-.league[aria-pressed="true"]{color:var(--t1);background:var(--bg2);border-color:var(--line2)}
+.league[aria-pressed="true"]{color:var(--t1);background:var(--bg2);border-color:var(--line2);box-shadow:inset 0 -1px 0 rgba(56,221,248,calc(.7*var(--glow))),0 0 12px rgba(56,221,248,calc(.14*var(--glow)))}
 .league[aria-pressed="true"] img{filter:none}
 .league[aria-pressed="true"] svg{opacity:1;color:var(--acc)}
 .league .n{font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:5px;background:var(--bg3);color:var(--t2)}
@@ -133,7 +162,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
 .chip.acc{background:var(--acc-bg);color:var(--acc-ink)} .chip.violet{background:var(--acc2-bg);color:var(--acc2-ink)} .chip.outline{background:transparent;border-color:var(--line2)}
 .seg{display:inline-flex;background:var(--bg1);border:1px solid var(--line);border-radius:var(--r1);padding:2px;gap:2px}
 .seg button{padding:6px 12px;border-radius:6px;font-size:12px;font-weight:600;color:var(--t2);cursor:pointer;white-space:nowrap;background:none;border:0}
-.seg button[aria-pressed="true"]{background:var(--bg4);color:var(--t1);box-shadow:inset 0 0 0 1px var(--line2)}
+.seg button[aria-pressed="true"]{background:var(--bg4);color:var(--t1);box-shadow:inset 0 0 0 1px var(--line2),inset 0 -1px 0 rgba(56,221,248,calc(.7*var(--glow))),0 0 12px rgba(56,221,248,calc(.14*var(--glow)))}
 .seg button:hover{color:var(--t1)}
 .toolbar{display:flex;gap:var(--s2);align-items:center;flex-wrap:wrap;margin-bottom:var(--s4)}
 select,input,textarea{background:var(--bg1);color:var(--t1);border:1px solid var(--line2);border-radius:var(--r1);padding:8px 10px;font:inherit;min-width:0}
@@ -284,22 +313,21 @@ svg.chart text{fill:var(--t3);font-size:10px;font-family:var(--font)}
 .legend i.dot{width:8px;height:8px;border-radius:50%}
 .enhance{position:absolute;top:0;right:0;background:rgba(17,22,31,.92);border:1px solid var(--line2);color:var(--t2);border-radius:8px;padding:4px 9px;font-size:11px;font-weight:600;cursor:pointer;z-index:2}
 .enhance:hover{color:var(--t1);border-color:var(--acc)}
-.bars svg text{fill:var(--t3);font-size:10px;font-family:var(--font)} .bars svg text.v{fill:var(--t1);font-weight:600}
+.bars svg text{fill:var(--t3);font-size:10px;font-family:var(--font);paint-order:stroke;stroke:var(--bg1);stroke-width:3px;stroke-linejoin:round}   /* a halo in the card's colour: a label stays readable where it crosses the line or a neighbour */ .bars svg text.v{fill:var(--t1);font-weight:600}
 .bar{height:6px;background:var(--bg3);border-radius:3px;overflow:hidden;min-width:60px}
 .bar i{display:block;height:100%;border-radius:3px;background:var(--grad)} .bar.good i{background:var(--good)} .bar.bad i{background:var(--bad)}
 .seqstrip{display:flex;gap:3px} .seqstrip i{flex:1;height:5px;border-radius:2px;background:var(--bg3);min-width:6px} .seqstrip i.w{background:var(--good)} .seqstrip i.l{background:var(--bad)}
 
 /* drawer + modal (dialogs) */
-.drawer{position:fixed;top:0;right:0;width:min(480px,100%);height:100%;overflow:auto;background:var(--bg1);border-left:1px solid var(--line);padding:var(--s5) var(--s6) 100px;z-index:40;box-shadow:-20px 0 60px rgba(0,0,0,.6);animation:slide var(--slow) ease-out}
+.drawer{position:fixed;top:0;right:0;width:min(480px,100%);height:100%;overflow:auto;background:var(--bg1);border-left:1px solid var(--line);padding:var(--s5) var(--s6) 100px;z-index:40;box-shadow:-20px 0 60px rgba(0,0,0,.6)}   /* arrives and leaves in js/sheets.js */
 .drawer.wide{width:min(760px,100%)}
-@keyframes slide{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}
 .drawer .head{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--s3);margin-bottom:var(--s4);position:sticky;top:0;background:var(--bg1);padding-bottom:var(--s3);z-index:2}
-.modal-bg{position:fixed;inset:0;background:rgba(3,6,12,.7);backdrop-filter:blur(6px);z-index:70;display:flex;align-items:center;justify-content:center;padding:var(--s5);animation:fadein var(--base) ease}
+.modal-bg{position:fixed;inset:0;background:rgba(3,6,12,.7);backdrop-filter:blur(6px);z-index:70;display:flex;align-items:center;justify-content:center;padding:var(--s5)}
 .modal{background:var(--bg1);border:1px solid var(--line2);border-radius:var(--r3);padding:var(--s6);width:min(980px,100%);max-height:92vh;overflow:auto;box-shadow:var(--shadow)}
 .modal.narrow{width:min(600px,100%)}
 .modal h2{font-size:17px}
 @keyframes fadein{from{opacity:0}to{opacity:1}}
-#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--bg2);border:1px solid var(--line2);border-left:3px solid var(--acc);padding:12px 18px;border-radius:12px;display:none;z-index:80;box-shadow:var(--shadow);max-width:90vw;font-size:13px}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--bg2);border:1px solid var(--line2);border-left:3px solid var(--acc);padding:12px 18px;border-radius:12px;display:none;align-items:center;gap:14px;z-index:80;box-shadow:var(--shadow);max-width:90vw;font-size:13px}
 #toast.bad{border-left-color:var(--bad)}
 .explain{background:var(--bg0);border:1px solid var(--line);border-radius:12px;padding:var(--s4);white-space:pre-wrap;font-size:13px;color:var(--t2);line-height:1.7}
 .books{background:var(--bg0);border:1px solid var(--line);border-radius:12px;padding:4px}
@@ -375,45 +403,57 @@ svg.chart text{fill:var(--t3);font-size:10px;font-family:var(--font)}
 .scanbox{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .bookpick{display:flex;gap:8px;flex-wrap:wrap}
 
-/* ---------- intro: the Iridium Reveal (about 2.2 s; see intro.js for the clock) ----------
-   0.00-0.25  a faint, concentrated glow where the mark will form
-   0.25-0.95  a point of light traces the bar from its foot to its head, revealing the mark behind it (soft trail)
-   0.95-1.35  the light settles into the detached point; one restrained highlight sweep; the glow softens
-   1.15-1.65  IRIDIUM rises in beneath the mark and its letter spacing resolves
-   1.65-2.20  hold, then dissolve into the application */
-#intro{position:fixed;inset:0;z-index:100;background:var(--bg0);display:flex;align-items:center;justify-content:center;transition:opacity .4s ease;overflow:hidden}
+/* ---------- intro: the Iridium Reveal (about 4.2 s with the dissolve; see intro.js for the clock and the sound) ----------
+   0.00-0.40  darkness, then a faint, concentrated glow where the mark will form (kept low, so the eye follows the point)
+   0.40-1.50  a point of light traces the bar from its foot to its head, revealing the mark behind it (soft trail)
+   1.50-2.07  the light crosses to the upper right and settles as the white dot; the mark is complete but still held back
+   2.12-2.85  IRIDIUM appears where it will stay, centred under the mark: a mask opens from the mark's centreline, its right edge
+              leading, the left half following; the word itself drifts 10 px and eases home, decelerating, no overshoot
+   2.90-3.35  the one light-up, after everything is still: slash, dot and wordmark together, brightest along the slash's edge
+   3.35-3.85  the finished logo holds
+   3.85-4.15  it dissolves into the application, already painted underneath */
+#intro{position:fixed;inset:0;z-index:100;background:var(--bg0);display:flex;align-items:center;justify-content:center;transition:opacity .3s ease;overflow:hidden}
 #intro.out{opacity:0;pointer-events:none}
-/* The Iridium Reveal, about 3.7 s. Every element rests in its pre-animation state; the keyframes start when .run is applied
+/* Every element rests in its pre-animation state; the keyframes start when .run is applied
    (the overlay is visible and painted) and the SVG light starts on the same clock. .paused freezes a hidden tab. */
 #intro .glow{position:absolute;left:50%;top:50%;width:460px;height:460px;transform:translate(-50%,-56%) scale(.86);border-radius:50%;pointer-events:none;opacity:0;filter:blur(14px);
   background:radial-gradient(circle at 50% 48%,rgba(34,211,238,.26) 0%,rgba(96,165,250,.16) 30%,rgba(167,139,250,.12) 48%,transparent 68%)}
-#intro.run .glow{animation:irGlow 3.3s linear forwards}
-@keyframes irGlow{0%{opacity:0;transform:translate(-50%,-56%) scale(.86)}12%{opacity:.9;transform:translate(-50%,-56%) scale(1)}60%{opacity:.9}78%{opacity:.42}100%{opacity:.42}}
-#intro .stage{position:relative;display:flex;flex-direction:column;align-items:center;gap:26px}
+#intro.run .glow{animation:irGlow 3.85s linear forwards}   /* the longest keyframe: its end (after the hold) dismisses the intro */
+@keyframes irGlow{0%{opacity:0;transform:translate(-50%,-56%) scale(.86)}11%{opacity:.3;transform:translate(-50%,-56%) scale(1)}75.3%{opacity:.3;transform:translate(-50%,-56%) scale(1)}81.2%{opacity:1;transform:translate(-50%,-56%) scale(1.12)}87%{opacity:.66;transform:translate(-50%,-56%) scale(1.04)}100%{opacity:.66;transform:translate(-50%,-56%) scale(1.04)}}
+#intro .stage{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px}   /* a vertical composition: the mark, and IRIDIUM close beneath it; the word's final space is reserved from the start, so the mark never moves */
 #intro .mark{width:152px;height:152px;overflow:visible}
-#intro .plate{fill:#11161F;stroke:rgba(255,255,255,.05);stroke-width:1;opacity:0} #intro.run .plate{animation:irIn .4s ease-out forwards}
-@keyframes irIn{to{opacity:1}}
-#intro .bar{stroke-dasharray:100;stroke-dashoffset:100} #intro.run .bar{animation:irTrace 1.1s cubic-bezier(.45,0,.2,1) .4s forwards}
+@keyframes irIn{to{opacity:1}}   /* the mark stands directly on the dark, with no plate behind it */
+/* Until the final bloom the completed mark and the lettering are held a step below full brightness (--held); the moving point keeps its own light. */
+#intro .bar{stroke-dasharray:100;stroke-dashoffset:100;opacity:.78} #intro.run .bar{animation:irTrace 1.1s cubic-bezier(.45,0,.2,1) .4s forwards,irLit .45s cubic-bezier(.3,0,.3,1) 2.9s forwards}
 @keyframes irTrace{to{stroke-dashoffset:0}}
+/* the one light-up, on the slash and the dot themselves, at the same moment as the wordmark (irWordLit) and the
+   glow (irGlow). The light is tight to the shape, so the brightness reads along the slash's edge instead of as a cloud around it. */
+@keyframes irLit{0%{filter:none}45%{opacity:1;filter:brightness(1.32) drop-shadow(0 0 5px rgba(205,232,255,.9)) drop-shadow(0 0 22px rgba(178,154,255,.34))}100%{opacity:1;filter:brightness(1.06) drop-shadow(0 0 7px rgba(160,205,255,.32))}}
 #intro .light .head{opacity:0} #intro.run .light .head{animation:irHeadIn .2s ease-out .35s forwards,irHeadOut .15s linear 2.08s forwards}
 @keyframes irHeadIn{to{opacity:1}} @keyframes irHeadOut{to{opacity:0}}
 #intro .light .halo{opacity:0} #intro.run .light .halo{animation:irHaloIn .4s ease-out forwards,irHaloOut .45s ease-in 2.15s forwards}
-@keyframes irHaloIn{to{opacity:1}} @keyframes irHaloOut{to{opacity:0}}
+@keyframes irHaloIn{to{opacity:.6}} @keyframes irHaloOut{to{opacity:0}}   /* the halo stays under the point it follows */
 #intro .light .t1,#intro .light .t2,#intro .light .t3{opacity:0}
 #intro.run .light .t1{animation:irT1 .16s linear .46s forwards,irTrailOut .2s ease-in 1.5s forwards}
 #intro.run .light .t2{animation:irT2 .16s linear .53s forwards,irTrailOut .2s ease-in 1.5s forwards}
 #intro.run .light .t3{animation:irT3 .16s linear .6s forwards,irTrailOut .2s ease-in 1.5s forwards}
 @keyframes irT1{to{opacity:.6}} @keyframes irT2{to{opacity:.36}} @keyframes irT3{to{opacity:.18}} @keyframes irTrailOut{to{opacity:0}}
-#intro .dot{opacity:0} #intro.run .dot{animation:irIn .01s linear 2.06s forwards}
-#intro .sweep .band{opacity:0;transform:translateX(-120px)} #intro.run .sweep .band{animation:irSweep .5s cubic-bezier(.4,0,.2,1) 1.75s forwards}
-@keyframes irSweep{0%{opacity:0;transform:translateX(-120px)}15%{opacity:1}85%{opacity:1}100%{opacity:0;transform:translateX(250px)}}
-#intro .word{font-weight:800;font-size:40px;line-height:1;color:var(--t1);letter-spacing:.34em;padding-left:.34em;opacity:0;transform:translateY(10px);text-shadow:0 0 28px rgba(56,221,248,.24)}
-#intro.run .word{animation:irWord .75s cubic-bezier(.2,.8,.2,1) 1.9s forwards}
-@keyframes irWord{from{opacity:0;transform:translateY(10px);letter-spacing:.22em}to{opacity:1;transform:translateY(0);letter-spacing:.34em}}
+#intro .dot{opacity:0} #intro.run .dot{animation:irDot .01s linear 2.06s forwards,irLit .45s cubic-bezier(.3,0,.3,1) 2.9s forwards}
+@keyframes irDot{to{opacity:.8}}
+/* The wordmark. Its box is in its final place, centred under the mark, from the first frame, and the word is only ever read there.
+   A mask opens from the box's centre, which is the mark's centreline: the right edge leads, the left half follows (irWrite). The word
+   itself starts 10 px right and eases home on a decelerating curve with no overshoot (irSettle); nothing else about it moves. */
+#intro .word{--ls:.27em;font-family:Geist,var(--font);font-weight:800;font-size:40px;line-height:1;color:var(--t1);letter-spacing:var(--ls);padding-left:var(--ls);opacity:0;
+  transform:translateX(10px);clip-path:inset(-60% 50% -60% 50%);text-shadow:0 0 18px rgba(120,200,255,.22)}
+#intro.run .word{animation:irWrite .73s cubic-bezier(.3,0,.25,1) 2.12s forwards,irSettle .73s cubic-bezier(.16,.84,.3,1) 2.12s forwards,irWordLit .45s cubic-bezier(.3,0,.3,1) 2.9s forwards}
+@keyframes irWrite{0%{opacity:0;clip-path:inset(-60% 50% -60% 50%)}12%{opacity:.82}60%{clip-path:inset(-60% -8% -60% 30%)}100%{opacity:.82;clip-path:inset(-60% -8% -60% -8%)}}
+@keyframes irSettle{0%{transform:translateX(10px)}100%{transform:translateX(0)}}
+/* the letters gain light, not blur: a close, modest shadow, so the letterforms stay sharp at the brightest moment */
+@keyframes irWordLit{0%{opacity:.82;text-shadow:0 0 18px rgba(120,200,255,.22)}45%{opacity:1;text-shadow:0 0 12px rgba(190,222,255,.6),0 0 34px rgba(178,154,255,.26)}100%{opacity:1;text-shadow:0 0 16px rgba(140,205,255,.3)}}
 #intro.paused *{animation-play-state:paused !important}
 /* Motion set to Reduced (Display): the finished composition, with a gentle fade in, held briefly */
-#intro.still .glow{opacity:.5;transform:translate(-50%,-56%) scale(1)} #intro.still .plate{opacity:1} #intro.still .bar{stroke-dashoffset:0} #intro.still .dot{opacity:1} #intro.still .light{display:none} #intro.still .sweep{display:none}
-#intro.still .word{opacity:1;transform:none;letter-spacing:.34em}
+#intro.still .glow{opacity:.5;transform:translate(-50%,-56%) scale(1)} #intro.still .bar{stroke-dashoffset:0} #intro.still .dot{opacity:1} #intro.still .light{display:none} #intro.still .sweep{display:none}
+#intro.still .word{opacity:1;transform:none;clip-path:none} #intro.still .bar{opacity:1}
 #intro.still .stage{opacity:0;animation:irIn .6s ease-out forwards}
 /* ---------- mobile ---------- */
 .bottom{display:none}
@@ -664,8 +704,7 @@ details.psum>summary::-webkit-details-marker{display:none}
 details.psum>summary b{font-variant-numeric:tabular-nums} details.psum>summary .o{margin-left:auto;color:var(--t3);font-size:11px}
 details.psum .pstrip{padding:0 10px 10px;margin:0}
 .filters-m{display:none}
-.modal.sheet{position:fixed;left:0;right:0;bottom:0;width:100%;max-height:86vh;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));animation:sheetup var(--slow) ease-out}
-@keyframes sheetup{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
+.modal.sheet{position:fixed;left:0;right:0;bottom:0;width:100%;max-height:86vh;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
 .modal.sheet .grab{width:40px;height:4px;border-radius:2px;background:var(--line2);margin:0 auto 12px}
 
 /* journal: connected views */
@@ -685,7 +724,7 @@ details.psum .pstrip{padding:0 10px 10px;margin:0}
 .pnl circle.ppt{cursor:pointer}
 
 /* command menu */
-.cmdk{position:fixed;inset:0;z-index:90;display:flex;align-items:flex-start;justify-content:center;padding:12vh 16px 16px;background:rgba(3,6,12,.6);backdrop-filter:blur(8px);animation:fadein var(--base) ease}
+.cmdk{position:fixed;inset:0;z-index:90;display:flex;align-items:flex-start;justify-content:center;padding:12vh 16px 16px;background:rgba(3,6,12,.6);backdrop-filter:blur(8px)}
 .cmdk .box{width:min(640px,100%);background:rgba(17,22,31,.92);backdrop-filter:blur(18px);border:1px solid var(--line2);border-top-color:rgba(103,232,249,calc(.4*var(--glow)));border-radius:16px;box-shadow:var(--shadow),0 0 40px rgba(34,211,238,calc(.12*var(--glow)));overflow:hidden}
 .cmdk input{width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;padding:14px 16px;font-size:15px}
 .cmdk input:focus{outline:none;box-shadow:none}
@@ -824,6 +863,12 @@ details.psum .pstrip{padding:0 10px 10px;margin:0}
 .sgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap);margin-bottom:var(--gap);align-items:stretch}
 @media (max-width:1023px){ .sgrid{grid-template-columns:1fr;gap:16px;margin-bottom:16px} }
 .card.sc{margin:0;padding:var(--pad)}
+.scol{display:flex;flex-direction:column;gap:var(--gap);min-width:0} .scol>.card{flex:none}   /* Display over Backup: neither is stretched to its neighbour's height */
+@media (max-width:1023px){ .scol{gap:16px} }
+/* 3.1 a table that scrolls sideways on a phone keeps each header and each row label on one line */
+@media (max-width:768px){ .tbl.keep th,.tbl.keep td:first-child{white-space:nowrap} }
+/* 3.4 "N/A" is the absence of a figure: wherever it stands alone as a value it is drawn quietly, so real figures carry the weight (marked by app.js) */
+.na{color:var(--t3) !important;font-weight:500 !important;-webkit-text-fill-color:currentColor}
 .sh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px} .sh h2{margin:0}
 .srows>div{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:9px 0;border-top:1px solid var(--line);font-size:13px;min-height:38px}
 .srows>div:first-child{border-top:0}
@@ -887,3 +932,130 @@ details.card.sdet{padding:14px 18px;border-top:1px solid var(--line)} details.ca
 @media (max-width:768px){ .probkeys{grid-template-columns:1fr} }
 .tbl.cmp{width:100%} .tbl.cmp td:last-child{text-align:right}
 .tbl.cmp .age{white-space:normal} @media (max-width:1023px){ .tbl.cmp td{align-items:center} .tbl.cmp td .age{text-align:right;justify-content:flex-end} .tbl.cmp td[data-label=""]{justify-content:flex-end} }
+
+/* ============================================================================
+   Polish and performance pass (2026-11-13): placeholders, the Synced note, Undo, key hints, sheets, in-page fades,
+   headline wrapping, continuous corners, safe areas, tap targets
+   ============================================================================ */
+/* ---- placeholders shaped like the page that is loading (js/core.js skel): the page's own grids and cards, bars for the text */
+.skpage{pointer-events:none}
+.skl{display:block;max-width:100%;border-radius:5px;background:var(--bg3);margin:0 0 11px;animation:skpulse 1.5s ease-in-out infinite}
+.skl:last-child{margin-bottom:0}
+@keyframes skpulse{50%{opacity:.5}}
+.tile.sk .skl{margin-bottom:9px}
+.skrow{display:flex;align-items:center;gap:18px;padding:0 18px;height:var(--row-h);border-top:1px solid var(--line)} .skrow .skl{margin:0;flex:none}
+.skrow.head{height:40px;border-top:0}
+.skline{margin:0 0 var(--s4)} .skline .skl{margin:0;border-radius:var(--r1)}
+section.sk{min-height:300px}
+
+/* ---- "Synced 12s ago": how long ago the screen last matched the server's record (js/app.js renderSynced). Quiet by design. */
+.synced{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--t3);white-space:nowrap;flex:none}
+.synced i{width:6px;height:6px;border-radius:50%;background:var(--t3);opacity:.7}
+html.syncing .synced i{background:var(--acc);opacity:1}
+.synced.late{color:var(--warn)} .synced.late i{background:var(--warn);opacity:1}
+@media (max-width:1320px){ .synced{display:none} }
+@media (max-width:1700px){ header.top:has(.selchip) .synced{display:none} }   /* with a selection in focus the bar is full: the note steps aside */   /* the top bar keeps its room for the title, the status and the search */
+
+/* ---- a message with one action (Undo) */
+#toast .tact{flex:none;display:inline-flex;align-items:center;gap:8px;background:none;border:1px solid var(--line2);border-radius:var(--r1);color:var(--acc);font-weight:700;font-size:12.5px;padding:5px 10px;cursor:pointer}
+#toast .tact:hover{border-color:var(--acc);color:var(--t1)}
+#toast kbd{font:inherit;font-size:10.5px;font-weight:600;border:1px solid var(--line2);border-radius:5px;padding:0 5px;color:var(--t3)}
+@media (pointer:coarse){ #toast kbd{display:none} #toast .tact{min-height:36px;padding:5px 14px} }
+@media (max-width:1023px){ #toast{bottom:calc(86px + env(safe-area-inset-bottom,0px))} }   /* clear of the bottom bar, so Undo is never under a thumb's other target */
+
+/* ---- key hints in the command menu */
+.cmdk .ci .k.keys{display:inline-flex;gap:4px} .cmdk .ci .k + .k{margin-left:10px}
+.cmdk .hint .grow{flex:1}
+@media (pointer:coarse){ .cmdk .ci .k.keys,.cmdk .hint{display:none} }   /* no keyboard, no key hints */
+
+/* ---- sheets (js/sheets.js): what is leaving sits on its own layer; a phone's sheets carry a grip in their header */
+#leaving{pointer-events:none}
+.dragging{will-change:transform;user-select:none;-webkit-user-select:none}
+.modal.sheet>.grab,.modal.sheet>.flex{touch-action:none;cursor:grab}
+.modal.sheet>.grab{width:auto;height:28px;margin:-12px 0 0;background:none;border-radius:0;position:relative}   /* the whole top band takes the pull; the grip drawn in it keeps its place */
+.modal.sheet>.grab::before{content:"";position:absolute;left:50%;top:12px;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:var(--line2)}
+@media (max-width:1023px){
+  .drawer>.head,.drawer .lens>.lhead{touch-action:pan-x;padding-top:22px}                 /* a vertical move here is the sheet's; sideways still scrolls the tabs */
+  .drawer>.head::before,.drawer .lens>.lhead::before{content:"";position:absolute;left:50%;top:8px;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:var(--line2)}
+  .drawer{border-left:0;border-radius:18px 18px 0 0;overscroll-behavior:contain}
+}
+
+/* ---- a change within a page cross-fades (js/motion.js swap, the browser's View Transitions); the page stays usable meanwhile */
+::view-transition{pointer-events:none}
+::view-transition-old(root),::view-transition-new(root){animation-duration:140ms;animation-timing-function:ease-out}
+
+/* ---- wrapping: headings break into lines of even length, running text avoids a last line of one word */
+h1,h2,h3,.htitle,.empty b,.hname,.pnlbig{text-wrap:balance}
+p,.explain,.defbox,.infobox,.warnbox,.errbox,.note,.disclosure,.empty,.tile .s,.sub{text-wrap:pretty}
+
+/* ---- continuous corners where the browser draws them (corner-shape); everywhere else the same boxes keep their round corners.
+   A continuous corner reads tighter than a round one of the same radius, so each radius is enlarged to look the same size. */
+@supports (corner-shape:squircle){
+  .card,.tile,.hcard,.hact,.hlist,.game,.goalcard,.lens,.modal:not(.sheet),.cmdk .box,.dock,.bottom,#toast,.ocard{corner-shape:squircle;border-radius:20px}
+  .card::before,.hcard::before,.hact::before,.hlist::before,.game::before{corner-shape:squircle}
+  .btn,.topbtn,.seg,.league,.day,select,input:not([type=checkbox]):not([type=radio]),textarea,nav.side a.item,.cmdk .ci,.skeleton{corner-shape:squircle;border-radius:14px}
+  .btn.sm,.seg button,.chip,.pill,.copybtn,#toast .tact,.selchip{corner-shape:squircle;border-radius:10px}
+  .btn.link{border-radius:8px}
+}
+
+/* ---- safe areas (viewport-fit=cover): nothing sits under a notch, a rounded corner or the home indicator */
+header.top{padding-top:env(safe-area-inset-top,0px)}
+.app{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+.drawer{padding-top:calc(var(--s5) + env(safe-area-inset-top,0px));padding-right:calc(var(--s6) + env(safe-area-inset-right,0px))}
+.modal-bg{padding:calc(var(--s5) + env(safe-area-inset-top,0px)) calc(var(--s5) + env(safe-area-inset-right,0px)) calc(var(--s5) + env(safe-area-inset-bottom,0px)) calc(var(--s5) + env(safe-area-inset-left,0px))}
+.cmdk{padding-top:calc(12vh + env(safe-area-inset-top,0px))}
+#toast{bottom:calc(22px + env(safe-area-inset-bottom,0px))}
+.dock{right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+@media (max-width:1023px){
+  .bottom{left:calc(10px + env(safe-area-inset-left,0px));right:calc(10px + env(safe-area-inset-right,0px))}
+  .drawer,.drawer.wide{padding-top:env(safe-area-inset-top,0px);padding-left:calc(var(--s4) + env(safe-area-inset-left,0px));padding-right:calc(var(--s4) + env(safe-area-inset-right,0px))}
+  .cmdk{padding-top:calc(8vh + env(safe-area-inset-top,0px))}
+  #toast{bottom:calc(86px + env(safe-area-inset-bottom,0px))}
+  .dock{left:calc(10px + env(safe-area-inset-left,0px));right:calc(10px + env(safe-area-inset-right,0px));bottom:calc(74px + env(safe-area-inset-bottom,0px))}
+}
+
+/* ---- tap targets: on a touch screen every small control answers across at least 44 x 44 px. The control itself is not enlarged;
+   an invisible area around it takes the tap. Controls packed side by side grow upward and downward only, and get a minimum width. */
+@media (pointer:coarse){
+  .term .def,.copybtn,.selchip button,.selchip a,.jctx .selchip button,.btn.link,.btn.sm,.dock .pin button,.topbtn,.pill.btn{position:relative}
+  html[data-motion] .btn.sm{overflow:visible}                                            /* the hover light it was clipping does not exist on touch */
+  .term .def::before,.copybtn::before,.selchip button::before,.selchip a::before,.jctx .selchip button::before,.btn.link::before,.btn.sm::before,.dock .pin button::before,.topbtn::before{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
+  .jrow .btn.link{min-width:40px} .jrow .btn.link::before,.selchip button::before,.selchip a::before{width:100%}
+}
+@media (max-width:1023px){ .drawer,.drawer.wide{top:calc(8px + env(safe-area-inset-top,0px));height:auto;bottom:0;padding-top:0} }   /* a sheet: a sliver of the page stays in view above it */
+
+/* ============================================================================
+   The outlier colour (2026-11-13): volt, #C6F432. Cyan, blue and violet stay the palette; volt is the one colour outside it.
+   Its jobs, and no others: the action that starts everything (Scan), the mark that says where you are (the rail marker, the
+   selected tab's and league's underline, the phone bar), keyboard focus, and what is yours (your books, a watch that fired).
+   It is not in the page's light (tried as a thread, removed at the owner's request). Profit, caution and loss keep mint, amber and rose: volt never colours a figure.
+   ============================================================================ */
+.btn.scan,.btn:not(.link)[data-act="scan.run"]{background:var(--volt);color:var(--volt-ink)}
+.btn.link[data-act="scan.run"]{color:var(--volt)}
+.btn.scan{box-shadow:0 1px 2px rgba(0,0,0,.35),0 0 calc(24px*var(--g)) rgba(198,244,50,calc(.4*var(--g)*var(--glow)))}
+.btn.scan[aria-busy="true"]{animation-name:voltpulse}
+@keyframes voltpulse{0%,100%{box-shadow:0 6px 18px rgba(198,244,50,.18)}50%{box-shadow:0 6px 18px rgba(198,244,50,.18),0 0 28px rgba(198,244,50,.5)}}
+nav.side a.item[aria-current="page"]::before{background:var(--volt);box-shadow:0 0 10px rgba(198,244,50,calc(.55*var(--glow)))}
+.subtabs button[aria-selected="true"],.ltabs [role=tab][aria-selected="true"]{border-bottom-color:var(--volt)}
+.league[aria-pressed="true"]{box-shadow:inset 0 -1px 0 rgba(198,244,50,calc(.8*var(--glow))),0 0 12px rgba(56,221,248,calc(.14*var(--glow)))}
+.seg button[aria-pressed="true"]{box-shadow:inset 0 0 0 1px var(--line2),inset 0 -1px 0 rgba(198,244,50,calc(.8*var(--glow))),0 0 12px rgba(56,221,248,calc(.14*var(--glow)))}
+@media (max-width:1023px){ .bottom a[aria-current="page"]{position:relative} .bottom a[aria-current="page"]::after{content:"";position:absolute;left:50%;bottom:2px;width:16px;height:2px;margin-left:-8px;border-radius:1px;background:var(--volt)} }
+:focus-visible{outline-color:var(--volt);box-shadow:0 0 0 4px rgba(198,244,50,.16)}
+input:focus,select:focus,textarea:focus{outline-color:var(--volt);border-color:var(--volt)}
+.tbl tr.clickable:focus-visible{outline-color:var(--volt)} .oc:focus-visible{box-shadow:0 0 0 2px var(--volt)}
+.cmdk input:focus{outline:none;box-shadow:none;border-color:var(--line)}
+.ladder .lrow .nm .cls.yours{color:var(--volt);border-color:rgba(198,244,50,.5)}
+.price.mine small{background:var(--volt);color:var(--volt-ink)}
+.hrec .w.triggered{color:var(--volt)}
+html.syncing .synced i{background:var(--volt)}
+::selection{background:rgba(198,244,50,.3);color:#fff}
+
+/* ---- held against worst-case data (docs/qa/signature/stress.mjs): every pill at once, a selection in focus, a 320 px phone */
+header.top .status{flex-wrap:nowrap;min-width:0;flex:0 1 auto}       /* one row, always: when it is full the selection chip gives way, the row never wraps */
+header.top .status .pill{flex:none}
+header.top .selchip{min-width:0;flex:0 1 auto}
+@media (max-width:360px){
+  header.top{padding-left:10px;padding-right:10px;gap:6px} .topbtn{padding:8px} .btn.scan{padding:9px 12px}
+  .hcard .btn{white-space:normal;text-align:left}                    /* "Review Last Scan" wraps inside a half-width card */
+  .hrow{flex-wrap:wrap} .hrow .elig{margin-left:66px}                /* the status drops under the selection it belongs to */
+}

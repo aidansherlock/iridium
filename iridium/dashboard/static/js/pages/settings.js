@@ -1,7 +1,7 @@
 // ============================================================================
 // Settings: leagues to scan, mode, alerts, your numbers (first-run setup), data health, help, quit.
 // ============================================================================
-import {S, SPORTS, SPORT_NAMES, esc, act, money, when, ageText, api, post, toast, on, emit, modal, closeBtn, closeDialogs, loadStatus, bookName, T, skeleton, errorBox, prefs, setPref, applyAppearance, copyBtn, ago, settingsChanged, motionPref, copyText} from "../core.js";
+import {S, SPORTS, SPORT_NAMES, esc, act, money, when, ageText, api, post, toast, optimistic, on, emit, modal, closeBtn, closeDialogs, loadStatus, bookName, T, skeleton, errorBox, prefs, setPref, applyAppearance, copyBtn, ago, settingsChanged, motionPref, copyText} from "../core.js";
 import {invalidateRecords} from "../logform.js";
 
 const ST = {health: null, healthError: null, estimate: null, estimateKey: null};
@@ -36,13 +36,13 @@ export function renderSettings(root) {
       <div class="scanbox">${SPORTS.map(s => `<label class="check"><input type="checkbox" data-change="st.league" data-arg="${esc(JSON.stringify(s))}" ${on_.has(s) ? "checked" : ""}>${leagues[s] ? `<img class="lgimg" src="${esc(leagues[s])}" alt="" loading="lazy">` : ""}${SPORT_NAMES[s]}</label>`).join("")}</div>
       <div class="flex" style="margin-top:10px"><button class="btn ghost sm" ${act("st.all", true)}>All</button><button class="btn ghost sm" ${act("st.all", false)}>None</button></div>
       <details class="sdet"><summary>Providers And Setup</summary><div class="small">Odds and prices: The Odds API (Pinnacle, US books, Kalshi, Polymarket, exchanges), each with the book's own update time. Game logs: ESPN, the MLB Stats API, the NHL API. Strike zones: Baseball Savant. Player props are fetched per game on demand.<br><br>To run live, get a key at the-odds-api.com, put it in the <b>.env</b> file next to the app as ODDS_API_KEY, and restart. Alerts go to the ntfy, Pushover or Telegram channel set in .env and fire on eligibility changes only. AUTO_RESCAN_MIN in .env turns on automatic rescans.</div></details></div>
-    ${appearanceCard(u)}
+    <div class="scol">${appearanceCard(u)}
     <div class="card sc"><div class="sh"><h2>Backup, Diagnostics And Feedback</h2></div>
       <div class="srows"><div><span>Backup</span><b><button class="btn ghost sm" ${act("st.backup")}>Back Up Now</button> <small>To data/backups · also before each schema upgrade</small></b></div>
         <div><span>Diagnostics</span><b><button class="btn ghost sm" ${act("st.diagnostics")}>View</button> <small>Credentials redacted · no bankroll, stakes or profit</small></b></div>
         <div><span>Feedback</span><b><button class="btn ghost sm" ${act("st.feedback")}>Send Feedback</button> <small>${st.contact_configured ? "Opens your mail app · nothing is sent automatically" : "No contact address configured (CONTACT_EMAIL)"}</small></b></div>
         <div><span>Version</span><b>${esc(st.version || "")} <small>schema v${st.schema_version ?? ""}</small></b></div>
-        ${(st.last_mode || st.mode) === "demo" ? `<div><span>Demo Dataset</span><b><button class="btn ghost sm" ${act("st.presentation", "seed")}>Seed</button> <button class="btn ghost sm" ${act("st.presentation", "reset")}>Reset</button> <small>${st.presentation?.seeded ? `Seeded ${esc(when(st.presentation.seeded_at))} · synthetic` : "Synthetic · demo environment only"}</small></b></div>` : ""}</div></div>
+        ${(st.last_mode || st.mode) === "demo" ? `<div><span>Demo Dataset</span><b><button class="btn ghost sm" ${act("st.presentation", "seed")}>Seed</button> <button class="btn ghost sm" ${act("st.presentation", "reset")}>Reset</button> <small>${st.presentation?.seeded ? `Seeded ${esc(when(st.presentation.seeded_at))} · synthetic` : "Synthetic · demo environment only"}</small></b></div>` : ""}</div></div></div>
   </div>
   <div class="card"><div class="sh"><h2>Data Health</h2><button class="btn ghost sm" ${act("st.health")}>Refresh</button></div><div id="health-body">${ST.health ? healthHtml(ST.health) : (ST.healthError ? errorBox(ST.healthError, "st.health") : skeleton(2))}</div>${errs}</div>
   <details class="card soft sdet"><summary><h2 style="display:inline;margin:0">Help</h2></summary><div class="small" style="line-height:1.8;margin-top:10px">
@@ -64,7 +64,7 @@ async function loadEstimate(saved) {
   try { ST.estimate = await api(`/api/scan/estimate?sports=${encodeURIComponent(saved.sports.join(","))}${saved.mode ? "&mode=" + saved.mode : ""}`); } catch (e) { ST.estimate = {error: e.message}; }
   ST.estimateKey = key; const el = document.getElementById("scan-estimate"); if (el) el.innerHTML = estimateHtml(saved);
 }
-on("st.notifyWatches", async (a, el) => { await post("/api/settings", {notify_watches: el.checked}); await loadStatus(); toast(el.checked ? "Watch alerts on." : "Watch alerts off."); });
+on("st.notifyWatches", async (a, el) => { const v = el.checked; if (await optimistic(() => {}, () => post("/api/settings", {notify_watches: v}), () => { el.checked = !v; }, "The alert setting")) { await loadStatus(); toast(v ? "Watch alerts on." : "Watch alerts off."); } });
 on("st.backup", async () => { const r = await post("/api/backup"); toast(`Backup written: ${r.path} (schema v${r.schema_version})`); });
 on("st.diagnostics", async () => { const d = await api("/api/diagnostics"); const txt = JSON.stringify(d, null, 2); modal(`<div class="flex between"><h2 style="margin:0">Diagnostics</h2>${closeBtn()}</div><div class="muted small" style="margin:4px 0 10px">Credentials redacted; bankroll, stakes and profit left out. Nothing is sent anywhere.</div><pre class="explain" style="max-height:50vh;overflow:auto;font-size:11.5px">${esc(txt)}</pre><div style="margin-top:8px">${copyBtn(txt, "Copy Diagnostics", "Diagnostics copied")}</div>`, "", "Diagnostics"); });
 on("st.feedback", async () => { const f = await api("/api/feedback"); const txt = JSON.stringify(f.diagnostics, null, 2);
@@ -76,7 +76,7 @@ function appearanceCard(u = {}) {
   return `<div class="card sc"><div class="sh"><h2>Display</h2></div><div class="srows">
     <div><span>Definitions</span><b><label class="switch"><input type="checkbox" data-change="ap.beginner" ${u.beginner_mode !== false ? "checked" : ""}>"?" Next To Metric Names</label></b></div>
     <div><span>Glow</span><b>${seg("glow", [["standard", "Standard"], ["subtle", "Subtle"], ["off", "Off"]], glow)}</b></div>
-    <div><span>Motion</span><b>${seg("motion", [["auto", "System"], ["full", "Full"], ["reduced", "Reduced"]], motionPref())} <small>${motionPref() === "auto" && document.documentElement.dataset.motion === "reduced" ? "System: reduced" : ""}</small></b></div>
+    <div><span>Motion</span><b>${seg("motion", [["full", "Full"], ["auto", "System"], ["reduced", "Reduced"]], motionPref())} <small>${motionPref() === "auto" && document.documentElement.dataset.motion === "reduced" ? "System: reduced" : ""}</small></b></div>
     <div><span>Density</span><b>${seg("density", [["comfortable", "Comfortable"], ["compact", "Compact"]], p.density === "compact" ? "compact" : "comfortable")}</b></div>
     <div><span>Intro</span><b><label class="switch"><input type="checkbox" data-change="ap.introOn" ${p.intro === "off" ? "" : "checked"}>Play On Launch</label> <button class="btn link" ${act("ap.intro")}>Replay</button></b></div>
     <div><span>Workspace</span><b><button class="btn link" style="padding:0" ${act("ap.reset")}>Forget Preferences</button> <small>density, columns, Lens size, pins, saved views</small></b></div></div></div>`;
@@ -86,7 +86,7 @@ on("ap.glow", g => { setPref("glow", g); applyAppearance(); emit(); });
 on("ap.density", d => { setPref("density", d); applyAppearance(); emit(); });
 on("ap.motion", m => { setPref("motion", m); applyAppearance(); emit(); });
 on("ap.intro", async () => { const m = await import("../intro.js"); m.replayIntro(); });
-on("ap.beginner", async (a, el) => { await post("/api/settings", {beginner_mode: el.checked}); await loadStatus(); emit(); toast(el.checked ? "Definitions on." : "Definitions off."); });
+on("ap.beginner", async (a, el) => { const v = el.checked; if (!(await optimistic(() => { S.beginner = v; }, () => post("/api/settings", {beginner_mode: v}), () => { S.beginner = !v; el.checked = !v; }, "The definitions setting"))) return; await loadStatus(); emit(); toast(el.checked ? "Definitions on." : "Definitions off."); });
 on("ap.reset", () => { try { localStorage.removeItem("iridium.prefs"); localStorage.removeItem("iridium.opp"); } catch (e) {} toast("Workspace preferences forgotten; reloading."); setTimeout(() => location.reload(), 600); });
 function healthHtml(h) {
   const sports = Object.entries(h.sports || {});
@@ -139,5 +139,9 @@ on("st.addBook", () => { const s = document.getElementById("bookmore"); const k 
 on("st.saveSetup", async d => {
   const body = {bankroll: +d.bankroll, unit_size: +d.unit_size, monthly_goal: +d.monthly_goal, max_exposure_pct: (+d.max_exposure_pct || 15) / 100, max_event_exposure_pct: (+d.max_event_exposure_pct || 5) / 100,
     max_team_exposure_pct: (+d.max_team_exposure_pct || 5) / 100, max_venue_exposure_pct: (+d.max_venue_exposure_pct || 50) / 100, my_books: [...setupBooks], beginner_mode: d.beginner_mode === "on", setup_done: true, display_name: (d.display_name || "").trim()};
-  await post("/api/settings", body); closeDialogs("modal"); toast("Saved. Scan again to reprice the board."); await invalidateRecords(); emit();   // Home, Journal and Performance re-read the new name, goal and bankroll
+  // the new bankroll, unit and name are on screen at once; if the server refuses, they go back and the dialog reopens
+  const was = S.status ? S.status.user : null, wasBeginner = S.beginner;
+  const ok = await optimistic(() => { if (S.status) S.status.user = {...was, ...body}; S.beginner = body.beginner_mode; closeDialogs("modal"); toast("Saved. Scan again to reprice the board."); emit(); },
+    () => post("/api/settings", body), () => { if (S.status) S.status.user = was; S.beginner = wasBeginner; emit(); openSetup(); }, "Your settings");
+  if (ok) { await invalidateRecords(); emit(); }   // Home, Journal and Performance re-read the new name, goal and bankroll
 });

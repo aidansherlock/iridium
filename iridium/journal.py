@@ -530,8 +530,14 @@ class Journal:
         w = csv.DictWriter(buf, fieldnames=cols, extrasaction="ignore")
         w.writeheader()
         for r in rows:
-            w.writerow({k: r.get(k) for k in cols})
+            w.writerow({k: csv_cell(r.get(k)) for k in cols})
         return buf.getvalue()
+
+
+def csv_cell(v: Any) -> Any:
+    """A value for an exported CSV. Text that a spreadsheet would run as a formula (it starts with = + - @, a tab or a return) is
+    prefixed with an apostrophe so it opens as text; numbers are left alone, so -110 stays a number."""
+    return ("'" + v) if isinstance(v, str) and v[:1] in ("=", "+", "-", "@", "\t", "\r") else v
 
 
 def _differs(a: Any, b: Any) -> bool:

@@ -1,18 +1,35 @@
 // ============================================================================
 // app: shell (left nav, top bar, league bar, mobile bottom nav), routing, scan, boot
 // ============================================================================
-import {S, SPORTS, SPORT_NAMES, esc, act, when, clock, ageText, api, post, toast, on, onChange, emit, onRoute, route, go, hrefTo, loadAll, loadStatus, loadScan, loadLedger, closeDialogs, LOGO_MARK, announce, applyAppearance, noteRecent, setFocus} from "./core.js";
+import {S, SPORTS, SPORT_NAMES, esc, act, when, clock, ageText, api, post, toast, on, onChange, emit, onRoute, route, go, hrefTo, loadAll, loadStatus, loadScan, loadLedger, closeDialogs, LOGO_MARK, announce, applyAppearance, noteRecent, setFocus, IS_MAC, MOD} from "./core.js";
 applyAppearance();                       // before anything renders: glow, motion and density come from the remembered appearance
 import {maybeIntro, introDone} from "./intro.js";
+
+/** "N/A" is the absence of a figure. Wherever it stands alone as a value (a tile, a table cell, a detail-panel fact) it is marked .na
+ *  and the stylesheet draws it quietly; one pass per frame in which the page, a sheet or a dialog changed. */
+function quietUnavailable() {
+  const roots = ["page", "drawer-root", "modal-root"].map(id => document.getElementById(id)).filter(Boolean);
+  let queued = false;
+  const mark = () => { queued = false;
+    for (const root of roots) {
+      root.querySelectorAll(".na").forEach(el => { if (el.textContent.trim() !== "N/A") el.classList.remove("na"); });
+      const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
+      while ((n = w.nextNode())) if (n.nodeValue.length < 8 && n.nodeValue.trim() === "N/A" && n.parentElement.childNodes.length === 1) n.parentElement.classList.add("na");
+    } };
+  const queue = () => { if (!queued) { queued = true; requestAnimationFrame(mark); } };
+  roots.forEach(r => new MutationObserver(queue).observe(r, {childList: true, subtree: true, characterData: true}));
+  queue();
+}
+import {initMotion, handoff, isDetail, arrive, sweepTitle, returnFocus, returning, swap} from "./motion.js";
 import {diffBoards} from "./since.js";
 import {renderDock} from "./compare.js";
 import "./cmdk.js";
-import {renderHome} from "./pages/home.js";
+import {renderHome, H, loadHome} from "./pages/home.js";
 import {renderOpportunities} from "./pages/opportunities.js";
 import {renderMarkets} from "./pages/markets.js";
-import {renderResearch, afterRenderResearch} from "./pages/research.js";
-import {renderPerformance} from "./pages/performance.js";
-import {renderJournal, J} from "./pages/journal.js";
+import {renderResearch, afterRenderResearch, warmGame} from "./pages/research.js";
+import {renderPerformance, P, loadPerformance} from "./pages/performance.js";
+import {renderJournal, J, loadJournal} from "./pages/journal.js";
 import {renderSettings, openSetup, scanPrefs} from "./pages/settings.js";
 import "./logform.js";
 
@@ -37,6 +54,7 @@ const GENERIC = {
   tennis: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.5 6.5c4 1 7 5 6.5 11M18.5 17.5c-4-1-7-5-6.5-11"/></svg>',
   all: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
 };
+const GO_KEY = {home: "h", opportunities: "o", markets: "m", research: "r", performance: "p", journal: "j", settings: "s"};   // G, then the page's letter
 const PAGES = {home: "Home", opportunities: "Opportunities", markets: "Markets", research: "Research", performance: "Performance", journal: "Journal", settings: "Settings"};
 const LEAGUE_PAGES = new Set(["opportunities", "markets", "research"]);
 const NAV = ["home", "opportunities", "markets", "research", "performance", "journal"];
@@ -46,7 +64,7 @@ const MORE = ["markets", "research", "performance", "settings"];
 
 function renderNav() {
   const page = S.route.page in PAGES ? S.route.page : "home";
-  const item = k => `<a class="item" href="${hrefTo(k)}" ${k === page ? 'aria-current="page"' : ""}>${ICON[k]}<span>${PAGES[k]}</span></a>`;
+  const item = k => `<a class="item" href="${hrefTo(k)}" ${k === page ? 'aria-current="page"' : ""} title="${PAGES[k]} · G then ${GO_KEY[k].toUpperCase()}" aria-keyshortcuts="g ${GO_KEY[k]}">${ICON[k]}<span>${PAGES[k]}</span></a>`;
   document.querySelector("nav.side .items").innerHTML = NAV.map(item).join("") + `<div class="sep"></div>` + item("settings");
   document.getElementById("bottom-nav").innerHTML = MOBILE.map(k => k === "more" ? `<a href="#" ${act("nav.more")} ${MORE.includes(page) ? 'aria-current="page"' : ""}>${ICON.more}<span>More</span></a>`
     : k === "record" ? `<button type="button" class="rec" ${act("log.open", {environment: S.status?.environment || ""})} aria-label="Record a bet"><span class="ring">${ICON.record}</span><span>Record</span></button>`
@@ -132,8 +150,10 @@ on("scan.run", runScan);
   window.addEventListener("pointerleave", () => { mx = my = -1e4; apply(); });
 })();
 
+let holding = false;             // a page handoff is on its way out: the destination is drawn when it lands, not before
 function renderPage() {
   const root = document.getElementById("page");
+  if (holding) { renderNav(); renderStatus(); return; }
   renderNav(); renderLeagueBar(); renderStatus();
   const page = S.route.page;
   try {
@@ -146,30 +166,114 @@ function renderPage() {
     else renderOpportunities(root);
   } catch (e) { console.error(e); root.innerHTML = `<div class="errbox" role="alert">This panel could not be drawn: ${esc(e.message)} <button class="btn ghost sm" ${act("reload")}>Reload</button></div>`; }
 }
-onChange(() => { renderPage(); renderDock(); });
+onChange(() => { renderPage(); renderDock(); if (!holding) returnFocus(document.getElementById("page")); });
 let lastPage = null;
 const scrollMemo = {}; let pendingScroll = null;
 const routeKey = r => r.page + "/" + r.parts.join("/");
 /** Restore a remembered scroll position once the page has enough content to hold it (async pages fill in after a skeleton). */
 function restoreScroll() { if (pendingScroll == null) return; if (document.documentElement.scrollHeight - window.innerHeight >= pendingScroll.y - 2 || ++pendingScroll.tries > 4) { window.scrollTo({top: Math.min(pendingScroll.y, document.documentElement.scrollHeight)}); pendingScroll = null; } }
 onRoute(r => { if (lastPage !== null) scrollMemo[lastPage] = window.scrollY;
+  const key = routeKey(r);
+  // A different page is handed over (motion.js): the navigation answers at once, the old page leaves, then land() draws the new one.
+  // The same page (a filter, a tab, a league) and the first paint are drawn straight away, as before.
+  if (lastPage === null) { land(r, false); return; }
+  if (key === lastPage) { swap(() => land(S.route, false)); return; }      // a tab, a league, a filter: the two states cross-fade
+  closeDialogs();
+  const detail = isDetail(lastPage, key);
+  holding = true; renderNav(); renderStatus();
+  const lead = handoff([document.getElementById("league-bar"), document.getElementById("page")], detail, () => land(parseRoute(), true, detail));
+  if (lead && !detail) sweepTitle(lead);
+});
+const parseRoute = () => S.route;
+function land(r, moved, detail) { holding = false;
   closeDialogs(); renderPage(); renderDock();
   const key = routeKey(r); const back = scrollMemo[key] != null && !r.params.open && !r.params.sel && key !== lastPage;
   if (back) { pendingScroll = {y: scrollMemo[key], tries: 0}; restoreScroll(); } else if (key !== lastPage) { pendingScroll = null; window.scrollTo({top: 0}); }   // a tab or filter change on the same page keeps its place
   if (r.page === "research" && r.parts[0] === "game") { const e = (S.events || []).find(x => x.event.id === r.parts[1]); if (e) noteRecent({href: location.hash, label: r.params.player ? `${r.params.player} · ${r.params.team}` : (r.params.team ? `${r.params.team} stats` : `${e.event.away} @ ${e.event.home}`), hint: SPORT_NAMES[e.event.sport] + (r.params.player ? " · player" : (r.params.team ? " · team" : " · game"))}); }
-  if (lastPage !== null && key !== lastPage) { const h = document.getElementById("page-title"); if (h) { h.focus({preventScroll: true}); announce(h.textContent); } }   // keyboard focus lands on the new page's heading
-  lastPage = key; });
+  if (lastPage !== null && key !== lastPage) { const h = document.getElementById("page-title"); if (h) { if (!returning()) h.focus({preventScroll: true}); announce(h.textContent); } }   // keyboard focus lands on the new page's heading (or on the row a game was opened from)
+  if (key !== lastPage && lastPage !== null) revalidate(r.page);
+  lastPage = key;
+  const page = document.getElementById("page");
+  returnFocus(page);
+  if (moved && !detail) arrive(page); }
 onChange(restoreScroll);
 
+// ------------------------------------------------------------------ shown at once, re-read behind the page
+// A page that has been read before is drawn from that copy the moment it is opened, and read again behind it; it is redrawn only
+// if something changed. The note in the top bar says how long ago the screen last matched the server's record.
+const PAGE_DATA = {home: [H, loadHome], journal: [J, loadJournal], performance: [P, loadPerformance]};
+async function revalidate(page) {
+  const d = PAGE_DATA[page];
+  if (d) { const [st, load] = d; if (!st.data || st.loading) return; const before = JSON.stringify(st.data); await load(); if (S.route.page === page && JSON.stringify(st.data) !== before) emit(); return; }
+  if (S.board && Date.now() - (S.lastOk.board || 0) > 5000 && !document.querySelector("#drawer-root [role=dialog], #modal-root [role=dialog]")) {
+    try { const before = JSON.stringify(S.board); S.board = await api("/api/board"); S.lastOk.board = Date.now(); delete S.errors.board; if (S.route.page === page && JSON.stringify(S.board) !== before) emit(); } catch (e) {}
+  }
+}
+/** Read a page's data ahead of the click, once the pointer or keyboard focus has settled on its link. Only this machine's own
+ *  record is read: nothing that reaches a data provider or spends a credit. */
+function warm(href) {
+  const parts = href.replace(/^#\/?/, "").split("?")[0].split("/").filter(Boolean), page = parts[0] || "home";
+  const d = PAGE_DATA[page];
+  if (d) { const [st, load] = d; if (!st.data && !st.loading && !st.error && S.status) load().then(() => { if (S.route.page === page) emit(); }); return; }
+  if (page === "research" && parts[1] === "game" && parts[2]) warmGame(parts[2]);
+}
+(function prefetch() {
+  let t = 0, last = null;
+  const settle = e => { const a = e.target instanceof Element && e.target.closest('a[href^="#/"]'); if (!a || a === last) return; last = a; clearTimeout(t); t = setTimeout(() => warm(a.getAttribute("href")), e.type === "pointerover" ? 90 : 0); };
+  document.addEventListener("pointerover", settle, {passive: true});
+  document.addEventListener("focusin", settle);
+  document.addEventListener("touchstart", settle, {passive: true});
+  document.addEventListener("pointerout", e => { if (e.target instanceof Element && e.target.closest('a[href^="#/"]') === last) { last = null; clearTimeout(t); } }, {passive: true});
+})();
+function renderSynced() {
+  const el = document.getElementById("synced"); if (!el) return;
+  const at = S.syncedAt; if (!at) { el.hidden = true; return; }
+  const s = Math.max(0, Math.round((Date.now() - at) / 1000)), late = s > 150;
+  const ago_ = s < 5 ? "just now" : (s < 60 ? s + "s ago" : Math.round(s / 60) + " min ago");
+  el.hidden = false; el.classList.toggle("late", late);
+  el.querySelector("span").textContent = "Synced " + ago_;
+  el.title = `This screen last matched Iridium's record ${ago_}. Prices are as of the last scan.` + (late ? " The last re-read did not get through." : "");
+}
+setInterval(renderSynced, 5000);
+/** One re-read of what the open page shows: a new scan reloads everything; otherwise the board is re-read so the status overlay keeps
+ *  ageing (kickoff, freshness). Runs every minute, and at once when the window comes back into view after half a minute away. */
+async function refresh() {
+  const before = S.status?.last_scan; await loadStatus();
+  if (S.status?.last_scan !== before) { await loadScan(); emit(); renderSynced(); return; }
+  renderStatus();
+  if (S.board && !document.querySelector("#drawer-root [role=dialog], #modal-root [role=dialog]")) { try { S.board = await api("/api/board"); S.lastOk.board = Date.now(); if (S.route.page === "opportunities" || S.route.page === "home") emit(); } catch (e) {} }
+  // the games list re-reads its own clock (which games have started) when nobody is typing in it; no request is made
+  if (S.route.page === "research" && !S.route.parts.length && !(document.activeElement && document.activeElement.matches("input, select, textarea"))) emit();
+  renderSynced();
+}
+const cameBack = () => { if (!document.hidden && S.syncedAt && Date.now() - S.syncedAt > 30000) refresh(); };
+document.addEventListener("visibilitychange", cameBack); addEventListener("focus", cameBack);
+
+// ------------------------------------------------------------------ keys: G then a letter goes to a page, / opens the command menu
+(function keys() {
+  let armed = 0;
+  const BY_KEY = Object.fromEntries(Object.entries(GO_KEY).map(([page, k]) => [k, page]));
+  document.addEventListener("keydown", e => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented || !(e.target instanceof Element)) return;
+    if (e.target.closest("input, select, textarea, [contenteditable]") || document.querySelector("#modal-root [role=dialog], #drawer-root [role=dialog], #cmdk-root .cmdk, #intro")) { armed = 0; return; }
+    const k = e.key.toLowerCase();
+    if (k === "/") { e.preventDefault(); document.querySelector('[data-act="cmdk.open"]')?.click(); return; }
+    if (armed && Date.now() - armed < 1500 && BY_KEY[k]) { armed = 0; e.preventDefault(); go(BY_KEY[k]); return; }
+    armed = k === "g" ? Date.now() : 0;
+  });
+  const combo = IS_MAC ? MOD + "K" : MOD + " K";
+  const hint = document.querySelector(".topbtn kbd"); if (hint) hint.textContent = combo;
+  const btn = document.querySelector(".topbtn"); if (btn) btn.title = `Search and commands · ${combo} or /`;
+})();
+
 (async function boot() {
+  initMotion(introDone());
+  quietUnavailable();
   maybeIntro();
   route();
   renderPage();
   await loadAll();
   if (S.status && !S.status.user?.setup_done) introDone().then(() => setTimeout(openSetup, 300));   // the first-run dialog waits for the reveal to leave
-  // every minute: a new scan reloads everything; otherwise the board is re-read so the status overlay keeps ageing (kickoff, freshness)
-  setInterval(async () => { const before = S.status?.last_scan; await loadStatus();
-    if (S.status?.last_scan !== before) { await loadScan(); emit(); return; }
-    renderStatus();
-    if (S.board && !document.querySelector("#drawer-root [role=dialog], #modal-root [role=dialog]")) { try { S.board = await api("/api/board"); if (S.route.page === "opportunities" || S.route.page === "home") emit(); } catch (e) {} } }, 60000);
+  renderSynced();
+  setInterval(refresh, 60000);
 })();
