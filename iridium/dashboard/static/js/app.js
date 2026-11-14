@@ -255,7 +255,7 @@ document.addEventListener("visibilitychange", cameBack); addEventListener("focus
   const BY_KEY = Object.fromEntries(Object.entries(GO_KEY).map(([page, k]) => [k, page]));
   document.addEventListener("keydown", e => {
     if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented || !(e.target instanceof Element)) return;
-    if (e.target.closest("input, select, textarea, [contenteditable]") || document.querySelector("#modal-root [role=dialog], #drawer-root [role=dialog], #cmdk-root .cmdk, #intro")) { armed = 0; return; }
+    if (e.target.closest("input, select, textarea, [contenteditable]") || document.querySelector('#modal-root [role=dialog], #drawer-root [role=dialog][aria-modal="true"], #cmdk-root .cmdk, #intro')) { armed = 0; return; }
     const k = e.key.toLowerCase();
     if (k === "/") { e.preventDefault(); document.querySelector('[data-act="cmdk.open"]')?.click(); return; }
     if (armed && Date.now() - armed < 1500 && BY_KEY[k]) { armed = 0; e.preventDefault(); go(BY_KEY[k]); return; }

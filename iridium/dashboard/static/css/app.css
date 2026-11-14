@@ -1114,6 +1114,12 @@ html.scrolled header.top .pill,html.scrolled header.top .topbtn{color:var(--t1)}
 @media (max-width:1023px){ .drawer,.modal.sheet{box-shadow:0 80px 0 0 var(--bg1),var(--shadow)} }
 
 /* ---- F: modal and non-modal */
+/* A blocking dialog dims the page (.modal-bg, the command menu). A side panel does not: on a desktop the drawer is a translucent
+   panel set in from the window's edges and below the top bar, with no scrim, and the page next to it stays usable. Its sticky
+   head is the same material, so the panel reads as one surface. On a phone the drawer is a blocking sheet (see sheets.js). */
+.drawer.side{top:calc(var(--top-h) + 4px);right:12px;bottom:12px;height:auto;border:1px solid var(--line2);border-radius:var(--r3);
+  background:rgba(17,22,31,.86);-webkit-backdrop-filter:blur(20px) saturate(140%);backdrop-filter:blur(20px) saturate(140%);box-shadow:var(--shadow);padding-top:var(--s5)}
+.drawer.side .head{background:none;margin:calc(-1*var(--s5)) calc(-1*var(--s6)) var(--s4);padding:var(--s5) var(--s6) var(--s3);border-radius:var(--r3) var(--r3) 0 0;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
 
 /* ---- G: feedback */
 

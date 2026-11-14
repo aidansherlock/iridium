@@ -356,7 +356,10 @@ document.addEventListener("click", e => {             // a real link inside a di
   const a = e.target.closest('a[href^="#/"]'); if (!a || a.target) return;
   e.preventDefault(); nav(a.getAttribute("href"));
 });
-function openDialog(rootId, html, cls, label) {
+// A blocking dialog takes the page away (inert, focus held inside it, a scrim behind it): a form, a confirmation, a phone sheet.
+// A side panel does not: on a desktop the drawer is a panel beside the page, and the page stays usable next to it. It still has
+// its own step in the history (Back closes it), Escape closes it, and going to another page closes it.
+function openDialog(rootId, html, cls, label, blocking = true) {
   lastFocus = document.activeElement;
   const root = document.getElementById(rootId);
   const arriving = !root.querySelector("[role=dialog]");            // replacing an open dialog's content is not a new arrival
@@ -364,7 +367,8 @@ function openDialog(rootId, html, cls, label) {
   root.innerHTML = html;
   if (arriving) enter(root);
   const dlg = root.querySelector('[role="dialog"]');
-  if (dlg) { dlg.setAttribute("aria-label", label || "Dialog"); trap(dlg); const f = dlg.querySelector("[autofocus]") || dlg.querySelector(FOCUSABLE); if (f) f.focus(); }
+  if (dlg) { dlg.setAttribute("aria-label", label || "Dialog"); if (blocking) trap(dlg); const f = dlg.querySelector("[autofocus]") || dlg.querySelector(FOCUSABLE); if (f) f.focus(); }
+  if (!blocking) return dlg;
   document.getElementById("app").setAttribute("inert", "");
   for (const id of ["bottom-nav", "dock"]) { const x = document.getElementById(id); if (x) x.setAttribute("inert", ""); }     // every background control, including the mobile nav and the dock, is inert
   return dlg;
@@ -375,16 +379,19 @@ export function modal(html, cls = "", label = "Dialog") {
   if (bg) bg.addEventListener("click", e => { if (e.target === bg) closeDialogs("modal"); });
   return dlg;
 }
-export function drawer(html, cls = "", label = "Details") { return openDialog("drawer-root", `<aside class="drawer ${esc(cls)}" role="dialog" aria-modal="true">${html}</aside>`, cls, label); }
+export function drawer(html, cls = "", label = "Details") {
+  const side = !window.matchMedia("(max-width: 1023px)").matches;      // desktop: a panel beside the page. A phone: a blocking sheet over it.
+  return openDialog("drawer-root", `<aside class="drawer ${side ? "side " : ""}${esc(cls)}" role="dialog" aria-modal="${side ? "false" : "true"}">${html}</aside>`, cls, label, !side);
+}
 export function closeDialogs(which = "all") {
   let n = 0;
   for (const k of ["modal", "drawer"]) if (which === "all" || which === k) { const r = document.getElementById(k + "-root"); const d = r.querySelector("[role=dialog]"); if (d) { n++; leave(r.firstElementChild, d._v || 0); } r.innerHTML = ""; }   // gone from the app at once; what is seen leaving is handed to sheets.js
   if (!byBack) popDialog(n);
-  if (!document.querySelector("#modal-root [role=dialog], #drawer-root [role=dialog]")) {
+  if (!document.querySelector('#modal-root [role=dialog], #drawer-root [role=dialog][aria-modal="true"]')) {   // nothing blocking is left (a side panel does not count)
     if (!document.getElementById("intro")) document.getElementById("app").removeAttribute("inert");   // while the reveal is up the app stays inert
     for (const id of ["bottom-nav", "dock"]) { const x = document.getElementById(id); if (x) x.removeAttribute("inert"); }
-    if (lastFocus && lastFocus.focus) { try { lastFocus.focus(); } catch (e) {} }
   }
+  if (!document.querySelector("#modal-root [role=dialog], #drawer-root [role=dialog]")) { if (lastFocus && lastFocus.focus) { try { lastFocus.focus(); } catch (e) {} } }
 }
 onDismiss(which => closeDialogs(which));                // a sheet dragged away on a phone
 on("modal.close", () => closeDialogs("modal"));
