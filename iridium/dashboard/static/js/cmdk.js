@@ -2,6 +2,7 @@
 // Command menu (Ctrl/Cmd+K, or the search control in the top bar): navigation, teams and players, saved views,
 // recent research, opportunities on the board, appearance. Arrow keys move, Enter opens, Escape closes.
 // ============================================================================
+import {grow, leave} from "./sheets.js";
 import {S, SPORTS, SPORT_NAMES, esc, act, fmtPt, hrefTo, go, on, recentResearch, prefs, setPref, applyAppearance, toast, announce, trap, pushDialog, popDialog, onBack, nav, MOD, IS_MAC} from "./core.js";
 
 const K = {open: false, q: "", sel: 0, items: []};
@@ -36,7 +37,7 @@ const score = (it, q) => { if (!q) return it.dim ? 0 : 1; const l = it.label.toL
 function results() { const q = K.q.trim().toLowerCase(); const all = K.items.map(it => ({it, s: score(it, q)})).filter(x => x.s > 0); if (!q) return all.map(x => x.it).slice(0, 40); return all.sort((a, b) => b.s - a.s).map(x => x.it).slice(0, 40); }
 function render() {
   const root = document.getElementById("cmdk-root"); if (!root) return;
-  if (!K.open) { root.innerHTML = ""; if (!document.getElementById("intro")) document.getElementById("app").removeAttribute("inert"); return; }
+  if (!K.open) { leave(root.firstElementChild); root.innerHTML = ""; if (!document.getElementById("intro")) document.getElementById("app").removeAttribute("inert"); return; }
   const res = results(); K.sel = Math.min(K.sel, Math.max(0, res.length - 1));
   let last = null;
   const list = res.map((it, i) => { const g = it.group !== last ? `<div class="grp">${esc(it.group)}</div>` : ""; last = it.group; return g + `<button type="button" class="ci" role="option" aria-selected="${i === K.sel}" ${act("cmdk.run", i)} >${it.iconHtml || ICON[it.icon] || ""}<span>${esc(it.label)}</span>${it.hint ? `<span class="k">${esc(it.hint)}</span>` : ""}${it.keys ? `<span class="k keys">${it.keys.map(k => `<kbd>${esc(k)}</kbd>`).join(" ")}</span>` : ""}</button>`; }).join("");
@@ -45,9 +46,9 @@ function render() {
   root.innerHTML = `<div class="cmdk" role="dialog" aria-modal="true" aria-label="Command menu"><div class="box"><input type="search" placeholder="Go to a page, find a team or player, open a saved view…" aria-label="Search commands" data-input="cmdk.q" autocomplete="off"><div class="res" role="listbox">${list || `<div class="grp">No match</div>`}</div><div class="hint"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span><span class="grow"></span><span><kbd>${esc(IS_MAC ? MOD + "K" : MOD + " K")}</kbd> or <kbd>/</kbd> opens this</span></div></div></div>`;
   document.getElementById("app").setAttribute("inert", "");
   trap(root.querySelector(".cmdk"));
-  if (document.documentElement.dataset.motion === "full") {      // it arrives: the backdrop fades in and the box rises into place. It leaves at once.
-    const m = root.querySelector(".cmdk"), o = {duration: 140, easing: "cubic-bezier(.22,1,.36,1)"};
-    m.animate([{opacity: 0}, {opacity: 1}], o); m.querySelector(".box").animate([{transform: "translateY(8px)"}, {transform: "none"}], o);
+  if (document.documentElement.dataset.motion === "full") {      // it grows out of the Search button, which is where it lives, and goes back to it (sheets.js)
+    const m = root.querySelector(".cmdk"), btn = document.querySelector("header.top .topbtn");
+    m.animate([{opacity: 0}, {opacity: 1}], {duration: 160, easing: "ease-out"}); grow(m.querySelector(".box"), btn && btn.getClientRects().length ? btn : null);
   }
   const inp = root.querySelector("input"); inp.value = K.q; inp.focus();
   root.querySelector(".cmdk").addEventListener("click", e => { if (e.target.classList.contains("cmdk")) close(); });

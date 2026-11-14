@@ -19,6 +19,24 @@
 const root = document.documentElement;
 const motionOn = () => root.dataset.motion === "full";
 const OUT = "cubic-bezier(.22,1,.36,1)";
+const IN = "cubic-bezier(.64,0,.78,0)";                          // OUT mirrored: what arrives on OUT leaves on IN, back along the same path
+// Where things come from. A dialog grows out of the control that asked for it and goes back to it: the press that opened it,
+// else the control that had focus (a key press), else its own centre.
+const press = {x: 0, y: 0, t: -1e9};
+document.addEventListener("pointerdown", e => { press.x = e.clientX; press.y = e.clientY; press.t = performance.now(); }, {capture: true, passive: true});
+/** Set `surface`'s transform origin to where it was asked for. `from` names the control when the caller knows it. */
+export function anchor(surface, from = null) {
+  let x, y;
+  const mid = el => { const b = el.getBoundingClientRect(); if (b.width) { x = b.left + b.width / 2; y = b.top + b.height / 2; } };
+  if (from) mid(from);
+  else if (performance.now() - press.t < 800) { x = press.x; y = press.y; }
+  else if (document.activeElement && document.activeElement !== document.body) mid(document.activeElement);
+  const r = surface.getBoundingClientRect();
+  surface.style.transformOrigin = x == null ? "" : `${Math.round(x - r.left)}px ${Math.round(y - r.top)}px`;
+}
+const GROW = [{transform: "scale(.96)", opacity: 0}, {transform: "none", opacity: 1}];
+/** A surface arrives from its origin (see anchor): it grows out of it. The matching exit is dialogOut(). */
+export function grow(surface, from = null) { if (!motionOn() || document.hidden) return; anchor(surface, from); surface.animate(GROW, {duration: 200, easing: OUT}); }
 const phone = () => matchMedia("(max-width: 1023px)").matches;
 const isSheet = el => el.matches(".modal.sheet") || (el.matches(".drawer") && phone());   // moves vertically; a desktop drawer moves sideways
 let dismiss = () => {};
@@ -82,16 +100,18 @@ function drawerIn(dlg) {
 }
 // -- a desktop side drawer: out to the right
 function drawerOut(el, dlg, p) {
-  dlg.animate([{transform: "none", opacity: 1}, {transform: "translateX(28px)", opacity: 0}], {duration: 150, easing: "ease-in", fill: "forwards"}).finished.then(p.gone, p.gone);
+  dlg.animate([{transform: "none", opacity: 1}, {transform: "translateX(28px)", opacity: 0}], {duration: 180, easing: IN, fill: "forwards"}).finished.then(p.gone, p.gone);   // by the side it came in, on the mirrored curve
 }
 
 // -- a centred dialog: arriving
 function dialogIn(dlg) {
-  dlg.animate([{transform: "translateY(8px)"}, {transform: "none"}], {duration: 180, easing: OUT});
+  grow(dlg);                                                       // out of the control that asked for it
 }
 // -- a centred dialog: leaving
 function dialogOut(el, dlg, p) {
-  el.animate([{opacity: p.o}, {opacity: 0}], {duration: 120, easing: "ease-in", fill: "forwards"}).finished.then(p.gone, p.gone);
+  const surface = dlg === el ? (el.querySelector(".box") || el) : dlg;   // what shrinks back: the dialog, or the command menu's box inside its scrim
+  if (surface !== el) surface.animate([...GROW].reverse(), {duration: 150, easing: IN, fill: "forwards"});   // back toward where it came from (its origin was set when it arrived)
+  el.animate([{opacity: p.o}, {opacity: 0}], {duration: 150, easing: IN, fill: "forwards"}).finished.then(p.gone, p.gone);
 }
 
 /** Call when a dialog has just been put in its root (`rootEl` is #modal-root or #drawer-root). */
