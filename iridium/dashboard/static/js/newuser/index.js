@@ -31,3 +31,4 @@ import "./reasons.js";
 import "./sizing.js";
 
 // -- 10 support in sight
+import "./support.js";

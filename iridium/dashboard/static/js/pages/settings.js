@@ -41,7 +41,7 @@ export function renderSettings(root) {
     <div class="card sc"><div class="sh"><h2>Backup, Diagnostics And Feedback</h2></div>
       <div class="srows"><div><span>Backup</span><b><button class="btn ghost sm" ${act("st.backup")}>Back Up Now</button> <small>To data/backups · also before each schema upgrade</small></b></div>
         <div><span>Diagnostics</span><b><button class="btn ghost sm" ${act("st.diagnostics")}>View</button> <small>Credentials redacted · no bankroll, stakes or profit</small></b></div>
-        <div><span>Feedback</span><b><button class="btn ghost sm" ${act("st.feedback")}>Send Feedback</button> <small>${st.contact_configured ? "Opens your mail app · nothing is sent automatically" : "No contact address configured (CONTACT_EMAIL)"}</small></b></div>
+        <div><span>Feedback</span><b><button class="btn ghost sm" ${act("st.feedback")}>Send Feedback</button> <small>${st.contact_configured ? "Opens your mail app · nothing is sent automatically" : (st.support?.discord ? "Copies the diagnostics · post them in the beta Discord · nothing is sent automatically" : "No contact address configured (CONTACT_EMAIL)")}</small></b></div>
         ${slot("settings.support", st)}
         <div><span>Version</span><b>${esc(st.version || "")} <small>schema v${st.schema_version ?? ""}</small></b></div>
         ${(st.last_mode || st.mode) === "demo" ? `<div><span>Demo Dataset</span><b><button class="btn ghost sm" ${act("st.presentation", "seed")}>Seed</button> <button class="btn ghost sm" ${act("st.presentation", "reset")}>Reset</button> <small>${st.presentation?.seeded ? `Seeded ${esc(when(st.presentation.seeded_at))} · synthetic` : "Synthetic · demo environment only"}</small></b></div>` : ""}</div></div></div>

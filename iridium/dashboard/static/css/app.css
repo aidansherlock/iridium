@@ -1214,3 +1214,6 @@ label.f input[aria-invalid="true"]{border-color:var(--bad)}
 /* ---- 9: safer starting size */
 
 /* ---- 10: support in sight */
+.hsupport{grid-column:1/-1;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:var(--s3) var(--s4);border:1px solid var(--line);border-radius:var(--r3);background:var(--bg1)}
+.hsupport .hs-t{font-weight:700;font-size:.8125rem;color:var(--t1);margin-right:4px}
+.errbox .errhelp .btn{flex:none}

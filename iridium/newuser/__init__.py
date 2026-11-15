@@ -25,6 +25,7 @@ from . import doctor
 from . import sizing
 
 # -- 10 support
+from . import support
 
 
 def apply_user_settings(s: Any, u: Dict[str, Any]) -> None:
@@ -49,6 +50,7 @@ def status_extra(app: Any) -> Dict[str, Any]:
     out.update(sizing.status(app))
 
     # -- 10 support
+    out.update(support.status(app))
 
     return out
 
