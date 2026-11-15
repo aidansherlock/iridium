@@ -22,6 +22,7 @@ from . import apikey
 from . import doctor
 
 # -- 9 starter sizing
+from . import sizing
 
 # -- 10 support
 
@@ -32,6 +33,7 @@ def apply_user_settings(s: Any, u: Dict[str, Any]) -> None:
     limits.apply(s, u)
 
     # -- 9 starter sizing
+    sizing.apply(s, u)
 
     return None
 
@@ -44,6 +46,7 @@ def status_extra(app: Any) -> Dict[str, Any]:
     # -- 4 api key
 
     # -- 9 starter sizing
+    out.update(sizing.status(app))
 
     # -- 10 support
 

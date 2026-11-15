@@ -28,5 +28,6 @@ import "./health.js";
 import "./reasons.js";
 
 // -- 9 safer starting size
+import "./sizing.js";
 
 // -- 10 support in sight
