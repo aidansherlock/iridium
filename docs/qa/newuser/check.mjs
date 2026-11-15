@@ -31,6 +31,8 @@ async function ready(p) {
   await call(p, "POST", "/api/scan?sports=nfl,nba,nhl,mlb&mode=demo");
   await call(p, "POST", "/api/settings", {setup_done: true, bankroll: 1000, unit_size: 10, monthly_goal: 300});
 }
+for (let i = 0; i < 60; i++) { try { if ((await fetch(BASE + "/api/status")).ok) break; } catch (e) {} await sleep(500); }   // a cold start: wait for the server
+{ const {ctx, p} = await open(); await p.goto(BASE + "/#/home"); await p.waitForSelector("#page > *", {timeout: 60000}); await ctx.close(); }   // and for its first page (the first read builds the database)
 const t = {BASE, open, call, check, sleep, ready};
 const dir = fileURLToPath(new URL("./checks/", import.meta.url));
 for (const f of readdirSync(dir).filter(f => f.endsWith(".mjs")).sort()) {
