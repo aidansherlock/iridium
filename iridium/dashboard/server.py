@@ -65,6 +65,19 @@ class HTTPError(Exception):
         self.status, self.detail = status, detail
 
 
+def finite(o: Any) -> Any:
+    """JSON has no Infinity and no NaN: a browser refuses the WHOLE response if one is in it, and the page shows nothing new.
+    (A prediction-market price with no published size has an unbounded "available" amount, which is how one got onto the board.)
+    A number that is unbounded or undefined is sent as null, which every screen already reads as "not known"."""
+    if isinstance(o, float):
+        return o if o == o and o not in (float("inf"), float("-inf")) else None
+    if isinstance(o, dict):
+        return {k: finite(v) for k, v in o.items()}
+    if isinstance(o, (list, tuple)):
+        return [finite(v) for v in o]
+    return o
+
+
 class Response:
     """What a handler returns: JSON by default, or raw bytes with a content type."""
     def __init__(self, payload: Any = None, status: int = 200, content_type: str = "application/json", raw: Optional[bytes] = None, headers: Optional[Dict[str, str]] = None):
@@ -73,7 +86,10 @@ class Response:
     def body(self) -> bytes:
         if self.raw is not None:
             return self.raw
-        return json.dumps(self.payload, default=str).encode("utf-8")
+        try:
+            return json.dumps(self.payload, default=str, allow_nan=False).encode("utf-8")
+        except ValueError:                                  # an Infinity or NaN somewhere in the payload
+            return json.dumps(finite(self.payload), default=str).encode("utf-8")
 
 
 Handler = Callable[..., Any]

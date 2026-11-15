@@ -22,6 +22,7 @@ import "./history.js";
 import "./record.js";
 
 // -- 7 never a blank screen
+import "./health.js";
 
 // -- 8 every zero stake explained
 

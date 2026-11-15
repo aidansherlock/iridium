@@ -1195,6 +1195,16 @@ label.f input[aria-invalid="true"]{border-color:var(--bad)}
 @media (pointer:coarse){ .ocw .cardrec{min-height:44px;padding:8px 16px} }   /* a full 44 px under a finger, like every other small control */
 
 /* ---- 7: never a blank screen */
+.errbox .errnext{flex:1 1 100%;display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:.78125rem;color:var(--bad-ink);opacity:.95}
+.dbox{border:1px solid rgba(255,209,102,.5);background:var(--warn-bg);border-radius:var(--r2);padding:var(--s3) var(--s4);margin:var(--s3) 0}
+.home>[data-doctor]{grid-column:1/-1} .home>[data-doctor]:empty{display:none} .home>[data-doctor] .dbox{margin:0}   /* Home is a grid: the holder spans it, and takes no cell while there is nothing to say */
+.dh{font-size:.6875rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--warn-ink);margin-bottom:6px}
+.drow{display:grid;grid-template-columns:8.5rem 1fr;gap:4px 12px;padding:6px 0;font-size:.8125rem;line-height:1.45;border-top:1px solid var(--line)}
+.dbox .drow{border-top-color:rgba(255,209,102,.22)} .dbox .drow:first-of-type,.dlist .drow:first-child{border-top:0}
+.drow b{color:var(--t1)} .drow span{color:var(--t2)} .drow .dfix{display:block;color:var(--t1);margin-top:2px}
+.ddot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--good);margin-right:8px;vertical-align:1px}
+.drow.problem .ddot{background:var(--bad)} .drow.warning .ddot{background:var(--warn)} .drow.info .ddot{background:var(--t3)}
+@media (max-width:520px){ .drow{grid-template-columns:1fr} }
 
 /* ---- 8: every zero stake explained */
 

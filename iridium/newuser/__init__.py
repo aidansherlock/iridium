@@ -19,6 +19,7 @@ from . import cost
 from . import apikey
 
 # -- 7 doctor
+from . import doctor
 
 # -- 9 starter sizing
 
@@ -57,5 +58,6 @@ def register_routes(app: Any) -> None:
     apikey.register(app)
 
     # -- 7 doctor
+    doctor.register(app)
 
     return None
