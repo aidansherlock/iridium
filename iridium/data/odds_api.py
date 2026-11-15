@@ -52,6 +52,8 @@ class OddsAPI:
                 self.used = int(float(h["x-requests-used"]))
             if self.store and self.remaining is not None:
                 self.store.meta_set("odds_api_remaining", str(self.remaining))
+            if self.store and getattr(self, "used", None) is not None:
+                self.store.meta_set("odds_api_used", str(self.used))        # for the cost picture (iridium/newuser/cost.py)
         except ValueError:
             pass
 

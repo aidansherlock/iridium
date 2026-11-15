@@ -1176,6 +1176,7 @@ label.f input[aria-invalid="true"]{border-color:var(--bad)}
 .lens .lnote{font-size:.78125rem;line-height:1.4;color:var(--text-context);padding:10px 20px 12px} .lens .lnote .btn.link{padding:0}
 
 /* ---- 3: what it costs */
+.srows .costline small{color:var(--t2);font-weight:500;line-height:1.45} .srows .costline b,.nunote [data-cost] b{color:var(--t1);font-weight:700}
 
 /* ---- 4: paste your API key */
 

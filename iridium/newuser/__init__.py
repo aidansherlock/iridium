@@ -13,6 +13,7 @@ from typing import Any, Dict
 from . import limits
 
 # -- 3 cost
+from . import cost
 
 # -- 4 api key
 
@@ -49,6 +50,7 @@ def status_extra(app: Any) -> Dict[str, Any]:
 
 def register_routes(app: Any) -> None:
     # -- 3 cost
+    cost.register(app)
 
     # -- 4 api key
 

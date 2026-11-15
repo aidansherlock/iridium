@@ -10,6 +10,7 @@ import "./expectations.js";
 import "./limits.js";
 
 // -- 3 what it costs
+import "./cost.js";
 
 // -- 4 paste your API key
 
