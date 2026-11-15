@@ -1179,6 +1179,10 @@ label.f input[aria-invalid="true"]{border-color:var(--bad)}
 .srows .costline small{color:var(--t2);font-weight:500;line-height:1.45} .srows .costline b,.nunote [data-cost] b{color:var(--t1);font-weight:700}
 
 /* ---- 4: paste your API key */
+.keybox{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end;max-width:100%}
+.keybox input{width:16.5rem;max-width:100%;min-width:0;font-family:ui-monospace,Consolas,monospace;font-size:.78125rem}
+.keynote{display:block;margin-top:5px;font-size:.71875rem;line-height:1.4;color:var(--text-context);font-weight:500}
+.nunote .keybox{justify-content:flex-start}
 
 /* ---- 5: your history is yours */
 

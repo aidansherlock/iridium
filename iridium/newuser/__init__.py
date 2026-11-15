@@ -16,6 +16,7 @@ from . import limits
 from . import cost
 
 # -- 4 api key
+from . import apikey
 
 # -- 7 doctor
 
@@ -53,6 +54,7 @@ def register_routes(app: Any) -> None:
     cost.register(app)
 
     # -- 4 api key
+    apikey.register(app)
 
     # -- 7 doctor
 

@@ -13,6 +13,7 @@ import "./limits.js";
 import "./cost.js";
 
 // -- 4 paste your API key
+import "./apikey.js";
 
 // -- 5 your history is yours
 
