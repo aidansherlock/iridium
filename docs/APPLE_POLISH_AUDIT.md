@@ -182,4 +182,68 @@ Two smaller points that need no decision unless you object:
 
 ## Changelog
 
-Empty until Step 2 runs. It will list, per section: what changed, which files, and the commit to revert.
+Step 2 and Step 3 were run on 2026-11-14 with the six recommendations above. Everything is on the branch `apple-polish`; `master` is untouched at `d7530f6`. Nothing is pushed.
+
+### What changed, and how to undo each part
+
+Each section is one commit and reverts by itself. This was tested, not assumed: every section was trial-reverted alone on top of the finished branch (clean, no conflict), and with each one removed the app still loaded all seven pages with no script error, opened and closed a dialog, the command menu and the Journal drawer, and dismissed a phone sheet.
+
+| Section | Commit | What changed | Files | Undo |
+|---|---|---|---|---|
+| Preparation | `55bb767` | Nothing a person can see. One heading per section at the end of the stylesheet; in `sheets.js` a sheet, a drawer and a dialog each got their own enter and leave function. This is what lets the sections below revert independently | `css/app.css`, `js/sheets.js` | Leave in place |
+| A. Instant response | `4c502dd` | Every control gives by 3% on the press itself, in every Motion mode; `touch-action: manipulation`; a sidebar page change draws the destination after about 120 ms instead of 600; card stagger 210 ms at most instead of 550; Journal's "open the pick" no longer waits a fixed 300 ms | `css/app.css`, `js/motion.js`, `js/pages/journal.js`, `docs/qa/motion/check.mjs` | `git revert 4c502dd` |
+| B. Top bar | `3218ca8` | Clear glass at rest; a 60% graphite tint, 20 px blur and 180% saturation fade in only when content is under it; a longer soft scroll edge; the search button made solid | `css/app.css` | `git revert 3218ca8` |
+| C. Typography | `24405da` | Font sizes and spacing tokens in rem, tracking in em, tighter headings; no page scrolls sideways at 125% or 150% text | `css/app.css`, `css/pricepath.css`, inline styles in seven `js` files | `git revert 24405da` |
+| D. Phone sheets | `edf764d` | Open or closed decided by projecting the flick; one spring for arriving, settling and closing (damping 1.0, response 0.3 s; 0.8 after a flick); a finger on a moving sheet stops it; rubber-banding | `js/sheets.js`, `css/app.css`, `docs/qa/signature/features.mjs` | `git revert edf764d` |
+| E. Spatial consistency | `6516bc9` | Dialogs grow from the control that opened them and shrink back to it; the command menu does the same from the Search button; exits mirror entries | `js/sheets.js`, `js/cmdk.js` | `git revert 6516bc9` |
+| F. Modal and non-modal | `c241c79` | On a desktop the Journal's bet drawer is a translucent side panel and the page beside it stays usable | `js/core.js`, `js/app.js`, `css/app.css` | `git revert c241c79` |
+| G. Feedback | `5a3851e` | Amber credits pill when credits run low; a warning message kind; inline validation on Record Bet and Edit Entry; a half-second tint on a changed value | `js/app.js`, `js/core.js`, `js/logform.js`, `css/app.css` | `git revert 5a3851e` |
+| H. Accessibility | `11d865d` | With Motion reduced: 200 ms cross-fades and no intro. Reduce-transparency and increase-contrast modes. Only opacity and transform animate outside the intro | `js/sheets.js`, `js/cmdk.js`, `js/intro.js`, `css/app.css`, three QA files | `git revert 11d865d` |
+| Checks | `3bdff38` | `docs/qa/signature/apple.mjs`: every page at both sizes, and the hard rules | `docs/qa/signature/apple.mjs` | Leave in place |
+
+To undo the whole pass, stay on `master` and do not merge this branch.
+
+After reverting a section, the QA checks written for that section will fail, which is expected. The branch was built twice: the first build's commits conflicted with each other on revert (they edited neighbouring lines of the stylesheet), so it was rebuilt with each section in its own block. The two builds were compared: all 7,444 measured elements across the seven pages at both sizes are in the same place.
+
+### Hard rules, after the pass
+
+| Rule | Result | How it was checked |
+|---|---|---|
+| 1. No betting logic, data, scoring, sizing, scanning, records or API calls touched | Pass | `git diff d7530f6 apple-polish -- '*.py'` shows one file, `docs/qa/interaction_qa.py` (a test script). No file under `iridium/engine`, `iridium/data`, `iridium/core` or the server changed. The credits warning reads the server's existing estimate, which is arithmetic over saved settings and makes no request to the odds provider |
+| 2. Brand kept | Pass | Graphite ground, cyan-to-violet gradient, two-shape mark, tagline, Geist wordmark (`apple.mjs`) |
+| 3a. Icon rail holds only the tabs, no blank column | Pass | `apple.mjs` |
+| 3b. No visible line under the top bar | Pass | Checked at rest and scrolled, at both sizes, and under increased contrast |
+| 3c. Metric tiles stay still | Pass | Hover and press on a Home tile and a Performance tile change nothing (`apple.mjs`) |
+| 3d. Intro | Pass, as decided | Plays on every fresh load with Motion on Full (decision 1). With Motion reduced it is skipped (decision 2) |
+| 3e. Page text selectable | Pass | `apple.mjs` |
+| 3f. Home is the opening screen | Pass | `apple.mjs` |
+| 4. No new framework or build step | Pass | No dependency added. The spring is 20 lines in `js/sheets.js` |
+| 5. One commit per section, each revertible | Pass | Trial reverts above |
+
+### Verification
+
+Run on private demo instances (own port, own copy of demo data, no API key), never on the real data folder.
+
+| Suite | Result |
+|---|---|
+| Unit tests (`python -m pytest`) | 26 passed. One run out of thirteen reported a single failure that did not repeat and could not be identified; no Python file in the app changed in this pass |
+| `docs/qa/signature/features.mjs` | 49 of 49 (four sheet checks added) |
+| `docs/qa/signature/apple.mjs` (new) | 13 of 13 |
+| `docs/qa/signature/check.mjs` | 66 of 66 |
+| `docs/qa/signature/polish.mjs` | 21 of 21 |
+| `docs/qa/signature/stress.mjs` | 0 findings in 45 page states |
+| `docs/qa/interaction_qa.py` | 100 of 100 |
+| `docs/qa/pricepath/qa.js` | 72 of 72 |
+| `docs/qa/motion/check.mjs` | 22 of 23. The one failure is the same before this pass: it expects eight Home cards and the demo data's games are now in the past, so Up Next is empty |
+| `docs/qa/restore/check.mjs` | 29 of 32. The three failures are the same before this pass, for the same reason (Up Next) |
+
+Not verified: anything on a physical phone (touch was simulated in desktop Edge); reduce-transparency and increase-contrast were emulated, not set on a real device; larger text was emulated by raising the root font size, which is what the browser setting does.
+
+### Where the result differs from the plan above
+
+- **B.** The page title does not change weight when the bar's material arrives: that would have moved the pills beside it on every scroll. The pills and the search label go to full-strength text instead.
+- **D.** A slow pull now has to pass the middle of the sheet to dismiss it (it was a third). That is what "nearest to the projected point" means with two resting places; a real flick still closes it from near the top. A closing sheet can be caught, but it is gone in about 300 ms, so in practice this matters for a sheet that is arriving or settling back.
+- **G.** The inline rules are exactly the server's, so nothing that used to save is now refused. Odds between -100 and +100, which the server accepts, get a note rather than an error.
+- **H.** Under increased contrast the top bar goes solid but gets no border, because of the no-line rule. Two unused keyframes (`pulse`, `voltpulse`) are left in the stylesheet so that H can be reverted on its own.
+- **C.** At 150% text on a 375 px phone the page title is cut to "H…" by the pills beside it. Nothing overflows, but that combination is tight.
+- **A.** Found and fixed on the way: after Back from a game, keyboard focus was lost when the page redrew a moment later. The fix is in A's commit.
