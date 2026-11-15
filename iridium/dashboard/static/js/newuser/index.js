@@ -19,6 +19,7 @@ import "./apikey.js";
 import "./history.js";
 
 // -- 6 record a bet fast
+import "./record.js";
 
 // -- 7 never a blank screen
 
