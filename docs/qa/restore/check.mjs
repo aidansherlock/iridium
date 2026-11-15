@@ -57,7 +57,7 @@ const home = p => p.evaluate(() => ({title: document.getElementById("page-title"
   const url = p.url();
   check("the website address lands on the real dashboard, query and route intact", /^http:\/\/127\.0\.0\.1:\d+\/\?v=9#\/home$/.test(url), url);
   const st = await p.evaluate(async () => { const s = await (await fetch("/api/status")).json(); return {product: s.product, version: s.version, token: (document.querySelector('meta[name="iridium-token"]') || {}).content ? "present" : "missing", modules: !!document.querySelector('script[type=module][src*="app.js"]')}; });
-  check("it is the Iridium 0.10.0 dashboard served by its own backend, with its session token", st.product === "Iridium" && st.version === "0.10.0" && st.token === "present", JSON.stringify(st));
+  check("it is the Iridium 0.11.0 dashboard served by its own backend, with its session token", st.product === "Iridium" && st.version === "0.11.0" && st.token === "present", JSON.stringify(st));
   const i1 = await intro(p);
   check("the intro is on screen within a second of the load: running, covering the window, on top, with the app inert beneath", i1 && i1.run && i1.covers && i1.top && i1.opacity === "1" && i1.inert, JSON.stringify(i1));
   const assets = await p.evaluate(async () => { const cue = await fetch("/static/audio/intro-cue.m4a"); return {cue: cue.status, type: cue.headers.get("content-type"), font: document.fonts.status, svg: !!document.querySelector("#intro svg.mark"), word: (document.querySelector("#intro .word") || {}).textContent}; });

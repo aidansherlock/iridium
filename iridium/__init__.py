@@ -11,5 +11,5 @@ It never places a bet. It only tells you what it sees, and it separates what
 it observed from what it inferred.
 """
 
-__version__ = "0.10.0"
+__version__ = "0.11.0"
 __product__ = "Iridium"
