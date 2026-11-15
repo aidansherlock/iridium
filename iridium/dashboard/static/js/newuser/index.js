@@ -1,0 +1,24 @@
+// ============================================================================
+// The new-user round (docs/CHANGES.md, Round 14): ten fixes for someone who has never used a betting tool.
+// One file per fix. Each is switched on by one import under its own heading here, added by its own commit, so any one of
+// them can be reverted by itself. A fix reaches the pages only through the slots in ../slots.js.
+// ============================================================================
+// -- 1 honest expectations
+
+// -- 2 sportsbook limits
+
+// -- 3 what it costs
+
+// -- 4 paste your API key
+
+// -- 5 your history is yours
+
+// -- 6 record a bet fast
+
+// -- 7 never a blank screen
+
+// -- 8 every zero stake explained
+
+// -- 9 safer starting size
+
+// -- 10 support in sight

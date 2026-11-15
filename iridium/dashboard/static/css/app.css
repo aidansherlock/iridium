@@ -1159,3 +1159,26 @@ label.f input[aria-invalid="true"]{border-color:var(--bad)}
   .drawer.side,.drawer.side .head,.cmdk .box,.bottom,.jctx{-webkit-backdrop-filter:none;backdrop-filter:none}
   .modal-bg,.cmdk{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(3,6,12,.94)}
 }
+
+/* ==== The new-user round (docs/CHANGES.md, Round 14) =====================================================================
+   One block per fix, each added by its own commit under its own heading below, so any one fix can be reverted by itself.
+   A block only adds to, or overrides, the rules above it. */
+/* ---- 1: honest expectations */
+
+/* ---- 2: sportsbook limits */
+
+/* ---- 3: what it costs */
+
+/* ---- 4: paste your API key */
+
+/* ---- 5: your history is yours */
+
+/* ---- 6: record a bet fast */
+
+/* ---- 7: never a blank screen */
+
+/* ---- 8: every zero stake explained */
+
+/* ---- 9: safer starting size */
+
+/* ---- 10: support in sight */

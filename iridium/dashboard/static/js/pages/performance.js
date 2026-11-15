@@ -4,6 +4,7 @@
 // graded by close and result), Your Bets (the journal summary). Never blended into one number.
 // ============================================================================
 import {S, SPORTS, SPORT_NAMES, esc, act, pct, signed, pts, money, when, dshort, abbr, fmtPt, mktLabel, T, titleCase, api, latest, isStale, skel, errorBox, on, emit, demoBanner, post, toast, bookName, ptsH, PP, C, roveTabs} from "../core.js";
+import {slot} from "../slots.js";
 
 export const P = {scope: "signals", env: null, sport: "", since: "", until: "", data: null, error: null, loading: false, extra: {}};
 
@@ -32,7 +33,7 @@ export function renderPerformance(root) {
   else if (P.scope === "journal") body = journalScope(d);
   else if (["model", "execution", "portfolio"].includes(P.scope)) body = extraScope(P.scope, d);
   else body = signals(d);
-  root.innerHTML = demoBanner() + cohort + tabs + body;
+  root.innerHTML = demoBanner() + slot("page.note", "performance") + cohort + tabs + body;
   roveTabs(root);
 }
 const EXTRA_URL = {model: "/api/calibration", execution: "/api/execution", portfolio: "/api/portfolio"};

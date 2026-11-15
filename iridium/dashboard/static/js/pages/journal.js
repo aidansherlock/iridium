@@ -3,6 +3,7 @@
 // feeds the tiles, the P&L chart, the calendar, the table and the export. Edits are audited.
 // ============================================================================
 import {S, SPORTS, SPORT_NAMES, MARKET_LABEL, ELIG_LABEL, REASON_TEXT, titleCase, esc, act, pct, signed, pts, money, amer, when, stamp, dshort, dlong, unitSize, units, T, api, post, patch, del, latest, isStale, toast, skeleton, skel, optimistic, undoable, errorBox, on, emit, bookName, modal, drawer, closeBtn, closeDialogs, fmtPt, demoBanner, copyBtn, hrefTo, ptsH, PP, C} from "../core.js";
+import {slot} from "../slots.js";
 import {pnlChart} from "../charts.js";
 import {openLogForm, invalidateRecords} from "../logform.js";
 
@@ -71,7 +72,7 @@ export function renderJournal(root) {
     <div class="tile"><div class="v ${s.units > 0 ? "pos" : (s.units < 0 ? "neg" : "")}">${s.units >= 0 ? "+" : ""}${Number(s.units || 0).toLocaleString(undefined, {minimumFractionDigits: 1, maximumFractionDigits: 1})}u</div><div class="l">${T("units", "Units")}</div><div class="s">1u = ${money(u.unit_size)}${s.streak ? ` · ${s.streak > 0 ? "W" : "L"}${Math.abs(s.streak)} Streak` : ""}</div></div>
   </div>`;
   const ctx = `<div class="jctx" role="status" aria-label="Active cohort"><b>${esc(rangeLabel)}</b><span class="sep">·</span><span>${esc(basisLabel)}</span><span class="sep">·</span><span>${esc(titleCase(env || ""))}</span><span class="sep">·</span><span>${J.sport ? esc(SPORT_NAMES[J.sport] || J.sport) : "All Sports"}</span><span class="sep">·</span><span>${s.settled} Settled · ${s.pending} Pending</span>${J.selDay ? `<span class="selchip">${esc(dlong(J.selDay))}<button type="button" ${act("jr.clearSel")} aria-label="Clear the selected day">✕</button></span>` : ""}${J.selPeriod ? `<span class="selchip">${esc(periodLabel(J.selPeriod))}<button type="button" ${act("jr.clearSel")} aria-label="Clear the selected period">✕</button></span>` : ""}</div>`;
-  root.innerHTML = demoBanner() + `<div class="flex between" style="margin-bottom:12px"><div class="flex"><button class="btn sm" ${act("log.open", {environment: J.env || S.status?.environment || ""})}>Record Bet</button><button class="btn ghost sm" ${act("jr.settle")}>Settle From Scores</button></div><span class="muted small">${S.status?.last_settlement ? "last settlement " + esc(when(S.status.last_settlement.ran_at)) : "not settled yet"}</span></div>` +
+  root.innerHTML = demoBanner() + slot("page.note", "journal") + `<div class="flex between" style="margin-bottom:12px"><div class="flex"><button class="btn sm" ${act("log.open", {environment: J.env || S.status?.environment || ""})}>Record Bet</button><button class="btn ghost sm" ${act("jr.settle")}>Settle From Scores</button></div><span class="muted small">${S.status?.last_settlement ? "last settlement " + esc(when(S.status.last_settlement.ran_at)) : "not settled yet"}</span></div>` +
     cohort + ctx + top + `<div class="jgrid"><div class="stack">${curveCard(d)}${goalCard(m, goal, prog)}</div>${calendarCard(d)}</div>` + accuracyCard(d) + betsTable(d);
   // a link such as #/journal?open=12 (Research's "Saved · Open") reopens that entry once, with its saved quote
   const want = Number(S.route.params?.open || 0);

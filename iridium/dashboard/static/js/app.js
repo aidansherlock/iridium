@@ -32,6 +32,8 @@ import {renderPerformance, P, loadPerformance} from "./pages/performance.js";
 import {renderJournal, J, loadJournal} from "./pages/journal.js";
 import {renderSettings, openSetup, scanPrefs} from "./pages/settings.js";
 import "./logform.js";
+import {slot, run} from "./slots.js";
+import "./newuser/index.js";
 
 const ICON = {
   home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>',
@@ -134,6 +136,7 @@ async function runScan() {
   const sel = scanPrefs();
   if (!sel.sports.length) { toast("Pick at least one league to scan in Settings.", true); return; }
   if (scanning) return;
+  if (!(await run("scan.before", sel))) return;                 // a feature may stop a scan before it starts (js/slots.js)
   scanning = true;
   const prevBoard = S.board, prevEvents = S.events;
   scanState("Scanning…", true); announce("Scan started");
@@ -185,7 +188,7 @@ function renderPage() {
     else if (page === "journal") renderJournal(root);
     else if (page === "settings") renderSettings(root);
     else renderOpportunities(root);
-  } catch (e) { console.error(e); root.innerHTML = `<div class="errbox" role="alert">This panel could not be drawn: ${esc(e.message)} <button class="btn ghost sm" ${act("reload")}>Reload</button></div>`; }
+  } catch (e) { console.error(e); root.innerHTML = `<div class="errbox" role="alert">This panel could not be drawn: ${esc(e.message)} <button class="btn ghost sm" ${act("reload")}>Reload</button>${slot("error.foot", e.message, "page")}</div>`; }
 }
 onChange(() => { renderPage(); renderDock(); if (!holding) returnFocus(document.getElementById("page")); });
 let lastPage = null;

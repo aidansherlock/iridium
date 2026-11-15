@@ -3,6 +3,7 @@
 // Text is always escaped; behaviour is bound with data-act / data-arg, never inline JS.
 // ============================================================================
 import {enter, leave, onDismiss} from "./sheets.js";
+import {slot} from "./slots.js";
 export const SPORTS = ["mlb", "nfl", "ncaaf", "soccer", "wnba", "nba", "nhl", "ncaamb", "tennis"];
 export const SPORT_NAMES = {mlb: "MLB", nfl: "NFL", ncaaf: "NCAAF", soccer: "Soccer", wnba: "WNBA", nba: "NBA", nhl: "NHL", ncaamb: "NCAAMB", tennis: "Tennis"};
 export const FAM = {pinnacle: "Pinnacle", market: "Market", model: "Model", trend: "Trends", matchup: "Matchup", situational: "Situation"};
@@ -414,7 +415,7 @@ export const skel = {
   /** Wrap a page's placeholders: one label for screen readers, nothing announced per bar. */
   page: html => `<div class="skpage" role="status" aria-busy="true"><span class="sr-only">Loading</span><div aria-hidden="true">${html}</div></div>`,
 };
-export const errorBox = (msg, retry) => `<div class="errbox" role="alert"><span>${esc(msg)}</span>${retry ? `<button class="btn ghost sm" ${act(retry)}>Retry</button>` : ""}</div>`;
+export const errorBox = (msg, retry) => `<div class="errbox" role="alert"><span>${esc(msg)}</span>${retry ? `<button class="btn ghost sm" ${act(retry)}>Retry</button>` : ""}${slot("error.foot", msg, "load")}</div>`;
 /** Color tokens for inline SVG and canvas drawing: the same values as the CSS custom properties in app.css (docs/BRAND.md).
  *  cyan = selection / primary series, violet = secondary analytical series, blue = tertiary, green/amber/red = economic meaning only. */
 export const C = {canvas: "#0A0D13", panel: "#11161F", elevated: "#182030", selected: "#212B3D", line: "#395574", line2: "#4A6A8C", t1: "#F5F9FF", t2: "#BBCADD", t3: "#8FA7C4", context: "#A8C7E8",

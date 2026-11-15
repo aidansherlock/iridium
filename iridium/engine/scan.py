@@ -129,6 +129,8 @@ def apply_user_settings(settings: Settings, store: Store) -> Settings:
     s.my_books = [str(b).lower() for b in (u.get("my_books") or [])]   # type: ignore[attr-defined]
     s.unit_size = float(u.get("unit_size") or 0) or round(s.bankroll * 0.01, 2)   # type: ignore[attr-defined]
     s.user_limits = {k: u.get(k) for k in ("max_exposure_pct", "max_event_exposure_pct", "max_team_exposure_pct", "max_venue_exposure_pct") if u.get(k) is not None}   # type: ignore[attr-defined]
+    from .. import newuser
+    newuser.apply_user_settings(s, u)                              # the new-user round's own settings (iridium/newuser)
     return s
 
 

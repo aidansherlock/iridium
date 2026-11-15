@@ -71,6 +71,13 @@ DEFAULT_SETTINGS: Dict[str, Any] = {
     "display_name": "",          # shown on the Home page (your desk's name); empty = "Your Desk"
     "notify_watches": True,      # send a push alert (on the configured channels) when a watch triggers
 }
+# Settings a feature adds (iridium/newuser): the key, its default, and the rule that cleans a value before it is stored.
+SETTING_COERCE: Dict[str, Any] = {}
+
+
+def register_setting(key: str, default: Any, coerce: Any) -> None:
+    DEFAULT_SETTINGS[key] = default
+    SETTING_COERCE[key] = coerce
 
 
 class ValidationError(ValueError):
@@ -131,6 +138,11 @@ class Journal:
         for k, v in patch.items():
             if k not in DEFAULT_SETTINGS:
                 continue
+            if k in SETTING_COERCE:                                 # a setting registered by a feature: its own rule decides what is stored
+                try:
+                    v = SETTING_COERCE[k](v)
+                except (TypeError, ValueError):
+                    continue
             if k in ("bankroll", "unit_size", "monthly_goal", "max_exposure_pct", "max_event_exposure_pct", "max_team_exposure_pct", "max_venue_exposure_pct"):
                 try:
                     v = max(0.0, float(v))

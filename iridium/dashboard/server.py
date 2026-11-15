@@ -435,7 +435,7 @@ def register_routes(app: App) -> None:
         last = state["last"]
         user = journal.settings()
         env = app.environment(q)
-        return {
+        out = {
             "product": __product__, "version": __version__, "mode": settings.mode(), "environment": env, "live_possible": settings.live_possible,
             "sports": settings.sports, "all_sports": [{"key": k, "name": sports_mod.get(k).name} for k in ALL_SPORTS],
             "venues": settings.venues, "bankroll": user.get("bankroll", settings.bankroll), "kelly_fraction": settings.kelly_fraction, "max_stake_pct": settings.max_stake_pct,
@@ -451,6 +451,9 @@ def register_routes(app: App) -> None:
             "analyst_external": bool(settings.anthropic_api_key), "contact_configured": bool((settings.contact_email or "").strip()),
             "presentation": presentation_mod.status(store), "watches_active": int(store.query("SELECT COUNT(*) FROM watches WHERE status='active' AND environment=?", (env,))[0][0]),
         }
+        from .. import newuser
+        out.update(newuser.status_extra(app))                       # the new-user round's fields (iridium/newuser)
+        return out
 
     @app.route("GET", "/api/health")
     def health(params, q, body):
@@ -1188,6 +1191,9 @@ def register_routes(app: App) -> None:
     @app.route("POST", "/api/shutdown")
     def shutdown(params, q, body):
         return {"ok": True, "message": "Iridium is shutting down. You can close this tab."}
+
+    from .. import newuser
+    newuser.register_routes(app)                                    # the new-user round's routes (iridium/newuser)
 
 
 def create_app(settings: Settings) -> App:

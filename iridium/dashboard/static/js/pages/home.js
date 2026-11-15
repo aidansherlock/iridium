@@ -5,6 +5,7 @@
 // is a recommendation and nothing here changes a stake.
 // ============================================================================
 import {S, SPORT_NAMES, esc, act, pct, signed, money, when, stamp, dshort, ageText, titleCase, crest, abbr, fmtPt, mktLabel, shortTeam, ELIG_LABEL, REASON_SHORT, api, latest, isStale, skel, errorBox, on, emit, hrefTo, stateOf, scopeOf, lastObserved, inLeague, degraded, degradedBanner, bookName, LOGO_MARK, C} from "../core.js";
+import {slot} from "../slots.js";
 
 export const H = {data: null, loading: false, error: null, slide: 0};
 const evPct = x => x == null ? "N/A" : ((x >= 0 ? "+" : "") + (100 * x).toFixed(Math.abs(x) < 0.01 ? 2 : 1) + "%");
@@ -100,7 +101,7 @@ export function renderHome(root) {
   if (H.error && !H.data) { root.innerHTML = errorBox(H.error, "home.reload"); return; }
   const d = H.data;
   const next = upNext(d);
-  root.innerHTML = degradedBanner() + `<div class="home">${strip(d)}${header(d)}<div class="hgrid ${next ? "" : "nonext"}">${monthCard(d)}${board()}${next}${recent(d)}</div></div>`;
+  root.innerHTML = degradedBanner() + `<div class="home">${slot("home.top", d)}${strip(d)}${header(d)}<div class="hgrid ${next ? "" : "nonext"}">${monthCard(d)}${board()}${next}${recent(d)}</div>${slot("home.foot", d)}</div>`;
   const track = root.querySelector(".htrack");
   if (track) { track.scrollLeft = H.slide * track.clientWidth; track.addEventListener("scroll", () => { const i = Math.round(track.scrollLeft / Math.max(1, track.clientWidth)); if (i !== H.slide) { H.slide = i; root.querySelectorAll(".hdots i").forEach((el, k) => el.classList.toggle("on", k === i)); } }, {passive: true}); }
 }

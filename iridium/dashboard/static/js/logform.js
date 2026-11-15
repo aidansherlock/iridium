@@ -3,6 +3,7 @@
 // Odds are required (no invented price); props record player, stat, side and the exact line.
 // ============================================================================
 import {S, SPORTS, SPORT_NAMES, esc, act, amer, bookName, unitSize, modal, closeDialogs, closeBtn, post, idemKey, announce, toast, on, evOf, sigOf, api, emit, money, stateOf, ELIG_LABEL} from "./core.js";
+import {slot, each} from "./slots.js";
 
 export function openLogForm(pre = {}) {
   const today = new Date().toISOString().slice(0, 10);
@@ -13,7 +14,7 @@ export function openLogForm(pre = {}) {
   const stakePre = pre.stake != null ? Number(pre.stake) : (pre.units != null ? Number(pre.units) * u : 0);
   const unitsPre = u ? stakePre / u : 0;
   const sugg = pre.suggested_stake != null ? `<div class="infobox">Suggested <b>${money(pre.suggested_stake, 2)}</b> at ${esc(pre.suggested_american || "")}${pre.suggestion_note ? ` · ${esc(pre.suggestion_note)}` : ""}</div>` : (pre.pass ? `<div class="infobox">Suggested <b>no stake</b>${pre.suggestion_note ? ` · ${esc(pre.suggestion_note)}` : ""}</div>` : "");
-  modal(`<div class="flex between"><h2 style="margin:0">Record Bet</h2>${closeBtn()}</div><p class="muted small" style="margin:4px 0 10px">A bet you placed yourself. Nothing is sent to a sportsbook.</p>
+  modal(`<div class="flex between"><h2 style="margin:0">Record Bet</h2>${closeBtn()}</div><p class="muted small" style="margin:4px 0 10px">A bet you placed yourself. Nothing is sent to a sportsbook.${slot("logform.note", pre)}</p>
     ${sugg}
     <form data-submit="journal.submit" class="form" id="logf">
       <label class="f">Game<select name="event_id" data-change="journal.prefill"><option value="">Not From The Scan</option>${games}</select></label>
@@ -37,6 +38,7 @@ export function openLogForm(pre = {}) {
       ${pre.data_label === "fixture" ? `<div class="infobox" style="grid-column:1/-1">Fixture data (sample ${esc(pre.sample_version || "")}): this entry is saved in the Demo cohort with the fixture label and never counts as live.</div>` : ""}
       <div style="grid-column:1/-1;display:flex;gap:10px;justify-content:flex-end;margin-top:6px"><button type="button" class="btn ghost" ${act("modal.close")}>Cancel</button><button class="btn good">Save To Journal</button></div>
     </form>`, "narrow", "Record bet");
+  each("logform.opened", pre);
 }
 
 on("journal.prefill", (arg, el) => { const e = evOf(el.value); if (!e) return; const f = el.form; f.sport.value = e.event.sport; f.event_label.value = `${e.event.away} @ ${e.event.home}`; f.commence.value = e.event.commence; });

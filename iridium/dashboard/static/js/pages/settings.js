@@ -2,6 +2,7 @@
 // Settings: leagues to scan, mode, alerts, your numbers (first-run setup), data health, help, quit.
 // ============================================================================
 import {S, SPORTS, SPORT_NAMES, esc, act, money, when, ageText, api, post, toast, optimistic, on, emit, modal, closeBtn, closeDialogs, loadStatus, bookName, T, skeleton, errorBox, prefs, setPref, applyAppearance, copyBtn, ago, settingsChanged, motionPref, copyText} from "../core.js";
+import {slot, each} from "../slots.js";
 import {invalidateRecords} from "../logform.js";
 
 const ST = {health: null, healthError: null, estimate: null, estimateKey: null};
@@ -18,7 +19,7 @@ export function renderSettings(root) {
   const repriceNote = settingsChanged() ? `<span class="chip warn" style="margin-left:8px">Applies Next Scan</span>` : "";
   root.innerHTML = `<div class="sgrid">
     <div class="card sc"><div class="sh"><h2>Profile</h2><button class="btn ghost sm" ${act("settings.open")}>Edit</button></div>
-      <div class="srows"><div><span>Name</span><b>${esc(u.display_name || "Not Set")}</b></div><div><span>Bankroll</span><b>${money(u.bankroll)}${repriceNote}</b></div><div><span>1u</span><b>${money(u.unit_size)} <small>${u.bankroll ? (100 * u.unit_size / u.bankroll).toFixed(1).replace(/\.0$/, "") : "N/A"}% Of Bankroll</small></b></div><div><span>Monthly Goal</span><b>${u.monthly_goal ? money(u.monthly_goal) : "None"}</b></div><div><span>My Books</span><b>${(u.my_books || []).length ? (u.my_books || []).map(bookName).join(", ") : "All Books"}${settingsChanged() && !repriceNote ? "" : ""}</b></div></div></div>
+      <div class="srows"><div><span>Name</span><b>${esc(u.display_name || "Not Set")}</b></div><div><span>Bankroll</span><b>${money(u.bankroll)}${repriceNote}</b></div><div><span>1u</span><b>${money(u.unit_size)} <small>${u.bankroll ? (100 * u.unit_size / u.bankroll).toFixed(1).replace(/\.0$/, "") : "N/A"}% Of Bankroll</small></b></div><div><span>Monthly Goal</span><b>${u.monthly_goal ? money(u.monthly_goal) : "None"}</b></div><div><span>My Books</span><b>${(u.my_books || []).length ? (u.my_books || []).map(bookName).join(", ") : "All Books"}${settingsChanged() && !repriceNote ? "" : ""}</b></div>${slot("settings.profile", u)}</div></div>
     <div class="card sc"><div class="sh"><h2>Sizing And Limits</h2><button class="btn ghost sm" ${act("settings.open")}>Edit</button></div>
       <div class="srows"><div><span>Kelly Fraction</span><b>${kellyTxt}</b></div><div><span>Max Bet</span><b>${pctOf(st.max_stake_pct ?? 0.03)}</b></div><div><span>Total Exposure Limit</span><b>${pctOf(u.max_exposure_pct ?? 0.15)}</b></div><div><span>Per Game</span><b>${pctOf(u.max_event_exposure_pct ?? 0.05)}</b></div><div><span>Per Team</span><b>${pctOf(u.max_team_exposure_pct ?? 0.05)}</b></div><div><span>Per Venue</span><b>${pctOf(u.max_venue_exposure_pct ?? 0.5)}</b></div></div>
       <details class="sdet"><summary>How A Stake Is Sized</summary><div class="small">The suggested stake is ${esc(kellyTxt)} the full Kelly stake for the price and no-vig probability, capped at ${Math.round(100 * (st.max_stake_pct ?? 0.03))}% of bankroll, then fitted under the limits above after what is already open. Bets on one game or one team share a cap. It is zero at or below the no-vig price and zero while the price or the reference is not current. The Kelly fraction is set in .env (KELLY_FRACTION).</div></details></div>
@@ -31,7 +32,7 @@ export function renderSettings(root) {
         <div><span>Automation</span><b>${st.automation?.enabled ? `<span class="chip warn">Every ${Number(st.automation.rescan_min)} Min</span> <small>games inside ${st.automation.horizon_hours} h, reserve ${st.automation.credits_reserve} credits</small>` : `<span class="chip outline">Off</span> <small>Manual</small>`}</b></div>
         <div><span>Push Alerts</span><b><label class="switch"><input type="checkbox" data-change="st.alert" ${saved.alert ? "checked" : ""}>After Each Scan</label> <button class="btn link" ${act("st.alertTest")}>Test</button><span class="muted small" id="alert-out"></span></b></div>
         <div><span>Watch Alerts</span><b><label class="switch"><input type="checkbox" data-change="st.notifyWatches" ${u.notify_watches === false ? "" : "checked"}>When A Watch Triggers</label> <small>${st.watches_active || 0} active</small></b></div>
-        <div><span>AI Explanations</span><b>${st.analyst_external ? `<span class="chip warn">External</span> <small>Evidence packet sent to api.anthropic.com · never your stake or bankroll</small>` : `<span class="chip good">Local</span> <small>Nothing leaves this machine</small>`}</b></div></div>
+        <div><span>AI Explanations</span><b>${st.analyst_external ? `<span class="chip warn">External</span> <small>Evidence packet sent to api.anthropic.com · never your stake or bankroll</small>` : `<span class="chip good">Local</span> <small>Nothing leaves this machine</small>`}</b></div>${slot("settings.data", st)}</div>
       <div class="muted small" style="margin:12px 0 6px;text-transform:uppercase;letter-spacing:.6px;font-size:.65625rem">Leagues To Scan</div>
       <div class="scanbox">${SPORTS.map(s => `<label class="check"><input type="checkbox" data-change="st.league" data-arg="${esc(JSON.stringify(s))}" ${on_.has(s) ? "checked" : ""}>${leagues[s] ? `<img class="lgimg" src="${esc(leagues[s])}" alt="" loading="lazy">` : ""}${SPORT_NAMES[s]}</label>`).join("")}</div>
       <div class="flex" style="margin-top:10px"><button class="btn ghost sm" ${act("st.all", true)}>All</button><button class="btn ghost sm" ${act("st.all", false)}>None</button></div>
@@ -41,6 +42,7 @@ export function renderSettings(root) {
       <div class="srows"><div><span>Backup</span><b><button class="btn ghost sm" ${act("st.backup")}>Back Up Now</button> <small>To data/backups · also before each schema upgrade</small></b></div>
         <div><span>Diagnostics</span><b><button class="btn ghost sm" ${act("st.diagnostics")}>View</button> <small>Credentials redacted · no bankroll, stakes or profit</small></b></div>
         <div><span>Feedback</span><b><button class="btn ghost sm" ${act("st.feedback")}>Send Feedback</button> <small>${st.contact_configured ? "Opens your mail app · nothing is sent automatically" : "No contact address configured (CONTACT_EMAIL)"}</small></b></div>
+        ${slot("settings.support", st)}
         <div><span>Version</span><b>${esc(st.version || "")} <small>schema v${st.schema_version ?? ""}</small></b></div>
         ${(st.last_mode || st.mode) === "demo" ? `<div><span>Demo Dataset</span><b><button class="btn ghost sm" ${act("st.presentation", "seed")}>Seed</button> <button class="btn ghost sm" ${act("st.presentation", "reset")}>Reset</button> <small>${st.presentation?.seeded ? `Seeded ${esc(when(st.presentation.seeded_at))} · synthetic` : "Synthetic · demo environment only"}</small></b></div>` : ""}</div></div></div>
   </div>
@@ -115,6 +117,7 @@ export function openSetup() {
   const u = S.status?.user || {}; setupBooks = new Set(u.my_books || []);
   const dir = (S.books?.directory || []);
   modal(`<div class="flex between"><h2 style="margin:0">${u.setup_done ? "Settings" : "Welcome To Iridium"}</h2>${u.setup_done ? closeBtn() : ""}</div>
+    ${slot("setup.top", u)}
     <form data-submit="st.saveSetup" class="form" style="margin-top:14px">
       <label class="f" style="grid-column:1/-1">Name <span style="text-transform:none;letter-spacing:0">(optional)</span><input name="display_name" maxlength="40" value="${esc(u.display_name || "")}" autocomplete="off"></label>
       <label class="f">Bankroll ($)<input name="bankroll" type="number" min="1" step="1" value="${u.bankroll ?? 1000}" required data-input="st.bankroll" autofocus></label>
@@ -124,9 +127,11 @@ export function openSetup() {
       <label class="f">Per Game (% Of Bankroll)<input name="max_event_exposure_pct" type="number" min="1" max="100" step="1" value="${Math.round(100 * (u.max_event_exposure_pct ?? 0.05))}"></label>
       <label class="f">Per Team (% Of Bankroll)<input name="max_team_exposure_pct" type="number" min="1" max="100" step="1" value="${Math.round(100 * (u.max_team_exposure_pct ?? 0.05))}"></label>
       <label class="f">Per Venue (% Of Bankroll)<input name="max_venue_exposure_pct" type="number" min="1" max="100" step="1" value="${Math.round(100 * (u.max_venue_exposure_pct ?? 0.5))}"></label>
+      ${slot("setup.sizing", u)}
       <div style="grid-column:1/-1"><div class="muted small" style="text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">My Books <span style="text-transform:none;letter-spacing:0">(none selected = all books)</span></div>
         <div class="bookpick" id="bookpick">${dir.slice(0, 17).map(b => `<label class="check"><input type="checkbox" data-change="st.book" data-arg="${esc(JSON.stringify(b.key))}" ${setupBooks.has(b.key) ? "checked" : ""}>${esc(b.name)}</label>`).join("")}${[...setupBooks].filter(k => !dir.slice(0, 17).some(b => b.key === k)).map(k => `<label class="check"><input type="checkbox" data-change="st.book" data-arg="${esc(JSON.stringify(k))}" checked>${esc(bookName(k))}</label>`).join("")}</div>
         <div class="flex" style="margin-top:10px"><select id="bookmore" aria-label="Add another book"><option value="">Add Another Book</option>${dir.slice(17).map(b => `<option value="${esc(b.key)}">${esc(b.name)}</option>`).join("")}</select><button type="button" class="btn ghost sm" ${act("st.addBook")}>Add</button></div></div>
+      ${slot("setup.more", u)}
       <label class="switch" style="grid-column:1/-1"><input type="checkbox" name="beginner_mode" ${u.beginner_mode !== false ? "checked" : ""}>Show "?" definitions next to metric names</label>
       <div style="grid-column:1/-1;display:flex;gap:10px;justify-content:flex-end;margin-top:6px">${u.setup_done ? `<button type="button" class="btn ghost" ${act("modal.close")}>Cancel</button>` : ""}<button class="btn">Save</button></div>
     </form>`, "narrow", "Settings");
@@ -139,6 +144,7 @@ on("st.addBook", () => { const s = document.getElementById("bookmore"); const k 
 on("st.saveSetup", async d => {
   const body = {bankroll: +d.bankroll, unit_size: +d.unit_size, monthly_goal: +d.monthly_goal, max_exposure_pct: (+d.max_exposure_pct || 15) / 100, max_event_exposure_pct: (+d.max_event_exposure_pct || 5) / 100,
     max_team_exposure_pct: (+d.max_team_exposure_pct || 5) / 100, max_venue_exposure_pct: (+d.max_venue_exposure_pct || 50) / 100, my_books: [...setupBooks], beginner_mode: d.beginner_mode === "on", setup_done: true, display_name: (d.display_name || "").trim()};
+  each("setup.save", d, body);                                  // a feature adds the fields it put in the dialog (js/slots.js)
   // the new bankroll, unit and name are on screen at once; if the server refuses, they go back and the dialog reopens
   const was = S.status ? S.status.user : null, wasBeginner = S.beginner;
   const ok = await optimistic(() => { if (S.status) S.status.user = {...was, ...body}; S.beginner = body.beginner_mode; closeDialogs("modal"); toast("Saved. Scan again to reprice the board."); emit(); },
