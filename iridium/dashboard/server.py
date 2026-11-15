@@ -835,9 +835,11 @@ def register_routes(app: App) -> None:
         b = dict(app.need_last()["board"])
         picks = []
         counts: Dict[str, int] = {}
+        from ..engine.scan import apply_user_settings
+        mine_now = apply_user_settings(settings, store)             # the user's choices as they are now (a book marked limited since the scan)
         for p in b.get("picks", []):
             d = dict(p)
-            d["current"] = project_status(d, settings, now)
+            d["current"] = project_status(d, mine_now, now)
             # the venue quotes keep their prices; their status and ages are read at `now`, like the decision itself
             mts = d["current"]["minutes_to_start"]
             for k in ("best_venue", "best_anywhere"):
@@ -1018,7 +1020,8 @@ def register_routes(app: App) -> None:
         if pick is None:
             raise HTTPError(404, "That selection is not on the current board.")
         pick = dict(pick)
-        pick["current"] = project_status(pick, settings)
+        from ..engine.scan import apply_user_settings
+        pick["current"] = project_status(pick, apply_user_settings(settings, store))
         ev_view = next((e for e in last["events"] if e["event"]["id"] == pick["event"]["id"]), None)
         return analyst.explain(pick, ev_view, settings)
 

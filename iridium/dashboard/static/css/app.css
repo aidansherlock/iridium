@@ -1172,6 +1172,8 @@ label.f input[aria-invalid="true"]{border-color:var(--bad)}
 .pagenote{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px} .pagenote .btn.link{padding:0}
 
 /* ---- 2: sportsbook limits */
+.nunote{font-size:.8125rem;line-height:1.45;color:var(--text-context);border-left:2px solid var(--line2);padding:2px 0 2px 10px} .nunote b{color:var(--t1)}
+.lens .lnote{font-size:.78125rem;line-height:1.4;color:var(--text-context);padding:10px 20px 12px} .lens .lnote .btn.link{padding:0}
 
 /* ---- 3: what it costs */
 

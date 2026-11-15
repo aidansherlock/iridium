@@ -10,6 +10,7 @@ by itself. These three functions are the only places the rest of Iridium calls:
 from typing import Any, Dict
 
 # -- 2 limited books
+from . import limits
 
 # -- 3 cost
 
@@ -25,6 +26,7 @@ from typing import Any, Dict
 def apply_user_settings(s: Any, u: Dict[str, Any]) -> None:
     """`s` is the scan's own copy of Settings, `u` the user's saved settings. A fix changes `s` in place."""
     # -- 2 limited books
+    limits.apply(s, u)
 
     # -- 9 starter sizing
 

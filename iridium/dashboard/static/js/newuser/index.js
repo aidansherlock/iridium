@@ -7,6 +7,7 @@
 import "./expectations.js";
 
 // -- 2 sportsbook limits
+import "./limits.js";
 
 // -- 3 what it costs
 

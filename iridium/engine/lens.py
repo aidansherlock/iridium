@@ -44,6 +44,8 @@ def whatif(last: Dict[str, Any], settings: Settings, selection_key: str) -> Dict
     mine = bridge.my_books(settings)
     rows: List[Dict[str, Any]] = []
     for v in pick.get("all_venues") or []:
+        if str(v.get("venue") or "").lower() in bridge.limited_books(settings):
+            continue                                        # a book that limited the user: no price, no stake, not in the ladder
         vp = VenuePrice(venue=v["venue"], decimal=float(v.get("decimal") or 0.0), raw_price=v.get("raw_price"), fee=float(v.get("fee") or 0.0), contract=v.get("contract"), url=v.get("url"),
                         source_ts=(parse_iso(v["source_ts"]) if v.get("source_ts") else None), captured_ts=(parse_iso(v["captured_ts"]) if v.get("captured_ts") else None), point=v.get("point"),
                         quote_status=v.get("quote_status") or "fresh", verification=v.get("verification") or "feed", size=v.get("size"), fill_qty=v.get("fill_qty"), partial=bool(v.get("partial")),

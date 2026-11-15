@@ -334,6 +334,8 @@ def project_status(d: Dict[str, object], settings: Settings, now: Optional[datet
     if v:
         out["offer"], offer_reasons = offer_now(v, settings, now, mts)
         reasons += offer_reasons
+        if str(v.get("venue") or "").lower() in (getattr(settings, "limited_books", None) or []):
+            reasons.append("no_price_at_my_books")          # marked as limited since the scan: the stake comes off at once
     ref = ((d.get("freshness") or {}).get("reference")) or {}
     if ref:
         cls = "sharp" if d.get("fair_source") == "pinnacle" else "soft"

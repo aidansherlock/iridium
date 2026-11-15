@@ -106,7 +106,15 @@ def my_books(settings: Settings) -> List[str]:
     return [b.lower() for b in (getattr(settings, "my_books", None) or [])]
 
 
+def limited_books(settings: Settings) -> List[str]:
+    """Books the user marked as having limited their account (Settings > Profile): never a usable price, never a stake."""
+    return [b.lower() for b in (getattr(settings, "limited_books", None) or [])]
+
+
 def allowed(venues: List[VenuePrice], settings: Settings) -> List[VenuePrice]:
+    limited = set(limited_books(settings))
+    if limited:
+        venues = [v for v in venues if v.venue.lower() not in limited]
     mine = set(my_books(settings))
     if mine:
         return [v for v in venues if v.venue.lower() in mine]
@@ -201,9 +209,9 @@ def best_for(ov: OutcomeView, settings: Settings, now: Optional[datetime] = None
                                     "quote_clock_error": "A price or capture time is later than it can be (after our capture time or the time being evaluated), a data error; re-scan before betting.",
                                     "quote_unverified": "The venue shows a price but no executable offer was read.",
                                     "market_suspended": "The market is suspended.", "fee_unknown": "The venue's fee for this market is unknown; set it before trading."}[code]
-        elif best_any is not None and my_books(settings):
+        elif best_any is not None and (my_books(settings) or limited_books(settings)):
             reasons.append("no_price_at_my_books")
-            result["stake_note"] = f"None of your sportsbooks price this side right now. Best price anywhere is {book_name(best_any.venue)}."
+            result["stake_note"] = f"None of your sportsbooks price this side right now. Best price anywhere is {book_name(best_any.venue)}" + (", which you marked as limited." if best_any.venue.lower() in limited_books(settings) else ".")
         else:
             reasons.append("no_price")
             result["stake_note"] = "No price on this side right now."
