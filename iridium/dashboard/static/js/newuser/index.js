@@ -25,6 +25,7 @@ import "./record.js";
 import "./health.js";
 
 // -- 8 every zero stake explained
+import "./reasons.js";
 
 // -- 9 safer starting size
 

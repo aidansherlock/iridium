@@ -1207,6 +1207,9 @@ label.f input[aria-invalid="true"]{border-color:var(--bad)}
 @media (max-width:520px){ .drow{grid-template-columns:1fr} }
 
 /* ---- 8: every zero stake explained */
+.tbl td .sub{text-wrap:balance}
+.erow .rcode{display:block;margin-top:3px;font-family:ui-monospace,Consolas,monospace;font-size:.6875rem;color:var(--t3)}
+.game .cardwhy{margin-top:8px;font-size:.78125rem;line-height:1.4;color:var(--warn-ink);padding-right:5.5rem}   /* clear of the card's Record button */
 
 /* ---- 9: safer starting size */
 
