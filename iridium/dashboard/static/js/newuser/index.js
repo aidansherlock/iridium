@@ -4,6 +4,7 @@
 // them can be reverted by itself. A fix reaches the pages only through the slots in ../slots.js.
 // ============================================================================
 // -- 1 honest expectations
+import "./expectations.js";
 
 // -- 2 sportsbook limits
 

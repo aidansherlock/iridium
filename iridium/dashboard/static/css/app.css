@@ -1164,6 +1164,12 @@ label.f input[aria-invalid="true"]{border-color:var(--bad)}
    One block per fix, each added by its own commit under its own heading below, so any one fix can be reverted by itself.
    A block only adds to, or overrides, the rules above it. */
 /* ---- 1: honest expectations */
+.expectbox{border:1px solid var(--line2);border-radius:var(--r2);background:var(--bg2);padding:var(--s3) var(--s4);margin-top:var(--s3)}
+.expect-h{font-size:.6875rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--acc);margin-bottom:6px}
+.expect{margin:0;padding-left:1.25rem;display:grid;gap:8px;font-size:.8125rem;line-height:1.45}
+.expect li b{display:block;color:var(--t1)} .expect li span{color:var(--text-context)}
+.modal>.expect{margin-top:var(--s3)}
+.pagenote{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px} .pagenote .btn.link{padding:0}
 
 /* ---- 2: sportsbook limits */
 
