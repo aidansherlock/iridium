@@ -1185,6 +1185,7 @@ label.f input[aria-invalid="true"]{border-color:var(--bad)}
 .nunote .keybox{justify-content:flex-start}
 
 /* ---- 5: your history is yours */
+.pagenote.yours b{color:var(--t1);font-weight:700}
 
 /* ---- 6: record a bet fast */
 
