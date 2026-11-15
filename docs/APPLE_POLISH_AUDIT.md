@@ -182,7 +182,7 @@ Two smaller points that need no decision unless you object:
 
 ## Changelog
 
-Step 2 and Step 3 were run on 2026-11-14 with the six recommendations above. Everything is on the branch `apple-polish`; `master` is untouched at `d7530f6`. Nothing is pushed.
+Step 2 and Step 3 were run on 2026-11-14 with the six recommendations above, on the branch `apple-polish`. That branch was merged into `master` the same day (a fast-forward, at your request); before the pass `master` was at `d7530f6`. Nothing is pushed.
 
 ### What changed, and how to undo each part
 
@@ -201,7 +201,7 @@ Each section is one commit and reverts by itself. This was tested, not assumed: 
 | H. Accessibility | `11d865d` | With Motion reduced: 200 ms cross-fades and no intro. Reduce-transparency and increase-contrast modes. Only opacity and transform animate outside the intro | `js/sheets.js`, `js/cmdk.js`, `js/intro.js`, `css/app.css`, three QA files | `git revert 11d865d` |
 | Checks | `3bdff38` | `docs/qa/signature/apple.mjs`: every page at both sizes, and the hard rules | `docs/qa/signature/apple.mjs` | Leave in place |
 
-To undo the whole pass, stay on `master` and do not merge this branch.
+To undo the whole pass now that it is merged: `git revert --no-commit d7530f6..c69495a`, then `git commit`. That was tried and applies cleanly, leaving the app's files exactly as they were at `d7530f6`.
 
 After reverting a section, the QA checks written for that section will fail, which is expected. The branch was built twice: the first build's commits conflicted with each other on revert (they edited neighbouring lines of the stylesheet), so it was rebuilt with each section in its own block. The two builds were compared: all 7,444 measured elements across the seven pages at both sizes are in the same place.
 
