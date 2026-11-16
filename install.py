@@ -34,7 +34,7 @@ def main() -> int:
     print("  [1/3] Your settings file")
     if not os.path.exists(".env"):
         shutil.copy(".env.example", ".env")
-        print("        Created .env. Open it in Notepad and paste your ODDS_API_KEY when you have one; without a key Iridium runs in demo mode.")
+        print("        Created .env. Without a key Iridium runs in demo mode. To go live, paste your Odds API key in the dashboard (Settings > Data Connections).")
     else:
         print("        .env already exists, leaving it alone.")
 

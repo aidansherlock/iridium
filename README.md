@@ -15,13 +15,13 @@ Sports: **MLB · NFL · College Football · Soccer (EPL, MLS, La Liga, Bundeslig
 1. Install Python 3.10 or newer from [python.org](https://www.python.org/downloads/) if you do not have it. In the installer tick **"Add python.exe to PATH"**. That is the only thing Iridium needs: no packages are downloaded.
 2. Unzip the folder anywhere (for example `C:\Iridium`).
 3. Double-click **`install.py`** once. It creates your settings file (`.env`), checks the installation, and builds **`Iridium.exe`** plus an **Iridium shortcut on your Desktop**.
-4. Double-click **`Iridium.exe`** (or the Desktop shortcut). No black window: the dashboard opens in your browser. The first time it asks for your **bankroll** and **unit size** (one normal bet) and which **sportsbooks** you use. Then press **Scan**.
+4. Double-click **`Iridium.exe`** (or the Desktop shortcut). No black window: the dashboard opens in your browser. The first time it tells you three things to expect (a good bet still loses often; a short record proves little; beating the closing line is not profit), then asks for your **bankroll** and **unit size** (one normal bet) and which **sportsbooks** you use. A new desk starts at **half size** (one-eighth Kelly, no bet above 1.5% of bankroll); you can raise it there or later in Settings. Then press **Scan**.
 5. To stop, press **Quit** in Settings, or just close the tab: Iridium ends itself ten minutes later.
 
-With no API key it runs in **demo mode** on synthetic data, labelled as such on every screen, so you can see everything working. To go live:
+Iridium is **free in the beta**: no subscription and no card on file. With no API key it runs in **demo mode** on synthetic data, labelled as such on every screen, so you can see everything working. Your journal, its history and CSV export work with no key, in demo or live. To go live:
 
 6. Get a free key at [the-odds-api.com](https://the-odds-api.com) (500 credits a month free; the $30 plan is plenty for all-day scanning).
-7. Open `.env` in Notepad, paste it after `ODDS_API_KEY=`, save, restart Iridium. The DEMO chip turns LIVE. Live is never switched on silently: if the key is missing, live scans refuse to run rather than falling back to demo data.
+7. In the dashboard open **Settings > Data Connections** (or use the first-run dialog) and paste it into **Paste your Odds API key**, then **Check And Save**. Iridium checks the key with The Odds API (a request that costs no credits), saves it to `.env` on your computer and switches to it with no restart; the key is sent nowhere else. The next scan is live, and the DEMO chip turns LIVE once live data has replaced the demo data on screen. Settings shows what a scan of your leagues costs and how many the free 500 credits cover, and a scan that would run past what is left stops and says so first. Live is never switched on silently: if the key is missing, live scans refuse to run rather than falling back to demo data. (Editing `.env` by hand still works.)
 
 Other ways to start: **`Iridium.pyw`** (no window, no exe needed) and **`Start Iridium.py`** (with a console window, useful for seeing what it is doing).
 
@@ -43,7 +43,7 @@ The desktop sidebar is a narrow icon rail with the seven pages centred in it. A 
 | **Research** | All of today's games regardless of signal strength, with the best price on every side. Open a game for **Overview** (reference vs model, key differences, top signals), **Markets** (every book on every side), **Stats** (records for H2H / L5 / L10 / L20 / L50 / season / last season / home / away with a game-by-game chart against any line; the starting pitcher card; players with stat chips, window chips, hit rates, average, median, streak, home/away split and a bar chart; props with the price at each line; the strike-zone matchup for MLB), **Lineups** and **History**. |
 | **Performance** | Six scopes, never blended: signal grading (beat-the-close rate on qualified closes only), paper orders (one simulated position per selection, opened the first time it is eligible; repeated scans add observations, never fills), your bets, model calibration (Brier, log loss, reliability bins on a chronological holdout), execution (price drift, fill ratio, wager CLV at the exact contract) and portfolio (exposure by game, team and venue, stress scenarios). Run the settlement job from here. |
 | **Journal** | What you actually bet, in the units of the day you placed it: P&L, ROI, win rate with a range, max drawdown, open exposure, streak; the P&L chart and calendar; accuracy by rating (cumulative and by band), tier, sport, market and book; every edit and settlement is audited. Export to CSV. |
-| **Settings** | Profile (name, bankroll, 1u, goal, books), sizing and limits (Kelly fraction, max bet, exposure limits), data connections (odds feed, mode, credits, alerts, leagues, providers and setup), display (definitions, glow, motion, density, intro), data health, help, Quit. |
+| **Settings** | Profile (name, bankroll, 1u, goal, books, and the books that have **limited** you: their prices come off the board), sizing and limits (Kelly fraction and max bet, both editable here, and the exposure limits), data connections (odds feed, mode, credits, what a scan costs against the free plan, the **API key field**, alerts, leagues, providers and setup), display (definitions, glow, motion, density, intro), backup, diagnostics, **Health Check**, feedback and the beta Discord, data health, help, Quit. |
 
 **The detail panel** (Opportunities > a row): the list stays on the left and the selected contract fills the right (a full-screen sheet on phones). It opens on the decision (available price and venue, no-vig probability, net EV after fees, suggested stake, exposure, verification age) with one price-basis line (venue, provider, displayed or executable, reference and devig, as-of time, environment), then four sections: **Prices** (contract, size, fee, minimum price for +EV, the price ruler, the venue ladder priced through the engine), **Evidence** (no-vig vs model, confluence, movement score, what supports and challenges the thesis), **Risk** (constraints, sizing inputs, how it was built) and **History** (the Pinnacle price path with the timeline, your decisions and bets on this selection). Selecting another row updates it in place; Escape or Close returns to the list with the row still marked. The selection in focus follows you: a chip in the top bar routes to the Board, Markets, Research and Record Bet; Research shows the game's selections On The Board; Markets offers Open On Board.
 
@@ -87,7 +87,8 @@ iridium/
   engine/     scan orchestration, board with eligibility, explain, backtest, settlement job
   alerts/     ntfy / Pushover / Telegram
   dashboard/  standard-library HTTP server + the web app (ES modules, design tokens, Source Sans 3)
-  tests/      126 tests (python -m pytest)
+  tests/      104 tests (python -m pytest)
+  newuser/    the new-user round, one module per fix (limits, cost, API key, doctor, sizing, support)
 packaging/    the optional PyInstaller recipe and the honest note about code signing
 ```
 
