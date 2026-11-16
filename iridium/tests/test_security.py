@@ -173,3 +173,13 @@ def test_a_key_is_no_way_around_the_session_token(site):
     body = b"{}"
     s, _h, _b = call(port, "POST", "/api/journal", {"Content-Type": "application/json", "Idempotency-Key": "key-one", "Content-Length": str(len(body))}, body)
     assert s == 403
+
+
+def test_a_refusal_always_reaches_the_caller(site):
+    # A refused request's body is never parsed. But closing a connection with unread bytes makes Windows reset it, and the
+    # reset could beat the 403 to the caller (a "connection aborted" instead of the reason). A large body makes that near certain.
+    _app, port = site
+    body = b'{"note": "' + b"x" * 200_000 + b'"}'
+    for _ in range(20):
+        s, _h, b = call(port, "POST", "/api/journal", {"Content-Type": "application/json", "Content-Length": str(len(body))}, body)
+        assert s == 403 and b"session token" in b

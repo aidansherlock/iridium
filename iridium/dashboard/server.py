@@ -279,8 +279,17 @@ class App:
                 # Who is asking is settled BEFORE a byte of the body is read: a refused caller cannot make the server wait for, or hold, its upload.
                 refused = app.authorize(self.command, u.path, {k.lower(): v for k, v in self.headers.items()})
                 if refused:
-                    self.close_connection = True      # whatever body was announced is never read, so the connection is not reused
+                    self.close_connection = True      # whatever body was announced is never parsed, so the connection is not reused
                     self._send(refused)
+                    # The refusal is already sent. Closing with unread bytes makes Windows reset the connection, and the reset
+                    # can beat the refusal to the caller. So the announced body is thrown away first: at most MAX_BODY bytes,
+                    # for at most half a second, and never looked at.
+                    try:
+                        self.wfile.flush()
+                        self.connection.settimeout(0.5)
+                        self.rfile.read(max(0, min(int(self.headers.get("Content-Length") or 0), MAX_BODY)))
+                    except (OSError, ValueError):
+                        pass
                     return
                 try:
                     length = int(self.headers.get("Content-Length") or 0)
