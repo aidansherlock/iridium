@@ -87,7 +87,7 @@ iridium/
   engine/     scan orchestration, board with eligibility, explain, backtest, settlement job
   alerts/     ntfy / Pushover / Telegram
   dashboard/  standard-library HTTP server + the web app (ES modules, design tokens, Source Sans 3)
-  tests/      104 tests (python -m pytest)
+  tests/      105 tests (python -m pytest)
   newuser/    the new-user round, one module per fix (limits, cost, API key, doctor, sizing, support)
 packaging/    the optional PyInstaller recipe and the honest note about code signing
 ```

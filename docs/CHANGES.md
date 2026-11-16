@@ -23,6 +23,8 @@ Ten fixes for someone who has never used a betting tool, taken from the complain
 
 **How it is built.** One module per fix (`iridium/newuser/*.py`, `iridium/dashboard/static/js/newuser/*.js`), each added by its own commit. A fix reaches the pages only through named slots (`js/slots.js`), and the server only through `iridium/newuser/__init__.py`, so any one fix reverts by itself: each was trial-reverted alone on the finished branch (clean, the remaining tests passing, the app still starting, drawing all seven pages, saving setup and opening a pick). Standard library only; no dependency was added.
 
+**A second bug found, in its own commit (`e2e2923`).** A request refused for a wrong session token was answered and closed with its body unread; on Windows that can reset the connection before the caller reads the refusal, so the caller saw "connection aborted" instead of the reason (two socket tests failed about one run in five, one of them older than this round). The body is now thrown away after the refusal is sent: at most 1 MB, for at most half a second, never parsed.
+
 **Rules kept.** Demo and live never mix: saving a key does not relabel the demo data on screen, and a desk forced to demo stays demo. A stale, unverified or unknown-fee price still never gets a stake; the plain sentences are built from the same reason codes and ages, nothing is recomputed. Nothing claims the picks win. A missing value stays unknown. Iridium still never places a bet and never asks for a sportsbook login, and now says so on the form. Every piece of new-user help follows the Definitions switch except the settings themselves, so it is one click to turn off.
 
 **Decisions taken** (asked first): the reply note promises no time; the Discord link is the beta's own invite; the starter size is half the standard; the version is 0.11.0 (the folder name stays `iridium-0.10.0`).
@@ -31,7 +33,7 @@ Ten fixes for someone who has never used a betting tool, taken from the complain
 
 ### Evidence
 
-* **Tests:** 104 pass (26 before this round). New: `test_newuser_limits` 4, `_cost` 8, `_apikey` 20, `_history` 7, `_doctor` 7, `_blank` 3, `_sizing` 12, `_support` 17. No test contacts The Odds API or touches the real `.env`; one proves the real file is byte-for-byte unchanged.
+* **Tests:** 105 pass (26 before this round), the whole suite run twelve times in a row. New: `test_newuser_limits` 4, `_cost` 8, `_apikey` 20, `_history` 7, `_doctor` 7, `_blank` 3, `_sizing` 12, `_support` 17, and one in `test_security`. No test contacts The Odds API or touches the real `.env`; one proves the real file is byte-for-byte unchanged.
 * **Browser checks:** `docs/qa/newuser/check.mjs` on a fresh private demo instance, 90 of 90 (one file per fix in `docs/qa/newuser/checks`). The pasted-key check answers the app's own request in the test browser, so no key reaches the server or the provider from it.
 * **Older suites, unchanged from before this round:** `signature/features.mjs` 49 of 49, `signature/apple.mjs` 13 of 13, `signature/check.mjs` 66 of 66, `signature/polish.mjs` 21 of 21, `signature/stress.mjs` 0 findings in 45 states, `interaction_qa.py` 100 of 100, `pricepath/qa.js` 72 of 72, `motion/check.mjs` 22 of 23 and `restore/check.mjs` 29 of 32 (the same four date-dependent checks as before: the demo slate's games are in the past).
 * **Before and after:** `docs/qa/newuser/before-*.png` and `after-*.png` (setup, Home, Opportunities, Journal, Settings; desktop and phone), taken in demo mode by `docs/qa/newuser/shots.mjs` on a fresh install each time.
