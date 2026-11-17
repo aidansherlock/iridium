@@ -4,6 +4,18 @@ This release works through the audit brief (`Iridium_Quant_Product_Audit_AI_Brie
 
 ---
 
+## After Round 14: the moving background no longer shows pixels (2026-11-16)
+
+**Reported:** stairs along the edge of a form of light, and blocky grain, while the background moves.
+
+**Cause:** `js/flow.js` drew the light at a quarter of the window size and let the browser stretch it. A form's edge can be three drawn pixels wide, and on a sharp (2x) display each drawn pixel covered an 8 by 8 block of screen pixels, so the edge showed as steps and the anti-banding grain as blocks. Measured on the steepest diagonal edge: a step of 8 brightness levels (of 74) between neighbouring drawn pixels.
+
+**Fix:** drawn at half the window size (four times the drawn pixels; the same measurement gives a step of 4 over blocks a quarter the area). A very large window is capped at 600,000 drawn pixels and never goes below a quarter. A machine that keeps missing frames (gaps of 60 to 250 ms) drops back to a quarter by itself; a longer gap is the browser throttling a covered or background window and is not counted, or a hidden window would have lowered the quality for good.
+
+**Evidence:** `docs/qa/flow/check.mjs` 7 of 7 (sizes at desktop, phone and a 2560 x 1440 window; the fallback; the throttled window), `docs/qa/motion/check.mjs` 23 of 23, unit tests 105 of 105. In the owner's preview the canvas holds at 512 x 384 for a 1024 x 768 window. **Not verified:** the cost on a weak integrated GPU (the fallback is the guard), and the look on a 1x display.
+
+---
+
 ## Round 14: the new-user round (0.11.0, 2026-11-15)
 
 Ten fixes for someone who has never used a betting tool, taken from the complaints in the 1- and 2-star reviews of four competing tools (the brief quotes the counts; the report it cites, `research/competitor-reviews/REPORT.md`, is not in this repository). Before anything was changed each item was checked against what Iridium already did; "already there" below means nothing was rebuilt, only made easier to find.

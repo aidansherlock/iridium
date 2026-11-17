@@ -10,8 +10,10 @@
 // field gathers out of it over a few seconds, so taking over from the still picture never jumps. With Motion reduced, or without
 // WebGL, there is no canvas and the still picture stays (motion.js).
 //
-// Cost: drawn at a quarter of the window size (the light is soft, so the browser's upscale is free), at most 30 times a second, and
-// not at all while the tab is hidden.
+// Cost: drawn at half the window size, at most 30 times a second, and not at all while the tab is hidden. It used to be a quarter,
+// on the idea that soft light upscales for free; but a form's edge can be three drawn pixels wide, and at a quarter each of those is
+// stretched over 8 screen pixels on a sharp display, which showed as stairs along the edge and as blocky grain. A very large window
+// is capped at MAX_PX drawn pixels, and a machine that cannot keep up drops back to a quarter by itself.
 // ============================================================================
 const SPEED = 0.5;             // pace of the current, as a fraction of the first prototype's (1.0). Lower is slower.
 const CYAN_MAX = [0.152, 0.086]; // strength of a cyan form's body and of its brighter core. Together they stay under 0.24, where the
@@ -21,7 +23,10 @@ const VIOLET_MAX = [0.198, 0.09]; // dimmest label colour still reads at 4.5:1 o
 const SURGE = {peak: 11, rise: 140, fall: 480};   // up to 12 times the pace, reached in 140 ms, then falling away (480 ms time constant)
 const FOOT = 0.58;             // how much of its strength the light keeps at the foot of the page (1 at the top)
 const START = 782;           // where in the field's life a page load begins: chosen so both colours are on the page from the first seconds, at desktop and phone shapes
-const SCALE = 0.25, FRAME_MS = 33, GATHER_MS = 3200;
+const SCALE = 0.5, LOW = 0.25, MAX_PX = 600000, FRAME_MS = 33, GATHER_MS = 3200;
+// A frame that takes about twice its slot is slow; thirty more slow than quick ones and the light drops to LOW. A much longer gap is
+// the browser throttling a covered or background window, not a slow machine, and counts as neither.
+const SLOW_MS = [60, 250], SLOW_FRAMES = 30;
 
 const FRAG = `
 #ifdef GL_FRAGMENT_PRECISION_HIGH
@@ -103,8 +108,10 @@ export function createFlow() {
   let raf = 0, running = false, wanted = false, last = 0, drawn = 0, ms = 0;      // ms: how long the light has been moving; it resumes where it stopped
   let clock = 0, surgeAt = -1e9, surgeFrom = 0;                                  // clock: where the current is, in seconds at its own pace; a surge adds to it
   const boost = now => { const age = now - surgeAt; if (age > 6000) return 0; const k = Math.min(1, age / SURGE.rise), top = surgeFrom + (SURGE.peak - surgeFrom) * k * k * (3 - 2 * k); return age <= SURGE.rise ? top : SURGE.peak * Math.exp(-(age - SURGE.rise) / SURGE.fall); };
+  let scale = SCALE, slow = 0;
   function resize() {
-    const w = Math.max(48, Math.round(innerWidth * SCALE)), h = Math.max(48, Math.round(innerHeight * SCALE));
+    const s = Math.max(LOW, Math.min(scale, Math.sqrt(MAX_PX / Math.max(1, innerWidth * innerHeight))));
+    const w = Math.max(48, Math.round(innerWidth * s)), h = Math.max(48, Math.round(innerHeight * s));
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; gl.viewport(0, 0, w, h); }
   }
   function draw() {
@@ -118,8 +125,9 @@ export function createFlow() {
     raf = requestAnimationFrame(frame);
     const b = boost(now);
     if (now - drawn < (b > 0.05 ? 15 : FRAME_MS)) return;      // while it surges every frame is drawn, so the faster travel stays smooth
-    const dt = Math.min(100, now - last); last = drawn = now;  // after a stall the light resumes where it was; it does not jump
+    const gap = now - last, dt = Math.min(100, gap); last = drawn = now;  // after a stall the light resumes where it was; it does not jump
     ms += dt; clock += dt / 1000 * (1 + b);
+    if (gap > SLOW_MS[0] && gap < SLOW_MS[1]) { if (++slow > SLOW_FRAMES && scale > LOW) { scale = LOW; resize(); } } else if (gap <= SLOW_MS[0] && slow > 0) slow--;
     draw();
   }
   const start = () => { if (running) return; running = true; last = drawn = performance.now(); raf = requestAnimationFrame(frame); };
