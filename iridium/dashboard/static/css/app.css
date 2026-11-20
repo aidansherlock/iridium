@@ -1217,3 +1217,20 @@ label.f input[aria-invalid="true"]{border-color:var(--bad)}
 .hsupport{grid-column:1/-1;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:var(--s3) var(--s4);border:1px solid var(--line);border-radius:var(--r3);background:var(--bg1)}
 .hsupport .hs-t{font-weight:700;font-size:.8125rem;color:var(--t1);margin-right:4px}
 .errbox .errhelp .btn{flex:none}
+
+/* ============================================================================
+   The improvement round (docs/CHANGES.md, Round 15). One heading per numbered item; each item's commit adds its rules under
+   its own heading and nowhere else, so any one of them reverts by itself.
+   ============================================================================ */
+/* ---- R15-2: learn mode */
+
+/* ---- R15-3: why testers stop */
+
+/* ---- R15-4: pressure-test this bet */
+
+/* ---- R15-5: depth view */
+
+/* ---- R15-7: the last three UI tips */
+
+/* ---- R15-10: visual hierarchy */
+

@@ -56,4 +56,6 @@ def bundle(store, settings, last: Optional[Dict[str, Any]] = None, state: Option
         "running": bool((state or {}).get("running")),
         "note": "Credentials are redacted and your bankroll, stakes and profit are omitted. Team and league names, error text and version numbers are included.",
     }
+    from .. import features
+    out.update(features.diagnostics_extra(store))                   # the improvement round's fields (iridium/features)
     return redact(out)

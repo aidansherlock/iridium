@@ -478,6 +478,8 @@ def register_routes(app: App) -> None:
         }
         from .. import newuser
         out.update(newuser.status_extra(app))                       # the new-user round's fields (iridium/newuser)
+        from .. import features
+        out.update(features.status_extra(app))                      # the improvement round's fields (iridium/features)
         return out
 
     @app.route("GET", "/api/health")
@@ -1222,6 +1224,8 @@ def register_routes(app: App) -> None:
 
     from .. import newuser
     newuser.register_routes(app)                                    # the new-user round's routes (iridium/newuser)
+    from .. import features
+    features.register_routes(app)                                   # the improvement round's routes (iridium/features)
 
 
 def create_app(settings: Settings) -> App:

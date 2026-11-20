@@ -32,8 +32,9 @@ import {renderPerformance, P, loadPerformance} from "./pages/performance.js";
 import {renderJournal, J, loadJournal} from "./pages/journal.js";
 import {renderSettings, openSetup, scanPrefs} from "./pages/settings.js";
 import "./logform.js";
-import {slot, run} from "./slots.js";
+import {slot, run, each} from "./slots.js";
 import "./newuser/index.js";
+import "./features/index.js";
 
 const ICON = {
   home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>',
@@ -228,9 +229,9 @@ onChange(restoreScroll);
 const PAGE_DATA = {home: [H, loadHome], journal: [J, loadJournal], performance: [P, loadPerformance]};
 async function revalidate(page) {
   const d = PAGE_DATA[page];
-  if (d) { const [st, load] = d; if (!st.data || st.loading) return; const before = JSON.stringify(st.data); await load(); if (S.route.page === page && JSON.stringify(st.data) !== before) emit(); return; }
+  if (d) { const [st, load] = d; if (!st.data || st.loading) return; const before = JSON.stringify(st.data); await load(); if (S.route.page === page && JSON.stringify(st.data) !== before) { emit(); each("page.changed", page); } return; }
   if (S.board && Date.now() - (S.lastOk.board || 0) > 5000 && !document.querySelector("#drawer-root [role=dialog], #modal-root [role=dialog]")) {
-    try { const before = JSON.stringify(S.board); S.board = await api("/api/board"); S.lastOk.board = Date.now(); delete S.errors.board; if (S.route.page === page && JSON.stringify(S.board) !== before) emit(); } catch (e) {}
+    try { const before = JSON.stringify(S.board); S.board = await api("/api/board"); S.lastOk.board = Date.now(); delete S.errors.board; if (S.route.page === page && JSON.stringify(S.board) !== before) { emit(); each("page.changed", page); } } catch (e) {}
   }
 }
 /** Read a page's data ahead of the click, once the pointer or keyboard focus has settled on its link. Only this machine's own
@@ -299,5 +300,6 @@ document.addEventListener("visibilitychange", cameBack); addEventListener("focus
   await loadAll();
   if (S.status && !S.status.user?.setup_done) introDone().then(() => setTimeout(openSetup, 300));   // the first-run dialog waits for the reveal to leave
   renderSynced();
+  each("app.ready", S.status);                                  // a feature may act once the desk's state is known (js/slots.js)
   setInterval(refresh, 60000);
 })();

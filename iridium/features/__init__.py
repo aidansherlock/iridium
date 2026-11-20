@@ -1,0 +1,32 @@
+"""The improvement round (docs/CHANGES.md, Round 15).
+
+One module per numbered item, wired in below under its own heading by its own commit, so any one of them can be reverted
+by itself. These are the only places the rest of Iridium calls:
+
+  status_extra(app)          the dashboard's /api/status: extra fields
+  register_routes(app)       the dashboard's routes
+  diagnostics_extra(store)   extra fields for the sanitized diagnostics a tester copies into feedback
+"""
+from typing import Any, Dict
+
+
+def status_extra(app: Any) -> Dict[str, Any]:
+    out: Dict[str, Any] = {}
+    # -- 3 why testers stop
+
+    return out
+
+
+def register_routes(app: Any) -> None:
+    # -- 3 why testers stop
+
+    # -- 5 depth view
+
+    return None
+
+
+def diagnostics_extra(store: Any) -> Dict[str, Any]:
+    out: Dict[str, Any] = {}
+    # -- 3 why testers stop
+
+    return out

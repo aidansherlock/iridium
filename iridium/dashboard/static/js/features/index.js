@@ -1,0 +1,13 @@
+// ============================================================================
+// The improvement round (docs/CHANGES.md, Round 15). One file per numbered item, switched on by one import under its own
+// heading here and added by its own commit, so any one of them can be reverted by itself. An item reaches the pages only
+// through the slots in ../slots.js, or through lines no other item touches.
+// ============================================================================
+// -- 2 learn mode
+
+// -- 3 why testers stop
+
+// -- 5 depth view
+
+// -- 7 the last three UI tips
+
