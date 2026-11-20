@@ -19,6 +19,8 @@ def status_extra(app: Any) -> Dict[str, Any]:
 
 def register_routes(app: Any) -> None:
     # -- 3 why testers stop
+    from . import away
+    away.register(app)
 
     # -- 5 depth view
 
@@ -28,5 +30,7 @@ def register_routes(app: Any) -> None:
 def diagnostics_extra(store: Any) -> Dict[str, Any]:
     out: Dict[str, Any] = {}
     # -- 3 why testers stop
+    from . import away
+    out.update(away.diagnostics(store))
 
     return out

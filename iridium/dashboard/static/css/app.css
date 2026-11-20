@@ -1245,6 +1245,9 @@ label.f input[aria-invalid="true"]{border-color:var(--bad)}
 .helprow{margin-top:10px}
 
 /* ---- R15-3: why testers stop */
+.awayopts{display:grid;grid-template-columns:1fr 1fr;gap:8px} .awayopts .btn{min-height:48px;justify-content:center;text-align:center}
+.awayother{margin-top:12px} .awayother .flex{gap:8px;margin-top:4px} .awayother input{flex:1 1 auto;min-width:0}
+@media (max-width:420px){ .awayopts{grid-template-columns:1fr} }
 
 /* ---- R15-4: pressure-test this bet */
 

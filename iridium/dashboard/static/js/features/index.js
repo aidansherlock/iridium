@@ -7,6 +7,7 @@
 import "./learn.js";
 
 // -- 3 why testers stop
+import "./away.js";
 
 // -- 5 depth view
 
