@@ -49,8 +49,19 @@ IRIDIUM in **Overpass Black (900)**, uppercase, ~1.2 px tracking, white→lavend
 
 ## Type
 
+**The pairing: Overpass Black with Inter.** Overpass is the display face: wide, heavy and a little industrial, used for the wordmark only. Inter is the working face: neutral, built for small sizes, with tabular figures so columns of prices line up. One loud face used once, one quiet face used everywhere, and numbers that never jump.
+
 Overpass (900) for the wordmark and Inter (400–700) for the interface. Both are bundled in `iridium/dashboard/static/fonts/` under the SIL Open Font License, so the dashboard looks identical offline.
 
 ## Voice
+
+**The archetype: the Sage.** The Sage earns trust by showing its work. It explains, it cites, it says what it does not know, and it would sooner say "no stake" than guess. It is not the Hero (no "crush the books"), not the Magician (no "secret edge"), and not the Jester. In practice:
+
+* It says what a number means before it says what to do with it.
+* It names what is unknown, stale or unverified, in the same sentence as the number.
+* It never promises a result. "A good bet still loses often" is the house line.
+* It teaches (Learn, the definitions, the pressure test) instead of hyping.
+
+**One number per card.** A card has one primary figure, set larger and heavier; everything else on it supports that figure and is set quieter. Home's This Month leads with P&L. A board row and a phone card lead with Net EV. Colour is never the hierarchy: mint and rose keep their meaning.
 
 Plain English, step by step. Every number has a sentence next to it that says what it means. No hype: "Iridium never places bets and never guarantees results."

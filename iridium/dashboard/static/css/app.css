@@ -1288,4 +1288,29 @@ dl.keys kbd,.helprow kbd{font:inherit;font-size:.71875rem;font-weight:600;border
 }
 
 /* ---- R15-10: visual hierarchy */
+/* One primary number per card; everything else on the card is quieter. Nothing is removed and no figure changes: only size,
+   weight and tone. Colour keeps its meaning (mint and rose are still profit and loss, never decoration). */
+/* Home, This Month: P&L is the number. ROI, win rate and money at risk support it. */
+.hstats{grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr));align-items:end}
+.hstats>div:first-child span{font-size:2rem;line-height:1.05}
+.hstats>div:not(:first-child) span{font-size:1rem;font-weight:600;letter-spacing:0;color:var(--t2)}
+.hstats>div:not(:first-child) span.pos{color:var(--good)} .hstats>div:not(:first-child) span.neg{color:var(--bad)}
+.hstats>div:not(:first-child) small{color:var(--t3)}
+@media (max-width:640px){ .hstats{grid-template-columns:repeat(3,minmax(0,1fr))} .hstats>div:first-child{grid-column:1/-1} }
+/* Home, Today's Board: the EV is the number; the venue and price under it are quiet. On a phone the row's status chip repeats
+   the list's own subtitle (the list shows one state at a time), so it steps aside and the name keeps one line. */
+.hboard .hrow .hnum b{font-size:1.0625rem} .hboard .hrow .hnum small{color:var(--t3)}
+@media (max-width:640px){ .hboard .hrow>.elig,.hboard .hrow>.chip{display:none} .hboard .hrow .hcrest{width:36px} .hboard .hrow{gap:10px} }
+/* Opportunities, the table: Net EV is the number a row is read for. The no-vig probability is the reference it is measured
+   against, so it is set in the supporting weight; the stake keeps its weight because it is the action. */
+table[aria-label="Opportunities"] td.num.pos[data-cell]>b,table[aria-label="Opportunities"] td.num.neg[data-cell]>b{font-size:1.0625rem;font-weight:800;letter-spacing:-.01em}
+table[aria-label="Opportunities"] td.num:not([data-cell])>b{font-weight:600;color:var(--t2)}
+/* Opportunities, a phone card: EV takes its own line as the card's number; no-vig, stake and age sit under it, quiet, and
+   keep clear of the Record button (which used to cover the end of the stake). */
+.opp-cards .game>div:nth-child(3){flex-wrap:wrap;align-items:baseline;gap:2px 12px !important;padding-right:5.5rem}
+.opp-cards .game>div:nth-child(3)>span{font-size:.75rem;color:var(--t3)}
+.opp-cards .game>div:nth-child(3)>span b{font-weight:600;color:var(--t2)}
+.opp-cards .game>div:nth-child(3)>span.pos,.opp-cards .game>div:nth-child(3)>span.neg{order:-1;flex:1 0 100%;font-size:.6875rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--t3)}
+.opp-cards .game>div:nth-child(3)>span.pos b,.opp-cards .game>div:nth-child(3)>span.neg b{font-size:1.5rem;font-weight:800;letter-spacing:-.02em;margin-left:4px;vertical-align:-2px}
+.opp-cards .game>div:nth-child(3)>span.pos b{color:var(--good)} .opp-cards .game>div:nth-child(3)>span.neg b{color:var(--bad)}
 
