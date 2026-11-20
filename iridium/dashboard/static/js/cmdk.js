@@ -30,6 +30,7 @@ function sources() {
   ["standard", "subtle", "off"].forEach(g => items.push({group: "Appearance", icon: "appearance", label: `Glow: ${g[0].toUpperCase() + g.slice(1)}${glow === g ? " (Current)" : ""}`, run: () => { setPref("glow", g); applyAppearance(); toast(`Glow set to ${g}`); }}));
   items.push({group: "Appearance", icon: "appearance", label: `Density: ${prefs().density === "compact" ? "Compact (Current)" : "Compact"}`, run: () => { setPref("density", prefs().density === "compact" ? "comfortable" : "compact"); applyAppearance(); }});
   items.push({group: "Appearance", icon: "appearance", label: "Replay Intro", run: async () => { const m = await import("./intro.js"); m.replayIntro(); }});
+  items.push({group: "Help", icon: "view", label: "Keyboard Shortcuts", keys: ["?"], run: () => document.body.dispatchEvent(new KeyboardEvent("keydown", {key: "?", bubbles: true}))});   // the same key press the list answers to (js/features/tips.js)
   return items;
 }
 const wordStart = (text, q) => text.split(/[^a-z0-9]+/).some(w => w.startsWith(q));

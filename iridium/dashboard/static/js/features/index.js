@@ -13,4 +13,5 @@ import "./away.js";
 import "./depth.js";
 
 // -- 7 the last three UI tips
+import "./tips.js";
 

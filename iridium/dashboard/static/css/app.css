@@ -1268,6 +1268,24 @@ label.f input[aria-invalid="true"]{border-color:var(--bad)}
 .depth-sum{margin-top:6px;color:var(--t2)}
 
 /* ---- R15-7: the last three UI tips */
+/* a. the list of shortcuts */
+.keysh{margin:14px 0 6px}
+dl.keys{margin:0;display:flex;flex-direction:column;gap:2px}
+dl.keys>div{display:grid;grid-template-columns:11.5rem 1fr;gap:12px;align-items:baseline;padding:6px 0;border-top:1px solid var(--line)} dl.keys>div:first-child{border-top:0}
+dl.keys dt{white-space:nowrap;color:var(--t2);font-size:.8125rem} dl.keys dd{margin:0;color:var(--t1);font-size:.84375rem;line-height:1.45}
+dl.keys kbd,.helprow kbd{font:inherit;font-size:.71875rem;font-weight:600;border:1px solid var(--line2);border-radius:5px;padding:1px 6px;color:var(--t1);background:var(--bg2)}
+@media (max-width:480px){ dl.keys>div{grid-template-columns:1fr;gap:2px} }
+/* b. the re-read behind the page changed what is on screen: the note in the top bar says so for a moment */
+#synced[data-changed]>span{display:none}
+#synced[data-changed]::after{content:"Updated Just Now";color:var(--t1);font-weight:600}
+#synced[data-changed] i{background:var(--volt);opacity:1}
+/* c. hit areas. On a touch screen every small control already answers across 44 x 44 px (the tap-targets block above). With a
+   mouse the two smallest ones get a margin too: the 16 px "?" beside a term answers across 28 px, and Copy across its box plus 4. */
+@media (pointer:fine){
+  .term .def,.copybtn{position:relative}
+  .term .def::before{content:"";position:absolute;inset:-6px}
+  .copybtn::before{content:"";position:absolute;inset:-4px}
+}
 
 /* ---- R15-10: visual hierarchy */
 
