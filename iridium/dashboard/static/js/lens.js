@@ -324,7 +324,7 @@ export function lensBody(p, data) {
 /** The whole panel for one pick. `data` is the loaded engine data (or null while loading). */
 export function lensHtml(p, data, opts = {}) {
   const stakeOk = actionable(p) && p.stake > 0;
-  const actions = slot("lens.note", p) + `<div class="lactions"><button class="btn ${stakeOk ? "good" : "ghost"}" ${act("log.pick", {id: p.event.id, market: p.market, side: p.side})} title="Record a bet you placed yourself; Iridium never places orders">Record Bet</button><button class="btn ghost" ${act("opp.explain", p.selection_key)}>Explain</button><a class="btn ghost" href="${hrefTo("research", ["game", p.event.id])}">Game Research</a></div>`;
+  const actions = slot("lens.note", p) + `<div class="lactions"><button class="btn ${stakeOk ? "good" : "ghost"}" ${act("log.pick", {id: p.event.id, market: p.market, side: p.side})} title="Record a bet you placed yourself; Iridium never places orders">Record Bet</button><button class="btn ghost" ${act("opp.explain", p.selection_key)} title="The thesis, the strongest counterargument and what would change the call">Pressure-Test</button><a class="btn ghost" href="${hrefTo("research", ["game", p.event.id])}">Game Research</a></div>`;
   return lensHead(p, opts) + lensSummary(p) + slot("lens.top", p) + `<div class="lbody in" role="tabpanel">${lensBody(p, data)}</div>` + actions;
 }
 export const eligChip = p => { if (degraded() && stateOf(p) !== "research_only") return `<span class="elig unverified">Status Unknown</span>`; const now = stateOf(p); return `<span class="elig ${esc(now)}">${esc(ELIG_LABEL[now] || now)}</span>${p.current && p.current.changed ? `<span class="muted small">was ${esc(ELIG_LABEL[p.eligibility] || p.eligibility)}</span>` : ""}`; };

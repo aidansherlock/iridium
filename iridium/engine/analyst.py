@@ -44,6 +44,9 @@ def packet(pick: Dict[str, Any], event_view: Optional[Dict[str, Any]] = None) ->
             f"{v.get('verification')} at {v.get('venue')}", v.get("captured_ts"), f"price changed {v.get('source_ts')}; status {v.get('quote_status')}")
     add("net_ev", pick.get("ev"), "deterministic cash-flow EV at the quoted price after fees", pick.get("scan_at"))
     add("edge_points", pick.get("edge"), "reference minus implied probability", pick.get("scan_at"))
+    mp = pick.get("min_price_decimal")
+    if mp and mp > 1:
+        add("min_price", {"decimal": mp, "american": fmt_american(mp)}, "the price at which expected value is zero before fees (1 / reference probability)", pick.get("scan_at"))
     pf = pick.get("portfolio") or {}
     add("stake", {"approved": pick.get("stake"), "unconstrained_kelly": pf.get("unconstrained_stake"), "binding": pf.get("binding")}, "quarter Kelly, capped, fitted under exposure limits", pick.get("scan_at"))
     if pick.get("model_prob") is not None:
@@ -91,11 +94,6 @@ def write_deterministic(pk: Dict[str, Any]) -> str:
     sigs = [i for i in pk["items"] if i["kind"] == "signal"]
     if sigs:
         lines.append("Evidence for: " + "; ".join(f"{s['value']['family']} {s['value']['type']} scored {s['value']['score']:.0f} at {s['ts']} [{s['id']}]" for s in sigs[:4]) + ".")
-    cons = [i for i in pk["items"] if i["kind"] == "conflict"]
-    if cons:
-        lines.append("Strongest counterargument: " + cons[0]["value"] + f" [{cons[0]['id']}].")
-    else:
-        lines.append("Strongest counterargument: no signal on the other side was recorded; absence of a counter-signal is not confirmation.")
     reasons = [i for i in pk["items"] if i["kind"] == "reason"]
     if reasons:
         lines.append("Why it is not actionable: " + "; ".join(f"{r['note']} [{r['id']}]" for r in reasons) + ".")
@@ -107,9 +105,100 @@ def write_deterministic(pk: Dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+# What would lift each block, in plain words. A code that is not here is described by its own reason text.
+UNBLOCK = {
+    "quote_stale": "A fresh price: re-scan, and it is eligible again if the price still holds",
+    "quote_expired": "A fresh price: re-scan, and it is eligible again if the price still holds",
+    "quote_unverified": "The venue's executable price and size are read, not just a displayed price",
+    "quote_clock_unknown": "The feed reports when this price was last updated",
+    "quote_clock_error": "The price's clock is corrected by a re-scan",
+    "reference_stale": "A fresh reference price from the next scan",
+    "reference_expired": "A fresh reference price from the next scan",
+    "reference_clock_unknown": "The reference feed reports when its price was updated",
+    "fee_unknown": "The venue publishes its fee for this market",
+    "insufficient_depth": "More size appears on the book at this price",
+    "settlement_unknown": "The venue publishes how a tie or push settles",
+    "contract_mismatch": "A venue lists a contract that settles exactly like this selection",
+    "market_suspended": "The market reopens",
+    "no_price": "A venue prices this side",
+    "no_price_at_my_books": "One of your sportsbooks prices this side",
+    "below_minimum": "A larger bankroll or a smaller venue minimum: the approved size is under the minimum order",
+    "venue_minimum": "A larger bankroll or a smaller venue minimum: the approved size is under the minimum order",
+    "exposure_limit": "An open bet on this game or team settles, or you raise the exposure limit",
+    "source_failed": "The price feed answers on the next refresh",
+    "synthetic_data": "Live data: this is the demo set, which is research only",
+    "event_started": "Nothing: the game has started",
+}
+
+
+def pressure_test(pk: Dict[str, Any]) -> Dict[str, Any]:
+    """The decision argued three ways, in this order: the thesis, the strongest counterargument, what would change the call.
+    Every number is one of the packet's inputs and carries its id; nothing here is an estimate of its own."""
+    get = lambda kind: next((i for i in pk["items"] if i["kind"] == kind), None)
+    sel, ref, off, evi, mp, model = get("selection"), get("reference_probability"), get("offer"), get("net_ev"), get("min_price"), get("model_probability")
+    reasons = [i for i in pk["items"] if i["kind"] == "reason"]
+    codes = [r["value"] for r in reasons]
+    refp = float(ref["value"]) if ref and ref["value"] is not None else None
+    ev = float(evi["value"]) if evi and evi["value"] is not None else None
+    o = off["value"] if off else None
+    dec = float(o["decimal"]) if o and o.get("decimal") and float(o["decimal"]) > 1 else None
+    imp = 1.0 / dec if dec else None
+    price = None
+    if o:
+        price = f"${o['raw_price']:.2f} a share" if o.get("raw_price") is not None else (o.get("american") or (f"{dec:.2f}" if dec else "the quoted price"))
+    name = sel["value"] if sel else "this side"
+
+    # ---- thesis
+    if not o:
+        thesis = f"There is no thesis at a price: nothing usable is quoted on {name}" + (f" [{sel['id']}]" if sel else "") + "."
+    elif ev is not None and ev > 0 and refp is not None and imp is not None:
+        thesis = (f"{o['venue']} offers {price} on {name} [{off['id']}]. The no-vig reference puts the chance at {100 * refp:.1f}% [{ref['id']}]; that price needs only "
+                  f"{100 * imp:.1f}%. The gap is worth {100 * ev:+.2f}% of the money risked after fees [{evi['id']}].")
+    else:
+        thesis = (f"There is no price thesis: at {price} ({o['venue']}) net expected value is " + (f"{100 * ev:+.2f}%" if ev is not None else "not known") + " after fees"
+                  + (f" [{evi['id']}]" if evi else "") + ", at or below the no-vig price. Any case for this side rests on the signals alone, and signals never size a stake.")
+
+    # ---- strongest counterargument: a recorded signal the other way first, then how thin the edge is, then the model
+    against = []
+    cons = [i for i in pk["items"] if i["kind"] == "conflict"]
+    if cons:
+        against.append(f"A signal points the other way: {cons[0]['value']} [{cons[0]['id']}].")
+    if o and ev is not None and ev > 0 and refp is not None and imp is not None:
+        against.append(f"The whole edge is {100 * (refp - imp):.2f} points wide. If the true chance is {100 * imp:.1f}% and not {100 * refp:.1f}%, this price is worth nothing, "
+                       f"and the reference is one book's estimate, not a fact [{ref['id']}].")
+    if model and refp is not None and model["value"] is not None and float(model["value"]) < refp:
+        against.append(f"The experimental model rates this side at {100 * float(model['value']):.1f}%, under the reference [{model['id']}]. It never sizes a stake, but it disagrees.")
+    if not against:
+        against.append("No signal on the other side was recorded. Absence of a counter-signal is not confirmation.")
+    counter = " ".join(against[:2])
+
+    # ---- what would change the call
+    change = []
+    blocked = [c for c in codes if c != "nonpositive_net_ev"]
+    for r in reasons:
+        if r["value"] == "nonpositive_net_ev":
+            continue
+        change.append(f"{UNBLOCK.get(r['value'], r['note'])} [{r['id']}].")
+    if o and mp:
+        m = mp["value"]
+        if ev is not None and ev > 0:
+            change.append(f"The price moves to {m['american']} or worse: there the expected value is gone [{mp['id']}].")
+        else:
+            change.append(f"The price improves past {m['american']}: only then is there expected value [{mp['id']}].")
+    if o and imp is not None and ev is not None and ev > 0:
+        change.append(f"The no-vig reference falls to {100 * imp:.1f}% or lower [{ref['id']}].")
+    if not blocked:
+        change.append("The price or the reference goes stale, or the game starts: the stake is withdrawn until both are verified again.")
+    return {"thesis": thesis, "counter": counter, "change": change}
+
+
+def pressure_text(pt: Dict[str, Any]) -> str:
+    return "\n".join(["Thesis: " + pt["thesis"], "Strongest counterargument: " + pt["counter"], "What would change the call: " + " ".join(pt["change"])])
+
+
 SYSTEM = ("You are Iridium's analyst. You explain a sports-betting decision using ONLY the inputs in the packet. Every factual claim must cite an input id in square "
-          "brackets. Do not invent injuries, lineups, weather, liquidity or probabilities. Keep the numbers exactly as given. State what is unknown. Give the strongest "
-          "counterargument. Plain English, no hype, at most 180 words. Never tell the user to bet; describe the decision state.")
+          "brackets. Do not invent injuries, lineups, weather, liquidity or probabilities. Keep the numbers exactly as given. State what is unknown. Write in this order: the thesis, "
+          "the strongest counterargument, then what would change the call. Plain English, no hype, at most 180 words. Never tell the user to bet; describe the decision state.")
 
 
 EXTERNAL_HOST = "api.anthropic.com"
@@ -144,13 +233,15 @@ def write_with_model(pk: Dict[str, Any], settings: Any) -> Optional[str]:
 
 def explain(pick: Dict[str, Any], event_view: Optional[Dict[str, Any]], settings: Any) -> Dict[str, Any]:
     pk = packet(pick, event_view)
-    text = write_with_model(pk, settings)
+    pt = pressure_test(pk)                      # always from the numbers, always first: thesis, counterargument, what would change the call
+    detail = write_with_model(pk, settings)
     source = "language model, from the packet only"
-    if not text:
-        text, source = write_deterministic(pk), "deterministic writer (no language-model key configured)"
+    if not detail:
+        detail, source = write_deterministic(pk), "deterministic writer (no language-model key configured)"
+    text = pressure_text(pt) + "\n\n" + detail
     cited = {c for c in __import__("re").findall(r"\[(i\d+)\]", text)}
     external = source.startswith("language")
-    return {"text": text, "source": source, "packet": pk, "cited": sorted(cited), "uncited_claims_possible": external and not cited,
+    return {"text": text, "pressure": pt, "detail": detail, "source": source, "packet": pk, "cited": sorted(cited), "uncited_claims_possible": external and not cited,
             "external": external, "external_host": EXTERNAL_HOST if external else None,
             "disclosure": (f"This explanation was written by an external language model at {EXTERNAL_HOST} from the evidence packet shown; the packet sent omitted your stake and bankroll."
                            if external else "This explanation was written on this machine by the deterministic writer; nothing left the computer.")}

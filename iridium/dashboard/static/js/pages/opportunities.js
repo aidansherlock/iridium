@@ -223,10 +223,12 @@ document.addEventListener("keydown", e => {
   e.preventDefault(); next.focus({preventScroll: true}); next.scrollIntoView({block: "nearest"});
 }, true);   // capture: a dialog's own Escape (closed by the bubbling handlers) must not also close the panel
 on("opp.explain", async key => {
-  toast("Writing the explanation from the evidence packet…");
+  toast("Pressure-testing it from the evidence packet…");
   const r = await (await import("../core.js")).post("/api/explain", {selection_key: key});
-  modal(`<div class="flex between"><h2 style="margin:0">Analyst</h2>${closeBtn()}</div><div class="muted small" style="margin:4px 0 10px">${esc(r.source)}</div>
-    <div class="explain">${esc(r.text)}</div><div style="margin-top:8px">${copyBtn(r.text, "Copy analysis", "Analysis copied")}</div>
+  const pt = r.pressure;      // thesis, strongest counterargument, what would change the call: always in that order (engine/analyst.py)
+  modal(`<div class="flex between"><h2 style="margin:0">Pressure-Test This Bet</h2>${closeBtn()}</div><div class="muted small" style="margin:4px 0 10px">${esc(r.source)}</div>
+    ${pt ? `<ol class="ptest"><li><b>Thesis</b><span>${esc(pt.thesis)}</span></li><li><b>Strongest Counterargument</b><span>${esc(pt.counter)}</span></li><li><b>What Would Change The Call</b><span>${pt.change.length ? `<ul>${pt.change.map(c => `<li>${esc(c)}</li>`).join("")}</ul>` : "Nothing in the inputs."}</span></li></ol><h3 style="margin:14px 0 6px">The Rest Of The Evidence</h3>` : ""}
+    <div class="explain">${esc(pt ? r.detail : r.text)}</div><div style="margin-top:8px">${copyBtn(r.text, "Copy analysis", "Analysis copied")}</div>
     <details style="margin-top:12px"><summary class="small muted" style="cursor:pointer">Inputs (${r.packet.items.length}) and unknowns</summary><div class="tblwrap" style="margin-top:8px"><table class="tbl compact"><thead><tr><th>Id</th><th>Kind</th><th>Value</th><th>Source</th><th>Time</th></tr></thead><tbody>${r.packet.items.map(i => `<tr><td><b>${esc(i.id)}</b></td><td>${esc(i.kind)}</td><td class="small">${esc(typeof i.value === "object" ? JSON.stringify(i.value) : String(i.value))}${i.note ? `<span class="sub">${esc(i.note)}</span>` : ""}</td><td class="small">${esc(i.source || "")}</td><td class="small">${esc(i.ts ? stamp(i.ts) : "")}</td></tr>`).join("")}</tbody></table></div><div class="warn small" style="margin-top:8px">Unknown: ${esc((r.packet.unknowns || []).join("; "))}</div></details>`, "", "Analyst explanation");
 });
 // Lens panel size: drag the separator or use the arrow keys; remembered
