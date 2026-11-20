@@ -4,6 +4,7 @@
 // through the slots in ../slots.js, or through lines no other item touches.
 // ============================================================================
 // -- 2 learn mode
+import "./learn.js";
 
 // -- 3 why testers stop
 

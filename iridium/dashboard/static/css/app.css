@@ -1223,6 +1223,26 @@ label.f input[aria-invalid="true"]{border-color:var(--bad)}
    its own heading and nowhere else, so any one of them reverts by itself.
    ============================================================================ */
 /* ---- R15-2: learn mode */
+.learnlist{display:flex;flex-direction:column;gap:8px}
+.learnrow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r2);background:var(--bg1);color:var(--t1);cursor:pointer;font:inherit}
+.learnrow:hover{background:var(--bg2);border-color:var(--line2)}
+.learnrow .ln{flex:none;width:1.75rem;height:1.75rem;border-radius:50%;display:grid;place-items:center;background:var(--bg3);color:var(--t2);font-weight:700;font-size:.8125rem;font-variant-numeric:tabular-nums}
+.learnrow .lt{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px} .learnrow .lt small{color:var(--text-context);font-size:.78125rem}
+.lesson p{margin:10px 0 0;line-height:1.6;color:var(--t2);font-size:.90625rem;max-width:62ch}
+.quizh{margin:18px 0 8px}
+.quiz{display:flex;flex-direction:column;gap:14px}
+.qa .qq{font-weight:600;color:var(--t1);line-height:1.45;margin-bottom:8px} .qa .qq span{color:var(--t3);font-variant-numeric:tabular-nums;margin-right:2px}
+.opts{display:flex;flex-direction:column;gap:6px}
+.opt{text-align:left;padding:10px 12px;min-height:44px;border:1px solid var(--line);border-radius:var(--r2);background:var(--bg1);color:var(--t1);cursor:pointer;font:inherit;font-size:.875rem;line-height:1.35}
+.opt:hover:not(:disabled){background:var(--bg2);border-color:var(--line2)}
+.opt:disabled{cursor:default;opacity:.62} .opt.right,.opt.wrong{opacity:1}
+.opt.right{border-color:var(--good);background:rgba(60,225,175,.12)} .opt.right::after{content:" · Right answer";color:var(--good-ink);font-weight:600}
+.opt.wrong{border-color:var(--bad);background:rgba(255,126,151,.1)} .opt.wrong::after{content:" · Your answer";color:var(--bad-ink);font-weight:600}
+.why{font-size:.8125rem;line-height:1.5;color:var(--text-context);margin-top:6px} .why:empty{display:none} .why .ok{color:var(--good-ink)} .why .no{color:var(--bad-ink)}
+.lscore{margin-top:14px;font-size:.875rem;color:var(--t2)} .lscore:empty{display:none} .lscore b{color:var(--t1);margin-right:6px}
+.learnoffer{grid-column:1/-1;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:var(--s3) var(--s4);border:1px solid var(--line2);border-radius:var(--r3);background:var(--bg1)}
+.learnoffer .lo-t{flex:1 1 22rem;font-size:.84375rem;line-height:1.45;color:var(--t2)} .learnoffer .lo-t b{color:var(--t1);margin-right:4px}
+.helprow{margin-top:10px}
 
 /* ---- R15-3: why testers stop */
 
