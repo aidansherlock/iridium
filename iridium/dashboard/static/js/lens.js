@@ -238,7 +238,7 @@ function pricesTab(p, w, d = null) {
       <div><b>Event Status</b><span title="${esc("Start: " + stampFull(p.event.commence) + " · ages measured at " + stampFull(cur?.as_of))}">${cur && cur.minutes_to_start != null ? (cur.minutes_to_start <= 0 ? `<span class="expired">Started ${esc(ageText(-cur.minutes_to_start))} ago</span>` : "Scheduled · starts in " + esc(ageText(cur.minutes_to_start))) : esc(when(p.event.commence))}</span></div>
       <div><b>Minimum Price For +EV</b><span>${p.min_price_american != null ? esc(amerTxt(p.min_price_american)) : (p.min_price_decimal ? amer(p.min_price_decimal) : "N/A")}</span></div></div>
     <h3>Price Ruler</h3>${priceRuler(p, w)}
-    <h3>Every Venue, Same Contract</h3><div data-part="ladder">${venueLadder(p, w, d)}</div>
+    <h3>Every Venue, Same Contract</h3><div data-part="ladder">${venueLadder(p, w, d)}</div>${slot("lens.depth", p)}
     <details class="deep"><summary>Source Records</summary><div class="dbody">${priceRow(p, v, myBooks().length ? "Best at your books" : "Best usable price")}${p.best_anywhere && (!v || p.best_anywhere.venue !== v.venue) ? priceRow(p, p.best_anywhere, "Best anywhere") : ""}${p.price_note ? `<div class="warn small">${esc(p.price_note)}</div>` : ""}${!v && !p.best_anywhere ? `<div class="muted small">No price on this side right now.</div>` : ""}</div></details></section>`;
 }
 function evidenceTab(p) {

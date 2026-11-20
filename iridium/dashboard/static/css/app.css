@@ -1258,6 +1258,14 @@ label.f input[aria-invalid="true"]{border-color:var(--bad)}
 .ptest ul{margin:0;padding-left:1.1rem} .ptest ul li{margin:2px 0}
 
 /* ---- R15-5: depth view */
+.depthv{margin-top:8px} .depthv + .depthv{margin-top:14px}
+.depth-h{display:flex;align-items:baseline;gap:10px;margin-bottom:6px} .depth-h b{color:var(--t1);font-size:.875rem}
+.tbl.depth td,.tbl.depth th{text-align:right;font-variant-numeric:tabular-nums} .tbl.depth td:first-child,.tbl.depth th:first-child{text-align:left}
+.tbl.depth td .sub{display:block;font-size:.6875rem;color:var(--t3)}
+.tbl.depth b.pos{color:var(--good)} .tbl.depth b.neg{color:var(--bad)}
+.tbl.depth tr.past td{opacity:.6} .tbl.depth tr.past td b{opacity:1}
+.tbl.depth tr.dturn td{text-align:left;padding:5px 10px;font-size:.6875rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--warn-ink);background:var(--warn-bg);border-top:1px solid rgba(255,209,102,.5);border-bottom:1px solid rgba(255,209,102,.5)}
+.depth-sum{margin-top:6px;color:var(--t2)}
 
 /* ---- R15-7: the last three UI tips */
 

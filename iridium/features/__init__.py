@@ -23,6 +23,8 @@ def register_routes(app: Any) -> None:
     away.register(app)
 
     # -- 5 depth view
+    from . import depth
+    depth.register(app)
 
     return None
 

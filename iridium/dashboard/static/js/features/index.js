@@ -10,6 +10,7 @@ import "./learn.js";
 import "./away.js";
 
 // -- 5 depth view
+import "./depth.js";
 
 // -- 7 the last three UI tips
 
