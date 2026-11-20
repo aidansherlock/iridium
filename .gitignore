@@ -1,0 +1,14 @@
+# Never in the repository: the user's key, the user's data, the bundled interpreter, caches, release output.
+# (These were kept out by this clone's .git/info/exclude only; a fresh clone or a new `git init` had no such protection.)
+.env
+.env.*
+!.env.example
+/data/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+/Python/
+/dist/
+__pycache__/
+*.pyc
+.pytest_cache/

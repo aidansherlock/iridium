@@ -29,6 +29,8 @@ from __future__ import annotations
 import csv
 import io
 import json
+import math
+import re
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
@@ -78,6 +80,14 @@ SETTING_COERCE: Dict[str, Any] = {}
 def register_setting(key: str, default: Any, coerce: Any) -> None:
     DEFAULT_SETTINGS[key] = default
     SETTING_COERCE[key] = coerce
+
+
+# Sanity limits on what a request may store. They are far above any real desk; they exist so a slip or a hostile body cannot
+# write an amount that breaks every total (or a note the size of a file).
+MAX_STAKE = 1_000_000_000.0
+MAX_LINE = 10_000.0
+MAX_SIDE, MAX_NAME, MAX_NOTES = 120, 120, 2000
+SETTING_MAX = {"bankroll": 1e9, "unit_size": 1e7, "monthly_goal": 1e9, "max_exposure_pct": 1.0, "max_event_exposure_pct": 1.0, "max_team_exposure_pct": 1.0, "max_venue_exposure_pct": 1.0}
 
 
 class ValidationError(ValueError):
@@ -145,11 +155,14 @@ class Journal:
                     continue
             if k in ("bankroll", "unit_size", "monthly_goal", "max_exposure_pct", "max_event_exposure_pct", "max_team_exposure_pct", "max_venue_exposure_pct"):
                 try:
-                    v = max(0.0, float(v))
+                    v = float(v)
                 except (TypeError, ValueError):
                     continue
+                if not math.isfinite(v):                              # NaN or Infinity: not a setting; what was there stays
+                    continue
+                v = min(max(0.0, v), SETTING_MAX[k])
             if k == "my_books":
-                v = [str(x).strip().lower() for x in (v or []) if str(x).strip()]
+                v = [x for x in (x.strip().lower() for x in (v or []) if isinstance(x, str)) if re.fullmatch(r"[a-z0-9_]{1,40}", x)][:80]      # book keys, never free text
             if k in ("beginner_mode", "setup_done", "notify_watches"):
                 v = bool(v)
             if k == "display_name":
@@ -168,6 +181,8 @@ class Journal:
         side = str(entry.get("side") or "").strip()
         if not side:
             raise ValidationError("side is required")
+        if len(side) > MAX_SIDE:
+            raise ValidationError(f"side must be {MAX_SIDE} characters or fewer")
         odds_dec = _f(entry.get("odds_decimal"))
         if odds_dec is None and entry.get("odds_american") not in (None, ""):
             try:
@@ -181,12 +196,16 @@ class Journal:
         point = _f(entry.get("point"))
         if market in ("spreads", "totals", "prop") and point is None:
             raise ValidationError("a line is required for spreads, totals and props")
+        if point is not None and abs(point) > MAX_LINE:
+            raise ValidationError("the line is not a plausible number")
         stake = _f(entry.get("stake"))
         units = _f(entry.get("units"))
         if stake is None and units is not None:
             stake = units * unit
         if stake is None or stake < 0:
             raise ValidationError("stake must be zero or more")
+        if stake > MAX_STAKE:
+            raise ValidationError(f"stake must be under {MAX_STAKE:,.0f}")
         units = units if units is not None else (stake / unit if unit else 0.0)
         placed = str(entry.get("placed_on") or utcnow().date().isoformat())
         try:
@@ -206,7 +225,7 @@ class Journal:
             skey = selection_key(event_id or "manual", market, side, point)
         return {"market": market, "side": side, "odds_decimal": odds_dec, "point": point, "stake": stake, "units": units, "placed_on": placed, "result": result,
                 "fair_prob": fair, "event_id": event_id, "selection_key": skey, "profit": _profit(result, stake, odds_dec),
-                "venue": (str(entry.get("venue") or "").strip().lower() or None), "notes": entry.get("notes"), "prop_player": entry.get("prop_player"), "prop_stat": entry.get("prop_stat")}
+                "venue": (str(entry.get("venue") or "").strip().lower()[:MAX_NAME] or None), "notes": _text(entry.get("notes"), MAX_NOTES), "prop_player": _text(entry.get("prop_player"), MAX_NAME), "prop_stat": _text(entry.get("prop_stat"), MAX_NAME)}
 
     def add(self, entry: Dict[str, Any]) -> Dict[str, Any]:
         """Validate and write one bet. Odds are REQUIRED (no invented -110); the price source is recorded. The stake is
@@ -588,10 +607,18 @@ def _profit(result: str, stake: float, odds_decimal: float) -> Optional[float]:
 
 
 def _f(v: Any) -> Optional[float]:
+    """A number from the request, or None. NaN and Infinity are not amounts: a JSON body may carry them, and one stored
+    in a stake would poison every total after it."""
     try:
-        return float(v) if v not in (None, "") else None
+        x = float(v) if v not in (None, "") else None
     except (TypeError, ValueError):
         return None
+    return x if x is None or math.isfinite(x) else None
+
+
+def _text(v: Any, limit: int) -> Optional[str]:
+    """Free text from the request, cut to a sane length (a note is a note, not a file)."""
+    return None if v is None else str(v)[:limit]
 
 
 def _recheck_quote_clock(q: Dict[str, Any], d: Dict[str, Any]) -> None:

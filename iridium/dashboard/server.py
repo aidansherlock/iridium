@@ -119,7 +119,8 @@ class App:
         register_routes(self)
 
     def route(self, method: str, pattern: str):
-        rx = re.compile("^" + re.sub(r"\{(\w+)\}", r"(?P<\1>[^/]+)", pattern) + "$")
+        # {rid} and {wid} are record numbers: anything that is not digits is simply not a route (404), never a failed int()
+        rx = re.compile("^" + re.sub(r"\{(\w+)\}", lambda m: f"(?P<{m.group(1)}>" + (r"\d{1,12}" if m.group(1) in ("rid", "wid") else "[^/]+") + ")", pattern) + "$")
 
         def deco(fn: Handler) -> Handler:
             self.routes.append((method.upper(), rx, fn))
