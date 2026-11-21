@@ -10,6 +10,8 @@ Plain-English cheat sheet (see .env.example for the full list):
   SPORTS            comma list of sports to scan (mlb,nfl,ncaaf,soccer,wnba,nba,nhl,ncaamb,tennis)
   VENUES            where you actually bet: kalshi,polymarket (and/or sportsbooks)
   CLOSE_WINDOW_MIN  a pre-start Pinnacle price older than this is NOT a qualified close (default 180)
+  LICENSE_MODE      commercial (default; what a release runs) uses only data sources whose terms allow a paid product;
+                    personal (your own machine) also uses ESPN, MLB, NHL and the venues' own APIs. See docs/DATA_LICENSES.md.
   QUOTE_STALE_MIN   base freshness limit for a price (30 min); QUOTE_EXPIRE_MIN (90) is the hard limit. Both are
                     halved for prediction markets and inside the last two hours before the start, doubled a day out.
                     A stale, expired, suspended or unverified price never carries a stake.
@@ -95,6 +97,11 @@ class Settings:
     scan_hours_ahead: float = field(default_factory=lambda: _env_f("SCAN_HOURS_AHEAD", 36))
     db_path: Path = field(default_factory=lambda: Path(_env("IRIDIUM_DB", str(DATA_DIR / "iridium.sqlite"))))
     demo: bool = field(default_factory=lambda: _env("IRIDIUM_DEMO", "auto").lower() in ("1", "true", "yes"))
+    # --- data licences: commercial = only sources whose terms allow a paid product make a request (iridium/data/sources.py) ---
+    license_mode: str = field(default_factory=lambda: "personal" if _env("LICENSE_MODE", "commercial").strip().lower() == "personal" else "commercial")
+    cfbd_api_key: str = field(default_factory=lambda: _env("CFBD_API_KEY", ""))                   # CollegeFootballData (free key)
+    cbbd_api_key: str = field(default_factory=lambda: _env("CBBD_API_KEY", ""))                   # CollegeBasketballData (free key)
+    lahman_dir: str = field(default_factory=lambda: _env("LAHMAN_DIR", ""))                       # folder holding the Lahman CSV files (Teams.csv), if you downloaded them
 
     # --- money ---
     bankroll: float = field(default_factory=lambda: _env_f("BANKROLL", 1000.0))

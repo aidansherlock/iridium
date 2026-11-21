@@ -17,10 +17,20 @@ import urllib.parse
 import urllib.request
 from typing import Any, Dict, Optional, Tuple
 
+from .. import __version__
+from . import sources
+from .sources import SourceGated
 from .store import Store
 
 log = logging.getLogger("iridium.http")
-UA = "Iridium/0.3 (+sports analytics; contact: local user)"
+UA = f"Iridium/{__version__} (desktop sports-analytics app; one local user per install)"
+
+
+def user_agent() -> str:
+    """Who is calling: the app, its version, and the owner's contact address when one is configured (CONTACT_EMAIL)."""
+    import os
+    contact = (os.environ.get("CONTACT_EMAIL") or "").strip()
+    return f"{UA[:-1]}; contact {contact})" if contact else UA
 _SSL_CTX = None
 
 
@@ -48,8 +58,10 @@ class HttpError(RuntimeError):
 
 
 class Http:
-    def __init__(self, store: Optional[Store] = None, timeout: float = 15.0, retries: int = 2):
+    def __init__(self, store: Optional[Store] = None, timeout: float = 15.0, retries: int = 2, source: Optional[str] = None, settings: Any = None):
         self.store = store
+        self.source = source              # registry key when the host is the user's own choice (alert server, venue base URL)
+        self.settings = settings          # whose LICENSE_MODE applies; None = the process settings
         self.timeout = timeout
         self.retries = retries
         self.last_headers: Dict[str, str] = {}
@@ -62,7 +74,8 @@ class Http:
         if params:
             q = urllib.parse.urlencode({k: v for k, v in params.items() if v is not None}, doseq=True)
             url = f"{url}{'&' if '?' in url else '?'}{q}"
-        hdrs = {"User-Agent": UA, "Accept": accept, "Accept-Encoding": "gzip"}
+        sources.check(url, self.source, self.settings)      # the licence gate: a gated or unregistered host gets no request at all
+        hdrs = {"User-Agent": user_agent(), "Accept": accept, "Accept-Encoding": "gzip"}
         if headers:
             hdrs.update(headers)
         req = urllib.request.Request(url, data=data, headers=hdrs, method=method)
@@ -111,6 +124,9 @@ class Http:
                 if cache_key and self.store:
                     self.store.cache_put(cache_key, data, expiry_seconds=max_age)
                 return data
+            except SourceGated:
+                self.stats["gated"] = self.stats.get("gated", 0) + 1     # refused before sending: not a failure, never retried
+                raise
             except HttpError:
                 self.stats["failures"] += 1
                 raise

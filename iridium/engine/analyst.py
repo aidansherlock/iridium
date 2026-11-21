@@ -224,6 +224,9 @@ def write_with_model(pk: Dict[str, Any], settings: Any) -> Optional[str]:
     key = os.environ.get("ANTHROPIC_API_KEY") or getattr(settings, "anthropic_api_key", "")
     if not key:
         return None
+    from ..data import sources
+    if not sources.allowed("analyst", settings):          # licence gate: no request; the caller falls back to the writer on this machine
+        return None
     import urllib.request
     body = {"model": os.environ.get("IRIDIUM_LLM_MODEL", "claude-sonnet-4-5"), "max_tokens": 400, "system": SYSTEM + INJECTION_GUARD,
             "messages": [{"role": "user", "content": "PACKET START\n" + json.dumps(external_packet(pk), default=str) + "\nPACKET END\n\nWrite the explanation."}]}
@@ -244,7 +247,7 @@ def explain(pick: Dict[str, Any], event_view: Optional[Dict[str, Any]], settings
     detail = write_with_model(pk, settings)
     source = "language model, from the packet only"
     if not detail:
-        detail, source = write_deterministic(pk), "deterministic writer (no language-model key configured)"
+        detail, source = write_deterministic(pk), "deterministic writer (on this machine)"
     text = pressure_text(pt) + "\n\n" + detail
     cited = {c for c in __import__("re").findall(r"\[(i\d+)\]", text)}
     external = source.startswith("language")

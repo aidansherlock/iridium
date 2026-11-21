@@ -257,7 +257,7 @@ function shell(el, rec) {
     <div class="pp-tools"><button type="button" class="btn ghost sm" ${act("pp.zoom", "in")} aria-label="Zoom in on the time axis">Zoom In</button><button type="button" class="btn ghost sm" ${act("pp.zoom", "out")} aria-label="Zoom out on the time axis">Zoom Out</button><button type="button" class="btn ghost sm" ${act("pp.zoom", "reset")}>Reset Zoom</button><span class="muted small pp-hint">Drag to pan · Ctrl + scroll or pinch to zoom · arrow keys step through observations</span></div>
     <details class="pp-obs"${VS[el._pp.vkey].open ? " open" : ""}><summary class="small" style="cursor:pointer"></summary><div class="pp-table"></div></details>
     <div class="pp-notes small dim"></div>
-    <div class="pp-foot">${st.example ? `<button type="button" class="btn link" ${act("pp.example", null)}>← Back To This Game</button>` : `<button type="button" class="btn link" ${act("pp.example", "fixed51")}>Worked Example</button><span class="muted small">A labelled fixture with a fixed 51% forecast, for checking the arithmetic.</span>`}</div>
+    <div class="pp-foot">${st.example ? `<button type="button" class="btn link" ${act("pp.example", null)}>← Back To This Game</button>` : `<button type="button" class="btn link" ${act("pp.example", "fixed51")}>Worked Example</button><span class="muted small">A labelled fixture with a constant 51% forecast, for checking the arithmetic.</span>`}</div>
     <div class="sr-only pp-live" aria-live="polite"></div>`;
   el.querySelector(".pp-obs").addEventListener("toggle", e => { VS[el._pp.vkey].open = e.target.open; });
 }
@@ -289,12 +289,12 @@ function paint(el) {
 /** Put the cursor at time t (null = no cursor). The phone layout keeps a reading on screen: the latest row when there is no cursor. */
 function showAt(el, t, viaChart) {
   const p = el._pp; const M = p.M; const tip = el.querySelector(".pp-tip");
-  const fixed = getComputedStyle(tip).position === "static";
-  if (t == null && fixed && M.rows.length) { tip.innerHTML = `<div class="muted">Latest reading · tap the chart to inspect another time</div>` + tipHtml(M, M.rows[M.rows.length - 1]); tip.style.display = "block"; return; }
+  const inFlow = getComputedStyle(tip).position === "static";
+  if (t == null && inFlow && M.rows.length) { tip.innerHTML = `<div class="muted">Latest reading · tap the chart to inspect another time</div>` + tipHtml(M, M.rows[M.rows.length - 1]); tip.style.display = "block"; return; }
   if (t == null) { tip.style.display = "none"; return; }
   const v = valueAt(M, t); p.cursor = t;
   tip.innerHTML = tipHtml(M, v); tip.style.display = "block";
-  if (!fixed) { const x = p.chart.convertToPixel({xAxisIndex: 0}, t); const w = el.querySelector(".pp-plot").clientWidth; const tw = tip.offsetWidth; tip.style.left = Math.max(4, Math.min(w - tw - 4, x > w / 2 ? x - tw - 16 : x + 16)) + "px"; }
+  if (!inFlow) { const x = p.chart.convertToPixel({xAxisIndex: 0}, t); const w = el.querySelector(".pp-plot").clientWidth; const tw = tip.offsetWidth; tip.style.left = Math.max(4, Math.min(w - tw - 4, x > w / 2 ? x - tw - 16 : x + 16)) + "px"; }
   if (!viaChart) { const x = p.chart.convertToPixel({xAxisIndex: 0}, t); p.chart.dispatchAction({type: "showTip", x, y: 40}); el.querySelector(".pp-live").textContent = `${stamp(t)}: odds ${v.q ? fmtAm(v.q.american) : "not available"}, break-even ${fmtPct(v.breakEven)}, forecast ${fmtPct(v.prob)}, edge ${fmtEdge(v.edge)}, EV per $100 ${v.ev == null ? "unavailable, " + v.evWhy : fmtEv(v.ev)}.`; }
 }
 function zoom(el, how) {

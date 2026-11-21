@@ -17,7 +17,7 @@ async function maybeAsk(status) {
   if (document.querySelector("#modal-root [role=dialog]")) return;      // never on top of another dialog; it will ask next launch
   Q = a;
   modal(`<div class="flex between"><h2 style="margin:0">It Has Been ${Number(a.days)} Days</h2>${closeBtn()}</div>
-    <p class="muted" style="margin:6px 0 12px">What kept you from scanning? One tap is enough. It helps decide what gets fixed first.</p>
+    <p class="muted" style="margin:6px 0 12px">What kept you from scanning? One tap is enough. It helps decide what gets worked on first.</p>
     <div class="awayopts">${a.reasons.map(r => `<button type="button" class="btn ghost" ${act("away.pick", r.key)}>${esc(r.label)}</button>`).join("")}</div>
     <form class="awayother" data-submit="away.other" hidden><label class="small" for="away-text">What was it?</label><div class="flex"><input id="away-text" name="text" maxlength="500" autocomplete="off" placeholder="A few words is plenty"><button class="btn sm">Send</button></div></form>
     <p class="muted small" style="margin:12px 0 0">Kept on this computer and added to the diagnostics you copy when you send feedback. Nothing is sent by itself. You will not be asked again for a month.</p>`, "narrow", "Why you stopped scanning");

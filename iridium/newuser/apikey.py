@@ -40,8 +40,10 @@ def env_path() -> Path:
 
 def ask_provider(key: str, timeout: float = 10.0) -> Dict[str, Any]:
     """Does The Odds API accept this key? {ok, why, remaining, used}. The key leaves this machine only in this one request."""
-    from ..data.http import _ssl_context
-    req = urllib.request.Request(PROVIDER + "?" + urllib.parse.urlencode({"apiKey": key}), headers={"User-Agent": "Iridium", "Accept": "application/json"})
+    from ..data import sources
+    from ..data.http import _ssl_context, user_agent
+    sources.check(PROVIDER)
+    req = urllib.request.Request(PROVIDER + "?" + urllib.parse.urlencode({"apiKey": key}), headers={"User-Agent": user_agent(), "Accept": "application/json"})
     try:
         with urllib.request.urlopen(req, timeout=timeout, context=_ssl_context()) as r:
             status, headers = r.status, {k.lower(): v for k, v in r.headers.items()}

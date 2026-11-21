@@ -103,3 +103,15 @@ packaging/    the optional PyInstaller recipe and the honest note about code sig
 ## Responsible use
 
 Iridium is an information tool. It does not place bets, it does not guarantee results, and a good beat-the-close record does not promise profit. Bet only what you can afford to lose. If gambling stops being fun, help is available at 1-800-GAMBLER.
+
+## Notices
+
+* Iridium is for information only. Nothing here is a guarantee of profit, and Iridium never places a bet.
+* You must be 21 or older, or the legal betting age in your state.
+* Gambling problem? Call or TEXT 1-800-GAMBLER.
+* Odds and statistics are unofficial and may be delayed.
+* Names of sportsbooks, leagues and teams are used for identification only. Iridium has no affiliation with them and is not endorsed by them.
+
+## Data sources and licences
+
+A release runs in `LICENSE_MODE=commercial`: it uses only data sources whose terms were read and allow a paid product (The Odds API, nflverse, CollegeFootballData, CollegeBasketballData, Retrosheet, Lahman, the National Weather Service). ESPN, the MLB Stats API, Baseball Savant, the NHL API and the venues' own APIs make no request in that mode, and the screens they used to fill say what is missing and why. `LICENSE_MODE=personal` (your own machine) uses all of them. The full table, with attribution text and the date each set of terms was read, is in `docs/DATA_LICENSES.md`; the credits are in the app under Settings > Credits And Data Sources. Team crests, league marks and sportsbook logos are not shown.

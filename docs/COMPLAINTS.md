@@ -97,7 +97,7 @@ Excerpts are a few words each, exactly as written, from the source and month sho
 
 * **Misleading marketing (13)**, "dont fallfor the hype": Iridium's voice is the Sage (`docs/BRAND.md`): no profit claims, the unknowns named next to the number.
 * **Missing books or features (12)**, "bet365 was permanently removed": no claim. Coverage is whatever The Odds API returns for the user's regions.
-* **The tool locked my account (7)** and **features moved behind a paywall (7)**, "Moved every single feature to premium!": there is no account to lock, and the journal, its history and its export work with no key, pinned by a test.
+* **The tool locked my account (7)** and **features moved behind a paywall (7)**, "Moved every single feature to premium!": there is no account to restrict, and the journal, its history and its export work with no key, pinned by a test.
 * **Hard to use (7)**: first-run setup, Learn mode, plain-word reasons for every zero stake.
 * **A sportsbook limited me (2)**, "3 days in I was banned on every sports book": Iridium warns that books limit winners and lets the user mark a book as limited. It cannot prevent it.
 

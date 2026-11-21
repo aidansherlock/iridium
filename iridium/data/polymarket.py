@@ -36,7 +36,7 @@ class Polymarket:
                  fee_rate: Optional[float] = None):
         self.base = base_url.rstrip("/")
         self.clob = clob_url.rstrip("/")
-        self.http = http or Http(store)
+        self.http = http or Http(store, source="polymarket")
         self.fee_rate = fee_rate
         self.list_fetched_at: Optional[datetime] = None
 

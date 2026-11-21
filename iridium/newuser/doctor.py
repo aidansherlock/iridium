@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
 STATS_URL = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard"
+LICENSED_STATS_URL = "https://raw.githubusercontent.com/nflverse/nflverse-data/main/README.md"      # small public file; commercial mode
 
 
 def _item(cid: str, name: str, ok: bool, plain: str, fix: str = "", level: str = "problem") -> Dict[str, Any]:
@@ -94,16 +95,19 @@ def run(settings: Any, store: Any, net: bool = False, ask_key: Optional[Callable
     else:
         checks.append(_item("odds_key", "Odds Feed", True, "An API key is saved. Run the check from Settings to test it with The Odds API."))
     if net:
+        from ..data import sources as _sources
+        # the stats source this build may use: ESPN on the owner's machine (personal mode), else nflverse's public files
+        src, stats_url = ("ESPN", STATS_URL) if _sources.allowed("espn", settings) else ("nflverse", LICENSED_STATS_URL)
         if reach is None:
             def reach(url: str) -> int:
                 from ..data.http import Http
                 return int(Http(timeout=8, retries=0).request(url)[0])
         try:
-            st = reach(STATS_URL)
+            st = reach(stats_url)
             ok = st < 400
         except Exception:
             ok = False
-        checks.append(_item("stats", "Game Stats Source", ok, "The free stats source (ESPN) answers." if ok else "The free stats source (ESPN) did not answer, so records and game logs may be missing.",
+        checks.append(_item("stats", "Game Stats Source", ok, f"The free stats source ({src}) answers." if ok else f"The free stats source ({src}) did not answer, so records and game logs may be missing.",
                             "Check your internet connection or try again later. Prices and your journal are not affected.", level="warning"))
     problems = [c for c in checks if not c["ok"]]
     return {"ok": not any(c["level"] == "problem" for c in problems), "problems": len(problems), "checks": checks, "net": bool(net)}

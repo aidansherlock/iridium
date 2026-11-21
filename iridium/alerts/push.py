@@ -53,20 +53,20 @@ class Notifier:
         results: Dict[str, str] = {}
         if self.s.ntfy_topic:
             try:
-                st = Http().post(f"{self.s.ntfy_server.rstrip('/')}/{self.s.ntfy_topic}", raw=body.encode("utf-8"),
+                st = Http(source="alerts").post(f"{self.s.ntfy_server.rstrip('/')}/{self.s.ntfy_topic}", raw=body.encode("utf-8"),
                                  headers={"Title": title, "Priority": priority, "Tags": "chart_with_upwards_trend"}, timeout=10)
                 results["ntfy"] = f"{st}"
             except Exception as e:
                 results["ntfy"] = f"error: {e}"
         if self.s.pushover_user and self.s.pushover_token:
             try:
-                st = Http().post("https://api.pushover.net/1/messages.json", data={"token": self.s.pushover_token, "user": self.s.pushover_user, "title": title, "message": body}, timeout=10)
+                st = Http(source="alerts").post("https://api.pushover.net/1/messages.json", data={"token": self.s.pushover_token, "user": self.s.pushover_user, "title": title, "message": body}, timeout=10)
                 results["pushover"] = f"{st}"
             except Exception as e:
                 results["pushover"] = f"error: {e}"
         if self.s.telegram_bot_token and self.s.telegram_chat_id:
             try:
-                st = Http().post(f"https://api.telegram.org/bot{self.s.telegram_bot_token}/sendMessage", json_body={"chat_id": self.s.telegram_chat_id, "text": f"{title}\n{body}"}, timeout=10)
+                st = Http(source="alerts").post(f"https://api.telegram.org/bot{self.s.telegram_bot_token}/sendMessage", json_body={"chat_id": self.s.telegram_chat_id, "text": f"{title}\n{body}"}, timeout=10)
                 results["telegram"] = f"{st}"
             except Exception as e:
                 results["telegram"] = f"error: {e}"

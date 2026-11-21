@@ -14,6 +14,10 @@ def status_extra(app: Any) -> Dict[str, Any]:
     out: Dict[str, Any] = {}
     # -- 3 why testers stop
 
+    # -- L credits, notices and the licence mode
+    from . import licence
+    out.update(licence.status(app))
+
     return out
 
 
@@ -25,6 +29,10 @@ def register_routes(app: Any) -> None:
     # -- 5 depth view
     from . import depth
     depth.register(app)
+
+    # -- L credits, notices and the licence mode
+    from . import licence
+    licence.register(app)
 
     return None
 

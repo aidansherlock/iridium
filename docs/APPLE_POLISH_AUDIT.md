@@ -18,7 +18,7 @@ Each one is a place where the brief and the app as it stands disagree, or where 
 
 4. **The pause between pages.** Section A says to remove waits before content appears. The biggest one is deliberate: choosing a sidebar page fades the old page out for 350 ms, holds 250 ms on the light alone, then fades the new one in over 300 ms, so the destination is not drawn until 600 ms after the click. Cards then lift in with a stagger of up to 550 ms. *Recommended: cut it to 120 ms out, no hold, 200 ms in, and a stagger of at most 210 ms.* Alternative: keep the current pacing and exempt it from section A.
 
-5. **Spacing and text in rem.** The stylesheet has 1,544 px values and no rem at all, and the body font is a fixed 14 px, so the browser's text-size setting currently changes nothing. Converting is mechanical but touches almost every rule, which sits badly with "low-risk before a beta". *Recommended: convert font sizes and the nine spacing tokens to rem (identical pixels at the default size), check the layout at 125% and 150% text size, and keep it as its own commit so it can be reverted alone.* Alternative: defer this item until after the beta.
+5. **Spacing and text in rem.** The stylesheet has 1,544 px values and no rem at all, and the body font is a constant 14 px, so the browser's text-size setting currently changes nothing. Converting is mechanical but touches almost every rule, which sits badly with "low-risk before a beta". *Recommended: convert font sizes and the nine spacing tokens to rem (identical pixels at the default size), check the layout at 125% and 150% text size, and keep it as its own commit so it can be reverted alone.* Alternative: defer this item until after the beta.
 
 6. **The Journal's side drawer.** Section F wants side panels you can keep working next to. On desktop the pick detail already is one (an inline split panel, no scrim). The exception is the Journal's bet-context drawer: it has no scrim, but the page behind it is switched off while it is open. Making it non-blocking changes focus handling and the Back button for that drawer, and six existing QA checks assert the page behind a dialog is inert. *Recommended: make that one drawer non-blocking on desktop (translucent, offset, page stays usable, Escape closes it), and keep it a blocking full-height sheet on phones.* Alternative: leave it blocking for the beta.
 
@@ -48,14 +48,14 @@ Two smaller points that need no decision unless you object:
 - Press feedback exists for `.btn` only, and only with Motion on Full: `transform:scale(.97)` on `:active` (`app.css:95`), with a `.pressed` class added on pointer-down for touch (`motion.js:245`). There is no transition on the transform, so it snaps in both directions.
 - No press feedback on rail icons, the phone's bottom bar, segmented controls, tabs, league chips, chip buttons or the search button.
 - `touch-action:manipulation` is not set anywhere.
-- Waits on the input path: the page handoff (`motion.js:17`, 350 + 250 ms before the destination is drawn); the arrival stagger (`motion.js:194`, 60 ms + 70 ms per card, eight steps); `journal.js:224` waits a fixed 300 ms before opening a pick after navigating; `opportunities.js:168` defers opening a pick named in the address.
+- Waits on the input path: the page handoff (`motion.js:17`, 350 + 250 ms before the destination is drawn); the arrival stagger (`motion.js:194`, 60 ms + 70 ms per card, eight steps); `journal.js:224` waits a set 300 ms before opening a pick after navigating; `opportunities.js:168` defers opening a pick named in the address.
 - Not on the input path, and kept: the 90 ms hover prefetch (`app.js:222`), the Scan button's own guard (it disables itself and ignores a second press, which is what protects credits), the 140 ms the pressed look lingers after a quick tap.
 - Search in the command menu filters locally with no debounce. Nothing to remove.
 
 **Will change**
 - One press rule for buttons, tabs, segmented controls, chips, league chips, rail icons, bottom-bar items and the search button: `scale(.97)` on `:active`, 100 ms ease-out, in every Motion mode (it is feedback, not decoration). Metric tiles are excluded by construction: the rule names controls, not surfaces. Game cards keep their own lighter press.
 - `touch-action:manipulation` on links, buttons, form controls and summaries. The sheet grips keep their own `touch-action` (they need it for the drag).
-- Handoff and stagger shortened per decision 4. The fixed 300 ms in `journal.js` is replaced by waiting for the page to land, so it is never longer than the handoff.
+- Handoff and stagger shortened per decision 4. The set 300 ms in `journal.js` is replaced by waiting for the page to land, so it is never longer than the handoff.
 
 **Files:** `css/app.css`, `js/motion.js`, `js/pages/journal.js`, `js/pages/opportunities.js`. Checks to update: the handoff timings in `docs/qa/motion/check.mjs` and `docs/qa/signature/check.mjs`.
 
@@ -96,7 +96,7 @@ Two smaller points that need no decision unless you object:
 - Release velocity is measured over the last 100 ms of travel and handed to a hand-written spring, which starts from the on-screen position.
 - The spring is one preset for every case: stiffness 380, damping 34, which works out to a damping ratio of 0.87 and a response of 0.32 s.
 - Open or close is decided by thresholds: a flick faster than 500 px/s, or past 30% of the height. It is not a projection.
-- Arriving is a fixed 460 ms tween, not a spring. It can be caught mid-way (the drag reads the live position).
+- Arriving is a corrected 460 ms tween, not a spring. It can be caught mid-way (the drag reads the live position).
 - Above its resting place the sheet resists (a power curve).
 - A dismissed sheet is removed from the app at once and a copy finishes the exit on an inert layer. So a closing sheet cannot be caught and reversed.
 - It leaves downward, the way it came. `will-change:transform` is applied only while dragging (`.dragging`) and removed on release.
@@ -191,7 +191,7 @@ Each section is one commit and reverts by itself. This was tested, not assumed: 
 | Section | Commit | What changed | Files | Undo |
 |---|---|---|---|---|
 | Preparation | `55bb767` | Nothing a person can see. One heading per section at the end of the stylesheet; in `sheets.js` a sheet, a drawer and a dialog each got their own enter and leave function. This is what lets the sections below revert independently | `css/app.css`, `js/sheets.js` | Leave in place |
-| A. Instant response | `4c502dd` | Every control gives by 3% on the press itself, in every Motion mode; `touch-action: manipulation`; a sidebar page change draws the destination after about 120 ms instead of 600; card stagger 210 ms at most instead of 550; Journal's "open the pick" no longer waits a fixed 300 ms | `css/app.css`, `js/motion.js`, `js/pages/journal.js`, `docs/qa/motion/check.mjs` | `git revert 4c502dd` |
+| A. Instant response | `4c502dd` | Every control gives by 3% on the press itself, in every Motion mode; `touch-action: manipulation`; a sidebar page change draws the destination after about 120 ms instead of 600; card stagger 210 ms at most instead of 550; Journal's "open the pick" no longer waits a set 300 ms | `css/app.css`, `js/motion.js`, `js/pages/journal.js`, `docs/qa/motion/check.mjs` | `git revert 4c502dd` |
 | B. Top bar | `3218ca8` | Clear glass at rest; a 60% graphite tint, 20 px blur and 180% saturation fade in only when content is under it; a longer soft scroll edge; the search button made solid | `css/app.css` | `git revert 3218ca8` |
 | C. Typography | `24405da` | Font sizes and spacing tokens in rem, tracking in em, tighter headings; no page scrolls sideways at 125% or 150% text | `css/app.css`, `css/pricepath.css`, inline styles in seven `js` files | `git revert 24405da` |
 | D. Phone sheets | `edf764d` | Open or closed decided by projecting the flick; one spring for arriving, settling and closing (damping 1.0, response 0.3 s; 0.8 after a flick); a finger on a moving sheet stops it; rubber-banding | `js/sheets.js`, `css/app.css`, `docs/qa/signature/features.mjs` | `git revert edf764d` |
@@ -246,4 +246,4 @@ Not verified: anything on a physical phone (touch was simulated in desktop Edge)
 - **G.** The inline rules are exactly the server's, so nothing that used to save is now refused. Odds between -100 and +100, which the server accepts, get a note rather than an error.
 - **H.** Under increased contrast the top bar goes solid but gets no border, because of the no-line rule. Two unused keyframes (`pulse`, `voltpulse`) are left in the stylesheet so that H can be reverted on its own.
 - **C.** At 150% text on a 375 px phone the page title is cut to "H…" by the pills beside it. Nothing overflows, but that combination is tight.
-- **A.** Found and fixed on the way: after Back from a game, keyboard focus was lost when the page redrew a moment later. The fix is in A's commit.
+- **A.** Found and corrected on the way: after Back from a game, keyboard focus was lost when the page redrew a moment later. The fix is in A's commit.

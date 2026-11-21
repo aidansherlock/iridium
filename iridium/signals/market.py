@@ -3,7 +3,7 @@ Market-family signals: how the rest of the market disagrees with Pinnacle.
 
   value_gap        the best price anywhere (incl. Kalshi/Polymarket) implies a lower
                    probability than Pinnacle's fair price: the raw +EV opportunity
-  arbitrage        prices across books lock in a risk-free profit
+  arbitrage        prices across books cover every outcome for less than the payout
   better_number    a book offers a more favourable line (+3.5 vs +3) at a similar price
   wide_market      books disagree a lot: uncertainty (informational, low weight)
 """

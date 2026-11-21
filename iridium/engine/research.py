@@ -140,7 +140,7 @@ def calibration(store: Store, environment: str, sport: Optional[str] = None, mar
         cut = int(round(len(games) * 0.7))
         train_games, hold_games, unassigned = set(games[:cut]), set(games[cut:]), set()
         split = {"method": "provisional chronological split by game start (earliest 70% train, last 30% holdout)", "frozen": False, "version": None, "frozen_at": None, "train_games": len(train_games), "holdout_games": len(hold_games), "unassigned_games": 0,
-                 "note": "Provisional: the split moves as games arrive, so it cannot support promotion. Freeze the holdout to make it a fixed test set."}
+                 "note": "Provisional: the split moves as games arrive, so it cannot support promotion. Freeze the holdout to make it a stable test set."}
     out: Dict[str, Any] = {"environment": environment, "run_id": run_id, "sport": sport, "market": market, "games": len(games), "observations": len(rows), "decisions": len(raw),
                            "definition": {"observation": OBSERVATION_UNIT, "horizon": HORIZON, "cohort": f"decided games in environment '{environment}', run '{run_id}'" + (f", sport {sport}" if sport else "") + (f", market {market}" if market else ""),
                                           "threshold": f"{MIN_PROMOTION_N} distinct holdout games"},

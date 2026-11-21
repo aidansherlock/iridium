@@ -112,7 +112,7 @@ def load(store, settings, event_id: str, market: str, side: str, data_label: str
 T0 = datetime(2026, 11, 10, 17, 0, tzinfo=timezone.utc)
 HOME, AWAY = "Example Home", "Example Away"
 EXAMPLES = {
-    "fixed51": "Fixed 51% Forecast · Quote Moves −110, +100, +105",
+    "fixed51": "Constant 51% Forecast · Quote Moves −110, +100, +105",
     "forecast_only": "Forecast-Only Update · Quote Unchanged",
     "late_quote": "Late-Arriving Quote",
     "suspended": "Suspended Market",

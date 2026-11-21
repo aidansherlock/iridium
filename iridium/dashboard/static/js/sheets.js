@@ -56,7 +56,7 @@ function spring(el, from, to, v0, apply, done, kind = SOFT) {
   const end = () => { me.cancel(); apply(to); done && done(); };
   const step = now => {
     let dt = Math.min(0.064, (now - last) / 1000); last = now;
-    for (; dt > 0; dt -= 0.004) { const h = Math.min(0.004, dt); v += (-K * (x - to) - C * v) * h; x += v * h; }   // small fixed steps: the same curve at any frame rate
+    for (; dt > 0; dt -= 0.004) { const h = Math.min(0.004, dt); v += (-K * (x - to) - C * v) * h; x += v * h; }   // small equal steps: the same curve at any frame rate
     if (Math.abs(x - to) < 0.5 && Math.abs(v) < 12) return end();
     apply(x);
     if (springs.get(el) === me) raf = requestAnimationFrame(step);   // apply may have handed the element on (a closing sheet near the end of its travel)

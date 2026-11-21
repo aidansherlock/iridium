@@ -3,7 +3,7 @@
 //   * Every error state (a page that could not load, a page that could not be drawn) now says what to do next in plain
 //     words and has Copy Diagnostics, so a report can be sent without hunting through Settings.
 //   * The install check ("doctor") runs when the dashboard first opens. Anything wrong is shown in plain words with the fix:
-//     at the top of the first-run dialog, and on Home until it is fixed. When nothing is wrong, nothing is shown.
+//     at the top of the first-run dialog, and on Home until it is resolved. When nothing is wrong, nothing is shown.
 //   * Settings > Backup, Diagnostics And Feedback has Run Check, which also tests the saved key and the stats source.
 // The checks are iridium/newuser/doctor.py. A failed check never stops Iridium: it reports, it does not gate.
 // ============================================================================

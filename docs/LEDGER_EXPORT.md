@@ -1,6 +1,6 @@
 # Ledger export: testers' paper orders, with consent, merged into one Ledger
 
-Written 21 November 2026 for IRI-69. The field list is the one fixed by the pre-registration
+Written 21 November 2026 for IRI-69. The field list is the one set by the pre-registration
 (`docs/prereg/CLV_PREREGISTRATION_2026-11-21.md`, section 9). This spec does not change that list; if the two
 ever disagree, the pre-registration wins and this file is corrected.
 

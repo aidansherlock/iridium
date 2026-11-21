@@ -34,7 +34,7 @@ Every Pinnacle signal carries its **story**: the price path in American odds (`-
 |---|---|---|
 | `value_gap` | the best usable price implies ≥ 1.5 points less than the reference | 40 + 60 × edge / 5 points |
 | `better_number` | a book offers a more favourable line at a similar price (+3.5 vs +3) | 45 (55 if through a key number) |
-| `arbitrage` | best prices across venues lock in ≥ 0.3% profit; side "*" (an opportunity, not evidence for a side) | 60+ |
+| `arbitrage` | best prices across venues return ≥ 0.3% whichever side wins; side "*" (an opportunity, not evidence for a side) | 60+ |
 | `wide_market` | books disagree by ≥ 6 points on a side; informational, side "*" | 20 |
 
 ## Family: Model (0.15), experimental

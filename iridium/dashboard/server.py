@@ -480,7 +480,7 @@ def register_routes(app: App) -> None:
                              "note": "base limits; halved for prediction markets and in the last two hours before the start, doubled a day out; a stale, expired, unverified or suspended price never carries a stake"},
             "schema_version": store.schema_version(),
             "automation": {"rescan_min": float(settings.auto_rescan_min or 0), "enabled": float(settings.auto_rescan_min or 0) > 0, "horizon_hours": settings.auto_horizon_hours, "credits_reserve": getattr(settings, "credits_reserve", None)},
-            "analyst_external": bool(settings.anthropic_api_key), "contact_configured": bool((settings.contact_email or "").strip()),
+            "analyst_external": bool(settings.anthropic_api_key) and __import__("iridium.data.sources", fromlist=["allowed"]).allowed("analyst", settings), "contact_configured": bool((settings.contact_email or "").strip()),
             "presentation": presentation_mod.status(store), "watches_active": int(store.query("SELECT COUNT(*) FROM watches WHERE status='active' AND environment=?", (env,))[0][0]),
         }
         from .. import newuser
@@ -720,6 +720,9 @@ def register_routes(app: App) -> None:
         demo = prof.source == "demo" or (state["last"] or {}).get("mode") == "demo"
         sav = None
         if not demo:
+            from ..data import sources
+            if not sources.allowed("savant", settings):
+                raise HTTPError(404, sources.gate_reason("savant"))
             from ..data.savant import Savant
             sav = Savant(store=store)
         from datetime import date as _date

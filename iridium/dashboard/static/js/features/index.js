@@ -18,3 +18,5 @@ import "./tips.js";
 // -- Kalshi order-book logger: status in Settings > Data Health
 import "./orderbook.js";
 
+// -- L credits, notices and the licence mode
+import "./licence.js";

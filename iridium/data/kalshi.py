@@ -72,7 +72,7 @@ def _fee_rate(m: Dict[str, Any]) -> Optional[float]:
 class Kalshi:
     def __init__(self, base_url: str = "https://api.elections.kalshi.com/trade-api/v2", store: Optional[Store] = None, http: Optional[Http] = None):
         self.base = base_url.rstrip("/")
-        self.http = http or Http(store)
+        self.http = http or Http(store, source="kalshi")
         self.list_fetched_at: Optional[datetime] = None
 
     def markets(self, series_ticker: Optional[str] = None, status: str = "open", limit: int = 200, cursor: Optional[str] = None) -> Dict[str, Any]:

@@ -10,7 +10,7 @@ import {S, on, act, modal, closeBtn} from "../core.js";
 const POINTS = [
   ["A good bet still loses often.", "Positive expected value means the price was better than the true odds. It does not mean the pick wins. Expect losing days and losing weeks."],
   ["A short record proves little.", "Until you have a few hundred bets, a hot or cold run is mostly luck. Judge the method, not last week."],
-  ["Beating the closing line is not profit.", "It is a sign you got a good price. Money only shows over many bets, and it is never guaranteed."],
+  ["Beating the closing line is not profit.", "It is a sign you got a good price. Money only shows over many bets, and it is never certain."],
 ];
 const list = () => `<ol class="expect">${POINTS.map(([h, s]) => `<li><b>${h}</b><span>${s}</span></li>`).join("")}</ol>`;
 

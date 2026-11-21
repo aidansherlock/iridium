@@ -254,7 +254,7 @@ def analyse_event(event: Event, history: List[Snapshot], profiles, settings: Set
         windows = {}
     coverage = {"profiles": {"home": home_prof.source, "away": away_prof.source}, "player_logs": {"home": len(home_prof.player_logs), "away": len(away_prof.player_logs)},
                 "starters": {"home": home_prof.starter, "away": away_prof.starter}, "model_inputs_missing": (model_out.missing_inputs if model_out else []),
-                "notes": (home_prof.notes or []) + (away_prof.notes or [])}
+                "notes": list(dict.fromkeys((home_prof.notes or []) + (away_prof.notes or [])))}
     ev_view = EventView(
         event, len(history), _summarise_markets(views, now, settings, event.commence), signals,
         [{"market": c.market, "side": c.side, "score": c.score, "families_for": c.families_for, "families_against": c.families_against, "breakdown": c.breakdown, "explanation": c.explanation} for c in confs],

@@ -2,9 +2,12 @@
 Providers: where events, odds and team profiles come from.
 
   DemoProvider  : synthetic world (no keys). Seeds the store with histories. Every event is tagged environment='demo'.
-  LiveProvider  : The Odds API (Pinnacle + books + Kalshi/Polymarket), ESPN,
-                  MLB Stats API, NHL API. Degrades gracefully: anything that
-                  cannot be fetched is simply left out and the model notes it.
+  LiveProvider  : The Odds API (Pinnacle + books + Kalshi/Polymarket through its us_ex region) plus the stats
+                  sources the licence mode allows (iridium/data/sources.py). LICENSE_MODE=commercial: nflverse,
+                  CollegeFootballData, CollegeBasketballData, Retrosheet, Lahman, National Weather Service.
+                  LICENSE_MODE=personal adds ESPN, MLB Stats API, NHL API and the venues' own APIs.
+                  A gated source makes no request and the profile says what is missing and why; anything that
+                  cannot be fetched is left out and the model notes it. Nothing is substituted.
 """
 from __future__ import annotations
 
@@ -128,12 +131,25 @@ class LiveProvider(Provider):
         self.settings = settings
         from . import kalshi as kalshi_mod
         from . import polymarket as poly_mod
-        self.odds = odds_mod.OddsAPI(settings.odds_api_key, settings.odds_regions, settings.odds_markets, store=store)
-        self.espn = espn_mod.ESPN(store=store)
-        self.mlb = mlb_mod.MLBStatsAPI(store=store)
-        self.nhl = nhl_mod.NHLAPI(store=store)
-        self.kalshi = kalshi_mod.Kalshi(settings.kalshi_base_url, store=store)
-        self.poly = poly_mod.Polymarket(settings.polymarket_base_url, store=store, fee_rate=settings.polymarket_fee_rate)
+        from .http import Http
+
+        def http(source: Optional[str] = None, **kw) -> Http:      # every client carries THIS provider's settings to the licence gate
+            return Http(store, source=source, settings=settings, **kw)
+        self.odds = odds_mod.OddsAPI(settings.odds_api_key, settings.odds_regions, settings.odds_markets, store=store, http=http())
+        self.espn = espn_mod.ESPN(store=store, http=http())
+        self.mlb = mlb_mod.MLBStatsAPI(store=store, http=http())
+        self.nhl = nhl_mod.NHLAPI(store=store, http=http())
+        self.kalshi = kalshi_mod.Kalshi(settings.kalshi_base_url, store=store, http=http("kalshi"))
+        self.poly = poly_mod.Polymarket(settings.polymarket_base_url, store=store, fee_rate=settings.polymarket_fee_rate, http=http("polymarket"))
+        # sources whose terms allow a paid product: they fill a profile no other source filled (sport -> adapters, in order)
+        from . import cbbd, cfbd, lahman, nflverse, nws, retrosheet
+        weather = nws.NWS(store=store, http=http())
+        self.licensed = {
+            "nfl": [("nflverse", nflverse.NFLVerse(store=store, http=http(timeout=60, retries=1))), ("nws", weather)],
+            "ncaaf": [("cfbd", cfbd.CollegeData(getattr(settings, "cfbd_api_key", ""), store=store, http=http()))],
+            "ncaamb": [("cbbd", cbbd.CollegeBasketballData(getattr(settings, "cbbd_api_key", ""), store=store, http=http()))],
+            "mlb": [("retrosheet", retrosheet.Retrosheet(store=store, http=http(timeout=60, retries=1))), ("lahman", lahman.Lahman(getattr(settings, "lahman_dir", ""))), ("nws", weather)],
+        }
         self._snap_cache: Dict[str, Snapshot] = {}
         self._kalshi_markets: Optional[list] = None
         self._poly_markets: Optional[list] = None
@@ -206,6 +222,9 @@ class LiveProvider(Provider):
     def _add_prediction_markets(self, s: Snapshot) -> None:
         """Prediction markets: The Odds API's Kalshi / Polymarket prices are displayed prices (indicative). When the game
         binds to a venue contract, the order book is read and its executable asks REPLACE the indicative quotes."""
+        from .sources import direct_venue_allowed
+        if not direct_venue_allowed(self.settings):
+            return          # the venues' own APIs are off in this licence mode; their prices still arrive through The Odds API (us_ex), indicative
         want = set(self.settings.venues)
         if "all" in want:
             want = {"kalshi", "polymarket"}
@@ -233,20 +252,29 @@ class LiveProvider(Provider):
             season_start = date(today.year - 1, *spec.season_start_md)
         home = TeamProfile(event.sport, event.home, today, season_start, source="live", event_id=event.id)
         away = TeamProfile(event.sport, event.away, today, season_start, source="live", event_id=event.id)
-        try:
-            self.espn.enrich(event, home, away)
-        except Exception as e:
-            log.warning("ESPN enrich failed for %s: %s", event.label(), e)
-        if event.sport == "mlb":
+        from . import sources
+        gated: List[str] = []
+        for key, adapter, wanted in (("espn", self.espn, True), ("mlb_statsapi", self.mlb, event.sport == "mlb"), ("nhl_api", self.nhl, event.sport == "nhl")):
+            if not wanted:
+                continue
+            if not sources.allowed(key, self.settings):
+                gated.append(key)                 # no request at all; the reason goes on the profile below
+                continue
             try:
-                self.mlb.enrich(event, home, away)
+                adapter.enrich(event, home, away)
             except Exception as e:
-                log.warning("MLB Stats API enrich failed for %s: %s", event.label(), e)
-        if event.sport == "nhl":
+                log.warning("%s enrich failed for %s: %s", key, event.label(), e)
+        for key, adapter in self.licensed.get(event.sport, []):
+            if key != "nws" and any(p.source != "live" for p in (home, away)):
+                continue                          # another source already filled these profiles: nothing is mixed in
             try:
-                self.nhl.enrich(event, home, away)
+                adapter.enrich(event, home, away)
             except Exception as e:
-                log.warning("NHL API enrich failed for %s: %s", event.label(), e)
+                log.warning("%s enrich failed for %s: %s", key, event.label(), e)
+        for prof in (home, away):
+            if prof.source == "live":             # nothing filled it
+                prof.notes.append("No team or player statistics for this game: no data source that this build may use covers this league yet.")
+            prof.notes.extend(sources.gate_reason(k) for k in gated)
         return home, away
 
     def results(self, sport: str, days_from: int = 2) -> List[Tuple[str, float, float]]:

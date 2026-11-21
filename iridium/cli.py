@@ -401,7 +401,12 @@ def cmd_doctor(args, s: Settings) -> int:
         except Exception as e:
             print(f"  The Odds API: FAILED: {e}")
     from .data.http import Http
+    from .data import sources
+    print(f"  licence mode: {sources.license_mode(s)}  (sources in use: {', '.join(r['name'] for r in sources.table(s) if r['active'] and r['hosts'])})")
     for name, url in (("ESPN", "https://site.api.espn.com/apis/site/v2/sports/baseball/mlb/scoreboard"), ("MLB Stats API", "https://statsapi.mlb.com/api/v1/teams?sportId=1")):
+        if not sources.allowed("espn" if name == "ESPN" else "mlb_statsapi", s):
+            print(f"  {name}: not used in this build (see docs/DATA_LICENSES.md)")
+            continue
         try:
             st, _h, _b = Http(timeout=8, retries=0).request(url)
             print(f"  {name}: {'OK' if st < 400 else 'HTTP %s' % st}")
