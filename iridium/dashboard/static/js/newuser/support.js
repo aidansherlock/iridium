@@ -26,7 +26,7 @@ async function openFeedback() {
     <p class="small" style="margin:8px 0">Say what you were doing and what you expected. Then copy the diagnostics and ${where}. They hold no credentials and none of your bankroll, stakes or profit. Nothing is sent automatically.</p>
     <p class="muted small" style="margin:0 0 12px">${esc(sup().note)}</p>
     <div class="flex" style="gap:10px;flex-wrap:wrap">${copyBtn(txt, "Copy Diagnostics", "Diagnostics copied. Paste them into your message.")}${discord("Open The Beta Discord")}${f && f.mailto ? `<a class="btn ghost sm" href="${esc(f.mailto)}">Open Mail To ${esc(f.contact)}</a>` : ""}</div>
-    <details style="margin-top:12px"><summary class="small muted" style="cursor:pointer">What will be included</summary><pre class="explain" style="max-height:40vh;overflow:auto;font-size:.71875rem">${esc(txt)}</pre></details>`, "", "Feedback");
+    <details style="margin-top:12px"><summary class="small muted" style="cursor:pointer">What will be included</summary><pre class="explain" style="max-height:40vh;overflow:auto;font-size:var(--fs-12)">${esc(txt)}</pre></details>`, "", "Feedback");
 }
 on("nu.feedback", openFeedback);
 on("st.feedback", openFeedback);          // Settings' own Send Feedback opens the same dialog (it used to stop at "no contact address")

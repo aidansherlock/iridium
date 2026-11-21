@@ -197,7 +197,8 @@ function notesHtml(M) {
 
 function option(el, M) {
   const box = el.querySelector(".pp-canvas"); const W = box.clientWidth, H = box.clientHeight; const narrow = W < 560;
-  const font = getComputedStyle(document.body).fontFamily; const txt = {color: C.t3, fontFamily: font, fontSize: 11};
+  const font = getComputedStyle(document.body).fontFamily, mono = getComputedStyle(document.documentElement).getPropertyValue("--mono").trim() || font;   // words in the interface face, figures (axes, end labels) in the figure face
+  const txt = {color: C.t3, fontFamily: mono, fontSize: 11};
   const L = narrow ? 44 : 54, R = narrow ? 46 : 60, top = 12, gap = 40, bottom = 54;
   const plotH = Math.max(160, H - top - gap - bottom); const upH = Math.round(plotH * 0.6), loH = plotH - upH, loTop = top + upH + gap;
   const vs = VS[el._pp.vkey]; const d = seriesData(M); const b = bookOf(M.rec, M.book);
@@ -207,7 +208,7 @@ function option(el, M) {
   const axisTime = v => span > 36 * 3600e3 ? new Date(v).toLocaleDateString([], {month: "short", day: "numeric"}) + " " + new Date(v).toLocaleTimeString([], {hour: "numeric"}) : new Date(v).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"});
   const xa = i => ({type: "time", gridIndex: i, min: M.x0, max: M.x1, axisLine: {lineStyle: {color: C.line}}, axisTick: {show: i === 1, lineStyle: {color: C.line}},
     axisLabel: i === 1 ? {...txt, hideOverlap: true, formatter: axisTime} : {show: false}, splitLine: {show: true, lineStyle: {color: C.line, opacity: .3}},
-    axisPointer: {snap: false, lineStyle: {color: C.t1, opacity: .6, type: "solid"}, label: {show: i === 1, formatter: p => stamp(p.value), backgroundColor: C.selected, color: C.t1, borderColor: C.line2, borderWidth: 1, fontFamily: font, fontSize: 11}}});
+    axisPointer: {snap: false, lineStyle: {color: C.t1, opacity: .6, type: "solid"}, label: {show: i === 1, formatter: p => stamp(p.value), backgroundColor: C.selected, color: C.t1, borderColor: C.line2, borderWidth: 1, fontFamily: mono, fontSize: 11}}});
   const ya = (o) => ({type: "value", axisLine: {show: false}, axisTick: {show: false}, splitLine: {lineStyle: {color: C.line, type: [3, 4], opacity: .7}}, axisPointer: {show: false}, ...o});
   const lastObs = [...M.steps].reverse().find(s => s.kind === "obs");
   const line = (o) => ({type: "line", step: "end", connectNulls: false, showSymbol: true, symbolSize: 8, emphasis: {disabled: true}, cursor: "default", ...o});
@@ -230,11 +231,11 @@ function option(el, M) {
       {type: "slider", xAxisIndex: [0, 1], filterMode: "none", height: 16, bottom: 6, start: vs.zoom[0], end: vs.zoom[1], showDetail: false, showDataShadow: false, brushSelect: false, borderColor: C.line, backgroundColor: "rgba(0,0,0,0)", fillerColor: "rgba(56,221,248,.14)", handleStyle: {color: C.t2, borderColor: C.line2}, moveHandleSize: 0, dataBackground: {lineStyle: {opacity: 0}, areaStyle: {opacity: 0}}}],
     series: [
       line({id: "book", name: "break-even", xAxisIndex: 0, yAxisIndex: 0, data: d.cyan, z: 5, lineStyle: {color: C.cyan, width: 2}, itemStyle: {color: C.cyan, borderColor: C.panel, borderWidth: 1.5},
-        endLabel: {show: atEnd && !!lastObs && d.cyan[d.cyan.length - 1]?.value[1] != null, formatter: () => fmtAm(lastObs.q.american), color: C.t1, fontFamily: font, fontWeight: 700, fontSize: 12, distance: 6},
+        endLabel: {show: atEnd && !!lastObs && d.cyan[d.cyan.length - 1]?.value[1] != null, formatter: () => fmtAm(lastObs.q.american), color: C.t1, fontFamily: mono, fontWeight: 600, fontSize: 12, distance: 6},
         labelLayout: {moveOverlap: "shiftY"},
-        markArea: {silent: true, itemStyle: {color: "rgba(146,158,178,.09)"}, label: {color: C.context, fontFamily: font, fontSize: 10.5, position: "insideTop", distance: 4}, data: areas}}),
+        markArea: {silent: true, itemStyle: {color: "rgba(146,158,178,.09)"}, label: {color: C.context, fontFamily: font, fontSize: 11, position: "insideTop", distance: 4}, data: areas}}),
       line({id: "model", name: "model", xAxisIndex: 0, yAxisIndex: 0, data: d.violet, z: 4, lineStyle: {color: C.violet, width: 2}, itemStyle: {color: C.violet, borderColor: C.panel, borderWidth: 1.5},
-        endLabel: {show: atEnd && d.violet.length > 0, formatter: () => (100 * M.fc[M.fc.length - 1].prob).toFixed(1) + "%", color: C.t2, fontFamily: font, fontSize: 11, distance: 6}, labelLayout: {moveOverlap: "shiftY"}}),
+        endLabel: {show: atEnd && d.violet.length > 0, formatter: () => (100 * M.fc[M.fc.length - 1].prob).toFixed(1) + "%", color: C.t2, fontFamily: mono, fontSize: 11, distance: 6}, labelLayout: {moveOverlap: "shiftY"}}),
       line({id: "bench", name: "benchmark", xAxisIndex: 0, yAxisIndex: 0, data: d.bench, z: 3, symbol: "none", lineStyle: {color: C.t1, width: 1.5, type: [5, 4], opacity: .8}, itemStyle: {color: C.t1}}),
       // sign is carried by position against the zero line and by the green / red half of the plot, never by the line colour alone
       line({id: "ev", name: "ev", xAxisIndex: 1, yAxisIndex: 1, data: d.ev, z: 4, lineStyle: {color: C.t1, width: 2}, itemStyle: {color: C.t1, borderColor: C.panel, borderWidth: 1.5},

@@ -18,7 +18,7 @@ const persist = () => { try { localStorage.setItem("iridium.opp", JSON.stringify
 const isMobile = () => window.matchMedia("(max-width: 1023px)").matches;
 
 const isDemo = () => (S.status?.last_mode || S.status?.mode) === "demo";
-const evPct = x => x == null ? "N/A" : ((x >= 0 ? "+" : "") + (100 * x).toFixed(Math.abs(x) < 0.01 ? 2 : 1) + "%");
+const evPct = x => x == null ? "N/A" : ((x >= 0 ? "+" : "") + (100 * x).toFixed(2) + "%");
 const stakeTxt = x => x == null ? "N/A" : money(x, x < 10 ? 2 : 0);
 const freshLine = p => { const c = p.current; if (!c) return ""; const o = c.offer, r = c.reference; const parts = [];
   if (o) parts.push(`offer ${o.status}` + (o.verified_age_min != null ? ` (verified ${ago(o.verified_age_min)}, limit ${Math.round(o.stale_after_min)} min)` : ""));
@@ -76,7 +76,7 @@ function portfolioCards() {
     <div class="pc"><div class="k">Actual Exposure</div><div class="v">${money(pf.open ?? 0)}</div><div class="s">${pf.open_positions || 0} Pending Bet${pf.open_positions === 1 ? "" : "s"}${pf.scopes?.paper?.n ? ` · Paper ${money(pf.scopes.paper.total)} Apart` : ""}</div></div>
     <div class="pc ${pf.remaining != null && pf.remaining <= 0 ? "warn" : ""}"><div class="k">Risk Budget Left</div><div class="v">${money(pf.remaining ?? 0)}</div><div class="s">Of ${money(pf.caps?.total ?? 0)} · ${money(pf.planned ?? 0)} Planned</div></div>
     <div class="pc"><div class="k">${isDemo() ? "Research Only" : "Eligible"}</div><div class="v">${isDemo() ? (cur.research_only || 0) : nAct}</div><div class="s">${cur.watch_price || 0} Watching Price</div></div>
-    <div class="pc ${ds[0]}"><div class="k">Last Scan</div><div class="v" style="font-size:.875rem">${esc(ds[1])}</div><div class="s">${S.scanErrors?.length ? `${S.scanErrors.length} Warning${S.scanErrors.length === 1 ? "" : "s"}` : (S.status?.last_scan ? esc(stamp(S.status.last_scan)) : "")}${ds[0] === "stale" || ds[0] === "warn" ? ` · <button class="btn link" style="padding:0" ${act("scan.run")}>Scan Now</button>` : ""}</div></div>
+    <div class="pc ${ds[0]}"><div class="k">Last Scan</div><div class="v" style="font-size:var(--fs-14)">${esc(ds[1])}</div><div class="s">${S.scanErrors?.length ? `${S.scanErrors.length} Warning${S.scanErrors.length === 1 ? "" : "s"}` : (S.status?.last_scan ? esc(stamp(S.status.last_scan)) : "")}${ds[0] === "stale" || ds[0] === "warn" ? ` · <button class="btn link" style="padding:0" ${act("scan.run")}>Scan Now</button>` : ""}</div></div>
   </div>`;
 }
 function mobileStrip() {
@@ -129,7 +129,7 @@ function table(ps, compact) {
 }
 const cards = (ps, evs) => `<div class="opp-cards show-m">${ps.map(p => `<div class="ocw"><button class="game lit ${O.open === p.selection_key ? "sel" : ""}" data-key="${esc(p.selection_key)}" ${act("opp.open", p.selection_key)}>
       <div class="gh"><span class="lg">${esc(SPORT_NAMES[p.event.sport])} · ${esc(when(p.event.commence))}</span>${eligChip(p)}</div>
-      <div class="flex between" style="flex-wrap:nowrap;gap:8px"><div class="grow"><div style="font-weight:700;font-size:.9375rem">${esc(selText(p))}</div><div class="muted small">${esc(abbr(p.event.away))} @ ${esc(abbr(p.event.home))} · ${esc(mktLabel(p.event.sport, p.market))}</div></div><span data-cell>${priceCell(p, true)}</span></div>
+      <div class="flex between" style="flex-wrap:nowrap;gap:8px"><div class="grow"><div style="font-weight:600;font-size:var(--fs-16)">${esc(selText(p))}</div><div class="muted small">${esc(abbr(p.event.away))} @ ${esc(abbr(p.event.home))} · ${esc(mktLabel(p.event.sport, p.market))}</div></div><span data-cell>${priceCell(p, true)}</span></div>
       <div class="flex" style="margin-top:10px;gap:14px"><span class="small">No-Vig <b>${pct(p.fair_prob)}</b></span><span class="small ${p.ev > 0 ? "pos" : "neg"}" data-cell>EV <b>${p.best_venue ? evPct(p.ev) : "N/A"}</b></span><span class="small" data-cell>Stake <b>${actionable(p) && p.stake > 0 ? stakeTxt(p.stake) : "0"}</b>${actionable(p) && p.stake > 0 ? ` <span class="muted">${esc(units(p.stake))}</span>` : ""}</span>${ageCell(p, true)}</div>${slot("opp.cardWhy", p)}
     </button>${slot("opp.card", p)}</div>`).join("") || (evs.length ? `<div class="card empty">${emptyText()}</div>` : "")}</div>`;
 /** Why the list is empty, in the words of the actual blocking reasons on the board (never "failed the price test" when the cap or the book is the constraint). */

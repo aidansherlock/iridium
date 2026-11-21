@@ -1,6 +1,56 @@
-# Change report: Iridium 0.11 (the improvement round, the new-user round), 0.10 (the investor and invite-only beta brief), 0.9 (the connected workspace), 0.8 (a working tool: less copy, compact Settings, the reveal repaired), 0.7 (Home and the interface detail pass), 0.6 (the workspace brief), 0.5 (the design brief), 0.4 (the October 2026 brief) and 0.3
+# Change report: Iridium 0.11 (the type round, the improvement round, the new-user round), 0.10 (the investor and invite-only beta brief), 0.9 (the connected workspace), 0.8 (a working tool: less copy, compact Settings, the reveal repaired), 0.7 (Home and the interface detail pass), 0.6 (the workspace brief), 0.5 (the design brief), 0.4 (the October 2026 brief) and 0.3
 
 This release works through the audit brief (`Iridium_Quant_Product_Audit_AI_Brief.md`) in its own order, engineering corrections first, then measured models, then the interface, and then the user's own interface list. Each stage below says what changed, why, what verifies it, and what is still limited. Test names refer to `iridium/tests/`; run `python -m pytest -q` (125 tests pass on 0.10.0).
+
+---
+
+## Round 16: the type round (0.11.0, 2026-11-20)
+
+The interface's typography, retuned as one system instead of 278 separate decisions. The face is Geist again, with Geist Mono for figures; the brief asked to "keep Geist", but the interface had been Source Sans 3 since Round 12, so this is a change of face as well as a tuning. Nothing in the engine, the server or the data changed. The rules are written down in `docs/BRAND.md` (Type), which had named Inter.
+
+| # | Item | What changed |
+|---|---|---|
+| 1 | Fonts | Source Sans 3 (170 KB) and the one static Geist 800 file (36 KB) are replaced by two variable files, Geist 1.9 and Geist Mono 1.9 (`geist` npm 1.9.2), subset with pyftsubset (`--layout-features=*`; Latin and the interface's symbols) to 37.6 KB and 34.3 KB. One `@font-face` each, weights 100 to 900, `font-display:block`; `index.html` preloads the Geist file. `docs/qa/type/build_fonts.py` rebuilds them. `LICENSE-geist.txt` stays; the Source Sans licence left with its font. |
+| 2 | Sizes | 25 text sizes (8 to 34 px, six of them half-pixels) are mapped onto eight: 11 / 12 / 13 / 14 / 16 / 20 / 24 / 32, as `--fs-*` tokens. The `font-size-adjust` that made Source Sans read like Geist is gone with it. Inline sizes in the page scripts were moved onto the same tokens. |
+| 3 | Weights | 400, 500 and 600 only. Every 700 and 800 became 600, including the browser's own bold on `b`, `strong` and `th`. The hero tile is 600 like its neighbours and is set apart by its gradient, not by size or weight. |
+| 4 | Tracking and capitals | 30 tracking values became three: 0, `.05em` with `font-feature-settings:"case"` on ALL CAPS, `-.02em` on figures of 20 px and more. All in em. Capitals are kept for table headers, the small labels over a group or a value, and book codes; form labels, venue-class chips and one sentence in the depth table are no longer capitals. |
+| 5 | Figures | `tabular-nums` came off `body`. Number cells, odds, price chips, the odds grid, the ladder's prices and chart axes are Geist Mono, tabular, right-aligned, 13 px beside 14 px text, with the plain zero. Notes, chips and headings inside a number cell stay in Geist. A negative is drawn with the true minus sign by a rule added to both font files: the text stays `-110` (copy, parse, export and tests are untouched), the glyph is U+2212; dates, records and "No-Vig" keep their hyphens. EV is two decimals everywhere (`−1.00%`, not `−1.0%` beside `−0.08%`), so a column has one precision. |
+| 6 | Body | `text-rendering:optimizeLegibility` removed; `font-synthesis:none` added; headings wrap balanced; 14 line heights became four (1, 1.2, 1.4, 1.5). Fallback stack: `Geist, "Segoe UI", -apple-system, Arial, sans-serif`. |
+| 7 | The investor overview | `overview.html` uses the same Geist file and scale (it loaded the 170 KB Source Sans file for one page), with running text held to 72 characters a line. |
+
+**What Geist cost, and where it was paid back.** Geist sets about a tenth wider than Source Sans did at the same x-height. Left alone that wrapped two table headers ("Beat The Close", "Avg. Signal CLV (pp)"), cut the phone's page title, truncated 23 of 24 team names on Research and made Markets 16% taller at 1024. Fixed by: compact tables at 8 px a side (was 10); the odds grid's cells at 4 px a side and 58 px minimum (was 8 and 64) with team names at 13 px; table text one step down the scale under 1280 px; the phone's page title at 16 px; rail labels at weight 500.
+
+**Measured** (`docs/qa/type/shots.mjs`, before and after on the same private demo database: demo scan, presentation dataset; pictures and the full numbers are in `docs/qa/type/`).
+
+| | Before | After |
+|---|---|---|
+| Font requests, bytes | 2, 205,724 | 2, 71,912 |
+| Distinct sizes: Opportunities with the panel, Markets, Performance at 1440 | 12, 10, 13 | 6, 6, 7 |
+| The same at 390 | 14, 10, 13 | 7, 5, 6 |
+| Distinct weights on each of those pages | 5 | 3 |
+| Most sizes on any of the seven pages, at 1440, 1024 and 390 | 14 | 7 |
+| Width of `+150` against `-110` (31 odds on Opportunities) | differ | equal (0 px) |
+| Signed figures of equal length in one column ("+0.50 pp", "-0.19 pp") | up to 2.9 px apart | 0 px |
+| Table headers on two lines at 1440 (Performance) | 0 | 0 |
+| Horizontal page overflow, seven pages at three widths | Opportunities at 1024 only (66 px) | the same one, unchanged |
+| Team names cut on Research at 1440 / 1024 / 390 | 10 / 7 / 2 | 9 / 4 / 3 |
+
+Every number column on the three pages is one family, one weight and one count of decimals, and ends at the same pixel.
+
+**Not done, and why.**
+* **The marketing site and the beta landing page** (`../website`, `../iridium-beta-landing.html`) are not on this computer, so they are untouched. The system is two files and the Type section of `docs/BRAND.md`; it carries over as written.
+* **Title Case stays.** The brief asked for sentence case outside capitals. Title Case for short labels is the house style and lives in the copy itself, in the scripts and in the checks that read it; changing it is a copy round, not a type round.
+* **Display values are not monospaced.** Tile values, Home's P&L and the panel's summary are Geist with tabular figures. Those slots also hold words ("9 Min Ago", "Fresh"), and a monospaced comma opens a hole in "$1,000" at 24 px. Mono is used where figures are compared: columns, odds and axes.
+* **Geist's `case` feature is small.** It is switched on wherever capitals are, as asked, but in Geist 1.9 it only moves four glyphs; it does not raise hyphens or colons.
+* **Percentages and probability points keep their precision rule** (a value that would round to zero gets the decimals it needs). Only EV was made uniform.
+* **Costs.** One more calendar figure is cut on the phone Journal (4, was 3: the minus sign is wider than the hyphen), and Opportunities on a phone is 6% taller (the 11 px floor replaces 9.5 to 10.5 px labels).
+
+### Evidence
+
+* **Tests:** 227 pass, as before the round (run on the round's own commit plus only these files).
+* **Fonts:** the minus rule was checked in HarfBuzz on 15 strings in each file, with and without `liga` / `calt` / `tnum` (30 of 30 as intended); in Geist Mono `+150` and `-110` have the same advance.
+* **Browser:** `docs/qa/type/shots.mjs` (numbers above); a sweep of all seven pages at 1440, 1024 and 390 for overflow, clipped and truncated text; `signature/polish.mjs` 19 of 21, the two that fail being the two recorded in Round 15 (its two font checks now assert Geist and Geist Mono).
+* **Changed outside the brief's list of files, each for a reason above:** `css/pricepath.css` (4 sizes), `overview.html`, eleven page scripts (inline sizes and weights, the chart's axis font, EV decimals: 32 lines in all), `docs/qa/signature/polish.mjs` (2 assertions).
 
 ---
 

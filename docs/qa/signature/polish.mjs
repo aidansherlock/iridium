@@ -19,10 +19,10 @@ const go = async (p, hash, wait = 1200) => { await p.evaluate(x => { location.ha
 { // ---------------------------------------------------------------- desktop
   const {ctx, p} = await open(1440, 900);
   await p.goto(BASE + "/#/home"); await p.waitForSelector(".hcard"); await sleep(1200);
-  const f = await p.evaluate(async () => { await document.fonts.ready; const c = document.createElement("canvas").getContext("2d"); c.font = '600 40px "Source Sans 3"'; const d = [..."0123456789"].map(x => c.measureText(x).width);
-    return {body: getComputedStyle(document.body).fontFamily, loaded: document.fonts.check('600 14px "Source Sans 3"'), tabular: Math.max(...d) - Math.min(...d) < 0.01, adjust: getComputedStyle(document.body).fontSizeAdjust, faces: [...document.fonts].map(x => x.family.replace(/"/g, "") + " " + x.weight).sort()}; });
-  check("the interface is set in Source Sans 3, loaded from the app itself, with figures of one width", /^"?Source Sans 3/.test(f.body) && f.loaded && f.tabular && f.adjust === "0.53", JSON.stringify(f));
-  check("Geist remains only as the wordmark's one weight", f.faces.filter(x => /Geist/.test(x)).join() === "Geist 800" && f.faces.some(x => /Source Sans 3 200 900/.test(x)), f.faces.join(", "));
+  const f = await p.evaluate(async () => { await document.fonts.ready; const c = document.createElement("canvas").getContext("2d"); await document.fonts.load('600 40px "Geist Mono"'); c.font = '600 40px "Geist Mono"'; const d = [..."0123456789+-"].map(x => c.measureText(x).width);
+    return {body: getComputedStyle(document.body).fontFamily, loaded: document.fonts.check("600 14px Geist") && document.fonts.check('600 14px "Geist Mono"'), tabular: Math.max(...d) - Math.min(...d) < 0.01, adjust: getComputedStyle(document.body).fontSizeAdjust, faces: [...document.fonts].map(x => x.family.replace(/"/g, "") + " " + x.weight).sort()}; });
+  check("the interface is set in Geist, loaded from the app itself, with figures and signs of one width in Geist Mono", /^"?Geist/.test(f.body) && f.loaded && f.tabular && f.adjust === "none", JSON.stringify(f));
+  check("two font faces and no others: Geist and Geist Mono, every weight in each", f.faces.join() === "Geist 100 900,Geist Mono 100 900", f.faces.join(", "));
   const rail = await p.evaluate(() => [...document.querySelectorAll("nav.side a.item")].map(a => { const s = a.querySelector("span"), r = a.getBoundingClientRect(), t = s.getBoundingClientRect(); return {label: s.textContent, room: Math.round(Math.min(t.left - r.left, r.right - t.right))}; }));
   check("every rail label has room inside its box", rail.every(x => x.room >= 3), JSON.stringify(rail));
   // the command menu

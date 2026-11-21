@@ -8,7 +8,7 @@ import {S, SPORT_NAMES, esc, act, pct, signed, money, when, stamp, dshort, ageTe
 import {slot} from "../slots.js";
 
 export const H = {data: null, loading: false, error: null, slide: 0};
-const evPct = x => x == null ? "N/A" : ((x >= 0 ? "+" : "") + (100 * x).toFixed(Math.abs(x) < 0.01 ? 2 : 1) + "%");
+const evPct = x => x == null ? "N/A" : ((x >= 0 ? "+" : "") + (100 * x).toFixed(2) + "%");
 /** The board split into the three lists Opportunities shows (core.scopeOf), for the league in view: Home counts what its button opens. */
 const scopes = () => { const out = {playable: [], watching: [], expired: []}; (S.board?.picks || []).filter(p => inLeague(p.event.sport)).forEach(p => out[scopeOf(p)].push(p)); return out; };
 const isDemo = () => (S.status?.last_mode || S.status?.mode) === "demo";

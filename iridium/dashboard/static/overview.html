@@ -9,19 +9,22 @@
 <style>
 :root{--bg0:#0A0D13;--bg1:#11161F;--bg2:#182030;--line:#395574;--t1:#F5F9FF;--t2:#BBCADD;--t3:#8FA7C4;--acc:#38DDF8;--acc2:#B29AFF;--acc3:#5C9DFF;--good:#3CE1AF;--warn:#FFD166;--bad:#FF7E97;--on-bright:#07111F}
 *{box-sizing:border-box}
-@font-face{font-family:"Source Sans 3";font-weight:200 900;font-display:swap;src:url(/static/fonts/source-sans-3-variable.woff2) format("woff2")}
-html,body{margin:0;background:var(--bg0);color:var(--t1);font:16px/1.55 "Source Sans 3","Segoe UI",system-ui,-apple-system,sans-serif;font-size-adjust:.53;font-variant-numeric:tabular-nums}
+/* The app's own type system (docs/BRAND.md): Geist, the same file the workspace loads; sizes from its scale (12 / 13 / 16 / 20 / 32); weights 400, 500 and 600. */
+@font-face{font-family:Geist;font-weight:100 900;font-display:block;src:url(/static/fonts/geist-variable.woff2) format("woff2")}
+html,body{margin:0;background:var(--bg0);color:var(--t1);font:16px/1.5 Geist,"Segoe UI",-apple-system,Arial,sans-serif;font-synthesis:none;-webkit-font-smoothing:antialiased}
 main{max-width:920px;margin:0 auto;padding:40px 24px 64px}
 header{display:flex;align-items:center;gap:14px;margin-bottom:28px}
 .mark{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--acc),var(--acc3) 55%,var(--acc2))}
-h1{font-size:28px;margin:0;letter-spacing:-.01em}
-h2{font-size:18px;margin:32px 0 10px;color:var(--t1)}
-p,li{color:var(--t2)}
-.lede{font-size:18px;color:var(--t1);margin:0 0 8px}
-.badge{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--t3);margin-left:8px;vertical-align:middle}
+h1,h2,h3{font-weight:600;line-height:1.2;text-wrap:balance}
+h1{font-size:32px;margin:0}
+h2{font-size:20px;margin:32px 0 10px;color:var(--t1)}
+p,li{color:var(--t2);text-wrap:pretty}
+main>p,.cta p{max-width:72ch}   /* a line a reader can follow back: the page is wide, the measure is not */
+.lede{font-size:20px;line-height:1.4;color:var(--t1);margin:0 0 12px}
+.badge{display:inline-block;font-size:12px;font-weight:500;line-height:1.5;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--t3);margin-left:8px;vertical-align:middle}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px}
 .card{background:var(--bg1);border:1px solid var(--line);border-radius:14px;padding:24px}
-.card h3{margin:0 0 8px;font-size:14px;text-transform:uppercase;letter-spacing:.06em;color:var(--t3)}
+.card h3{margin:0 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;font-feature-settings:"case";color:var(--t3)}
 .card.measured h3{color:var(--good)}.card.hyp h3{color:var(--acc2)}.card.road h3{color:var(--acc3)}
 ul{padding-left:18px;margin:6px 0}
 li{margin:4px 0}

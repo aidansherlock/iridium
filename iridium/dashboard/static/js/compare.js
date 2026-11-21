@@ -10,7 +10,7 @@ import {actionable} from "./lens.js";
 export const D = {items: (prefs().dock || []).slice(0, 3)};
 const save = () => setPref("dock", D.items);
 const idOf = it => it.type === "opp" ? "opp:" + it.key : `${it.type}:${it.sport}:${it.team}:${it.name}`;
-const evPct = x => x == null ? "N/A" : ((x >= 0 ? "+" : "") + (100 * x).toFixed(Math.abs(x) < 0.01 ? 2 : 1) + "%");
+const evPct = x => x == null ? "N/A" : ((x >= 0 ? "+" : "") + (100 * x).toFixed(2) + "%");
 const MISS = `<span class="miss">not available</span>`;
 const num = (x, d = 2) => x == null ? MISS : Number(x).toFixed(d);
 
