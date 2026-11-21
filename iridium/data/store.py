@@ -81,6 +81,7 @@ CREATE TABLE IF NOT EXISTS paper_orders (
   sport TEXT, event_id TEXT, selection_key TEXT, market TEXT, side TEXT, point REAL, venue TEXT, decimal REAL, stake REAL,
   quote_source_ts TEXT, quote_captured_ts TEXT, entry_policy TEXT, status TEXT NOT NULL DEFAULT 'open',
   result TEXT, profit REAL, settled_at TEXT, result_version INTEGER, tie_rule TEXT,
+  open_price_raw REAL, contracts REAL, fee_rate REAL, fee_multiplier REAL, venue_fee REAL, commence_at_open TEXT,
   UNIQUE(environment, run_id, selection_key)
 );
 CREATE TABLE IF NOT EXISTS scans (
@@ -145,6 +146,13 @@ MIGRATIONS: List[Tuple[str, str, str]] = [
     ("decisions", "run_id", "TEXT NOT NULL DEFAULT 'live'"),
     ("decisions", "result_version", "INTEGER"),
     ("paper_orders", "tie_rule", "TEXT"),
+    # the raw inputs of the order's price, kept for the pre-registered CLV test (docs/LEDGER_EXPORT.md); null on older orders
+    ("paper_orders", "open_price_raw", "REAL"),
+    ("paper_orders", "contracts", "REAL"),
+    ("paper_orders", "fee_rate", "REAL"),
+    ("paper_orders", "fee_multiplier", "REAL"),
+    ("paper_orders", "venue_fee", "REAL"),
+    ("paper_orders", "commence_at_open", "TEXT"),
 ]
 
 
