@@ -1,0 +1,17 @@
+{
+ "synthetic": false,
+ "captured_ts": "2026-11-21T03:02:39.027059+00:00",
+ "request": {
+  "method": "GET",
+  "path": "/v4/sports/americanfootball_nfl/events/403a88701352da05b0710a9e883b803e/markets",
+  "params": {
+   "regions": "us,us_ex",
+   "dateFormat": "iso"
+  }
+ },
+ "headers": {
+  "x-requests-remaining": "17885",
+  "x-requests-last": "1",
+  "x-requests-used": "82115"
+ }
+}

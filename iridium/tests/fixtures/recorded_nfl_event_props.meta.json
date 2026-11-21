@@ -1,0 +1,19 @@
+{
+ "synthetic": false,
+ "captured_ts": "2026-11-21T03:02:38.912571+00:00",
+ "request": {
+  "method": "GET",
+  "path": "/v4/sports/americanfootball_nfl/events/403a88701352da05b0710a9e883b803e/odds",
+  "params": {
+   "regions": "us,us_ex",
+   "markets": "player_anytime_td,player_1st_td,player_last_td,player_tds_over,player_pass_yds,player_pass_yds_alternate,player_receptions",
+   "oddsFormat": "decimal",
+   "dateFormat": "iso"
+  }
+ },
+ "headers": {
+  "x-requests-remaining": "17886",
+  "x-requests-last": "14",
+  "x-requests-used": "82114"
+ }
+}

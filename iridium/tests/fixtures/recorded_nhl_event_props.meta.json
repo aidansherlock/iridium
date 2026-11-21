@@ -1,0 +1,19 @@
+{
+ "synthetic": false,
+ "captured_ts": "2026-11-21T03:02:39.508477+00:00",
+ "request": {
+  "method": "GET",
+  "path": "/v4/sports/icehockey_nhl/events/43b2e285559dbe2bb5ddc1665bccddf2/odds",
+  "params": {
+   "regions": "us,us_ex",
+   "markets": "player_goal_scorer_anytime,player_points,player_shots_on_goal",
+   "oddsFormat": "decimal",
+   "dateFormat": "iso"
+  }
+ },
+ "headers": {
+  "x-requests-remaining": "17869",
+  "x-requests-last": "6",
+  "x-requests-used": "82131"
+ }
+}
