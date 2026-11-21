@@ -189,28 +189,12 @@ export const evOf = id => (S.events || []).find(e => e.event.id === id);
 export const inLeague = sport => S.league === "all" || sport === S.league;
 export const sigOf = (id, market, side) => (S.pinnacle || []).find(x => x.event_id === id && x.market === market && x.side === side);
 
-// ------------------------------------------------------------------ crests
+// ------------------------------------------------------------------ crests (neutral monogram only; no team, league or sportsbook images)
 export function crest(sport, team, size = "") {
   const key = `${sport}|${team}`;
-  const info = S.logos?.teams?.[key];
-  const mono = (info?.monogram) || abbr(team);
-  const urls = (info?.urls && info.urls.length) ? info.urls : (info?.url ? [info.url] : []);
-  if (urls.length) return `<img class="crest ${size}" src="${esc(urls[0])}" alt="" loading="lazy" draggable="false" data-next="${esc(JSON.stringify(urls.slice(1)))}" data-mono="${esc(mono)}">`;
+  const mono = (S.logos?.teams?.[key]?.monogram) || abbr(team);
   return `<span class="crest mono ${size}" aria-hidden="true">${esc(mono)}</span>`;
 }
-document.addEventListener("error", e => {
-  const t = e.target;
-  if (t && t.matches && t.matches("img.crest")) {
-    let next = []; try { next = JSON.parse(t.dataset.next || "[]"); } catch (err) {}
-    if (next.length) { t.dataset.next = JSON.stringify(next.slice(1)); t.src = next[0]; return; }
-    const span = document.createElement("span"); span.className = t.className.replace("crest", "crest mono"); span.setAttribute("aria-hidden", "true"); span.textContent = t.dataset.mono || "?"; t.replaceWith(span);
-  }
-  if (t && t.matches && t.matches("img.lgimg")) {
-    let next = []; try { next = JSON.parse(t.dataset.next || "[]"); } catch (err) {}
-    if (next.length) { t.dataset.next = JSON.stringify(next.slice(1)); t.src = next[0]; return; }
-    t.hidden = true; const fb = t.nextElementSibling; if (fb) fb.hidden = false;
-  }
-}, true);
 export const teamBlock = (sport, team, record, size = "", cls = "") => `<div class="team ${cls}">${crest(sport, team, size)}<div class="grow"><div class="nm" title="${esc(team)}">${esc(team)}</div>${record ? `<div class="trec">${esc(record)}</div>` : ""}</div></div>`;
 
 // ------------------------------------------------------------------ actions (event delegation; no inline handlers)

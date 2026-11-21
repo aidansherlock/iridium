@@ -547,18 +547,16 @@ def register_routes(app: App) -> None:
 
     @app.route("GET", "/api/logos")
     def logos(params, q, body):
+        # Monograms only. Team crests, league marks and sportsbook logos are never returned (Phase L).
         from ..data import logos as logos_mod
         sport = q.get("sport")
-        cands = logos_mod.league_logos()
-        out = {"leagues": {k: v[0] for k, v in cands.items() if v}, "league_candidates": cands, "teams": {}}
+        out = {"leagues": {}, "league_candidates": logos_mod.league_logos(), "teams": {}}
         for e in (state["last"] or {}).get("events", []):
             sp = e["event"]["sport"]
             if sport and sp != sport:
                 continue
-            for side, team in (("home", e["event"]["home"]), ("away", e["event"]["away"])):
-                brief = ((e.get("windows") or {}).get(side) or {})
-                urls = brief.get("logos") or logos_mod.team_logo_candidates(sp, team)
-                out["teams"][f"{sp}|{team}"] = {"url": urls[0] if urls else None, "urls": urls, "monogram": logos_mod.monogram(team)}
+            for team in (e["event"]["home"], e["event"]["away"]):
+                out["teams"][f"{sp}|{team}"] = {"url": None, "urls": [], "monogram": logos_mod.monogram(team)}
         return out
 
     # ---------------------------------------------------------------- journal (one cohort function for everything)

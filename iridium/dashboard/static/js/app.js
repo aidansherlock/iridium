@@ -85,11 +85,9 @@ function renderLeagueBar() {
   if (!show) return;
   const counts = {}; (S.events || []).forEach(e => counts[e.event.sport] = (counts[e.event.sport] || 0) + 1);
   const scanned = new Set(S.status?.last_sports || []);
-  const logos = S.logos?.leagues || {};
   bar.innerHTML = ["all", ...SPORTS].map(s => { const n = s === "all" ? (S.events || []).length : (counts[s] || 0); const off = s !== "all" && S.events && !scanned.has(s);
-    const cands = s !== "all" ? ((S.logos?.league_candidates || {})[s] || (logos[s] ? [logos[s]] : [])) : [];
-    const img = cands.length ? `<img class="lgimg" src="${esc(cands[0])}" alt="" loading="lazy" draggable="false" data-next="${esc(JSON.stringify(cands.slice(1)))}"><span class="mono" hidden>${GENERIC[SPORT_ICON[s]]}</span>` : GENERIC[SPORT_ICON[s] || "all"];
-    return `<button class="league ${off ? "off" : ""}" aria-pressed="${s === S.league}" ${act("league", s)}>${img}${s === "all" ? "All Leagues" : SPORT_NAMES[s]}${S.events ? `<span class="n">${n}</span>` : ""}</button>`; }).join("");
+    const mark = GENERIC[SPORT_ICON[s] || "all"];
+    return `<button class="league ${off ? "off" : ""}" aria-pressed="${s === S.league}" ${act("league", s)}>${mark}${s === "all" ? "All Leagues" : SPORT_NAMES[s]}${S.events ? `<span class="n">${n}</span>` : ""}</button>`; }).join("");
 }
 on("league", l => { S.league = l; const r = S.route; go(r.page, r.parts, {...r.params, league: l === "all" ? null : l}); });
 

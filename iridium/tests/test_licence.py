@@ -132,14 +132,40 @@ def test_every_outbound_host_in_the_code_is_in_the_registry():
     assert {"api.the-odds-api.com", "site.api.espn.com", "api.elections.kalshi.com"} <= set(found)          # the scan of the code really found the adapters
 
 
-def test_no_team_league_or_sportsbook_image_is_loaded():
+def test_no_team_league_or_sportsbook_image_is_loaded(tmp_path):
     assert logos.team_logo_candidates("nfl", "Kansas City Chiefs", "https://a.espncdn.com/x.png") == [] and logos.league_candidates("nfl") == []
     assert all(v == [] for v in logos.league_logos().values()) and logos.monogram("Kansas City Chiefs") == "KCC"
     static = PKG / "dashboard" / "static"
     assert not list(static.rglob("ncaa.svg"))
     for p in static.rglob("*"):
         if p.suffix in (".js", ".html", ".css") and "vendor" not in p.parts:
-            assert not re.search(r"https?://[^\s\"'`)]+\.(png|jpg|jpeg|gif|svg|webp)", p.read_text(encoding="utf-8", errors="replace")), p.name
+            text = p.read_text(encoding="utf-8", errors="replace")
+            assert not re.search(r"https?://[^\s\"'`)]+\.(png|jpg|jpeg|gif|svg|webp)", text), p.name
+            if p.suffix == ".js":
+                assert not re.search(r"<img[^>]+class=\"(?:crest|lgimg)", text), p.name
+                assert 'class="lgimg"' not in text and "class='lgimg'" not in text
+    # The logos API returns monograms only, never a remote URL.
+    from iridium.dashboard.server import create_app
+    d = create_app(Settings(db_path=tmp_path / "logos.sqlite", odds_api_key="")).client().get("/api/logos").json()
+    assert d["leagues"] == {} and all(not (t.get("url") or t.get("urls")) for t in d["teams"].values())
+
+
+def test_no_league_event_trademark_names_in_interface_copy():
+    # Interface surfaces only (not the build plan or the change log that names the ban).
+    banned = ("March Madness", "Final Four", "Sweet 16", "Sweet Sixteen", "Super Bowl")
+    static = PKG / "dashboard" / "static"
+    hits = []
+    for p in static.rglob("*"):
+        if p.suffix in (".js", ".html") and "vendor" not in p.parts:
+            text = p.read_text(encoding="utf-8", errors="replace")
+            for name in banned:
+                if name in text:
+                    hits.append((p.name, name))
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    for name in banned:
+        if name in readme:
+            hits.append(("README.md", name))
+    assert not hits, hits[:8]
 
 
 def test_every_attribution_line_is_on_the_credits_screen_word_for_word(tmp_path):

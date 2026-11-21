@@ -139,6 +139,21 @@ Every number column on the three pages is one family, one weight and one count o
 
 ---
 
+## Round 16b: licence interface hardening (ui-props-trust, 2026-11-21)
+
+Product review of Phase L items 4, 5, 7 and 8 on branch `ui-props-trust`. The backend gate in round 16 already returned no crest URLs; the interface could still emit an `<img>` if an old scan or a future regression put a URL in `/api/logos`.
+
+| What | Before | Now |
+|---|---|---|
+| Crest / league mark rendering | `crest()` and the league bar still preferred a remote image when a URL was present. | Always the neutral monogram and plain league name. Settings league checkboxes are text only. |
+| `/api/logos` | Could pass through `windows.*.logos` from a cached scan. | Monograms only; `url` and `urls` are always empty. |
+| Providers copy | Settings still listed ESPN, MLB Stats API, NHL API and Baseball Savant as the game-log path. | Commercial wording: licensed adapters first; gated hosts named as not used. |
+| Event trademark names | Already absent from interface copy. | Pinned by `test_no_league_event_trademark_names_in_interface_copy`. |
+
+**Verified by.** `iridium/tests/test_licence.py` (extended): no `crest`/`lgimg` `<img>` in interface JS; `/api/logos` returns no URLs; no March Madness / Final Four / Sweet 16 / Super Bowl in interface copy or product docs.
+
+---
+
 ## Round 16: the licence gate (0.11.0, 2026-11-20)
 
 Iridium is about to be sold, and a terms review on 2026-11-19 found that several feeds it read forbid commercial use, gambling-related use or automated access. This round makes the paid build run only on sources whose terms allow it, and makes that provable in the code. It is engineering that follows a terms review; it is not legal clearance, and nothing in the code, the docs or the interface says a source is licensed.
