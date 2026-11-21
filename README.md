@@ -12,20 +12,25 @@ Sports: **MLB · NFL · College Football · Soccer (EPL, MLS, La Liga, Bundeslig
 
 ## Quick start (Windows)
 
-1. Install Python 3.10 or newer from [python.org](https://www.python.org/downloads/) if you do not have it. In the installer tick **"Add python.exe to PATH"**. That is the only thing Iridium needs: no packages are downloaded.
-2. Unzip the folder anywhere (for example `C:\Iridium`).
-3. Double-click **`install.py`** once. It creates your settings file (`.env`), checks the installation, and builds **`Iridium.exe`** plus an **Iridium shortcut on your Desktop**.
-4. Double-click **`Iridium.exe`** (or the Desktop shortcut). No black window: the dashboard opens in your browser. The first time it tells you three things to expect (a good bet still loses often; a short record proves little; beating the closing line is not profit), then asks for your **bankroll** and **unit size** (one normal bet) and which **sportsbooks** you use. A new desk starts at **half size** (one-eighth Kelly, no bet above 1.5% of bankroll); you can raise it there or later in Settings. Then press **Scan**.
-5. To stop, press **Quit** in Settings, or just close the tab: Iridium ends itself ten minutes later.
+**Most common failure:** Python is missing, or it is installed but not on PATH, so double-clicking `install.py` opens a text editor or does nothing. Fix that in step 2 before anything else.
+
+1. If the zip came from a browser download, right-click **`Iridium.zip` > Properties**, tick **Unblock**, Apply, then extract. Skipping Unblock is the second most common failure on Windows 11.
+2. Install Python 3.10 or newer from [python.org](https://www.python.org/downloads/) if you do not have it. In the installer tick **"Add python.exe to PATH"**. That is the only thing Iridium needs: no packages are downloaded. Confirm in Terminal with `py -3 --version` or `python --version`.
+3. Unzip the folder anywhere you own (for example `C:\Iridium` or Documents). Avoid Program Files.
+4. Double-click **`install.py`** once. It creates your settings file (`.env`), checks the installation, and builds **`Iridium.exe`** plus an **Iridium shortcut on your Desktop**. If double-click does nothing, Shift+right-click the folder > **Open in Terminal**, then run: `py -3 install.py` (or `python install.py`).
+5. Double-click **`Iridium.exe`** (or the Desktop shortcut). No black window: the dashboard opens in your browser. The first time it tells you three things to expect (a good bet still loses often; a short record proves little; beating the closing line is not profit), then asks for your **bankroll** and **unit size** (one normal bet) and which **sportsbooks** you use. A new desk starts at **half size** (one-eighth Kelly, no bet above 1.5% of bankroll); you can raise it there or later in Settings. Then press **Scan** (demo works with no API key).
+6. To stop, press **Quit** in Settings, or just close the tab: Iridium ends itself ten minutes later.
+
+If start fails, open **`START_FAILED.txt`** or **`data/launcher.log`** in the Iridium folder; both name the problem in plain words. Settings > Diagnostics also reports the install funnel stamps (when setup ran, when the app first launched, when the first scan finished).
 
 Iridium is **free in the beta**: no subscription and no card on file. With no API key it runs in **demo mode** on synthetic data, labelled as such on every screen, so you can see everything working. Your journal, its history and CSV export work with no key, in demo or live. To go live:
 
-6. Get a free key at [the-odds-api.com](https://the-odds-api.com) (500 credits a month free; the $30 plan is plenty for all-day scanning).
-7. In the dashboard open **Settings > Data Connections** (or use the first-run dialog) and paste it into **Paste your Odds API key**, then **Check And Save**. Iridium checks the key with The Odds API (a request that costs no credits), saves it to `.env` on your computer and switches to it with no restart; the key is sent nowhere else. The next scan is live, and the DEMO chip turns LIVE once live data has replaced the demo data on screen. Settings shows what a scan of your leagues costs and how many the free 500 credits cover, and a scan that would run past what is left stops and says so first. Live is never switched on silently: if the key is missing, live scans refuse to run rather than falling back to demo data. (Editing `.env` by hand still works.)
+7. Get a free key at [the-odds-api.com](https://the-odds-api.com) (500 credits a month free; the $30 plan is plenty for all-day scanning).
+8. In the dashboard open **Settings > Data Connections** (or use the first-run dialog) and paste it into **Paste your Odds API key**, then **Check And Save**. Iridium checks the key with The Odds API (a request that costs no credits), saves it to `.env` on your computer and switches to it with no restart; the key is sent nowhere else. The next scan is live, and the DEMO chip turns LIVE once live data has replaced the demo data on screen. Settings shows what a scan of your leagues costs and how many the free 500 credits cover, and a scan that would run past what is left stops and says so first. Live is never switched on silently: if the key is missing, live scans refuse to run rather than falling back to demo data. (Editing `.env` by hand still works.)
 
 Other ways to start: **`Iridium.pyw`** (no window, no exe needed) and **`Start Iridium.py`** (with a console window, useful for seeing what it is doing).
 
-**Windows Smart App Control:** Iridium contains no `.bat`, `.cmd` or PowerShell files and no unsigned program. `Iridium.exe` is a renamed copy of the code-signed `pythonw.exe` from your own Python installation, made by `make_app.py`; see [packaging/README.md](packaging/README.md) for exactly how and why. If Windows flags the download itself, right-click `Iridium.zip`, **Properties**, tick **Unblock**, then extract.
+**Windows Smart App Control:** Iridium contains no `.bat`, `.cmd` or PowerShell files and no unsigned program. `Iridium.exe` is a renamed copy of the code-signed `pythonw.exe` from your own Python installation, made by `make_app.py`; see [packaging/README.md](packaging/README.md) for exactly how and why.
 
 Mac / Linux: `cp .env.example .env && python3 -m iridium serve --open`
 

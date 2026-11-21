@@ -525,4 +525,9 @@ def run_scan(settings: Settings, store: Store, sport_keys: Optional[List[str]] =
     store.meta_set("last_scan", finished.isoformat())
     store.meta_set("last_mode", mode)
     store.meta_set("last_scan_json", json.dumps(res.to_dict(), default=str))
+    try:
+        from .. import features as _features
+        _features.note_scan(store)                  # install funnel: first successful scan (IRI-70)
+    except Exception:
+        pass
     return res

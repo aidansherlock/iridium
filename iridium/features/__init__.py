@@ -34,5 +34,14 @@ def diagnostics_extra(store: Any) -> Dict[str, Any]:
     # -- 3 why testers stop
     from . import away
     out.update(away.diagnostics(store))
+    # -- install funnel (IRI-70)
+    from . import funnel
+    out.update(funnel.diagnostics(store))
 
     return out
+
+
+def note_scan(store: Any) -> None:
+    """First successful scan closes the install funnel."""
+    from . import funnel
+    funnel.stamp("first_scan", store)

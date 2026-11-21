@@ -100,9 +100,30 @@ def main() -> int:
         from iridium import __version__
         from iridium.config import Settings
         from iridium.dashboard.server import create_app
+        from iridium.features import funnel
     except Exception:
-        log("Iridium could not be imported:\n" + traceback.format_exc())
+        detail = traceback.format_exc()
+        log("Iridium could not be imported:\n" + detail)
+        try:
+            from pathlib import Path
+            # Funnel helper may itself have failed to import; write the plain file without it.
+            failed = Path(APP_DIR) / "START_FAILED.txt"
+            failed.write_text(
+                "Iridium could not start (Python could not load the app).\n\n"
+                "What usually fixes it:\n"
+                "1. Install Python 3.10+ from https://www.python.org/downloads/ and tick \"Add python.exe to PATH\".\n"
+                "2. Right-click Iridium.zip > Properties > Unblock, then unzip into a new folder.\n"
+                "3. Shift+right-click this folder > Open in Terminal, then run:  py -3 install.py\n\n"
+                "See data/launcher.log for the full error.\n\n" + detail,
+                encoding="utf-8",
+            )
+            log(f"wrote {failed}")
+        except Exception:
+            pass
         return 2
+
+    funnel.stamp("first_launch")
+    log(f"funnel: {funnel.summary().get('stage')}")
 
     settings = Settings()
     host, preferred = settings.host, settings.port
@@ -119,8 +140,15 @@ def main() -> int:
     try:
         app = create_app(settings)
         srv = app.serve(host, port)
+        try:
+            funnel.stamp("first_launch", app.store)
+        except Exception:
+            pass
     except Exception:
-        log("the server could not start:\n" + traceback.format_exc())
+        detail = traceback.format_exc()
+        log("the server could not start:\n" + detail)
+        from pathlib import Path as _Path
+        funnel.write_start_failed(_Path(APP_DIR), "The dashboard server could not start.", detail)
         return 3
 
     url = f"http://{host}:{port}/"

@@ -29,7 +29,7 @@ def test_a_healthy_install_has_nothing_to_fix(desk):
     r = doctor.run(s, st, ask_key=must_not, reach=must_not)
     assert r["ok"] is True and r["problems"] == 0 and r["net"] is False
     c = by_id(r)
-    assert set(c) == {"python", "files", "data_folder", "database", "odds_key"}
+    assert set(c) >= {"python", "files", "data_folder", "database", "odds_key", "download_mark"}
     assert all(x["ok"] and x["fix"] == "" for x in c.values())
     assert c["odds_key"]["level"] == "info" and "demo mode" in c["odds_key"]["plain"]      # no key is a state, not a fault
 

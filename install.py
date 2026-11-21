@@ -11,6 +11,7 @@ No batch or PowerShell scripts are used anywhere.
 import os
 import shutil
 import sys
+from pathlib import Path
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 os.chdir(ROOT)
@@ -28,8 +29,21 @@ def main() -> int:
     print(BANNER)
     if sys.version_info < (3, 10):
         print(f"  Python {sys.version.split()[0]} is too old. Install Python 3.10 or newer from https://www.python.org/downloads/")
+        print("  In the installer tick \"Add python.exe to PATH\", then open this folder in Terminal and run:  py -3 install.py")
         return 1
     print(f"  Using Python {sys.version.split()[0]} at {sys.executable}\n")
+
+    # Install funnel stamp (IRI-70): lives in data/install_funnel.json even before the first launch.
+    try:
+        from iridium.features import funnel
+        funnel.stamp("install_started")
+        root = Path(ROOT)
+        if funnel.mark_of_the_web(root / "install.py") or funnel.mark_of_the_web(root / "README.md"):
+            print("  Windows still has the download mark on these files.")
+            print("  Right-click the original Iridium.zip > Properties > tick Unblock > OK, then unzip into a new folder.")
+            print("  Continuing anyway.\n")
+    except Exception as e:
+        print(f"  (funnel stamp skipped: {e.__class__.__name__})")
 
     print("  [1/3] Your settings file")
     if not os.path.exists(".env"):
@@ -51,10 +65,11 @@ def main() -> int:
         rc = make_app.build()
         if rc != 0:
             print("\n  Iridium.exe could not be built, but nothing is broken: double-click  Iridium.pyw  (no window) or  Start Iridium.py  (with a window) to run it.")
+            print("  If those also fail, open this folder in Terminal (Shift+right-click) and run:  py -3 install.py")
     else:
         print("        (Windows only.) Start Iridium with:  python -m iridium serve --open")
 
-    print("\n  Done.")
+    print("\n  Done. Next: double-click Iridium.exe, then press Scan on the Home screen (demo works with no API key).")
     return 0
 
 

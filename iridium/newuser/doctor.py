@@ -64,6 +64,18 @@ def run(settings: Any, store: Any, net: bool = False, ask_key: Optional[Callable
     except Exception as e:
         db_ok, db_plain = False, f"The database could not be opened ({e.__class__.__name__})."
     checks.append(_item("database", "Database", db_ok, db_plain, "Close other copies of Iridium. If it stays like this, restore the newest file from data/backups, or send the diagnostics with Feedback."))
+    try:
+        from ..features import funnel
+        root = Path(__file__).resolve().parents[2]
+        motw = funnel.mark_of_the_web(root / "install.py") or funnel.mark_of_the_web(root / "README.md")
+        checks.append(_item(
+            "download_mark", "Download Mark", not motw,
+            "Windows is not blocking these files as an untrusted download." if not motw else "Windows still marks Iridium as an untrusted download, which can stop scripts and shortcuts from running.",
+            "Right-click the original Iridium.zip > Properties > tick Unblock > OK, then unzip into a new folder.",
+            level="warning",
+        ))
+    except Exception:
+        pass
     key = str(getattr(settings, "odds_api_key", "") or "")
     if not key:
         checks.append(_item("odds_key", "Odds Feed", True, "No API key: Iridium is in demo mode, on made-up data. Paste a key in Settings to go live.", level="info"))
