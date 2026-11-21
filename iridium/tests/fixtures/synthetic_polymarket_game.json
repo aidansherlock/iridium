@@ -1,0 +1,43 @@
+{
+ "_note": "SYNTHETIC: written by hand in the documented list shape; no venue API was called. Field values are made up. Question wording per market type is assumed, not verified live.",
+ "_event": {
+  "home": "Kansas City Chiefs",
+  "away": "Buffalo Bills",
+  "commence": "2026-11-22T18:00:00Z",
+  "sport": "nfl"
+ },
+ "markets": [
+  {
+   "question": "Chiefs vs. Bills",
+   "outcomes": "[\"Chiefs\", \"Bills\"]",
+   "outcomePrices": "[\"0.58\", \"0.42\"]",
+   "clobTokenIds": "[\"tok-ml-kc\", \"tok-ml-buf\"]",
+   "sportsMarketType": "moneyline",
+   "gameStartTime": "2026-11-22 18:00:00+00",
+   "active": true,
+   "closed": false
+  },
+  {
+   "question": "Spread: Chiefs (-2.5) vs. Bills",
+   "outcomes": "[\"Chiefs\", \"Bills\"]",
+   "outcomePrices": "[\"0.51\", \"0.49\"]",
+   "clobTokenIds": "[\"tok-sp-kc\", \"tok-sp-buf\"]",
+   "sportsMarketType": "spreads",
+   "gameStartTime": "2026-11-22 18:00:00+00",
+   "active": true,
+   "closed": false,
+   "line": -2.5
+  },
+  {
+   "question": "Chiefs vs. Bills: O/U 47.5",
+   "outcomes": "[\"Over\", \"Under\"]",
+   "outcomePrices": "[\"0.50\", \"0.50\"]",
+   "clobTokenIds": "[\"tok-tot-o\", \"tok-tot-u\"]",
+   "sportsMarketType": "totals",
+   "gameStartTime": "2026-11-22 18:00:00+00",
+   "active": true,
+   "closed": false,
+   "line": 47.5
+  }
+ ]
+}

@@ -1,0 +1,44 @@
+{
+ "_note": "SYNTHETIC: written by hand in the documented list shape; no venue API was called. Field values are made up.",
+ "_event": {
+  "home": "Boston Red Sox",
+  "away": "New York Yankees",
+  "commence": "2026-09-16T23:05:00Z",
+  "sport": "mlb"
+ },
+ "cursor": "",
+ "markets": [
+  {
+   "ticker": "KXMLBGAME-26SEP16NYYBOS-NYY",
+   "event_ticker": "KXMLBGAME-26SEP16NYYBOS",
+   "market_type": "binary",
+   "title": "Yankees vs Red Sox",
+   "subtitle": "",
+   "yes_sub_title": "New York Yankees",
+   "no_sub_title": "New York Yankees",
+   "status": "active",
+   "close_time": "2026-09-17T02:05:00Z",
+   "expected_expiration_time": "2026-09-17T02:05:00Z",
+   "yes_ask_dollars": "0.5600",
+   "no_ask_dollars": "0.4600",
+   "yes_bid_dollars": "0.5400",
+   "no_bid_dollars": "0.4400"
+  },
+  {
+   "ticker": "KXMLBGAME-26SEP16NYYBOS-BOS",
+   "event_ticker": "KXMLBGAME-26SEP16NYYBOS",
+   "market_type": "binary",
+   "title": "Yankees vs Red Sox",
+   "subtitle": "",
+   "yes_sub_title": "Boston Red Sox",
+   "no_sub_title": "Boston Red Sox",
+   "status": "active",
+   "close_time": "2026-09-17T02:05:00Z",
+   "expected_expiration_time": "2026-09-17T02:05:00Z",
+   "yes_ask_dollars": "0.4500",
+   "no_ask_dollars": "0.5700",
+   "yes_bid_dollars": "0.4300",
+   "no_bid_dollars": "0.5500"
+  }
+ ]
+}

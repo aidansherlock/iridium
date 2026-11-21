@@ -1,0 +1,35 @@
+{
+ "synthetic": true,
+ "captured_ts": "2026-11-22T15:00:00Z",
+ "request": {
+  "method": "GET",
+  "path": "/v4/sports/americanfootball_nfl/events/synthetic-nfl-0001/odds",
+  "params": {
+   "regions": "us,us_ex",
+   "markets": "player_anytime_td,player_1st_td,player_last_td,player_tds_over,player_pass_yds,player_pass_yds_alternate,player_receptions",
+   "oddsFormat": "decimal",
+   "dateFormat": "iso"
+  }
+ },
+ "headers": {
+  "x-requests-remaining": "18986",
+  "x-requests-used": "1014",
+  "x-requests-last": "14"
+ },
+ "contents": [
+  "Over/Under rows with point (player_pass_yds, player_receptions)",
+  "Yes/No rows with description=player, with a No side (novig, kalshi Ruiz) and without (draftkings, fanduel, kalshi Okafor)",
+  "a No Touchdown outcome (player_1st_td, player_last_td)",
+  "a duplicate-name leg: two No Touchdown legs at betrivers player_1st_td (data error on purpose)",
+  "an _alternate ladder of 5 points for one player (draftkings player_pass_yds_alternate, Marcus Hale)",
+  "an integer line with a push state (fanduel player_receptions Will Smith 4.0)",
+  "market last_update 1 min (draftkings), 45 min (fanduel) and 3 h (betmgm) before captured_ts",
+  "a suffix pair on opposite teams (Will Smith / Will Smith Jr.) and an accented name (Andrés Peña)"
+ ],
+ "assumed_not_verified_live": [
+  "Yes/No outcome names are Yes/No with the player in description",
+  "No Touchdown arrives as the description of a Yes outcome",
+  "us_ex venues (kalshi, novig) post player props through The Odds API",
+  "players, prices and book contents are made up; team names are real for matching tests only"
+ ]
+}

@@ -1,0 +1,510 @@
+{
+ "id": "synthetic-nfl-0001",
+ "sport_key": "americanfootball_nfl",
+ "sport_title": "NFL",
+ "commence_time": "2026-11-22T18:00:00Z",
+ "home_team": "Kansas City Chiefs",
+ "away_team": "Buffalo Bills",
+ "bookmakers": [
+  {
+   "key": "draftkings",
+   "title": "DraftKings",
+   "markets": [
+    {
+     "key": "player_pass_yds",
+     "last_update": "2026-11-22T14:59:00Z",
+     "outcomes": [
+      {
+       "name": "Over",
+       "description": "Marcus Hale",
+       "price": 1.87,
+       "point": 249.5
+      },
+      {
+       "name": "Under",
+       "description": "Marcus Hale",
+       "price": 1.95,
+       "point": 249.5
+      },
+      {
+       "name": "Over",
+       "description": "Tyrell Boone",
+       "price": 1.91,
+       "point": 262.5
+      },
+      {
+       "name": "Under",
+       "description": "Tyrell Boone",
+       "price": 1.91,
+       "point": 262.5
+      }
+     ]
+    },
+    {
+     "key": "player_pass_yds_alternate",
+     "last_update": "2026-11-22T14:59:00Z",
+     "outcomes": [
+      {
+       "name": "Over",
+       "description": "Marcus Hale",
+       "price": 1.25,
+       "point": 199.5
+      },
+      {
+       "name": "Over",
+       "description": "Marcus Hale",
+       "price": 1.5,
+       "point": 224.5
+      },
+      {
+       "name": "Over",
+       "description": "Marcus Hale",
+       "price": 1.87,
+       "point": 249.5
+      },
+      {
+       "name": "Over",
+       "description": "Marcus Hale",
+       "price": 2.6,
+       "point": 274.5
+      },
+      {
+       "name": "Over",
+       "description": "Marcus Hale",
+       "price": 3.9,
+       "point": 299.5
+      }
+     ]
+    },
+    {
+     "key": "player_receptions",
+     "last_update": "2026-11-22T14:59:00Z",
+     "outcomes": [
+      {
+       "name": "Over",
+       "description": "Andrés Peña",
+       "price": 1.83,
+       "point": 5.5
+      },
+      {
+       "name": "Under",
+       "description": "Andrés Peña",
+       "price": 1.98,
+       "point": 5.5
+      },
+      {
+       "name": "Over",
+       "description": "Will Smith Jr.",
+       "price": 2.05,
+       "point": 3.5
+      },
+      {
+       "name": "Under",
+       "description": "Will Smith Jr.",
+       "price": 1.77,
+       "point": 3.5
+      },
+      {
+       "name": "Over",
+       "description": "Will Smith",
+       "price": 1.95,
+       "point": 4.5
+      },
+      {
+       "name": "Under",
+       "description": "Will Smith",
+       "price": 1.87,
+       "point": 4.5
+      }
+     ]
+    },
+    {
+     "key": "player_tds_over",
+     "last_update": "2026-11-22T14:59:00Z",
+     "outcomes": [
+      {
+       "name": "Over",
+       "description": "Devon Ruiz",
+       "price": 1.8,
+       "point": 0.5
+      },
+      {
+       "name": "Under",
+       "description": "Devon Ruiz",
+       "price": 2.0,
+       "point": 0.5
+      },
+      {
+       "name": "Over",
+       "description": "Devon Ruiz",
+       "price": 5.5,
+       "point": 1.5
+      }
+     ]
+    },
+    {
+     "key": "player_anytime_td",
+     "last_update": "2026-11-22T14:59:00Z",
+     "outcomes": [
+      {
+       "name": "Yes",
+       "description": "Devon Ruiz",
+       "price": 1.8
+      },
+      {
+       "name": "Yes",
+       "description": "Jamal Okafor",
+       "price": 2.05
+      },
+      {
+       "name": "Yes",
+       "description": "Andrés Peña",
+       "price": 2.6
+      },
+      {
+       "name": "Yes",
+       "description": "Will Smith Jr.",
+       "price": 3.75
+      },
+      {
+       "name": "Yes",
+       "description": "Marcus Hale",
+       "price": 5.0
+      }
+     ]
+    },
+    {
+     "key": "player_1st_td",
+     "last_update": "2026-11-22T14:59:00Z",
+     "outcomes": [
+      {
+       "name": "Yes",
+       "description": "Devon Ruiz",
+       "price": 3.6
+      },
+      {
+       "name": "Yes",
+       "description": "Jamal Okafor",
+       "price": 4.2
+      },
+      {
+       "name": "Yes",
+       "description": "Andrés Peña",
+       "price": 5.5
+      },
+      {
+       "name": "Yes",
+       "description": "Will Smith",
+       "price": 6.5
+      },
+      {
+       "name": "Yes",
+       "description": "Will Smith Jr.",
+       "price": 8.0
+      },
+      {
+       "name": "Yes",
+       "description": "Marcus Hale",
+       "price": 11.0
+      },
+      {
+       "name": "Yes",
+       "description": "Tyrell Boone",
+       "price": 13.0
+      },
+      {
+       "name": "Yes",
+       "description": "No Touchdown",
+       "price": 41.0
+      }
+     ]
+    },
+    {
+     "key": "player_last_td",
+     "last_update": "2026-11-22T14:59:00Z",
+     "outcomes": [
+      {
+       "name": "Yes",
+       "description": "Devon Ruiz",
+       "price": 3.8
+      },
+      {
+       "name": "Yes",
+       "description": "Jamal Okafor",
+       "price": 4.0
+      },
+      {
+       "name": "Yes",
+       "description": "Andrés Peña",
+       "price": 5.5
+      },
+      {
+       "name": "Yes",
+       "description": "Will Smith",
+       "price": 6.5
+      },
+      {
+       "name": "Yes",
+       "description": "Will Smith Jr.",
+       "price": 8.5
+      },
+      {
+       "name": "Yes",
+       "description": "Marcus Hale",
+       "price": 11.0
+      },
+      {
+       "name": "Yes",
+       "description": "Tyrell Boone",
+       "price": 12.0
+      },
+      {
+       "name": "Yes",
+       "description": "No Touchdown",
+       "price": 41.0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "fanduel",
+   "title": "FanDuel",
+   "markets": [
+    {
+     "key": "player_pass_yds",
+     "last_update": "2026-11-22T14:15:00Z",
+     "outcomes": [
+      {
+       "name": "Over",
+       "description": "Marcus Hale",
+       "price": 1.91,
+       "point": 249.5
+      },
+      {
+       "name": "Under",
+       "description": "Marcus Hale",
+       "price": 1.91,
+       "point": 249.5
+      },
+      {
+       "name": "Over",
+       "description": "Tyrell Boone",
+       "price": 1.87,
+       "point": 264.5
+      },
+      {
+       "name": "Under",
+       "description": "Tyrell Boone",
+       "price": 1.95,
+       "point": 264.5
+      }
+     ]
+    },
+    {
+     "key": "player_receptions",
+     "last_update": "2026-11-22T14:15:00Z",
+     "outcomes": [
+      {
+       "name": "Over",
+       "description": "Andrés Peña",
+       "price": 1.8,
+       "point": 5.5
+      },
+      {
+       "name": "Under",
+       "description": "Andrés Peña",
+       "price": 2.02,
+       "point": 5.5
+      },
+      {
+       "name": "Over",
+       "description": "Will Smith",
+       "price": 1.74,
+       "point": 4.0
+      },
+      {
+       "name": "Under",
+       "description": "Will Smith",
+       "price": 2.1,
+       "point": 4.0
+      }
+     ]
+    },
+    {
+     "key": "player_anytime_td",
+     "last_update": "2026-11-22T14:15:00Z",
+     "outcomes": [
+      {
+       "name": "Yes",
+       "description": "Devon Ruiz",
+       "price": 1.83
+      },
+      {
+       "name": "Yes",
+       "description": "Jamal Okafor",
+       "price": 2.1
+      },
+      {
+       "name": "Yes",
+       "description": "Will Smith",
+       "price": 3.0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "betmgm",
+   "title": "BetMGM",
+   "markets": [
+    {
+     "key": "player_pass_yds",
+     "last_update": "2026-11-22T12:00:00Z",
+     "outcomes": [
+      {
+       "name": "Over",
+       "description": "Marcus Hale",
+       "price": 1.87,
+       "point": 247.5
+      },
+      {
+       "name": "Under",
+       "description": "Marcus Hale",
+       "price": 1.91,
+       "point": 247.5
+      },
+      {
+       "name": "Over",
+       "description": "Tyrell Boone",
+       "price": 1.95,
+       "point": 262.5
+      },
+      {
+       "name": "Under",
+       "description": "Tyrell Boone",
+       "price": 1.83,
+       "point": 262.5
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "betrivers",
+   "title": "BetRivers",
+   "markets": [
+    {
+     "key": "player_1st_td",
+     "last_update": "2026-11-22T14:58:00Z",
+     "outcomes": [
+      {
+       "name": "Yes",
+       "description": "Devon Ruiz",
+       "price": 3.6
+      },
+      {
+       "name": "Yes",
+       "description": "Jamal Okafor",
+       "price": 4.2
+      },
+      {
+       "name": "Yes",
+       "description": "Andrés Peña",
+       "price": 5.5
+      },
+      {
+       "name": "Yes",
+       "description": "Will Smith",
+       "price": 6.5
+      },
+      {
+       "name": "Yes",
+       "description": "Will Smith Jr.",
+       "price": 8.0
+      },
+      {
+       "name": "Yes",
+       "description": "Marcus Hale",
+       "price": 11.0
+      },
+      {
+       "name": "Yes",
+       "description": "Tyrell Boone",
+       "price": 13.0
+      },
+      {
+       "name": "Yes",
+       "description": "No Touchdown",
+       "price": 41.0
+      },
+      {
+       "name": "Yes",
+       "description": "No Touchdown",
+       "price": 34.0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "novig",
+   "title": "Novig",
+   "markets": [
+    {
+     "key": "player_anytime_td",
+     "last_update": "2026-11-22T14:59:40Z",
+     "outcomes": [
+      {
+       "name": "Yes",
+       "description": "Devon Ruiz",
+       "price": 1.92
+      },
+      {
+       "name": "No",
+       "description": "Devon Ruiz",
+       "price": 2.04
+      },
+      {
+       "name": "Yes",
+       "description": "Jamal Okafor",
+       "price": 2.2
+      },
+      {
+       "name": "No",
+       "description": "Jamal Okafor",
+       "price": 1.8
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "key": "kalshi",
+   "title": "Kalshi",
+   "markets": [
+    {
+     "key": "player_anytime_td",
+     "last_update": "2026-11-22T14:59:40Z",
+     "outcomes": [
+      {
+       "name": "Yes",
+       "description": "Devon Ruiz",
+       "price": 1.89
+      },
+      {
+       "name": "No",
+       "description": "Devon Ruiz",
+       "price": 2.0
+      },
+      {
+       "name": "Yes",
+       "description": "Jamal Okafor",
+       "price": 2.17
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
