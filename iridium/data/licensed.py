@@ -25,19 +25,33 @@ def cache_dir() -> Path:
     return DATA_DIR / "sources"
 
 
+MAGIC = {".gz": b"\x1f\x8b", ".zip": b"PK"}
+
+
+def _is_what_it_says(path: Path, body: bytes) -> bool:
+    """A .gz must start like gzip and a .zip like a zip. An error page or a JSON answer saved under that name would be
+    served from the cache until it expired, with the source silently empty."""
+    return body.startswith(MAGIC.get(path.suffix.lower(), b""))
+
+
 def cached_file(http: Any, url: str, path: Path, max_age_s: float) -> Optional[bytes]:
     """The file's bytes: from disk while it is younger than `max_age_s`, else fetched and saved (the file's own mtime
-    is the fetch time). A failed fetch falls back to the older copy when there is one; None when there is nothing."""
+    is the fetch time). A failed fetch falls back to the older copy when there is one; None when there is nothing.
+    A body that is not the kind of file its name says is a failed fetch, and such a file on disk is never served."""
     path = Path(path)
     try:
         if path.exists() and (time.time() - path.stat().st_mtime) <= max_age_s:
-            return path.read_bytes()
+            body = path.read_bytes()
+            if _is_what_it_says(path, body):
+                return body
     except OSError:
         pass
     try:
         status, _h, body = http.request(url, accept="*/*")
         if status >= 400 or not body:
             raise RuntimeError(f"HTTP {status}")
+        if not _is_what_it_says(path, body):
+            raise RuntimeError("not the file type its name says")
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(body)
         return body
@@ -45,7 +59,8 @@ def cached_file(http: Any, url: str, path: Path, max_age_s: float) -> Optional[b
         raise
     except Exception:
         try:
-            return path.read_bytes() if path.exists() else None
+            body = path.read_bytes() if path.exists() else None
+            return body if body and _is_what_it_says(path, body) else None
         except OSError:
             return None
 

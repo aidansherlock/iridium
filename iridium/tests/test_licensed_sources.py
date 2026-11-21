@@ -169,3 +169,27 @@ def test_cbbd_reads_games_and_player_lines_and_never_counts_a_dnp_as_zero():
     line = home.player_logs["Ty Brooks"][0].stats
     assert (line["PTS"], line["REB"], line["AST"], line["3PM"], line["PRA"]) == (22.0, 7.0, 4.0, 3.0, 33.0) and "Al Reed" not in home.player_logs
     assert home.games[0].home == "Duke Blue Devils" and home.games[0].away == "Kansas Jayhawks" and home.stats["win_pct"] == 1.0 and away.stats["win_pct"] == 0.0
+
+
+def test_a_body_that_is_not_the_named_file_type_is_never_cached_or_served(tmp_path):
+    """Found on the first live sweep: a JSON answer had been saved as players.csv.gz and was served for days, so no NFL player got a league ID."""
+    import gzip
+    from iridium.data import licensed
+
+    class Fake:
+        def __init__(self, body):
+            self.body, self.calls = body, 0
+
+        def request(self, url, accept="*/*"):
+            self.calls += 1
+            return 200, {}, self.body
+
+    path = tmp_path / "players.csv.gz"
+    assert licensed.cached_file(Fake(b'{"message": "not a file"}'), "https://github.com/x", path, 3600) is None and not path.exists()
+    path.write_bytes(b"[]")                                                      # a poisoned cache from an older build
+    good = gzip.compress(b"gsis_id,display_name\n00-1,A Player\n")
+    http = Fake(good)
+    assert licensed.cached_file(http, "https://github.com/x", path, 3600) == good and http.calls == 1 and path.read_bytes() == good
+    assert licensed.cached_file(Fake(b"<html>busy</html>"), "https://github.com/x", path, 0) == good      # a bad refresh keeps the good copy
+    assert licensed.cache_dir() == tmp_path / "sources"                           # and tests never use the real data folder
+
