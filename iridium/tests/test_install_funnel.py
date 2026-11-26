@@ -39,3 +39,12 @@ def test_start_failed_file_names_python_and_unblock(tmp_path):
     text = p.read_text(encoding="utf-8")
     assert "Add python.exe to PATH" in text and "Unblock" in text and "py -3 install.py" in text
     assert "ImportError" in text
+
+
+def test_successful_launch_clears_stale_start_failed(tmp_path):
+    """IRI-107: a later good start must remove START_FAILED.txt so it cannot mislead the next read."""
+    failed = funnel.write_start_failed(tmp_path, "Earlier launch failed.", "ImportError: stale")
+    assert failed.is_file() and "Earlier launch failed" in failed.read_text(encoding="utf-8")
+    assert funnel.clear_start_failed(tmp_path) is True
+    assert not failed.exists()
+    assert funnel.clear_start_failed(tmp_path) is False  # already gone; second call is a no-op

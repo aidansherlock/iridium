@@ -128,8 +128,12 @@ def main() -> int:
     settings = Settings()
     host, preferred = settings.host, settings.port
 
+    from pathlib import Path as _Path
+
     if _iridium_answers(host, preferred):
         log(f"Iridium is already running on port {preferred}; opening it")
+        if funnel.clear_start_failed(_Path(APP_DIR)):
+            log("cleared stale START_FAILED.txt")
         _open_browser(f"http://{host}:{preferred}/")
         return 0
 
@@ -147,9 +151,11 @@ def main() -> int:
     except Exception:
         detail = traceback.format_exc()
         log("the server could not start:\n" + detail)
-        from pathlib import Path as _Path
         funnel.write_start_failed(_Path(APP_DIR), "The dashboard server could not start.", detail)
         return 3
+
+    if funnel.clear_start_failed(_Path(APP_DIR)):
+        log("cleared stale START_FAILED.txt")
 
     url = f"http://{host}:{port}/"
     log(f"Iridium {__version__} ({settings.mode()} mode) listening on {url}")

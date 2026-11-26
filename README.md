@@ -21,7 +21,7 @@ Sports: **MLB · NFL · College Football · Soccer (EPL, MLS, La Liga, Bundeslig
 5. Double-click **`Iridium.exe`** (or the Desktop shortcut). No black window: the dashboard opens in your browser. The first time it tells you three things to expect (a good bet still loses often; a short record proves little; beating the closing line is not profit), then asks for your **bankroll** and **unit size** (one normal bet) and which **sportsbooks** you use. A new desk starts at **half size** (one-eighth Kelly, no bet above 1.5% of bankroll); you can raise it there or later in Settings. Then press **Scan** (demo works with no API key).
 6. To stop, press **Quit** in Settings, or just close the tab: Iridium ends itself ten minutes later.
 
-If start fails, open **`START_FAILED.txt`** or **`data/launcher.log`** in the Iridium folder; both name the problem in plain words. Settings > Diagnostics also reports the install funnel stamps (when setup ran, when the app first launched, when the first scan finished).
+If start fails, open **`START_FAILED.txt`** or **`data/launcher.log`** in the Iridium folder; both name the problem in plain words. A later successful start removes `START_FAILED.txt` so a stale note cannot mislead you. Settings > Diagnostics also reports the install funnel stamps (when setup ran, when the app first launched, when the first scan finished).
 
 Iridium is **free in the beta**: no subscription and no card on file. With no API key it runs in **demo mode** on synthetic data, labelled as such on every screen, so you can see everything working. Your journal, its history and CSV export work with no key, in demo or live. To go live:
 

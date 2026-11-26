@@ -148,3 +148,15 @@ def write_start_failed(app_dir: Path, reason: str, detail: str = "") -> Path:
     except OSError:
         pass
     return p
+
+
+def clear_start_failed(app_dir: Path) -> bool:
+    """Remove a stale START_FAILED.txt after a later successful launch. True if a file was removed."""
+    p = Path(app_dir) / "START_FAILED.txt"
+    try:
+        if p.is_file():
+            p.unlink()
+            return True
+    except OSError:
+        pass
+    return False
