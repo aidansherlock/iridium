@@ -2,6 +2,14 @@
 
 This release works through the audit brief (`Iridium_Quant_Product_Audit_AI_Brief.md`) in its own order, engineering corrections first, then measured models, then the interface, and then the user's own interface list. Each stage below says what changed, why, what verifies it, and what is still limited. Test names refer to `iridium/tests/`; run `python -m pytest -q` (125 tests pass on 0.10.0).
 
+* **Tests at release (`overnight-fixes`):** 234 pass.
+
+---
+
+## Install funnel (IRI-70, `2cc1e9e`)
+
+`iridium/features/funnel.py` stamps install started, first launch and first scan in `data/install_funnel.json` and the store; the stamps ride along in redacted diagnostics. Nothing is sent. A launch that fails before the UI can speak writes `START_FAILED.txt` with the reason and the fix.
+
 ---
 
 ## After Round 16: paper orders against the close (2026-11-25)
