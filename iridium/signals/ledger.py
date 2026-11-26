@@ -118,13 +118,19 @@ class Ledger:
                 qualified, reason = False, f"last pre-start reference is {gap_min:.0f} min before start (window {self.close_window_min:.0f} min)"
             elif gap_min < 0:
                 qualified, reason = False, "reference captured after the start"
-        rows = self.store.query("SELECT id, market, side, point, pin_fair_at_fire FROM signal_ledger WHERE event_id=? AND close_status IS NULL" + self._scope, [event_id] + self._scope_args)
+        rows = self.store.query("SELECT id, market, side, point, pin_fair_at_fire, fired_at FROM signal_ledger WHERE event_id=? AND close_status IS NULL" + self._scope, [event_id] + self._scope_args)
         n = 0
         for r in rows:
             cf = close_fair.get(r["market"], {}).get(r["side"])
             if cf is None or r["pin_fair_at_fire"] is None:
                 self.store.execute("UPDATE signal_ledger SET close_status='unavailable', close_reason=?, graded_at=COALESCE(graded_at, ?) WHERE id=?",
                                    ("no Pinnacle reference for this side at the close", utcnow().isoformat(), r["id"]))
+                continue
+            opened = opening_scan_end(self.store, r["fired_at"], environment=self.environment)
+            if close_ts is not None and opened is not None and close_ts <= opened:
+                # the "close" is a price from the scan that fired the signal (or earlier): not a close for this signal
+                self.store.execute("UPDATE signal_ledger SET close_status='unqualified', close_reason=?, close_ts=?, graded_at=COALESCE(graded_at, ?) WHERE id=?",
+                                   ("last pre-start reference is from the scan that fired this signal; no later capture", close_ts.isoformat(), utcnow().isoformat(), r["id"]))
                 continue
             if not qualified:
                 self.store.execute("UPDATE signal_ledger SET close_status='unqualified', close_reason=?, close_ts=?, graded_at=COALESCE(graded_at, ?) WHERE id=?",
@@ -335,6 +341,23 @@ def _bucket_stats(sub: List[Dict[str, object]]) -> Dict[str, object]:
             "win_interval": _wilson(wins, len(res)), "results": len(res),
             "beat_rate": (sum(1 for c in graded if c > 0) / len(graded)) if graded else None, "graded_close": len(graded),
             "avg_clv_points": (sum(graded) / len(graded)) if graded else None, "small_sample": len(res) < 10}
+
+
+def opening_scan_end(store: Store, opened_at: Optional[str], scan_id: Optional[int] = None, environment: Optional[str] = None) -> Optional[datetime]:
+    """When the scan that opened a signal or decision finished (at least `opened_at` itself). A pre-start price captured at
+    or before this moment came from the opening scan, so it can never be that row's close."""
+    if not opened_at:
+        return None
+    t = parse_iso(opened_at)
+    if scan_id is not None:
+        r = store.query("SELECT finished FROM scans WHERE id=?", (scan_id,))
+    else:
+        # the row's own environment only: a demo scan running inside a live scan is not the live row's opening scan
+        r = store.query("SELECT finished FROM scans WHERE started<=?" + (" AND environment=?" if environment else "") + " ORDER BY started DESC LIMIT 1",
+                        (opened_at, environment) if environment else (opened_at,))
+    if r and r[0]["finished"]:
+        t = max(t, parse_iso(r[0]["finished"]))
+    return t
 
 
 def point_value(sport: str, market: str, side: str, p_fire: float, p_close: float) -> float:

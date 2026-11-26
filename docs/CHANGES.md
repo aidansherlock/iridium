@@ -12,6 +12,12 @@ This release works through the audit brief (`Iridium_Quant_Product_Audit_AI_Brie
 
 ---
 
+## After Round 16: close capture (2026-11-26)
+
+`python -m iridium close-capture [--window-min 60] [--every MIN] [--dry-run] [--max-credits N]` fetches Pinnacle and each row's venue for games with open live decisions or paper orders starting within 60 minutes. It stores the prices as quotes, without duplicates, and close-grades decisions with the pre-registered CLV formula. Paper orders read the grade through `decision_id`. The same pass grades the game's ledger rows. `settle` now also close-grades started decisions, without fetching. Neither the ledger nor decisions accept a close from the scan that opened the row. New columns: `decisions.close_ts`, `decisions.close_reason`. Evidence: `test_close_capture.py` (4 tests; fail before, pass after); full suite 238 passed.
+
+---
+
 ## After Round 16: paper orders against the close (2026-11-25)
 
 **Gap:** `paper.report()` never read the close, so a paper record could not show whether it beat it.

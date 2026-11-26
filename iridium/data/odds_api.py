@@ -76,8 +76,11 @@ class OddsAPI:
         self._track()
         return parse_odds(data or [], league_key)
 
-    def event_odds(self, league_key: str, event_id: str, markets: Optional[str] = None) -> Optional[Snapshot]:
+    def event_odds(self, league_key: str, event_id: str, markets: Optional[str] = None, bookmakers: Optional[str] = None) -> Optional[Snapshot]:
         params = {"apiKey": self.key, "regions": self.regions, "markets": markets or self.markets, "oddsFormat": "decimal", "dateFormat": "iso"}
+        if bookmakers:                       # up to 10 bookmakers cost the same as one region
+            params["bookmakers"] = bookmakers
+            params.pop("regions", None)
         data = self.http.get_json(f"{BASE}/sports/{league_key}/events/{event_id}/odds", params)
         self._track()
         snaps = parse_odds([data] if isinstance(data, dict) else data, league_key)
