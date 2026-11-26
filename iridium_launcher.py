@@ -57,14 +57,39 @@ def log(msg: str) -> None:
             pass
 
 
-def _iridium_answers(host: str, port: int) -> bool:
-    """True when something on host:port already answers as Iridium (a previous launch is still running)."""
+def _iridium_status(host: str, port: int) -> dict | None:
+    """Status JSON when something on host:port answers as Iridium; otherwise None."""
     try:
         with urllib.request.urlopen(f"http://{host}:{port}/api/status", timeout=1.5) as r:
             data = json.loads(r.read().decode("utf-8"))
-        return data.get("product") == "Iridium"
+        if data.get("product") == "Iridium":
+            return data
     except Exception:
+        return None
+    return None
+
+
+def _same_install(status: dict, app_dir: str) -> bool:
+    """True when the running instance reports this exact install folder."""
+    remote = status.get("app_dir")
+    if not remote:
+        return False  # older build with no app_dir: cannot verify, so do not reuse
+    try:
+        return os.path.normcase(os.path.realpath(remote)) == os.path.normcase(os.path.realpath(app_dir))
+    except OSError:
         return False
+
+
+def _reuse_url(host: str, preferred: int, app_dir: str) -> str | None:
+    """URL of a same-folder Iridium already on preferred, or None (start a new instance)."""
+    status = _iridium_status(host, preferred)
+    if status is None:
+        return None
+    if _same_install(status, app_dir):
+        return f"http://{host}:{preferred}/"
+    other = status.get("app_dir") or "another folder"
+    log(f"port {preferred} already has Iridium from {other}; starting a new instance")
+    return None
 
 
 def _port_free(host: str, port: int) -> bool:
@@ -77,8 +102,19 @@ def _port_free(host: str, port: int) -> bool:
             return False
 
 
+def _listener_present(host: str, port: int) -> bool:
+    """True when something already accepts TCP on host:port (needed on Windows, where SO_REUSEADDR can make bind succeed anyway)."""
+    try:
+        with socket.create_connection((host, port), timeout=0.4):
+            return True
+    except OSError:
+        return False
+
+
 def _pick_port(host: str, preferred: int) -> int:
     for p in [preferred] + list(range(preferred + 1, preferred + 20)):
+        if _listener_present(host, p):
+            continue
         if _port_free(host, p):
             return p
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
@@ -130,11 +166,12 @@ def main() -> int:
 
     from pathlib import Path as _Path
 
-    if _iridium_answers(host, preferred):
+    reuse = _reuse_url(host, preferred, APP_DIR)
+    if reuse:
         log(f"Iridium is already running on port {preferred}; opening it")
         if funnel.clear_start_failed(_Path(APP_DIR)):
             log("cleared stale START_FAILED.txt")
-        _open_browser(f"http://{host}:{preferred}/")
+        _open_browser(reuse)
         return 0
 
     port = _pick_port(host, preferred)

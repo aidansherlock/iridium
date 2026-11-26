@@ -49,7 +49,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from .. import __product__, __version__
-from ..config import Settings
+from ..config import ROOT, Settings
 from ..data.store import Store
 from ..journal import Journal, ValidationError
 
@@ -462,7 +462,8 @@ def register_routes(app: App) -> None:
         user = journal.settings()
         env = app.environment(q)
         out = {
-            "product": __product__, "version": __version__, "mode": settings.mode(), "environment": env, "live_possible": settings.live_possible,
+            "product": __product__, "version": __version__, "app_dir": str(ROOT.resolve()),
+            "mode": settings.mode(), "environment": env, "live_possible": settings.live_possible,
             "sports": settings.sports, "all_sports": [{"key": k, "name": sports_mod.get(k).name} for k in ALL_SPORTS],
             "venues": settings.venues, "bankroll": user.get("bankroll", settings.bankroll), "kelly_fraction": settings.kelly_fraction, "max_stake_pct": settings.max_stake_pct,
             "devig_method": settings.devig_method, "last_scan": last["finished"] if last else None, "last_mode": last.get("mode") if last else None,
