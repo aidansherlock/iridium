@@ -16,6 +16,8 @@ python -m iridium serve
 node docs/qa/props/check.mjs http://127.0.0.1:8799
 ```
 
-Result on 2026-11-21 (commit 1bd6567 plus this file): **61 of 61 checks passed**, desktop and phone, zero script errors. Screenshots: `board-desktop.png`, `board-phone.png`.
+Result on 2026-11-25 (commit `ec65f49` on `ui-props-trust`, tip includes `props-kalshi-coverage` through `40e1dfd`): **63 of 63 checks passed**, desktop and phone, zero script errors. Screenshots: `board-desktop.png`, `board-phone.png`.
+
+**Journal fair_price (IRI-62 QA note):** a Kalshi prop that grades `fair_price` settles the journal row as `FAIR_PRICE` (not Pending forever). UI label is "Fair price" (warn chip). Profit stays 0 until a fair settlement price is stored for P&L. Kalshi result check (`check_against_kalshi`) stays personal-mode-only and is not wired into commercial settlement.
 
 Not covered by this check: a live (non-demo) board, graded results on a finished game (graded rows are checked in `iridium/tests/test_prop_grading.py`; the board shows them from the same data), and the older browser suites in `docs/qa/*`, which were not re-run after the hit-rate text changed from "62%" + "5/8" to "62% (5/8)".
