@@ -165,6 +165,44 @@ def cmd_ledger(args, s: Settings) -> int:
     return 0
 
 
+def cmd_ledger_export(args, s: Settings) -> int:
+    """Opt-in export of the live paper orders for the public Ledger (docs/LEDGER_EXPORT.md). Off until the tester agrees."""
+    from .engine import ledger_export as lx
+    store = Store(s.db_path)
+    if args.consent:
+        st = lx.set_consent(store, args.consent == "on")
+        if st["consent"]:
+            print(lx.CONSENT_TEXT)
+            print(f"\nLedger export is ON (install id {st['install_id']}). Run `iridium ledger-export` to write a file now.")
+        else:
+            print("Ledger export is OFF. Nothing more will be exported; files already sent stay in the aggregate.")
+        return 0
+    if args.status:
+        print(json.dumps(lx.consent_status(store), indent=1))
+        return 0
+    r = lx.export(store, s)
+    if r["status"] == "consent_off":
+        print("Ledger export is off, so nothing was written. To share your paper orders: iridium ledger-export --consent on")
+        return 2
+    to = f" to {s.contact_email}" if s.contact_email else " (Feedback in Settings, or the beta Discord)"
+    print(f"wrote {r['rows']} paper orders to {r['path']}\nNothing was uploaded. Send this file{to}.")
+    return 0
+
+
+def cmd_ledger_merge(args, s: Settings) -> int:
+    """Merge testers' export files into distinct selections: the table the Ledger page reads."""
+    from .engine import ledger_merge as lm
+    from .models import parse_iso
+    rows = lm.load(args.paths)
+    sel, summary = lm.merge(rows, since=parse_iso(args.since) if args.since else None,
+                            exclude_installs=[x for x in (args.exclude_installs or "").split(",") if x])
+    paths = lm.write(sel, summary, args.out)
+    print(f"{summary['orders']} orders from {summary['installs']} installs -> {summary['distinct_selections']} distinct selections {summary['by_status']}")
+    for k, v in paths.items():
+        print(f"  {k}: {v}")
+    return 0
+
+
 def cmd_backtest(args, s: Settings) -> int:
     from .engine import backtest
     store = Store(s.db_path)
@@ -383,6 +421,16 @@ def build_parser() -> argparse.ArgumentParser:
     lg = sub.add_parser("ledger", help="signal reliability report")
     lg.add_argument("--sport")
     lg.set_defaults(fn=cmd_ledger)
+    lx = sub.add_parser("ledger-export", help="opt-in: write your live paper orders to a file for the public Ledger (off by default)")
+    lx.add_argument("--consent", choices=["on", "off"], help="turn the export on or off (shows what is shared)")
+    lx.add_argument("--status", action="store_true", help="show consent, install id and the last export")
+    lx.set_defaults(fn=cmd_ledger_export)
+    lmg = sub.add_parser("ledger-merge", help="merge testers' export files into distinct selections for the Ledger page")
+    lmg.add_argument("paths", nargs="+", help="export .jsonl files or folders of them")
+    lmg.add_argument("--out", required=True, help="folder for ledger_selections.csv/.json and the summary")
+    lmg.add_argument("--since", help="ISO time the pre-registration was published; earlier orders are excluded")
+    lmg.add_argument("--exclude-installs", help="comma list of install ids (author and company installs)")
+    lmg.set_defaults(fn=cmd_ledger_merge)
     bt = sub.add_parser("backtest", help="replay history and grade Pinnacle signals (its own run id; never touches live evidence)")
     bt.add_argument("--hours", type=float, default=3.0, help="evaluate signals as of N hours before start")
     bt.add_argument("--sport")

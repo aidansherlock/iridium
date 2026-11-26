@@ -88,6 +88,15 @@ Every number column on the three pages is one family, one weight and one count o
 
 ---
 
+## Beta Ledger export (IRI-69, 2026-11-21, branch `beta-ledger-export`)
+
+- `iridium ledger-export`: an opt-in export, off by default, of every live paper order with the fields fixed by the pre-registration (`docs/prereg/CLV_PREREGISTRATION_2026-11-21.md` section 9). It writes `data/exports/*.jsonl`, uploads nothing, and runs weekly after a live scan once consent is on. Spec: `docs/LEDGER_EXPORT.md`; consent text: `docs/BETA_TESTERS.md`.
+- Paper orders now keep the inputs behind their fee-inclusive price (`open_price_raw`, `contracts`, `fee_rate`, `fee_multiplier`, `venue_fee`) and the start time known at the open (`commence_at_open`). These are new columns, added by migration; older orders keep nulls and are never back-filled with guesses.
+- `iridium ledger-merge`: turns testers' files into one row per distinct selection (`event_id|market|side`), pools the Pinnacle close across installs, qualifies it under the pre-registered rules and writes `ledger_selections.csv/.json`, the table the Ledger page reads.
+- Verified by `test_ledger_export.py` (18 tests) and `test_ledger_merge.py` (19 tests), written before the code.
+
+---
+
 ## Round 15: the improvement round (0.11.0, 2026-11-19)
 
 Ten numbered items from the improvement brief, each checked first against what Iridium already did. One commit per item; item 6 needed none.

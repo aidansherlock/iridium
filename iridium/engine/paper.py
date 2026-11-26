@@ -24,6 +24,7 @@ from typing import Dict, List, Optional
 from .. import sports
 from ..config import Settings
 from ..data.store import Store
+from ..markets import book_class
 from ..markets import view as mview
 from ..models import Pick, utcnow
 from ..signals import market as market_signals
@@ -34,17 +35,33 @@ from ..signals.pinnacle import PinnacleSignalEngine
 ENTRY_POLICY = "first_eligible/1"
 
 
-def place_from_board(store: Store, environment: str, run_id: str, scan_id: Optional[int], picks: List[Pick], policy_version: str) -> int:
+def price_inputs(v, settings: Optional[Settings] = None) -> Dict[str, Optional[float]]:
+    """The raw inputs behind an order's fee-inclusive decimal, so the fee can be recomputed later from the venue schedule:
+    sportsbook = the quoted decimal and no fee; prediction venue = average fill price, contracts filled, the fee rate the fee
+    was actually computed at (Kalshi's series multiplier is already inside the rate), multiplier 1, and the order's fee."""
+    if book_class(v.venue) != "prediction" or v.raw_price is None:
+        return {"open_price_raw": v.decimal, "contracts": None, "fee_rate": 0.0, "fee_multiplier": None, "venue_fee": 0.0}
+    rate = v.fee_rate
+    if rate is None and settings is not None:
+        rate = settings.kalshi_fee_rate if v.venue == "kalshi" else (settings.polymarket_fee_rate if v.venue == "polymarket" else None)
+    return {"open_price_raw": v.raw_price, "contracts": v.fill_qty, "fee_rate": rate, "fee_multiplier": 1.0, "venue_fee": v.fee}
+
+
+def place_from_board(store: Store, environment: str, run_id: str, scan_id: Optional[int], picks: List[Pick], policy_version: str,
+                     settings: Optional[Settings] = None) -> int:
     n = 0
     for p in picks:
         if p.eligibility not in ("eligible", "research_only") or p.stake <= 0 or p.best_venue is None:
             continue
         v = p.best_venue
+        raw = price_inputs(v, settings)
         rows = store.execute(
-            "INSERT OR IGNORE INTO paper_orders(created,environment,run_id,policy_version,scan_id,decision_id,sport,event_id,selection_key,market,side,point,venue,decimal,stake,quote_source_ts,quote_captured_ts,entry_policy,status,tie_rule) "
-            "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'open',?)",
+            "INSERT OR IGNORE INTO paper_orders(created,environment,run_id,policy_version,scan_id,decision_id,sport,event_id,selection_key,market,side,point,venue,decimal,stake,quote_source_ts,quote_captured_ts,entry_policy,status,tie_rule,"
+            "open_price_raw,contracts,fee_rate,fee_multiplier,venue_fee,commence_at_open) "
+            "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'open',?,?,?,?,?,?,?)",
             (utcnow().isoformat(), environment, run_id, policy_version, scan_id, p.decision_id, p.event.sport, p.event.id, p.selection, p.market, p.side, p.point,
-             v.venue, v.decimal, p.stake, v.source_ts.isoformat() if v.source_ts else None, v.captured_ts.isoformat() if v.captured_ts else None, ENTRY_POLICY, v.tie_rule))
+             v.venue, v.decimal, p.stake, v.source_ts.isoformat() if v.source_ts else None, v.captured_ts.isoformat() if v.captured_ts else None, ENTRY_POLICY, v.tie_rule,
+             raw["open_price_raw"], raw["contracts"], raw["fee_rate"], raw["fee_multiplier"], raw["venue_fee"], p.event.commence.isoformat() if p.event.commence else None))
         n += int(store.query("SELECT changes()")[0][0])
     return n
 

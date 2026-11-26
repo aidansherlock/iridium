@@ -499,7 +499,7 @@ def run_scan(settings: Settings, store: Store, sport_keys: Optional[List[str]] =
                                             v.source_ts.isoformat() if v and v.source_ts else None, v.captured_ts.isoformat() if v and v.captured_ts else None,
                                             p.kelly_pct, p.stake, p.policy_version, p.to_dict(), run_id=environment)
     from . import paper as paper_mod
-    n_orders = paper_mod.place_from_board(store, environment, environment, scan_id, board.picks, board.policy_version)
+    n_orders = paper_mod.place_from_board(store, environment, environment, scan_id, board.picks, board.policy_version, settings=settings)
     board.portfolio["paper_orders_opened"] = n_orders
     gc = gr = 0
     settlement: Dict[str, object] = {}
@@ -530,4 +530,18 @@ def run_scan(settings: Settings, store: Store, sport_keys: Optional[List[str]] =
         _features.note_scan(store)                  # install funnel: first successful scan (IRI-70)
     except Exception:
         pass
+    weekly_ledger_export(store, settings, environment)
     return res
+
+
+def weekly_ledger_export(store: Store, settings: Settings, environment: str) -> Optional[Dict[str, object]]:
+    """After a LIVE scan, write the tester's weekly Ledger export if they opted in and the last one is a week old.
+    Off by default; never on demo or replay; a failure here never fails the scan."""
+    if environment != "live":
+        return None
+    from . import ledger_export
+    try:
+        return ledger_export.maybe_export_weekly(store, settings)
+    except Exception:
+        log.exception("weekly ledger export failed")
+        return None
