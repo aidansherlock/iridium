@@ -2,7 +2,7 @@
 
 Facts below come from the vendors' official pages read on **2026-10-31** and are quoted as found; absence of a fact means the page did not state it, not that the product lacks it. Re-check before quoting to anyone: pricing and feature pages change.
 
-| | **Iridium 0.10.0** | **OddsJam** (oddsjam.com, Positive EV page) | **Outlier** (outlier.bet pricing page) |
+| | **Iridium 0.11.0** | **OddsJam** (oddsjam.com, Positive EV page) | **Outlier** (outlier.bet pricing page) |
 |---|---|---|---|
 | What it is | local research desk: exact-contract price comparison, fee and depth aware, with a graded record; never places bets | positive-EV, arbitrage and middles tools over a live odds feed | odds screen, +EV and arbitrage feeds, player-prop research, alerts |
 | Public pricing | not yet (invite-only beta) | no public price on the page read | Premium **$19.99/mo**, Premium+ **$29.99/mo**, Pro + React Live **$79.99/mo**, each billed annually; 7-day trial |

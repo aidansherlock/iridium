@@ -323,7 +323,8 @@ def cmd_stats(args, s: Settings) -> int:
 
 
 def cmd_doctor(args, s: Settings) -> int:
-    print(banner())
+    if not getattr(args, "no_banner", False):        # install.py prints its own banner first
+        print(banner())
     print("  doctor")
     print(f"  mode: {s.mode()}  (ODDS_API_KEY {'set' if s.odds_api_key else 'missing'})")
     print(f"  sports: {', '.join(s.sports)}  venues: {', '.join(s.venues)}")
@@ -406,6 +407,7 @@ def build_parser() -> argparse.ArgumentParser:
     st.add_argument("sport", nargs="?")
     st.set_defaults(fn=cmd_stats)
     dr = sub.add_parser("doctor", help="check setup")
+    dr.add_argument("--no-banner", action="store_true", help=argparse.SUPPRESS)
     dr.set_defaults(fn=cmd_doctor)
     at = sub.add_parser("alert-test", help="send a test alert")
     at.set_defaults(fn=cmd_alert_test)

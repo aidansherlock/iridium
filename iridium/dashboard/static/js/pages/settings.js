@@ -121,7 +121,7 @@ export function openSetup() {
     <form data-submit="st.saveSetup" class="form" style="margin-top:14px">
       <label class="f" style="grid-column:1/-1">Name <span style="text-transform:none;letter-spacing:0">(optional)</span><input name="display_name" maxlength="40" value="${esc(u.display_name || "")}" autocomplete="off"></label>
       <label class="f">Bankroll ($)<input name="bankroll" type="number" min="1" step="1" value="${u.bankroll ?? 1000}" required data-input="st.bankroll" autofocus></label>
-      <label class="f">1u ($)<input name="unit_size" type="number" min="0.5" step="0.5" value="${u.unit_size ?? 10}" required data-input="st.unitTouched"></label>
+      <label class="f">Unit: One Normal Bet ($)<input name="unit_size" type="number" min="0.5" step="0.5" value="${u.unit_size ?? 10}" required data-input="st.unitTouched"></label>
       <label class="f">Monthly Goal ($)<input name="monthly_goal" type="number" min="0" step="10" value="${u.monthly_goal ?? 300}"></label>
       <label class="f">Total Exposure Limit (% Of Bankroll)<input name="max_exposure_pct" type="number" min="1" max="100" step="1" value="${Math.round(100 * (u.max_exposure_pct ?? 0.15))}"></label>
       <label class="f">Per Game (% Of Bankroll)<input name="max_event_exposure_pct" type="number" min="1" max="100" step="1" value="${Math.round(100 * (u.max_event_exposure_pct ?? 0.05))}"></label>
@@ -147,7 +147,7 @@ on("st.saveSetup", async d => {
   each("setup.save", d, body);                                  // a feature adds the fields it put in the dialog (js/slots.js)
   // the new bankroll, unit and name are on screen at once; if the server refuses, they go back and the dialog reopens
   const was = S.status ? S.status.user : null, wasBeginner = S.beginner;
-  const ok = await optimistic(() => { if (S.status) S.status.user = {...was, ...body}; S.beginner = body.beginner_mode; closeDialogs("modal"); toast("Saved. Scan again to reprice the board."); emit(); },
+  const ok = await optimistic(() => { if (S.status) S.status.user = {...was, ...body}; S.beginner = body.beginner_mode; closeDialogs("modal"); toast(was && was.setup_done ? "Saved. Scan again to reprice the board." : "Saved. Now press Scan (top right) to see the demo board."); emit(); },
     () => post("/api/settings", body), () => { if (S.status) S.status.user = was; S.beginner = wasBeginner; emit(); openSetup(); }, "Your settings");
   if (ok) { await invalidateRecords(); emit(); }   // Home, Journal and Performance re-read the new name, goal and bankroll
 });

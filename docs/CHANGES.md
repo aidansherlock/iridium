@@ -1,8 +1,8 @@
 # Change report: Iridium 0.11 (the type round, the improvement round, the new-user round), 0.10 (the investor and invite-only beta brief), 0.9 (the connected workspace), 0.8 (a working tool: less copy, compact Settings, the reveal repaired), 0.7 (Home and the interface detail pass), 0.6 (the workspace brief), 0.5 (the design brief), 0.4 (the October 2026 brief) and 0.3
 
-This release works through the audit brief (`Iridium_Quant_Product_Audit_AI_Brief.md`) in its own order, engineering corrections first, then measured models, then the interface, and then the user's own interface list. Each stage below says what changed, why, what verifies it, and what is still limited. Test names refer to `iridium/tests/` in the source repository (the release zip does not include the tests); run `python -m pytest -q` from a source checkout (125 tests pass on 0.10.0).
+This release works through the audit brief (`Iridium_Quant_Product_Audit_AI_Brief.md`) in its own order, engineering corrections first, then measured models, then the interface, and then the user's own interface list. Each stage below says what changed, why, what verifies it, and what is still limited. Test names refer to `iridium/tests/` in the source repository (the release zip does not include the tests); run `python -m pytest -q` from a source checkout (125 tests passed on 0.10.0; the current count is in the line below).
 
-* **Tests at release (`overnight-fixes`):** 252 pass.
+* **Tests at release (`overnight-fixes`):** 256 pass.
 
 ---
 
@@ -21,6 +21,7 @@ This release works through the audit brief (`Iridium_Quant_Product_Audit_AI_Brie
 | Close capture | `python -m iridium close-capture [--window-min 60] [--every MIN] [--dry-run] [--max-credits N]` fetches Pinnacle plus each row's venue for games with open live decisions or paper orders starting within the window. It stores the prices as ordinary quotes with no duplicates. The demo environment never fetches. Without a key it says so and fetches nothing. With `--every`, a failing pass does not end the loop. | `test_close_capture.py` (4), `test_close_capture_review.py` |
 | Decision close grading | Decisions are close-graded with the pre-registered formula `q_close + line_adj − 1/d_eff` (power devig, 60 min). `d_eff` is the stored fee-inclusive decimal. The fee had been charged twice for Kalshi and Polymarket. A close needs complete Pinnacle quotes with plausible clocks. A grade is provisional before the start. At the start it is final for that start time; a postponement grades it again. `--window-min` widens only the fetch. `settle` grades started decisions without fetching. Ledger rows stay on the app's own window and devig, so Signal CLV keeps one definition. New columns: `decisions.close_ts`, `close_reason`, `close_commence`. | `test_close_capture_review.py` (12; every test fails on `bf3a001`) |
 | Same-scan rule | Neither the ledger nor decisions accept a close from the scan that opened the row. The ledger looks only at scans of its own environment. | `test_ledger_never_closes_on_the_scan_that_fired`, `test_ledger_opening_scan_ignores_other_environments` |
+| Tester walkthrough (IRI-115/117) | README step 5 and the last line of `install.py` point at the Iridium shortcut, not one of the five files called Iridium. The install check prints one banner and one "Done.", and says "ODDS_API_KEY missing" means demo mode. The unit field is labelled "Unit: One Normal Bet ($)". The first save says to press Scan, not "Scan again". README step 7 no longer says the $30 plan is plenty for all-day scanning: 20,000 credits are about 20 default scans a day. | `test_tester_walkthrough.py` (4) |
 | Docs refresh | Version, test count and setup time are refreshed. The zip is named `iridium-<version>.zip` everywhere, `START_FAILED.txt` included. A scan costs 33 credits (27 odds + 6 scores, `scan.estimate_credits`). The docs say the tests are in the source repository, not the zip. | `test_start_failed_names_the_real_zip_file` |
 
 Full suite: 252 passed. The review behind the close-capture fixes is IRI-112.
@@ -161,7 +162,7 @@ Ten fixes for someone who has never used a betting tool, taken from the complain
 
 **Rules kept.** Demo and live never mix: saving a key does not relabel the demo data on screen, and a desk forced to demo stays demo. A stale, unverified or unknown-fee price still never gets a stake; the plain sentences are built from the same reason codes and ages, nothing is recomputed. Nothing claims the picks win. A missing value stays unknown. Iridium still never places a bet and never asks for a sportsbook login, and now says so on the form. Every piece of new-user help follows the Definitions switch except the settings themselves, so it is one click to turn off.
 
-**Decisions taken** (asked first): the reply note promises no time; the Discord link is the beta's own invite; the starter size is half the standard; the version is 0.11.0 (the folder name stays `iridium-0.10.0`).
+**Decisions taken** (asked first): the reply note promises no time; the Discord link is the beta's own invite; the starter size is half the standard; the version is 0.11.0 (the zip's folder is `iridium-0.11.0`).
 
 **Not built.** A "remove key" button (paste another key to replace one; delete the `ODDS_API_KEY` line in `.env` to go back to demo). A separate click-through step for the expectations: they are the first thing in the first-run dialog instead, which is one less screen.
 
