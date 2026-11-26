@@ -1,6 +1,6 @@
 # Validation: how to check Iridium yourself
 
-Everything below runs from the app folder with the Python that runs Iridium. The only extra package is `pytest` for the automated tests (`pip install pytest`).
+Everything below runs from the app folder with the Python that runs Iridium. The only extra package is `pytest` for the automated tests (`pip install pytest`). The automated tests live in the source repository (`iridium/tests/`); the release zip leaves them out, so section 1 runs from a source checkout, not from an extracted zip.
 
 ## 1. The automated suite (234 tests)
 

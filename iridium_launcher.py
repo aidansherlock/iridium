@@ -112,7 +112,7 @@ def main() -> int:
                 "Iridium could not start (Python could not load the app).\n\n"
                 "What usually fixes it:\n"
                 "1. Install Python 3.10+ from https://www.python.org/downloads/ and tick \"Add python.exe to PATH\".\n"
-                "2. Right-click Iridium.zip > Properties > Unblock, then unzip into a new folder.\n"
+                "2. Right-click the iridium-<version>.zip you downloaded > Properties > Unblock, then unzip into a new folder.\n"
                 "3. Shift+right-click this folder > Open in Terminal, then run:  py -3 install.py\n\n"
                 "See data/launcher.log for the full error.\n\n" + detail,
                 encoding="utf-8",

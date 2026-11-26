@@ -40,7 +40,7 @@ def main() -> int:
         root = Path(ROOT)
         if funnel.mark_of_the_web(root / "install.py") or funnel.mark_of_the_web(root / "README.md"):
             print("  Windows still has the download mark on these files.")
-            print("  Right-click the original Iridium.zip > Properties > tick Unblock > OK, then unzip into a new folder.")
+            print("  Right-click the original iridium-<version>.zip you downloaded > Properties > tick Unblock > OK, then unzip into a new folder.")
             print("  Continuing anyway.\n")
     except Exception as e:
         print(f"  (funnel stamp skipped: {e.__class__.__name__})")

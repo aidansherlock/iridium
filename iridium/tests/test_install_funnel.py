@@ -39,3 +39,9 @@ def test_start_failed_file_names_python_and_unblock(tmp_path):
     text = p.read_text(encoding="utf-8")
     assert "Add python.exe to PATH" in text and "Unblock" in text and "py -3 install.py" in text
     assert "ImportError" in text
+
+
+def test_start_failed_names_the_real_zip_file(tmp_path):
+    from iridium import __version__
+    text = funnel.write_start_failed(tmp_path, "x").read_text(encoding="utf-8")
+    assert f"iridium-{__version__}.zip" in text and "Iridium.zip" not in text

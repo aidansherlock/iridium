@@ -1,6 +1,6 @@
 # Change report: Iridium 0.11 (the type round, the improvement round, the new-user round), 0.10 (the investor and invite-only beta brief), 0.9 (the connected workspace), 0.8 (a working tool: less copy, compact Settings, the reveal repaired), 0.7 (Home and the interface detail pass), 0.6 (the workspace brief), 0.5 (the design brief), 0.4 (the October 2026 brief) and 0.3
 
-This release works through the audit brief (`Iridium_Quant_Product_Audit_AI_Brief.md`) in its own order, engineering corrections first, then measured models, then the interface, and then the user's own interface list. Each stage below says what changed, why, what verifies it, and what is still limited. Test names refer to `iridium/tests/`; run `python -m pytest -q` (125 tests pass on 0.10.0).
+This release works through the audit brief (`Iridium_Quant_Product_Audit_AI_Brief.md`) in its own order, engineering corrections first, then measured models, then the interface, and then the user's own interface list. Each stage below says what changed, why, what verifies it, and what is still limited. Test names refer to `iridium/tests/` in the source repository (the release zip does not include the tests); run `python -m pytest -q` from a source checkout (125 tests pass on 0.10.0).
 
 * **Tests at release (`overnight-fixes`):** 234 pass.
 

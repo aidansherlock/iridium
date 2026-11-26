@@ -65,7 +65,7 @@ def load_dotenv(path: Path = ROOT / ".env") -> bool:
 load_dotenv()
 
 ALL_SPORTS = ["mlb", "nfl", "ncaaf", "soccer", "wnba", "nba", "nhl", "ncaamb", "tennis"]
-DEFAULT_SPORTS = ["nfl", "nba", "nhl"]      # the Stage 1 default scan scope: three leagues, three regions, three markets = 27 credits a scan
+DEFAULT_SPORTS = ["nfl", "nba", "nhl"]      # the Stage 1 default scan scope: 3 leagues x 3 regions x 3 markets = 27 odds credits + 2 per league for scores = 33 credits a live scan (scan.estimate_credits)
 
 
 def _env(name: str, default: str) -> str:

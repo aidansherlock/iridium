@@ -127,13 +127,18 @@ def mark_of_the_web(path: Path) -> bool:
 def write_start_failed(app_dir: Path, reason: str, detail: str = "") -> Path:
     """Plain-English file next to the app when launch fails before the UI can say anything."""
     p = app_dir / "START_FAILED.txt"
+    try:
+        from .. import __version__ as ver
+        zip_name = f"iridium-{ver}.zip"
+    except Exception:
+        zip_name = "iridium-<version>.zip"
     body = (
         "Iridium could not start.\n\n"
         f"{reason}\n\n"
         "What usually fixes it:\n"
         "1. Install Python 3.10 or newer from https://www.python.org/downloads/\n"
         "   In the installer, tick \"Add python.exe to PATH\".\n"
-        "2. Right-click the Iridium.zip you downloaded > Properties > tick Unblock > OK,\n"
+        f"2. Right-click the {zip_name} you downloaded > Properties > tick Unblock > OK,\n"
         "   then unzip again into a new folder.\n"
         "3. Open this folder in Terminal (Shift+right-click the folder) and run:\n"
         "      py -3 install.py\n"

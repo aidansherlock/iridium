@@ -14,7 +14,7 @@ Sports: **MLB · NFL · College Football · Soccer (EPL, MLS, La Liga, Bundeslig
 
 **Most common failure:** Python is missing, or it is installed but not on PATH, so double-clicking `install.py` opens a text editor or does nothing. Fix that in step 2 before anything else.
 
-1. If the zip came from a browser download, right-click **`Iridium.zip` > Properties**, tick **Unblock**, Apply, then extract. Skipping Unblock is the second most common failure on Windows 11.
+1. If the zip came from a browser download, right-click the downloaded **`iridium-<version>.zip`** (for example `iridium-0.11.0.zip`) **> Properties**, tick **Unblock**, Apply, then extract. Skipping Unblock is the second most common failure on Windows 11.
 2. Install Python 3.10 or newer from [python.org](https://www.python.org/downloads/) if you do not have it. In the installer tick **"Add python.exe to PATH"**. That is the only thing Iridium needs: no packages are downloaded. Confirm in Terminal with `py -3 --version` or `python --version`.
 3. Unzip the folder anywhere you own (for example `C:\Iridium` or Documents). Avoid Program Files.
 4. Double-click **`install.py`** once. It creates your settings file (`.env`), checks the installation, and builds **`Iridium.exe`** plus an **Iridium shortcut on your Desktop**. If double-click does nothing, Shift+right-click the folder > **Open in Terminal**, then run: `py -3 install.py` (or `python install.py`).
@@ -94,7 +94,7 @@ iridium/
   engine/     scan orchestration, board with eligibility, explain, backtest, settlement job
   alerts/     ntfy / Pushover / Telegram
   dashboard/  standard-library HTTP server + the web app (ES modules, design tokens, Source Sans 3)
-  tests/      227 tests (python -m pytest)
+  tests/      the automated tests (source repository only; the release zip leaves them out)
   newuser/    the new-user round, one module per fix (limits, cost, API key, doctor, sizing, support)
   features/   the improvement round, one module per item (why a desk stopped scanning, the depth view)
 packaging/    the optional PyInstaller recipe and the honest note about code signing
