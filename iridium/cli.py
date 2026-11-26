@@ -236,7 +236,7 @@ def cmd_close_capture(args, s: Settings) -> int:
     env = "demo" if getattr(args, "demo", False) or getattr(s, "demo", False) else "live"
     api = None
     if env == "live" and not s.live_possible:
-        print("close-capture: no ODDS_API_KEY, so nothing is fetched; started live decisions are graded from stored quotes")
+        print("close-capture: no ODDS_API_KEY, so nothing is fetched" + ("" if args.dry_run else "; started live decisions are graded from stored quotes"))
     elif env == "live" and not args.dry_run:
         from .data.odds_api import OddsAPI
         api = OddsAPI(s.odds_api_key, s.odds_regions, s.odds_markets, store=store)
