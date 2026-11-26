@@ -2,7 +2,7 @@
 
 This release works through the audit brief (`Iridium_Quant_Product_Audit_AI_Brief.md`) in its own order, engineering corrections first, then measured models, then the interface, and then the user's own interface list. Each stage below says what changed, why, what verifies it, and what is still limited. Test names refer to `iridium/tests/` in the source repository (the release zip does not include the tests); run `python -m pytest -q` from a source checkout (125 tests pass on 0.10.0).
 
-* **Tests at release (`overnight-fixes`):** 234 pass.
+* **Tests at release (`overnight-fixes`):** 252 pass.
 
 ---
 
@@ -12,9 +12,18 @@ This release works through the audit brief (`Iridium_Quant_Product_Audit_AI_Brie
 
 ---
 
-## After Round 16: close capture (2026-11-26)
+## Overnight 26 Nov (`overnight-fixes`, merging `preclose-capture`)
 
-`python -m iridium close-capture [--window-min 60] [--every MIN] [--dry-run] [--max-credits N]` fetches Pinnacle and each row's venue for games with open live decisions or paper orders starting within 60 minutes. It stores the prices as quotes, without duplicates, and close-grades decisions with the pre-registered CLV formula. Paper orders read the grade through `decision_id`. The same pass grades the game's ledger rows. `settle` now also close-grades started decisions, without fetching. Neither the ledger nor decisions accept a close from the scan that opened the row. New columns: `decisions.close_ts`, `decisions.close_reason`. Evidence: `test_close_capture.py` (4 tests; fail before, pass after); full suite 238 passed.
+| Item | What changed | Evidence |
+|---|---|---|
+| UTF-8 stdout | Piped or redirected output (`python -m iridium ... > file` on Windows' cp1252 console) is written as UTF-8 instead of failing on characters such as `−` and `·`. `.gitignore` now covers the embedded Python runtime files. | `test_cli_utf8.py` |
+| Paper CLV tile | Performance, Paper Orders shows mean paper CLV against the close, with n, the median, the share that beat it and a 95% bootstrap range (none below 30 closes). It reads "No Qualified Closes Yet" until a close is graded. | `test_paper_clv.py` (4) |
+| Close capture | `python -m iridium close-capture [--window-min 60] [--every MIN] [--dry-run] [--max-credits N]` fetches Pinnacle plus each row's venue for games with open live decisions or paper orders starting within the window. It stores the prices as ordinary quotes with no duplicates. The demo environment never fetches. Without a key it says so and fetches nothing. With `--every`, a failing pass does not end the loop. | `test_close_capture.py` (4), `test_close_capture_review.py` |
+| Decision close grading | Decisions are close-graded with the pre-registered formula `q_close + line_adj − 1/d_eff` (power devig, 60 min). `d_eff` is the stored fee-inclusive decimal. The fee had been charged twice for Kalshi and Polymarket. A close needs complete Pinnacle quotes with plausible clocks. A grade is provisional before the start. At the start it is final for that start time; a postponement grades it again. `--window-min` widens only the fetch. `settle` grades started decisions without fetching. Ledger rows stay on the app's own window and devig, so Signal CLV keeps one definition. New columns: `decisions.close_ts`, `close_reason`, `close_commence`. | `test_close_capture_review.py` (12; every test fails on `bf3a001`) |
+| Same-scan rule | Neither the ledger nor decisions accept a close from the scan that opened the row. The ledger looks only at scans of its own environment. | `test_ledger_never_closes_on_the_scan_that_fired`, `test_ledger_opening_scan_ignores_other_environments` |
+| Docs refresh | Version, test count and setup time are refreshed. The zip is named `iridium-<version>.zip` everywhere, `START_FAILED.txt` included. A scan costs 33 credits (27 odds + 6 scores, `scan.estimate_credits`). The docs say the tests are in the source repository, not the zip. | `test_start_failed_names_the_real_zip_file` |
+
+Full suite: 252 passed. The review behind the close-capture fixes is IRI-112.
 
 ---
 
@@ -24,7 +33,7 @@ This release works through the audit brief (`Iridium_Quant_Product_Audit_AI_Brie
 
 **Fix:** `paper.close_report()` joins `paper_orders.decision_id` to `decisions` and reports, per environment and run: orders, orders with a qualified close (`close_status='qualified'`, the ledger's meaning), mean and median CLV, share above zero, and a 95% bootstrap interval on the mean (2,000 resamples, fixed seed). Under 30 qualified closes the interval is "not enough data". Performance, Paper Orders shows it as one tile with n; the "?" help has one entry (`paper_clv`).
 
-**Evidence:** `test_paper_clv.py` (3 tests; fail before, pass after). Full suite 234 passed (231 before). **Not fixed:** nothing writes `decisions.close_fair`, `clv_points` or `close_status`. `settle_all()` grades the close into `signal_ledger` only, for events with signal rows. So the tile reads 0 qualified on live data until a step grades each paper order's decision against the last Pinnacle snapshot inside the 180-minute window (`research.qualified_close()` already does this for journal bets).
+**Evidence:** `test_paper_clv.py` (3 tests; fail before, pass after). Full suite 234 passed (231 before). **Since fixed:** at this commit nothing wrote `decisions.close_fair`, `clv_points` or `close_status`. Close capture (the "Overnight 26 Nov" entry above) now writes them.
 
 ---
 

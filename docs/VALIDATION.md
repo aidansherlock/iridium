@@ -2,7 +2,7 @@
 
 Everything below runs from the app folder with the Python that runs Iridium. The only extra package is `pytest` for the automated tests (`pip install pytest`). The automated tests live in the source repository (`iridium/tests/`); the release zip leaves them out, so section 1 runs from a source checkout, not from an extracted zip.
 
-## 1. The automated suite (234 tests)
+## 1. The automated suite (252 tests)
 
 ```
 python -m pytest -q
@@ -72,7 +72,7 @@ Results for this release: 18 of 18 interaction checks pass; the only console mes
 
 ### The new-user, improvement and type rounds (0.11.0)
 
-* `python -m pytest -q`: 234 tests pass on `overnight-fixes` (231 pass, 1 skipped on `2cc1e9e`).
+* `python -m pytest -q`: 252 tests pass on `overnight-fixes` after the `preclose-capture` merge (231 pass, 1 skipped on `2cc1e9e`).
 * `docs/qa/interaction_qa.py`: 100 of 100. `newuser/check.mjs`: 90 of 90. `improve/check.mjs`: 118 of 118.
 
 ### Investors and the invite-only beta (0.10.0)

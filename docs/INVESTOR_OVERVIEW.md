@@ -25,7 +25,7 @@ Recreational bettors are shown prices that quietly give the edge back: a display
 
 ## Measured (and how)
 
-* **Automated tests**: 234 pass on the 0.11.0 source (`python -m pytest -q` in the source repository; the tests are not shipped in the release zip); 23 of them are the round-10 regression tests for the pricing, exposure, calibration, replay, provider-failure, watch, snapshot, backup and presentation paths. Browser checks: 100 interaction checks and 49 feature checks pass against the demo dataset (details in `docs/VALIDATION.md`).
+* **Automated tests**: 252 pass on the 0.11.0 source (`python -m pytest -q` in the source repository; the tests are not shipped in the release zip); 23 of them are the round-10 regression tests for the pricing, exposure, calibration, replay, provider-failure, watch, snapshot, backup and presentation paths. Browser checks: 100 interaction checks and 49 feature checks pass against the demo dataset (details in `docs/VALIDATION.md`).
 * **Performance on the demo dataset** (Chromium in the QA container): first usable Home render 0.14 s with the intro disabled; Lens panel render 0.12 s; list filtering well inside 200 ms. These are container figures, not a fleet measurement.
 * **Calibration and Bet CLV** are reported inside the app per environment with the observation unit, horizon, cohort and sample sizes stated. The demo environment is synthetic and labelled Demo; its figures demonstrate the method, not performance. **No live calibration, CLV or return figure has been measured yet**: the live record starts when beta testers scan.
 * **Contrast**: 58 foreground and background pairs computed against WCAG 2.2 AA (`docs/qa/round10/contrast.md`); text pairs pass, decorative borders are documented as exempt.
