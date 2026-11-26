@@ -71,7 +71,7 @@ def run(settings: Any, store: Any, net: bool = False, ask_key: Optional[Callable
         checks.append(_item(
             "download_mark", "Download Mark", not motw,
             "Windows is not blocking these files as an untrusted download." if not motw else "Windows still marks Iridium as an untrusted download, which can stop scripts and shortcuts from running.",
-            "Right-click the original Iridium.zip > Properties > tick Unblock > OK, then unzip into a new folder.",
+            "Right-click the original iridium-<version>.zip you downloaded > Properties > tick Unblock > OK, then unzip into a new folder.",
             level="warning",
         ))
     except Exception:

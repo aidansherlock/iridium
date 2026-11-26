@@ -1,11 +1,11 @@
-# Stage 1 beta release checklist (0.10.0)
+# Stage 1 beta release checklist (0.11.0)
 
 Prepared for review on October 31, 2026. **Nothing here has been published, no tester has been invited and no service has been purchased.** Each line names an owner placeholder; fill the names before the release meeting.
 
 ## Release artefact
 
-- [x] Version reconciled: `iridium/__init__.py` and `pyproject.toml` both say **0.10.0**; the UI, `/api/status`, the feedback subject and `/overview` read it from one place.
-- [x] `python make_release.py` writes `dist/iridium-0.10.0.zip` from an **allowlist** (source, static assets, docs, launchers, `.env.example`; never `.env`, `data/`, databases, backups, caches, screenshots) and prints a SHA-256 next to it in `dist/iridium-0.10.0.sha256`.
+- [x] Version reconciled: `iridium/__init__.py` and `pyproject.toml` both say **0.11.0**; the UI, `/api/status`, the feedback subject and `/overview` read it from one place.
+- [x] `python make_release.py` writes `dist/iridium-0.11.0.zip` from an **allowlist** (source, static assets, docs, launchers, `.env.example`; never `.env`, `data/`, databases, backups, caches, screenshots) and prints a SHA-256 next to it in `dist/iridium-0.11.0.sha256`.
 - [ ] Owner: run `make_release.py` on the release machine, record the checksum in the invitation email.
 - [ ] Owner: platforms stated in the email: Windows 10+, macOS 12+ and Linux with Python 3.10 or newer; no compiled dependencies.
 

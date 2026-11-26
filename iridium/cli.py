@@ -8,6 +8,7 @@ Iridium command line.
   python -m iridium backtest        replay stored history and grade the signals
   python -m iridium serve --open    start the dashboard and open it in your browser
   python -m iridium settle          grade signals / decisions / journal from final scores
+  python -m iridium close-capture   fetch Pinnacle within 60 min of start and close-grade open decisions
   python -m iridium backup          copy the database to data/backups/
   python -m iridium demo-seed       load demo history so the ledger/backtest have data
   python -m iridium stats mlb       print the stat catalog for a sport
@@ -225,6 +226,31 @@ def cmd_settle(args, s: Settings) -> int:
     return 0
 
 
+def cmd_close_capture(args, s: Settings) -> int:
+    from .engine import close_capture as cc
+    from .engine.scan import apply_user_settings
+    store = Store(s.db_path)
+    s = apply_user_settings(s, store)
+    # demo only when asked for (--demo or demo mode set explicitly). Without an ODDS_API_KEY the pass still runs on
+    # the live record: it fetches nothing but grades started decisions from the quotes already stored.
+    env = "demo" if getattr(args, "demo", False) or getattr(s, "demo", False) else "live"
+    api = None
+    if env == "live" and not s.live_possible:
+        print("close-capture: no ODDS_API_KEY, so nothing is fetched" + ("" if args.dry_run else "; started live decisions are graded from stored quotes"))
+    elif env == "live" and not args.dry_run:
+        from .data.odds_api import OddsAPI
+        api = OddsAPI(s.odds_api_key, s.odds_regions, s.odds_markets, store=store)
+    kw = dict(window_min=args.window_min, dry_run=args.dry_run, max_credits=args.max_credits, environment=env)
+    if args.every and not args.dry_run:
+        try:
+            cc.loop(store, s, api, args.every, **kw)
+        except KeyboardInterrupt:
+            return 0
+    r = cc.run_pass(store, s, api, **kw)
+    print(json.dumps(r, indent=2, default=str) if args.json else cc.format_pass(r))
+    return 0
+
+
 def cmd_presentation(args, s: Settings) -> int:
     """Seed or reset the deterministic investor demo dataset (demo environment only)."""
     from .engine import presentation
@@ -297,7 +323,8 @@ def cmd_stats(args, s: Settings) -> int:
 
 
 def cmd_doctor(args, s: Settings) -> int:
-    print(banner())
+    if not getattr(args, "no_banner", False):        # install.py prints its own banner first
+        print(banner())
     print("  doctor")
     print(f"  mode: {s.mode()}  (ODDS_API_KEY {'set' if s.odds_api_key else 'missing'})")
     print(f"  sports: {', '.join(s.sports)}  venues: {', '.join(s.venues)}")
@@ -380,12 +407,21 @@ def build_parser() -> argparse.ArgumentParser:
     st.add_argument("sport", nargs="?")
     st.set_defaults(fn=cmd_stats)
     dr = sub.add_parser("doctor", help="check setup")
+    dr.add_argument("--no-banner", action="store_true", help=argparse.SUPPRESS)
     dr.set_defaults(fn=cmd_doctor)
     at = sub.add_parser("alert-test", help="send a test alert")
     at.set_defaults(fn=cmd_alert_test)
     se = sub.add_parser("settle", help="run the settlement job (grade signals, decisions and journal entries)")
     se.add_argument("--environment", help="live | demo | replay (default: the last scan's)")
     se.set_defaults(fn=cmd_settle)
+    cp = sub.add_parser("close-capture", help="fetch Pinnacle for games with open decisions starting soon and close-grade them (live only)")
+    cp.add_argument("--window-min", type=float, default=60.0, help="fetch games starting within this many minutes (default 60); a close qualifies only within the pre-registered 60")
+    cp.add_argument("--every", type=float, help="repeat every MIN minutes until stopped (Ctrl+C)")
+    cp.add_argument("--dry-run", action="store_true", help="print what would be fetched and the credit estimate; fetch and write nothing")
+    cp.add_argument("--max-credits", type=int, help="refuse any fetch that would take this pass past N credits")
+    cp.add_argument("--demo", action="store_true", help="demo environment: never fetches")
+    cp.add_argument("--json", action="store_true")
+    cp.set_defaults(fn=cmd_close_capture)
     bk = sub.add_parser("backup", help="write a consistent copy of the database")
     bk.add_argument("file", nargs="?", help="where to write the copy (default: data/backups/iridium-<timestamp>.sqlite)")
     bk.add_argument("--dest", help="same as FILE")
@@ -398,7 +434,18 @@ def build_parser() -> argparse.ArgumentParser:
     return p
 
 
+def _utf8_when_piped() -> None:
+    """A pipe gets the locale codec (cp1252 on Windows), so '·' arrives as junk; readers expect UTF-8."""
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            if not stream.isatty() and hasattr(stream, "reconfigure"):
+                stream.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
+
+
 def main(argv: Optional[List[str]] = None) -> int:
+    _utf8_when_piped()
     p = build_parser()
     args = p.parse_args(argv)
     logging.basicConfig(level=logging.INFO if args.verbose else logging.WARNING, format="%(levelname)s %(name)s: %(message)s")

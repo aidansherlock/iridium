@@ -1,6 +1,6 @@
 # Migration notes: older databases
 
-Iridium 0.10 uses database schema **version 5** (v4 added `paper_orders.tie_rule` and the paper-order ledger; v5 added the `watches` table). A database made by an earlier version is upgraded in place the first time 0.10 opens it (or by `python -m iridium migrate`). The upgrade only **adds** columns and tables and tags rows; it never deletes, rewrites or reinterprets historical values under new rules.
+Iridium 0.10 and 0.11 use database schema **version 5** (v4 added `paper_orders.tie_rule` and the paper-order ledger; v5 added the `watches` table). A database made by an earlier version is upgraded in place the first time 0.10 or later opens it (or by `python -m iridium migrate`). The upgrade only **adds** columns and tables and tags rows; it never deletes, rewrites or reinterprets historical values under new rules.
 
 ## The automatic backup
 

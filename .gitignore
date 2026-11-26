@@ -12,3 +12,12 @@
 __pycache__/
 *.pyc
 .pytest_cache/
+# Embedded runtime written by make_app.py (copied pythonw.exe, DLLs, ._pth files, launcher hook).
+/Iridium.exe
+/Iridium._pth
+/python3.dll
+/python3*.dll
+/python3*._pth
+/vcruntime140*.dll
+/iridium_app.pth
+/Lib/

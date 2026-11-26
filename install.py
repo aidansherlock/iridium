@@ -40,7 +40,7 @@ def main() -> int:
         root = Path(ROOT)
         if funnel.mark_of_the_web(root / "install.py") or funnel.mark_of_the_web(root / "README.md"):
             print("  Windows still has the download mark on these files.")
-            print("  Right-click the original Iridium.zip > Properties > tick Unblock > OK, then unzip into a new folder.")
+            print("  Right-click the original iridium-<version>.zip you downloaded > Properties > tick Unblock > OK, then unzip into a new folder.")
             print("  Continuing anyway.\n")
     except Exception as e:
         print(f"  (funnel stamp skipped: {e.__class__.__name__})")
@@ -52,24 +52,24 @@ def main() -> int:
     else:
         print("        .env already exists, leaving it alone.")
 
-    print("\n  [2/3] Checking the installation")
+    print("\n  [2/3] Checking the installation (technical details below; 'ODDS_API_KEY missing' just means demo mode, which is normal)")
     from iridium.cli import main as cli_main
     try:
-        cli_main(["doctor"])
+        cli_main(["doctor", "--no-banner"])          # this script already printed its own banner
     except SystemExit:
         pass
 
     print("\n  [3/3] Building Iridium.exe and the desktop shortcut")
     if os.name == "nt":
         import make_app
-        rc = make_app.build()
+        rc = make_app.build(standalone=False)       # this script prints the one "Done." below
         if rc != 0:
             print("\n  Iridium.exe could not be built, but nothing is broken: double-click  Iridium.pyw  (no window) or  Start Iridium.py  (with a window) to run it.")
             print("  If those also fail, open this folder in Terminal (Shift+right-click) and run:  py -3 install.py")
     else:
         print("        (Windows only.) Start Iridium with:  python -m iridium serve --open")
 
-    print("\n  Done. Next: double-click Iridium.exe, then press Scan on the Home screen (demo works with no API key).")
+    print("\n  Done. Next: double-click the Iridium shortcut on your Desktop, then press Scan (top right). Demo works with no API key.")
     return 0
 
 

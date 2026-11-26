@@ -47,6 +47,9 @@ def settle_all(store: Store, settings: Settings, environment: str, now: Optional
             if res:
                 n_res += ledger.grade_result(eid, ev.home, ev.away, res[0], res[1], spec.three_way, result_version=store.result_version(eid))
     n_dec = settle_decisions(store, environment)
+    if environment == "live":                     # close-grade started decisions (60-min pre-registered window); never fetches
+        from . import close_capture as cc
+        cc.grade_decisions(store, cc.started_unfinal_events(store, now), now, settings)
     from . import paper as paper_mod
     paper_mod.settle(store, environment)
     from ..journal import Journal

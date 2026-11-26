@@ -75,3 +75,9 @@ def test_successful_launch_clears_stale_start_failed(tmp_path):
     assert funnel.clear_start_failed(tmp_path) is True
     assert not failed.exists()
     assert funnel.clear_start_failed(tmp_path) is False  # already gone; second call is a no-op
+
+
+def test_start_failed_names_the_real_zip_file(tmp_path):
+    from iridium import __version__
+    text = funnel.write_start_failed(tmp_path, "x").read_text(encoding="utf-8")
+    assert f"iridium-{__version__}.zip" in text and "Iridium.zip" not in text

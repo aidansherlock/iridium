@@ -8,10 +8,11 @@ game, including:
   * Kalshi & Polymarket (region `us_ex`)     : prediction markets
   * Novig / ProphetX    (region `us_ex`)     : exchanges, useful for fair-price checks
 
-Credit cost = (#regions) x (#markets) per league per call. With the default
-3 regions x 3 markets that is 9 credits per league per scan. The free plan
-(500/month) covers ~55 scans of a single league, or ~7 full 8-sport scans;
-the $30/month plan covers a full scan every 30 minutes all day. Iridium
+Credit cost = (#regions) x (#markets) per league per call, plus 2 per league
+for scores. With the default 3 regions x 3 markets that is 11 credits per
+league per scan, 33 for the default NFL/NBA/NHL scope: the free plan
+(500/month) covers about 15 of those, a 20,000-credit plan about 20 a day
+(docs/DATA_SOURCES.md, "Credit budgeting"). Iridium
 tracks `x-requests-remaining` and shows it on the dashboard.
 
 Historical snapshots (`/historical/...`) cost 10x and are optional; Iridium
@@ -76,8 +77,11 @@ class OddsAPI:
         self._track()
         return parse_odds(data or [], league_key)
 
-    def event_odds(self, league_key: str, event_id: str, markets: Optional[str] = None) -> Optional[Snapshot]:
+    def event_odds(self, league_key: str, event_id: str, markets: Optional[str] = None, bookmakers: Optional[str] = None) -> Optional[Snapshot]:
         params = {"apiKey": self.key, "regions": self.regions, "markets": markets or self.markets, "oddsFormat": "decimal", "dateFormat": "iso"}
+        if bookmakers:                       # up to 10 bookmakers cost the same as one region
+            params["bookmakers"] = bookmakers
+            params.pop("regions", None)
         data = self.http.get_json(f"{BASE}/sports/{league_key}/events/{event_id}/odds", params)
         self._track()
         snaps = parse_odds([data] if isinstance(data, dict) else data, league_key)

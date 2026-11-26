@@ -114,7 +114,7 @@ def create_shortcut(link_path: str, target: str, workdir: str, icon: str, descri
 
 
 # ------------------------------------------------------------------ build
-def build() -> int:
+def build(standalone: bool = True) -> int:
     say("Building Iridium.exe")
     say()
     if os.name != "nt":
@@ -194,7 +194,8 @@ def build() -> int:
         except Exception as e:
             say(f"shortcut {dest} could not be created ({e}); Iridium.exe works without it")
     say()
-    say("Done. Double-click Iridium.exe (or the Iridium shortcut on your Desktop) to start.")
+    if standalone:                                   # install.py prints its own single "Done." line
+        say("Done. Double-click the Iridium shortcut on your Desktop (or \"Iridium (shortcut)\" in this folder) to start.")
     say("Iridium.exe keeps the Python icon on purpose: changing it would break the signature Smart App Control checks.")
     say("Re-run make_app.py after you update or reinstall Python.")
     return 0

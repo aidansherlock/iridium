@@ -1,8 +1,8 @@
 # Validation: how to check Iridium yourself
 
-Everything below runs from the app folder with the Python that runs Iridium. The only extra package is `pytest` for the automated tests (`pip install pytest`).
+Everything below runs from the app folder with the Python that runs Iridium. The only extra package is `pytest` for the automated tests (`pip install pytest`). The automated tests live in the source repository (`iridium/tests/`); the release zip leaves them out, so section 1 runs from a source checkout, not from an extracted zip.
 
-## 1. The automated suite (65 tests)
+## 1. The automated suite (252 tests)
 
 ```
 python -m pytest -q
@@ -69,6 +69,11 @@ Results for this release: 18 of 18 interaction checks pass; the only console mes
 * `interaction_qa.py` adds 21 checks on a 1440 screen: the quick drawer offers Expand; the Lens shows the list left and the analysis right with the three questions; the price ruler carries the quote, the no-vig price and the break-even; the venue ladder is priced through the engine and a click explains the calculation; the evidence has supports, challenges and unknown; selecting another row updates the panel in place with the list's scroll position and the filters kept; the timeline enters a labelled historical mode with a readout that names the recorded eligibility, and Return to Latest clears it; the dock takes two pins and opens an aligned comparison, then clears; the Lens collapses back to the drawer; Ctrl+K opens the command menu and navigates; the Journal keeps its context bar; the Scan button reports the processing state and the since-your-last-scan summary appears; glow Off applies.
 * `shots.py` adds the Lens, the Lens timeline, the comparison, the command menu, the phone filter sheet and the Journal bet context at every viewport it runs.
 * `iridium/tests/test_lens.py`: the ladder reproduces the board's EV and edge for the best venue, lists same-contract quotes first and raises for an unknown selection; history is scoped to the environment and lists journal entries linked to decisions; a journal entry's context carries its decision (without the raw payload) and a closing-line status.
+
+### The new-user, improvement and type rounds (0.11.0)
+
+* `python -m pytest -q`: 252 tests pass on `overnight-fixes` after the `preclose-capture` merge (231 pass, 1 skipped on `2cc1e9e`).
+* `docs/qa/interaction_qa.py`: 100 of 100. `newuser/check.mjs`: 90 of 90. `improve/check.mjs`: 118 of 118.
 
 ### Investors and the invite-only beta (0.10.0)
 
