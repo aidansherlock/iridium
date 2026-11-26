@@ -49,3 +49,14 @@ def test_ci_at_30_qualified_closes(tmp_path):
     lo, hi = c["ci95"]
     assert lo <= c["mean_clv_points"] <= hi
     assert paper.report(st, "live")["clv"]["ci95"] == [lo, hi]     # fixed seed: same data, same interval
+
+
+def test_paper_clv_tile_copy():
+    """IRI-112 #13: the tile says what it counts ("With A Close", not "Orders Closed", which reads as settled),
+    the unit is not repeated in the label, and the empty state is a sentence, not a row of N/As."""
+    from pathlib import Path
+    js = (Path(paper.__file__).resolve().parents[1] / "dashboard" / "static" / "js" / "pages" / "performance.js").read_text(encoding="utf-8")
+    line = next(l for l in js.splitlines() if 'T("paper_clv"' in l)
+    assert "Orders Closed" not in line and "With A Close" in line
+    assert 'T("paper_clv", "Avg. Paper CLV")' in line
+    assert "No Qualified Closes Yet" in line
