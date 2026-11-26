@@ -4,6 +4,16 @@ This release works through the audit brief (`Iridium_Quant_Product_Audit_AI_Brie
 
 ---
 
+## After Round 16: paper orders against the close (2026-11-25)
+
+**Gap:** `paper.report()` never read the close, so a paper record could not show whether it beat it.
+
+**Fix:** `paper.close_report()` joins `paper_orders.decision_id` to `decisions` and reports, per environment and run: orders, orders with a qualified close (`close_status='qualified'`, the ledger's meaning), mean and median CLV, share above zero, and a 95% bootstrap interval on the mean (2,000 resamples, fixed seed). Under 30 qualified closes the interval is "not enough data". Performance, Paper Orders shows it as one tile with n; the "?" help has one entry (`paper_clv`).
+
+**Evidence:** `test_paper_clv.py` (3 tests; fail before, pass after). Full suite 234 passed (231 before). **Not fixed:** nothing writes `decisions.close_fair`, `clv_points` or `close_status`. `settle_all()` grades the close into `signal_ledger` only, for events with signal rows. So the tile reads 0 qualified on live data until a step grades each paper order's decision against the last Pinnacle snapshot inside the 180-minute window (`research.qualified_close()` already does this for journal bets).
+
+---
+
 ## Round 16: the type round (0.11.0, 2026-11-20)
 
 The interface's typography, retuned as one system instead of 278 separate decisions. The face is Geist again, with Geist Mono for figures; the brief asked to "keep Geist", but the interface had been Source Sans 3 since Round 12, so this is a change of face as well as a tuning. Nothing in the engine, the server or the data changed. The rules are written down in `docs/BRAND.md` (Type), which had named Inter.

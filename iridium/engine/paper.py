@@ -100,7 +100,43 @@ def report(store: Store, environment: str, run_id: Optional[str] = None, sport: 
             "settled": len(settled), "wins": wins, "losses": losses, "pushes": sum(1 for r in settled if r["result"] == "PUSH"),
             "win_rate": (wins / (wins + losses)) if (wins + losses) else None, "profit": round(profit, 2), "staked": round(staked, 2),
             "roi": (profit / staked) if staked else None, "max_drawdown": round(dd, 2), "open": sum(1 for r in rows if r["status"] == "open"),
-            "rows": rows[:limit], "note": "Unique paper orders under the entry policy: one order per selection the first time it is eligible, at the quoted price and the approved stake. Repeated scans never add fills. Not your bets."}
+            "rows": rows[:limit], "clv": close_report(store, environment, run_id, sport),
+            "note": "Unique paper orders under the entry policy: one order per selection the first time it is eligible, at the quoted price and the approved stake. Repeated scans never add fills. Not your bets."}
+
+
+CLV_CI_MIN_N = 30           # below this many qualified closes the interval is not reported
+CLV_BOOT_RESAMPLES = 2000
+CLV_BOOT_SEED = 20261125
+
+
+def close_report(store: Store, environment: str, run_id: Optional[str] = None, sport: Optional[str] = None) -> Dict[str, object]:
+    """CLV vs the close for paper orders, read from each order's linked decision. Only close_status='qualified' counts
+    (the same meaning the signal ledger uses); orders without a linked decision or a qualified close stay unknown."""
+    run_id = run_id or environment
+    q = ("SELECT p.id, d.clv_points, d.close_status FROM paper_orders p LEFT JOIN decisions d ON d.id = p.decision_id "
+         "WHERE p.environment=? AND p.run_id=?")
+    args: List[object] = [environment, run_id]
+    if sport:
+        q += " AND p.sport=?"
+        args.append(sport)
+    rows = store.query(q, args)
+    xs = sorted(float(r["clv_points"]) for r in rows if r["close_status"] == "qualified" and r["clv_points"] is not None)
+    n = len(xs)
+    out: Dict[str, object] = {"n_orders": len(rows), "n_with_qualified_close": n, "mean_clv_points": None, "median_clv_points": None,
+                              "beat_close_share": None, "ci95": None, "ci95_status": "not enough data", "ci_min_n": CLV_CI_MIN_N}
+    if not n:
+        return out
+    mean = sum(xs) / n
+    out["mean_clv_points"] = round(mean, 6)
+    out["median_clv_points"] = round(xs[n // 2] if n % 2 else (xs[n // 2 - 1] + xs[n // 2]) / 2.0, 6)
+    out["beat_close_share"] = round(sum(1 for x in xs if x > 0) / n, 4)
+    if n >= CLV_CI_MIN_N:
+        import random
+        rng = random.Random(CLV_BOOT_SEED)
+        means = sorted(sum(rng.choice(xs) for _ in range(n)) / n for _ in range(CLV_BOOT_RESAMPLES))
+        out["ci95"] = [round(means[int(0.025 * CLV_BOOT_RESAMPLES)], 6), round(means[int(0.975 * CLV_BOOT_RESAMPLES) - 1], 6)]
+        out["ci95_status"] = "ok"
+    return out
 
 
 # ------------------------------------------------------------------ chronological replay of the whole policy
