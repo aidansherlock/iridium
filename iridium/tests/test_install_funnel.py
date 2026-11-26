@@ -1,13 +1,21 @@
 """IRI-70: install funnel stamps (setup -> first launch -> first scan) and the plain START_FAILED note."""
 import json
 
+from iridium import config
 from iridium.config import Settings
 from iridium.dashboard.server import create_app
 from iridium.features import funnel
 
 
+def _point_data_dir(monkeypatch, path):
+    """Funnel stamps follow config.DATA_DIR (resolved once at import; tests override it)."""
+    path.mkdir(parents=True, exist_ok=True)
+    monkeypatch.setenv("IRIDIUM_DATA_DIR", str(path))
+    monkeypatch.setattr(config, "DATA_DIR", path)
+
+
 def test_stamps_are_once_only_and_report_seconds(tmp_path, monkeypatch):
-    monkeypatch.setenv("IRIDIUM_DATA_DIR", str(tmp_path))
+    _point_data_dir(monkeypatch, tmp_path)
     a = funnel.stamp("install_started", when="2026-11-21T12:00:00Z")
     b = funnel.stamp("install_started", when="2026-11-21T12:99:00Z")          # second call must not overwrite
     assert a["install_started"] == b["install_started"] == "2026-11-21T12:00:00Z"
@@ -22,7 +30,7 @@ def test_stamps_are_once_only_and_report_seconds(tmp_path, monkeypatch):
 
 
 def test_diagnostics_include_the_funnel_and_a_demo_scan_closes_it(tmp_path, monkeypatch):
-    monkeypatch.setenv("IRIDIUM_DATA_DIR", str(tmp_path))
+    _point_data_dir(monkeypatch, tmp_path)
     funnel.stamp("install_started", when="2026-11-21T10:00:00Z")
     app = create_app(Settings(db_path=tmp_path / "t.sqlite", odds_api_key=""))
     funnel.stamp("first_launch", app.store, when="2026-11-21T10:01:00Z")
@@ -32,6 +40,25 @@ def test_diagnostics_include_the_funnel_and_a_demo_scan_closes_it(tmp_path, monk
     assert f["stage"] == "scanned" and f["install_started"] and f["first_launch"] and f["first_scan"]
     assert f["seconds_install_to_scan"] is not None and f["seconds_install_to_scan"] >= 0
     assert "odds_api_key" not in json.dumps(d).lower() or d["settings"]["odds_api_configured"] is False
+
+
+def test_stamps_land_in_config_data_dir_when_app_folder_not_writable(tmp_path, monkeypatch):
+    """IRI-108: when config falls back off a non-writable app folder, funnel stamps follow DATA_DIR."""
+    app_data = tmp_path / "Program Files" / "Iridium" / "data"
+    app_data.mkdir(parents=True)
+    # What config.py sets after ROOT/data.mkdir raises OSError (e.g. Program Files).
+    fallback = tmp_path / "home" / "Iridium" / "data"
+    fallback.mkdir(parents=True)
+    monkeypatch.delenv("IRIDIUM_DATA_DIR", raising=False)
+    monkeypatch.setattr(config, "DATA_DIR", fallback)
+
+    out = funnel.stamp("install_started", when="2026-11-21T15:00:00Z")
+    assert out["install_started"] == "2026-11-21T15:00:00Z"
+    assert funnel._data_dir() == fallback
+    stamp_path = fallback / "install_funnel.json"
+    assert stamp_path.is_file()
+    assert json.loads(stamp_path.read_text(encoding="utf-8"))["install_started"] == "2026-11-21T15:00:00Z"
+    assert not (app_data / "install_funnel.json").exists()
 
 
 def test_start_failed_file_names_python_and_unblock(tmp_path):

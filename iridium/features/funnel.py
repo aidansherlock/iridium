@@ -1,7 +1,7 @@
 """Install funnel: time from first setup to first successful scan.
 
 Stamps live in two places so a desk that never finishes setup still leaves a trail:
-  * data/install_funnel.json next to the app (written by install.py and the launcher before the DB exists)
+  * install_funnel.json under config.DATA_DIR (same folder as the DB; falls back to ~/Iridium/data when the app folder is not writable)
   * store meta keys (once the dashboard is up), which ride along in redacted diagnostics
 
 Nothing is sent anywhere. Seconds between stamps answer: how long did unzip-to-scan take, and where did it stop.
@@ -23,12 +23,10 @@ def _now() -> str:
 
 
 def _data_dir() -> Path:
-    env = os.environ.get("IRIDIUM_DATA_DIR")
-    if env:
-        return Path(env)
-    # app dir / data: same rule as the launcher
-    app = Path(__file__).resolve().parents[2]
-    return app / "data"
+    # Same resolved folder as the DB and the rest of the app (IRIDIUM_DATA_DIR, or
+    # <app>/data, or ~/Iridium/data when the app folder is not writable).
+    from ..config import DATA_DIR
+    return Path(DATA_DIR)
 
 
 def file_path() -> Path:
