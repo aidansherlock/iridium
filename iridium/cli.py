@@ -231,9 +231,13 @@ def cmd_close_capture(args, s: Settings) -> int:
     from .engine.scan import apply_user_settings
     store = Store(s.db_path)
     s = apply_user_settings(s, store)
-    env = "demo" if getattr(args, "demo", False) or s.mode() != "live" else "live"
+    # demo only when asked for (--demo or demo mode set explicitly). Without an ODDS_API_KEY the pass still runs on
+    # the live record: it fetches nothing but grades started decisions from the quotes already stored.
+    env = "demo" if getattr(args, "demo", False) or getattr(s, "demo", False) else "live"
     api = None
-    if env == "live" and not args.dry_run:
+    if env == "live" and not s.live_possible:
+        print("close-capture: no ODDS_API_KEY, so nothing is fetched; started live decisions are graded from stored quotes")
+    elif env == "live" and not args.dry_run:
         from .data.odds_api import OddsAPI
         api = OddsAPI(s.odds_api_key, s.odds_regions, s.odds_markets, store=store)
     kw = dict(window_min=args.window_min, dry_run=args.dry_run, max_credits=args.max_credits, environment=env)
@@ -409,7 +413,7 @@ def build_parser() -> argparse.ArgumentParser:
     se.add_argument("--environment", help="live | demo | replay (default: the last scan's)")
     se.set_defaults(fn=cmd_settle)
     cp = sub.add_parser("close-capture", help="fetch Pinnacle for games with open decisions starting soon and close-grade them (live only)")
-    cp.add_argument("--window-min", type=float, default=60.0, help="games starting within this many minutes (default 60, the pre-registered close window)")
+    cp.add_argument("--window-min", type=float, default=60.0, help="fetch games starting within this many minutes (default 60); a close qualifies only within the pre-registered 60")
     cp.add_argument("--every", type=float, help="repeat every MIN minutes until stopped (Ctrl+C)")
     cp.add_argument("--dry-run", action="store_true", help="print what would be fetched and the credit estimate; fetch and write nothing")
     cp.add_argument("--max-credits", type=int, help="refuse any fetch that would take this pass past N credits")

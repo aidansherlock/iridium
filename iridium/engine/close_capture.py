@@ -10,19 +10,25 @@ time instead (`python -m iridium close-capture --every 15`). Each pass:
      endpoint when a league has one game; credits = markets x ceil(books / 10) per call;
   3. stores them as ordinary quotes with their three clocks, unless the prices are identical to what is
      already stored (a repeat pass with no new price adds nothing);
-  4. close-grades the decisions (pre-registration formula, CLV_i = q_close + line_adj - 1/d_eff) and the
-     signal-ledger rows of those games, and finalizes rows whose game has started.
+  4. close-grades the decisions (pre-registration formula, CLV_i = q_close + line_adj - 1/d_eff) and finalizes
+     every decision whose game has started. Signal-ledger rows are close-graded by `settle` at the start with the
+     app's own window and devig (one definition for all of Signal CLV); the quotes stored here are its closes too.
 
 Honesty rules (docs/prereg/CLV_PREREGISTRATION_2026-11-21.md section 3):
   * the close is the LATEST pre-start snapshot carrying Pinnacle for the market; it is never replaced by an
     older one. If that latest snapshot fails a condition, the row is close-ungraded with the reason;
   * qualified only if fetched within the window before the start, after the scan that opened the row
     finished (a price from the opening scan is never its own close), with every Pinnacle outcome quoted;
-  * before the start a qualified close is provisional and is replaced only by a LATER snapshot;
+  * before the start a qualified close is provisional and is replaced only by a LATER snapshot; at or after the
+    start every grade is finalized once against the latest pre-start snapshot and the start time as then stored
+    (re-graded if the start moves, e.g. a postponement), so a provisional close never survives a later failing one;
+  * qualification always uses the pre-registered 60 min; --window-min only widens which games are fetched;
+  * a Pinnacle quote whose clocks are impossible (book time after our capture) is never a qualified close;
   * the demo environment never fetches.
 """
 from __future__ import annotations
 
+import json
 import logging
 import math
 import time
@@ -34,8 +40,9 @@ from ..core.clv import CLVRecord
 from ..data.store import Store
 from ..markets import PREDICTION_MARKETS
 from ..markets import view as mview
+from ..markets.view import clock_error
 from ..models import Event, Snapshot, parse_iso, utcnow
-from ..signals.ledger import Ledger, opening_scan_end, point_value
+from ..signals.ledger import opening_scan_end, point_value
 
 log = logging.getLogger("iridium.close_capture")
 
@@ -51,7 +58,7 @@ def select_targets(store: Store, now: datetime, window_min: float = WINDOW_MIN_D
     hi = now + timedelta(minutes=window_min)
     out: Dict[str, Dict[str, Any]] = {}
     rows = list(store.query("SELECT d.id, d.event_id, d.market, d.venue, 'decision' AS kind FROM decisions d WHERE d.environment=? AND d.run_id=? AND d.result IS NULL", (ENV, RUN)))
-    rows += list(store.query("SELECT p.id, p.event_id, p.market, p.venue, 'order' AS kind FROM paper_orders p WHERE p.environment=? AND p.run_id=? AND p.status='open'", (ENV, RUN)))
+    rows += list(store.query("SELECT p.id, p.event_id, p.market, p.venue, 'order' AS kind FROM paper_orders p WHERE p.environment=? AND p.run_id=? AND p.status='open' AND p.decision_id IS NOT NULL", (ENV, RUN)))
     for r in rows:
         if r["market"] not in GAME_MARKETS:
             continue
@@ -105,45 +112,65 @@ def _pinnacle_complete(snap: Snapshot, market: str, three_way: bool) -> bool:
     return len({q.outcome for q in snap.quotes if q.book == "pinnacle" and q.market == market}) >= need
 
 
+def _pinnacle_clock_error(snap: Snapshot, market: str) -> str:
+    for q in snap.quotes:
+        if q.book == "pinnacle" and q.market == market:
+            err = clock_error(q.source_ts, q.captured_ts or snap.ts, snap.ts)
+            if err:
+                return err
+    return ""
+
+
 def close_snapshot(store: Store, ev: Event, market: str) -> Optional[Snapshot]:
     """The latest snapshot at or before the start that carries any Pinnacle price for this market."""
     cands = [s for s in store.snapshots(ev.id) if s.ts <= ev.commence and any(q.book == "pinnacle" and q.market == market for q in s.quotes)]
     return cands[-1] if cands else None
 
 
-def d_eff(venue: str, decimal: float, stake: Optional[float], settings=None) -> Tuple[Optional[float], Optional[str]]:
-    """Effective decimal at the open after venue fees (pre-registration section 2). (None, reason) when unknown."""
+def d_eff(venue: str, decimal: float, payload: Optional[Any] = None) -> Tuple[Optional[float], Optional[str]]:
+    """Effective decimal at the open after venue fees (pre-registration section 2). (None, reason) when unknown.
+
+    decisions.decimal is already the fee-inclusive effective decimal (models.VenuePrice.decimal, built in
+    markets/bridge.py from the fill price plus the fee at the intended size), so it IS d_eff. Charging the fee
+    again here would bias every prediction-market CLV down by about the fee per contract. A prediction-market
+    decision whose fee was unknown at the open (fee_known False, so its decimal carries no fee) is not graded."""
     venue = (venue or "").lower()
-    if venue not in PREDICTION_MARKETS:
-        return float(decimal), None
-    from ..core.ev import kalshi_fee, polymarket_fee
-    p = 1.0 / float(decimal)
-    c = max(1, math.floor(float(stake or 0) / p))
-    if venue == "kalshi":
-        fee = kalshi_fee(p, c, float(getattr(settings, "kalshi_fee_rate", 0.07) or 0.07))
-    else:
-        fee = polymarket_fee(p, c, getattr(settings, "polymarket_fee_rate", None))
-        if fee is None:
-            return None, "venue fee rate unknown"
-    return c / (c * p + fee), None
+    if venue in PREDICTION_MARKETS:
+        try:
+            bv = (json.loads(payload) if isinstance(payload, str) else (payload or {})).get("best_venue")
+        except (ValueError, AttributeError):
+            bv = None
+        if isinstance(bv, dict) and bv.get("fee_known") is False:
+            return None, "venue fee unknown at the open"
+    return float(decimal), None
 
 
-def grade_decision(store: Store, d: Dict[str, Any], now: datetime, window_min: float = WINDOW_MIN_DEFAULT, settings=None) -> Optional[Dict[str, Any]]:
-    """The close grade for one decision, or None when nothing should be written yet (game not started and no
-    qualified close so far). Never returns a grade older than the one already stored."""
+def is_final(d: Dict[str, Any], ev: Event) -> bool:
+    """A decision's close grade is final once written at or after the start, for the start time it was written for."""
+    return bool(d.get("close_commence")) and d.get("close_status") is not None and parse_iso(d["close_commence"]) == ev.commence
+
+
+def grade_decision(store: Store, d: Dict[str, Any], now: datetime, settings=None) -> Optional[Dict[str, Any]]:
+    """The close grade for one decision, or None when nothing should be written (before the start: no snapshot newer
+    than the provisional grade; after the start: already final for this start time). Qualification always uses the
+    pre-registered WINDOW_MIN_DEFAULT, whatever window was used to pick the games to fetch."""
+    window_min = WINDOW_MIN_DEFAULT
     ev = store.get_event(d["event_id"])
     if not ev:
         return None
     started = ev.commence <= now
+    if started and is_final(d, ev):
+        return None
     spec = sports.get(ev.sport)
+    fin = {"close_commence": ev.commence.isoformat()} if started else {}
     snap = close_snapshot(store, ev, d["market"])
     if snap is None:
-        return {"close_status": "unavailable", "close_reason": "no qualified close: no Pinnacle snapshot of this market before the start"} if started else None
+        return dict(fin, close_status="unavailable", close_reason="no qualified close: no Pinnacle snapshot of this market before the start") if started else None
     prev = parse_iso(d["close_ts"]) if d.get("close_ts") else None
-    if prev is not None and snap.ts <= prev and d.get("close_status") in ("qualified", "unqualified", "unavailable"):
-        return None                                                       # same or older snapshot: already graded on it
+    if not started and prev is not None and snap.ts <= prev and d.get("close_status") in ("qualified", "unqualified", "unavailable"):
+        return None                                                       # provisional, and no newer snapshot yet
     gap = (ev.commence - snap.ts).total_seconds() / 60.0
-    base = {"close_ts": snap.ts.isoformat()}
+    base = dict(fin, close_ts=snap.ts.isoformat())
     def ungraded(reason: str) -> Optional[Dict[str, Any]]:
         return dict(base, close_status="unqualified", close_reason=reason) if started else None
     opened = opening_scan_end(store, d.get("created"), d.get("scan_id"))
@@ -153,13 +180,16 @@ def grade_decision(store: Store, d: Dict[str, Any], now: datetime, window_min: f
         return ungraded(f"no qualified close: last pre-start Pinnacle snapshot is {gap:.0f} min before the start (window {window_min:.0f} min)")
     if not _pinnacle_complete(snap, d["market"], spec.three_way):
         return ungraded("market missing at the close: Pinnacle does not quote every outcome")
+    cerr = _pinnacle_clock_error(snap, d["market"])
+    if cerr:
+        return ungraded(f"other: clock error at the close ({cerr})")
     mv = mview.build(snap, d["market"], PREREG_DEVIG, spec.three_way)
     ov = mv.outcomes.get(d["side"]) if mv else None
     if ov is None or ov.pinnacle is None or ov.fair is None or ov.fair_source != "pinnacle":
         return ungraded("market missing at the close: no Pinnacle price for this side at its main line")
     if not d.get("decimal"):
         return ungraded("other: the decision has no price")
-    de, why = d_eff(d.get("venue"), d["decimal"], d.get("stake"), settings)
+    de, why = d_eff(d.get("venue"), d["decimal"], d.get("payload"))
     if de is None:
         return ungraded(f"other: {why}")
     line_adj = 0.0
@@ -173,44 +203,33 @@ def grade_decision(store: Store, d: Dict[str, Any], now: datetime, window_min: f
                 close_reason=f"q_close={ov.fair:.4f} line_adj={line_adj:+.4f} d_eff={de:.4f} close {gap:.0f} min before the start")
 
 
-def grade_decisions(store: Store, event_ids: Sequence[str], now: datetime, window_min: float = WINDOW_MIN_DEFAULT, settings=None) -> Dict[str, int]:
+def grade_decisions(store: Store, event_ids: Sequence[str], now: datetime, settings=None) -> Dict[str, int]:
     out = {"qualified": 0, "unqualified": 0, "unavailable": 0}
     rows = [r for eid in event_ids for r in store.query("SELECT * FROM decisions WHERE environment=? AND run_id=? AND market IN ('h2h','spreads','totals') AND event_id=?", (ENV, RUN, eid))]
     for r in rows:
-        g = grade_decision(store, dict(r), now, window_min, settings)
+        g = grade_decision(store, dict(r), now, settings)
         if not g:
             continue
-        store.execute("UPDATE decisions SET close_status=?, close_reason=?, close_ts=?, close_fair=?, clv_points=? WHERE id=?",
-                      (g["close_status"], g.get("close_reason"), g.get("close_ts"), g.get("close_fair"), g.get("clv_points"), r["id"]))
+        store.execute("UPDATE decisions SET close_status=?, close_reason=?, close_ts=?, close_fair=?, clv_points=?, close_commence=? WHERE id=?",
+                      (g["close_status"], g.get("close_reason"), g.get("close_ts"), g.get("close_fair"), g.get("clv_points"), g.get("close_commence"), r["id"]))
         out[g["close_status"]] += 1
     return out
 
 
-def grade_ledger(store: Store, ev: Event, now: datetime, window_min: float = WINDOW_MIN_DEFAULT) -> int:
-    """Pre-start signal-ledger close grading of a captured game through Ledger.grade_close (the existing logic) with
-    this window. A grade written by an earlier pass is cleared and redone only when a LATER snapshot exists. Games
-    that start without such a grade are left to `settle` (the app's own window), as before."""
-    if ev.commence <= now:
-        return 0
-    spec = sports.get(ev.sport)
-    pre = [s for s in store.snapshots(ev.id) if s.ts <= ev.commence and any(q.book == "pinnacle" for q in s.quotes)]
-    if not pre:
-        return 0
-    snap = pre[-1]
-    if (ev.commence - snap.ts).total_seconds() / 60.0 > window_min:
-        return 0
-    rows = store.query("SELECT id, fired_at FROM signal_ledger WHERE event_id=? AND environment=? AND run_id=? AND result IS NULL "
-                       "AND (close_status IS NULL OR (close_status IN ('qualified','unqualified','unavailable') AND COALESCE(close_ts, graded_at, '')<?))",
-                       (ev.id, ENV, RUN, snap.ts.isoformat()))
-    if not rows or any((opening_scan_end(store, r["fired_at"]) or snap.ts) >= snap.ts for r in rows):
-        return 0                              # nothing newer, or a row would be graded on its own scan: wait for a later capture
-    for r in rows:
-        store.execute("UPDATE signal_ledger SET close_status=NULL, close_reason=NULL, close_fair=NULL, clv_points=NULL, close_ts=NULL WHERE id=?", (r["id"],))
-    vs = mview.all_markets(snap, PREREG_DEVIG, spec.three_way)
-    close = {m: {side: ov.fair for side, ov in mv.outcomes.items() if ov.fair is not None and ov.fair_source == "pinnacle"}
-             for m, mv in vs.items() if _pinnacle_complete(snap, m, spec.three_way)}
-    points = {m: {side: (ov.pinnacle.point if ov.pinnacle else ov.point) for side, ov in mv.outcomes.items()} for m, mv in vs.items()}
-    return Ledger(store, ENV, window_min).grade_close(ev.id, close, points, ev.sport, close_ts=snap.ts, commence=ev.commence)
+def started_unfinal_events(store: Store, now: datetime) -> List[str]:
+    """Games that have started (compared as datetimes, not ISO strings) and still hold a live decision whose close
+    grade is not final for the game's current start time."""
+    out, evs = set(), {}
+    for r in store.query("SELECT event_id, close_status, close_commence FROM decisions WHERE environment=? AND run_id=? AND market IN ('h2h','spreads','totals')", (ENV, RUN)):
+        eid = r["event_id"]
+        if eid in out:
+            continue
+        if eid not in evs:
+            evs[eid] = store.get_event(eid)
+        ev = evs[eid]
+        if ev and ev.commence <= now and not is_final(dict(r), ev):
+            out.add(eid)
+    return sorted(out)
 
 
 # ------------------------------------------------------------------ one pass
@@ -229,7 +248,7 @@ def run_pass(store: Store, settings, api=None, now: Optional[datetime] = None, w
              max_credits: Optional[int] = None, environment: str = "live") -> Dict[str, Any]:
     now = now or utcnow()
     out: Dict[str, Any] = {"now": now.isoformat(), "window_min": window_min, "dry_run": dry_run, "environment": environment, "calls": [], "fetched": 0,
-                           "quotes_saved": 0, "skipped": [], "graded": {}, "ledger_graded": 0}
+                           "quotes_saved": 0, "skipped": [], "graded": {}}
     if environment != "live":
         out["skipped"].append("demo environment never fetches")
         return out
@@ -274,22 +293,21 @@ def run_pass(store: Store, settings, api=None, now: Optional[datetime] = None, w
             out["quotes_saved"] += save_if_new(store, s)
     out["spent_estimate"] = spent
     out["remaining_after"] = getattr(api, "remaining", None) if api is not None else None
-    # grade: the in-window games just captured, and any started game still holding ungraded rows
-    started = [r[0] for r in store.query("SELECT DISTINCT d.event_id FROM decisions d JOIN events e ON e.id=d.event_id WHERE d.environment=? AND d.run_id=? "
-                                         "AND d.close_status IS NULL AND d.market IN ('h2h','spreads','totals') AND e.commence<=?", (ENV, RUN, now.isoformat()))]
-    eids = sorted(set(targets) | set(started))
-    out["graded"] = grade_decisions(store, eids, now, window_min, settings)
-    for eid in targets:
-        ev = store.get_event(eid)                 # the commence time as the provider now reports it
-        if ev:
-            out["ledger_graded"] += grade_ledger(store, ev, now, window_min)
+    # grade: the in-window games just captured, and every started game whose decisions are not final yet
+    eids = sorted(set(targets) | set(started_unfinal_events(store, now)))
+    out["graded"] = grade_decisions(store, eids, now, settings)
     return out
 
 
 def loop(store: Store, settings, api, every_min: float, **kw) -> None:
+    """Repeat passes until stopped. One failing pass (sqlite busy during a scan, a network error) is reported and the
+    loop carries on; only Ctrl+C ends it."""
     while True:
-        r = run_pass(store, settings, api, **kw)
-        print(format_pass(r), flush=True)
+        try:
+            print(format_pass(run_pass(store, settings, api, **kw)), flush=True)
+        except Exception as e:
+            log.exception("close-capture pass failed")
+            print(f"close-capture pass failed at {utcnow().isoformat()}: {e}; retrying next pass", flush=True)
         time.sleep(max(60.0, every_min * 60.0))
 
 
@@ -304,7 +322,7 @@ def format_pass(r: Dict[str, Any]) -> str:
     if "estimate" in r:
         lines.append(f"  estimate: {r['estimate']} credits" + (f"  ({r['credits']})" if r.get("credits") else ""))
     if not r["dry_run"]:
-        lines.append(f"  fetched {r['fetched']} call(s), saved {r['quotes_saved']} new quotes; decisions graded {r['graded']}; ledger rows graded {r['ledger_graded']}"
+        lines.append(f"  fetched {r['fetched']} call(s), saved {r['quotes_saved']} new quotes; decisions graded {r['graded']}"
                      + (f"; credits remaining {r['remaining_after']}" if r.get("remaining_after") is not None else ""))
     for s in r["skipped"]:
         lines.append(f"  skipped: {s}")

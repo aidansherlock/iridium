@@ -126,7 +126,7 @@ class Ledger:
                 self.store.execute("UPDATE signal_ledger SET close_status='unavailable', close_reason=?, graded_at=COALESCE(graded_at, ?) WHERE id=?",
                                    ("no Pinnacle reference for this side at the close", utcnow().isoformat(), r["id"]))
                 continue
-            opened = opening_scan_end(self.store, r["fired_at"])
+            opened = opening_scan_end(self.store, r["fired_at"], environment=self.environment)
             if close_ts is not None and opened is not None and close_ts <= opened:
                 # the "close" is a price from the scan that fired the signal (or earlier): not a close for this signal
                 self.store.execute("UPDATE signal_ledger SET close_status='unqualified', close_reason=?, close_ts=?, graded_at=COALESCE(graded_at, ?) WHERE id=?",
@@ -343,7 +343,7 @@ def _bucket_stats(sub: List[Dict[str, object]]) -> Dict[str, object]:
             "avg_clv_points": (sum(graded) / len(graded)) if graded else None, "small_sample": len(res) < 10}
 
 
-def opening_scan_end(store: Store, opened_at: Optional[str], scan_id: Optional[int] = None) -> Optional[datetime]:
+def opening_scan_end(store: Store, opened_at: Optional[str], scan_id: Optional[int] = None, environment: Optional[str] = None) -> Optional[datetime]:
     """When the scan that opened a signal or decision finished (at least `opened_at` itself). A pre-start price captured at
     or before this moment came from the opening scan, so it can never be that row's close."""
     if not opened_at:
@@ -352,7 +352,9 @@ def opening_scan_end(store: Store, opened_at: Optional[str], scan_id: Optional[i
     if scan_id is not None:
         r = store.query("SELECT finished FROM scans WHERE id=?", (scan_id,))
     else:
-        r = store.query("SELECT finished FROM scans WHERE started<=? ORDER BY started DESC LIMIT 1", (opened_at,))
+        # the row's own environment only: a demo scan running inside a live scan is not the live row's opening scan
+        r = store.query("SELECT finished FROM scans WHERE started<=?" + (" AND environment=?" if environment else "") + " ORDER BY started DESC LIMIT 1",
+                        (opened_at, environment) if environment else (opened_at,))
     if r and r[0]["finished"]:
         t = max(t, parse_iso(r[0]["finished"]))
     return t

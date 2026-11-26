@@ -49,9 +49,7 @@ def settle_all(store: Store, settings: Settings, environment: str, now: Optional
     n_dec = settle_decisions(store, environment)
     if environment == "live":                     # close-grade started decisions (60-min pre-registered window); never fetches
         from . import close_capture as cc
-        started = [r[0] for r in store.query("SELECT DISTINCT d.event_id FROM decisions d JOIN events e ON e.id=d.event_id WHERE d.environment='live' AND d.run_id='live' "
-                                             "AND d.close_status IS NULL AND d.market IN ('h2h','spreads','totals') AND e.commence<=?", (now.isoformat(),))]
-        cc.grade_decisions(store, started, now, cc.WINDOW_MIN_DEFAULT, settings)
+        cc.grade_decisions(store, cc.started_unfinal_events(store, now), now, settings)
     from . import paper as paper_mod
     paper_mod.settle(store, environment)
     from ..journal import Journal
