@@ -209,6 +209,10 @@ def test_cli_without_key_says_so_and_grades_started_decisions(tmp_path, capsys, 
     st, opened = _store(tmp_path, now)
     ev, i = _game(st, opened, "NK", now - timedelta(minutes=10))
     s = Settings(odds_api_key="", db_path=tmp_path / "t.sqlite", demo=False)
+    assert cli.cmd_close_capture(cli.build_parser().parse_args(["close-capture", "--dry-run"]), s) == 0
+    out = capsys.readouterr().out
+    assert "no ODDS_API_KEY" in out and "graded" not in out.split("\n")[0]       # a dry run grades nothing and says so
+    assert _dec(st, i)["close_status"] is None
     args = cli.build_parser().parse_args(["close-capture"])
     assert cli.cmd_close_capture(args, s) == 0
     out = capsys.readouterr().out
