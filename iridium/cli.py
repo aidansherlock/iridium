@@ -398,7 +398,18 @@ def build_parser() -> argparse.ArgumentParser:
     return p
 
 
+def _utf8_when_piped() -> None:
+    """A pipe gets the locale codec (cp1252 on Windows), so '·' arrives as junk; readers expect UTF-8."""
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            if not stream.isatty() and hasattr(stream, "reconfigure"):
+                stream.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
+
+
 def main(argv: Optional[List[str]] = None) -> int:
+    _utf8_when_piped()
     p = build_parser()
     args = p.parse_args(argv)
     logging.basicConfig(level=logging.INFO if args.verbose else logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
