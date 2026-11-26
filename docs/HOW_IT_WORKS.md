@@ -147,6 +147,15 @@ Per sport and per flag, the ledger computes the share that beat the close, then 
 
 Viewing a page never changes the record. Reading the journal does not settle anything; the settlement job does, and every page shows when it last ran.
 
+### Close capture
+
+A scan usually runs hours before the games, so on its own it never sees a close. `python -m iridium close-capture --every 15` fills the gap on game days. Each pass picks the open live decisions and paper orders whose game starts within `--window-min` (60, the pre-registered window). For those games only, it fetches Pinnacle plus each row's own venue. It makes one call per league, or uses the per-event endpoint when a league has one such game, and filters by `bookmakers`. A call costs markets × ⌈books ÷ 10⌉ credits. The prices are stored as ordinary quotes with their three clocks, unless they are identical to the stored ones, so a repeat pass adds nothing. The pass then close-grades the decisions with `CLV = q_close + line_adj − 1/d_eff` (power devig, `docs/prereg`). `close_fair`, `clv_points`, `close_status`, `close_ts` and `close_reason` are written on the decision, and paper orders read them through `decision_id`. The same pass grades the game's ledger rows.
+
+* The close is the **latest** pre-start snapshot with Pinnacle for that market. It is qualified only if it was fetched inside the window, after the scan that opened the row finished, and with every Pinnacle outcome quoted. An older snapshot is never used instead. Before the start, only a later snapshot can replace a grade.
+* A row with no qualifying capture is marked **unqualified** or **unavailable**, with the reason, once its game starts. `settle` does this as well, without fetching.
+* `--dry-run` lists the games and the credit estimate and fetches nothing. `--max-credits N` and the credits reserve refuse any call that would go past them. The demo environment never fetches.
+* Both the ledger and decisions reject a "close" taken from the scan that opened the row. This rule also applies to `settle`.
+
 ## Step 13. Backtest and replay
 
 `python -m iridium backtest` replays every stored game that has a price history and a final score, re-runs the Pinnacle engine as it would have looked N hours before the start, then grades it. The rule is strict: only observations at or before the cutoff are used, and a game whose history starts after the cutoff is **excluded with a reason** rather than judged on later data. Replay runs are their own environment and never mix with live results.

@@ -145,6 +145,8 @@ MIGRATIONS: List[Tuple[str, str, str]] = [
     ("decisions", "run_id", "TEXT NOT NULL DEFAULT 'live'"),
     ("decisions", "result_version", "INTEGER"),
     ("paper_orders", "tie_rule", "TEXT"),
+    ("decisions", "close_ts", "TEXT"),          # close capture (engine/close_capture.py): fetch time of the close used
+    ("decisions", "close_reason", "TEXT"),
 ]
 
 
