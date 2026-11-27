@@ -86,7 +86,7 @@ class FakeFeed:
 
 
 def test_one_pass_stores_the_book_as_received_and_a_failed_window_becomes_a_gap(tmp_path, monkeypatch):
-    s = Settings(db_path=tmp_path / "iridium.sqlite", kalshi_logger_series=["nba:KXNBAGAME"])
+    s = Settings(db_path=tmp_path / "iridium.sqlite", odds_api_key="", kalshi_logger_series=["nba:KXNBAGAME"], kalshi_log_unmatched=False)      # stated here, never taken from a .env
     monkeypatch.setattr(ob, "iridium_games", lambda path, now: GAMES)
     clock = [NOW]
     feed = FakeFeed()
@@ -128,7 +128,7 @@ def test_one_pass_stores_the_book_as_received_and_a_failed_window_becomes_a_gap(
 def test_history_logged_before_a_game_is_tracked_is_kept_when_the_match_arrives(tmp_path, monkeypatch):
     """KALSHI_LOG_UNMATCHED=true: a market is logged before any scan has seen its game. When a later scan adds the game,
     the market is matched and everything logged earlier is still there, under the same ticker."""
-    s = Settings(db_path=tmp_path / "iridium.sqlite", kalshi_logger_series=["nba:KXNBAGAME"], kalshi_log_unmatched=True)
+    s = Settings(db_path=tmp_path / "iridium.sqlite", odds_api_key="", kalshi_logger_series=["nba:KXNBAGAME"], kalshi_log_unmatched=True)
     tracked = []                                                                                          # Iridium knows no game yet
     monkeypatch.setattr(ob, "iridium_games", lambda path, now: list(tracked))
     clock = [NOW]
@@ -156,7 +156,7 @@ def test_history_logged_before_a_game_is_tracked_is_kept_when_the_match_arrives(
 
 
 def test_the_status_says_which_mode_is_on_and_why_nothing_is_logged(tmp_path, monkeypatch):
-    s = Settings(db_path=tmp_path / "iridium.sqlite", kalshi_logger_series=["nba:KXNBAGAME"])
+    s = Settings(db_path=tmp_path / "iridium.sqlite", odds_api_key="", kalshi_logger_series=["nba:KXNBAGAME"], kalshi_log_unmatched=False)      # stated here, never taken from a .env
     assert ob.status(s, NOW)["why_none"] == "The logger has not run yet, so there is no file." and ob.status(s, NOW)["mode"] == "matched games only"
     monkeypatch.setattr(ob, "iridium_games", lambda path, now: [])
     lg = ob.Logger(s, feed=FakeFeed(), now_fn=lambda: NOW)
@@ -185,7 +185,7 @@ def test_the_published_start_is_stored_and_a_file_made_before_the_column_gains_i
     con.execute("INSERT INTO markets(ticker, event_ticker, series, sport, first_seen, last_seen) VALUES('OLD-1','OLD','KXNBAGAME','nba','a','b')")
     con.commit()
     con.close()
-    s = Settings(db_path=tmp_path / "iridium.sqlite", kalshi_logger_series=["nba:KXNBAGAME"], kalshi_log_unmatched=True)
+    s = Settings(db_path=tmp_path / "iridium.sqlite", odds_api_key="", kalshi_logger_series=["nba:KXNBAGAME"], kalshi_log_unmatched=True)
     monkeypatch.setattr(ob, "iridium_games", lambda path, now: GAMES)
 
     class WithStart(FakeFeed):
@@ -204,7 +204,7 @@ def test_the_published_start_is_stored_and_a_file_made_before_the_column_gains_i
 
 def test_serve_and_a_scheduled_logger_together_are_one_writer(tmp_path, monkeypatch):
     """Two loggers on one file (the dashboard's thread and the scheduled command). One writes; the other stands by and takes over only when the first has stopped."""
-    s = Settings(db_path=tmp_path / "iridium.sqlite", kalshi_logger_series=["nba:KXNBAGAME"])
+    s = Settings(db_path=tmp_path / "iridium.sqlite", odds_api_key="", kalshi_logger_series=["nba:KXNBAGAME"], kalshi_log_unmatched=False)      # stated here, never taken from a .env
     monkeypatch.setattr(ob, "iridium_games", lambda path, now: GAMES)
     monkeypatch.setattr(ob, "TICK_S", 0.0)
     monkeypatch.setattr(ob, "STANDBY_S", 0.0)
