@@ -6,6 +6,28 @@ This release works through the audit brief (`Iridium_Quant_Product_Audit_AI_Brie
 
 ---
 
+## Kalshi order-book and trade logger (`kalshi-orderbook-logger`, 2026-11-27)
+
+Sportsbook tools price a bet against a line. On an exchange the price you get depends on the order book, and Kalshi's API returns only the book as it is now, so depth history has to be recorded as it happens. This adds a logger for it. It reads public market data only (no account, no key), writes its own file and contains no order code.
+
+| Item | What changed | Evidence |
+|---|---|---|
+| Logger | `iridium/engine/orderbook.py`: finds the open game-winner markets of the configured leagues, stores each series' fee settings, takes a snapshot of every logged market's book (10 best bids per side as received, total resting size) and polls its public trades. Every 900 s; every 120 s inside 3 h of the start; it stops at the start. `python -m iridium orderbook-logger` runs it alone, and `serve` starts it in its own thread when `KALSHI_LOGGER_ENABLED` is true (the default) and the desk is live. | `test_one_pass_stores_the_book_as_received_and_a_failed_window_becomes_a_gap` |
+| Its own file | `data/orderbook.db` (WAL), next to the main database. The main database is opened read-only, to learn which games are tracked. Nothing is deleted or thinned. | same test |
+| Asks from bids | The book has bids only. Raw bids are stored; a YES ask at X is a NO bid at 1 - X with the same size, worked out when the data is read. | `test_asks_are_the_other_sides_bids_seen_from_across` |
+| Matching | A Kalshi game is matched to a tracked game only when both sides name its two teams and its start is within 90 minutes of the start Kalshi publishes. Two candidates, or none, leave it unmatched with the reason; nothing is guessed. | `test_a_game_matches_only_when_both_teams_and_the_start_agree`, `test_kalshis_published_start_decides_the_match_and_a_stale_expiration_does_not` |
+| Trades | Stored under Kalshi's trade id, so a repeated poll never stores one twice. | `test_a_trade_polled_twice_is_stored_once` |
+| Gaps | A failed request, a rate limit that outlasted the retries, or time with the logger off is a row in `gaps`. | first test above |
+| All open markets | `KALSHI_LOG_UNMATCHED=true` also logs games no scan has seen yet. When a scan later adds the game the market is matched, and what was logged before is kept. | `test_history_logged_before_a_game_is_tracked_is_kept_when_the_match_arrives` |
+| Status | Settings, Data Health: running or not, the mode, last snapshot, markets logged and matched, unmatched games with the reason, today's snapshots, trades and gaps, and the file size. | `test_the_status_says_which_mode_is_on_and_why_nothing_is_logged`; viewed in the browser |
+| A test that failed on this line | `test_the_starter_size_is_what_a_new_desks_scan_actually_stakes_with` compared stakes across two demo scans, whose prices tick between scans. It now asserts the share of full Kelly each row is sized at. No staking code changed. | `test_newuser_sizing.py` (12) |
+
+**Checked against the live API (2026-11-27, read-only).** No key was needed. 370 of 370 open game events carried a published start. The 25 games tracked on 25 and 26 November all matched their Kalshi event, none on the wrong side. One hour of logging 734 markets wrote 4 snapshot passes and about 171,000 trades (most of them history from before the run) with 0 gaps.
+
+**Still limited.** Pregame only. With the default mode nothing is logged until a live scan has seen a game. No college game was tracked, so the college match rate is unmeasured. Disk use and snapshot timing during a busy evening are unmeasured. The logger runs only while `serve` or the command is running. Kalshi's terms for use in a paid product have not been confirmed in writing.
+
+---
+
 ## Install funnel (IRI-70, `2cc1e9e`)
 
 `iridium/features/funnel.py` stamps install started, first launch and first scan in `data/install_funnel.json` and the store; the stamps ride along in redacted diagnostics. Nothing is sent. A launch that fails before the UI can speak writes `START_FAILED.txt` with the reason and the fix.
