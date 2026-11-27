@@ -163,3 +163,40 @@ def test_the_status_says_which_mode_is_on_and_why_nothing_is_logged(tmp_path, mo
     assert lg.cycle()["snapshots"] == 0                                                                   # matched games only, and no game is tracked
     st = ob.status(s, NOW)
     assert st["markets_logged"] == 0 and st["unmatched"] == 2 and st["why_none"].startswith("No Kalshi game is matched to a game Iridium tracks")
+
+
+def test_kalshis_published_start_decides_the_match_and_a_stale_expiration_does_not():
+    """Seen live on 2026-11-27: a flexed NFL game whose milestone said 01:20 while its expiration still said 21:00 (the old slot + 3 h)."""
+    flexed = [{"id": "g-snf", "sport": "nfl", "home": "Cleveland Browns", "away": "Las Vegas Raiders", "commence": "2026-11-30T01:20:00+00:00"}]
+    stale_exp = "2026-11-29T21:00:00Z"
+    assert ob.match_event(["Las Vegas", "Cleveland"], "nfl", stale_exp, flexed)[0] is None                                    # by the expiration alone: no match
+    game, side_of, _why = ob.match_event(["Las Vegas", "Cleveland"], "nfl", stale_exp, flexed, start="2026-11-30T01:20:00Z")
+    assert game["id"] == "g-snf" and side_of == {"Las Vegas": "away", "Cleveland": "home"}
+    assert ob.match_event(["Las Vegas", "Cleveland"], "nfl", stale_exp, flexed, start="2026-11-30T01:10:00Z")[0]["id"] == "g-snf"    # the feeds differ by minutes
+    assert ob.match_event(["Las Vegas", "Cleveland"], "nfl", "2026-11-30T04:20:00Z", flexed, start="2026-11-29T18:00:00Z")[0] is None    # a published start hours away: unmatched
+    assert ob.match_event(["Las Vegas", "Cleveland"], "nfl", None, flexed)[2] == "Kalshi gave no start time and no expected expiration time"
+
+
+def test_the_published_start_is_stored_and_a_file_made_before_the_column_gains_it(tmp_path, monkeypatch):
+    import sqlite3
+    old = tmp_path / "orderbook.db"
+    con = sqlite3.connect(old)
+    con.executescript(ob.SCHEMA.replace(" start_source TEXT,", ""))                                       # the first hour's file had no such column
+    con.execute("INSERT INTO markets(ticker, event_ticker, series, sport, first_seen, last_seen) VALUES('OLD-1','OLD','KXNBAGAME','nba','a','b')")
+    con.commit()
+    con.close()
+    s = Settings(db_path=tmp_path / "iridium.sqlite", kalshi_logger_series=["nba:KXNBAGAME"], kalshi_log_unmatched=True)
+    monkeypatch.setattr(ob, "iridium_games", lambda path, now: GAMES)
+
+    class WithStart(FakeFeed):
+        def events(self, series):
+            evs = super().events(series)
+            if evs:
+                evs[0]["start_date"] = "2026-11-28T00:30:00Z"                                             # MIA at NYK has a milestone; BKN at TOR has none
+            return evs
+    lg = ob.Logger(s, feed=WithStart(), now_fn=lambda: NOW)
+    lg.cycle()
+    rows = {r["ticker"]: dict(r) for r in lg.con.execute("SELECT ticker, est_start, start_source, match_status FROM markets")}
+    assert rows["OLD-1"]["start_source"] is None and len(rows) == 5                                       # the old row is untouched
+    assert (rows["KXNBAGAME-26NOV27MIANYK-MIA"]["est_start"], rows["KXNBAGAME-26NOV27MIANYK-MIA"]["start_source"], rows["KXNBAGAME-26NOV27MIANYK-MIA"]["match_status"]) == ("2026-11-28T00:30:00+00:00", "kalshi_milestone", "matched")
+    assert (rows["KXNBAGAME-26NOV27BKNTOR-BKN"]["est_start"], rows["KXNBAGAME-26NOV27BKNTOR-BKN"]["start_source"]) == ("2026-11-28T00:30:00+00:00", "expiration_minus_3h")

@@ -15,8 +15,13 @@ size. Raw bids are stored; `asks()` derives the asks when the data is read. Pric
 sizes are decimal strings ("96.00"), as Kalshi sends them (checked against the live API on 2026-11-27).
 
 Matching is strict. A Kalshi game event is matched to an Iridium game only when both of its sides name the two teams of
-exactly ONE tracked game of that league whose start agrees with Kalshi's timing. Anything else stays unmatched, with the
+exactly ONE tracked game of that league whose start agrees with Kalshi's. Anything else stays unmatched, with the
 reason, and is shown on the status panel. Nothing is guessed.
+
+Kalshi's start time is the `start_date` of the game's milestone (GET /events?with_milestones=true), which Kalshi keeps
+current when a game is moved. A market itself carries only expected_expiration_time, which is usually the start + 3 h
+but not always (2026-11-27: 48 of 79 open college football games, 23 of 26 NFL games, 165 of 168 college basketball
+games; the NFL misses were flexed games whose expiration had not been updated). It is the fallback when no milestone exists.
 
 Cadence: a snapshot and a trade poll every KALSHI_SNAP_FAR_SEC while the game is more than KALSHI_NEAR_WINDOW_HOURS away,
 every KALSHI_SNAP_NEAR_SEC inside that window, stopping at the scheduled start (pregame only).
@@ -47,14 +52,15 @@ TICK_S = 10.0               # how often the loop looks for work
 TRADE_BUDGET_S = 20.0       # wall-clock spent on trade polls in one pass before going back to snapshots
 RETRY_S = 60.0              # a market whose request failed is not asked again sooner than this
 HEARTBEAT_S = 90.0          # another logger with a heartbeat younger than this owns the file
-KALSHI_GAME_HOURS = 3.0     # Kalshi sets expected_expiration_time to the scheduled start + 3 h (NBA, NHL, NFL; observed 2026-11-27)
-START_WINDOW_H = (1.0, 6.0)  # a tracked game matches when Kalshi's expected expiration is this many hours after its start
+START_TOL_MIN = 90.0        # a tracked game matches when its start is within this many minutes of Kalshi's published start
+KALSHI_GAME_HOURS = 3.0     # no milestone: the start is estimated as expected_expiration_time - 3 h (the usual case, not a rule)
+START_WINDOW_H = (1.0, 6.0)  # no milestone: a tracked game matches when the expected expiration is this many hours after its start
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS series (series TEXT PRIMARY KEY, sport TEXT, title TEXT, fee_type TEXT, fee_multiplier REAL, checked_ts TEXT);
 CREATE TABLE IF NOT EXISTS markets (
   ticker TEXT PRIMARY KEY, event_ticker TEXT NOT NULL, series TEXT NOT NULL, sport TEXT NOT NULL, title TEXT, side_name TEXT,
-  est_start TEXT, expected_expiration TEXT, status TEXT, fee_type TEXT, fee_multiplier REAL,
+  est_start TEXT, start_source TEXT, expected_expiration TEXT, status TEXT, fee_type TEXT, fee_multiplier REAL,
   match_status TEXT NOT NULL DEFAULT 'unmatched', match_reason TEXT, iridium_event_id TEXT, iridium_side TEXT, commence TEXT, matched_ts TEXT,
   first_seen TEXT NOT NULL, last_seen TEXT NOT NULL, final_trades_ts TEXT);
 CREATE TABLE IF NOT EXISTS snapshots (
@@ -160,24 +166,32 @@ def team_matches(kalshi_name: str, team: str) -> bool:
     return False
 
 
-def match_event(sides: List[str], sport: str, expected_expiration: Optional[str], games: List[Dict[str, Any]]) -> Tuple[Optional[Dict[str, Any]], Dict[str, str], str]:
-    """(the one tracked game this Kalshi event is, {side name: "home" | "away"}, reason). No game = unmatched, with the reason."""
+def match_event(sides: List[str], sport: str, expected_expiration: Optional[str], games: List[Dict[str, Any]],
+                start: Optional[str] = None) -> Tuple[Optional[Dict[str, Any]], Dict[str, str], str]:
+    """(the one tracked game this Kalshi event is, {side name: "home" | "away"}, reason). No game = unmatched, with the reason.
+    `start` is Kalshi's published start (the milestone). Without it the expected expiration is used, with a wide window."""
     if len(sides) != 2 or not all(sides) or sides[0] == sides[1]:
         return None, {}, "not a two-sided game market"
-    if not expected_expiration:
-        return None, {}, "Kalshi gave no expected expiration time"
     try:
-        exp = parse_iso(expected_expiration)
+        kstart = parse_iso(start) if start else None
+        exp = parse_iso(expected_expiration) if expected_expiration else None
     except ValueError:
-        return None, {}, "Kalshi's expected expiration time is unreadable"
+        return None, {}, "Kalshi's start or expiration time is unreadable"
+    if kstart is None and exp is None:
+        return None, {}, "Kalshi gave no start time and no expected expiration time"
     a, b = sides
     hits: List[Tuple[Dict[str, Any], Dict[str, str]]] = []
     for g in games:
         if g["sport"] != sport:
             continue
-        hours = (exp - parse_iso(g["commence"])).total_seconds() / 3600.0
-        if not START_WINDOW_H[0] <= hours <= START_WINDOW_H[1]:
-            continue
+        commence = parse_iso(g["commence"])
+        if kstart is not None:
+            if abs((commence - kstart).total_seconds()) > START_TOL_MIN * 60:
+                continue
+        else:
+            hours = (exp - commence).total_seconds() / 3600.0
+            if not START_WINDOW_H[0] <= hours <= START_WINDOW_H[1]:
+                continue
         one = team_matches(a, g["home"]) and team_matches(b, g["away"])
         two = team_matches(a, g["away"]) and team_matches(b, g["home"])
         if one and two:
@@ -218,6 +232,8 @@ def connect(path: Path) -> sqlite3.Connection:
     con.execute("PRAGMA journal_mode=WAL")
     con.execute("PRAGMA synchronous=NORMAL")
     con.executescript(SCHEMA)
+    if "start_source" not in {r[1] for r in con.execute("PRAGMA table_info(markets)")}:      # a file made before the column existed: add it, change nothing else
+        con.execute("ALTER TABLE markets ADD COLUMN start_source TEXT")
     return con
 
 
@@ -302,14 +318,24 @@ class Feed:
         return self._get(f"/series/{series}").get("series") or {}
 
     def events(self, series: str) -> List[Dict[str, Any]]:
+        """Open events with their markets. Each event gains "start_date" when exactly one start is published for it (its milestone)."""
         out: List[Dict[str, Any]] = []
+        starts: Dict[str, set] = {}
         cursor = None
         for _ in range(50):
-            d = self._get("/events", {"series_ticker": series, "status": "open", "with_nested_markets": "true", "limit": 200, "cursor": cursor})
+            d = self._get("/events", {"series_ticker": series, "status": "open", "with_nested_markets": "true", "with_milestones": "true", "limit": 200, "cursor": cursor})
             out.extend(d.get("events") or [])
+            for m in d.get("milestones") or []:
+                if m.get("start_date"):
+                    for et in (m.get("primary_event_tickers") or []) + (m.get("related_event_tickers") or []):
+                        starts.setdefault(et, set()).add(m["start_date"])
             cursor = d.get("cursor")
             if not cursor:
                 break
+        for ev in out:
+            s = starts.get(ev.get("event_ticker") or "")
+            if s and len(s) == 1 and not ev.get("start_date"):
+                ev["start_date"] = next(iter(s))
         return out
 
     def orderbooks(self, tickers: List[str]) -> Dict[str, Dict[str, Any]]:
@@ -351,19 +377,23 @@ def discover(con: sqlite3.Connection, feed: Feed, settings: Any, now: datetime, 
                 markets = [m for m in ev.get("markets") or [] if m.get("ticker")]
                 sides = [str(m.get("yes_sub_title") or "") for m in markets]
                 exp = next((m.get("expected_expiration_time") for m in markets if m.get("expected_expiration_time")), None)
-                game, side_of, reason = match_event(sides, sport, exp, games)
-                est = None
+                published = ev.get("start_date")
+                game, side_of, reason = match_event(sides, sport, exp, games, start=published)
+                est, source = None, None
                 try:
-                    est = (parse_iso(exp) - timedelta(hours=KALSHI_GAME_HOURS)).isoformat() if exp else None
+                    if published:
+                        est, source = parse_iso(published).isoformat(), "kalshi_milestone"
+                    elif exp:
+                        est, source = (parse_iso(exp) - timedelta(hours=KALSHI_GAME_HOURS)).isoformat(), "expiration_minus_3h"
                 except ValueError:
                     pass
                 for m in markets:
                     out["markets"] += 1
-                    con.execute("INSERT INTO markets(ticker, event_ticker, series, sport, title, side_name, est_start, expected_expiration, status, fee_type, fee_multiplier, match_reason, first_seen, last_seen) "
-                                "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(ticker) DO UPDATE SET title=excluded.title, side_name=excluded.side_name, est_start=excluded.est_start, "
+                    con.execute("INSERT INTO markets(ticker, event_ticker, series, sport, title, side_name, est_start, start_source, expected_expiration, status, fee_type, fee_multiplier, match_reason, first_seen, last_seen) "
+                                "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(ticker) DO UPDATE SET title=excluded.title, side_name=excluded.side_name, est_start=excluded.est_start, start_source=excluded.start_source, "
                                 "expected_expiration=excluded.expected_expiration, status=excluded.status, fee_type=excluded.fee_type, fee_multiplier=excluded.fee_multiplier, last_seen=excluded.last_seen, "
                                 "match_reason=CASE WHEN markets.match_status='matched' THEN markets.match_reason ELSE excluded.match_reason END",
-                                (m["ticker"], ev.get("event_ticker") or m.get("event_ticker") or "", series, sport, ev.get("title"), m.get("yes_sub_title"), est, exp, m.get("status"), fee_type, fee_mult,
+                                (m["ticker"], ev.get("event_ticker") or m.get("event_ticker") or "", series, sport, ev.get("title"), m.get("yes_sub_title"), est, source, exp, m.get("status"), fee_type, fee_mult,
                                  reason, now.isoformat(), now.isoformat()))
                     if game is not None:
                         # a match is stored once and kept; only the game's start time is refreshed, and only for the same game
