@@ -99,7 +99,7 @@ function healthHtml(h) {
     <b>Database</b><span>${Object.entries(h.db || {}).map(([k, v]) => k + " " + v).join(" · ")} · schema v${h.schema_version}</span>
     <b>API Credits</b><span>${h.credits_remaining == null || h.credits_remaining === "" ? "Not Reported" : esc(String(h.credits_remaining))}</span></div>
     ${sports.length ? `<div class="tblwrap" style="margin-top:10px"><table class="tbl compact"><thead><tr><th>League</th><th class="num">Games</th><th class="num">Analysed</th><th>Status</th></tr></thead><tbody>${sports.map(([k, v]) => `<tr><td>${esc(SPORT_NAMES[k] || k)}</td><td class="num">${v.events}</td><td class="num">${v.analysed}</td><td><span class="chip ${v.status === "ok" ? "good" : (v.status === "no_events" ? "outline" : "bad")}">${esc(v.status.replace("_", " "))}</span>${v.error ? ` <span class="muted small">${esc(v.error)}</span>` : ""}</td></tr>`).join("")}</tbody></table></div>` : ""}
-    ${(h.errors || []).length ? `<div class="warnbox" style="margin-top:10px">${h.errors.slice(0, 6).map(e => `<div>· ${esc(e)}</div>`).join("")}</div>` : ""}`;
+    ${(h.errors || []).length ? `<div class="warnbox" style="margin-top:10px">${h.errors.slice(0, 6).map(e => `<div>· ${esc(e)}</div>`).join("")}</div>` : ""}${slot("settings.health", h)}`;
 }
 async function loadHealth() { try { ST.health = await api("/api/health"); ST.healthError = null; } catch (e) { ST.healthError = e.message; } const el = document.getElementById("health-body"); if (el) el.innerHTML = ST.health ? healthHtml(ST.health) : errorBox(ST.healthError, "st.health"); }
 on("st.health", () => { ST.health = null; loadHealth(); });

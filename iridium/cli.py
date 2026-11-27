@@ -255,6 +255,26 @@ def cmd_serve(args, s: Settings) -> int:
     return 0
 
 
+def cmd_orderbook_logger(args, s: Settings) -> int:
+    """Log Kalshi order books and public trades for the games Iridium tracks. Public market data only; it places nothing."""
+    from .engine import orderbook as ob
+    ok, why = ob.allowed(s)
+    if not ok:
+        print(f"The order-book logger is off: {why}.")
+        return 1
+    logging.getLogger("iridium.orderbook").setLevel(logging.INFO)
+    print(f"Kalshi order-book logger -> {ob.db_path(s)}")
+    print(f"  snapshots every {s.kalshi_snap_far_sec:g} s, every {s.kalshi_snap_near_sec:g} s inside {s.kalshi_near_window_hours:g} h of the start; stops at the start. Ctrl+C to stop.")
+    try:
+        why = ob.Logger(s).run(max_seconds=args.seconds)
+    except KeyboardInterrupt:
+        why = "stopped"
+    st = ob.status(s)
+    print(f"{why}: {st['markets_tracked']} matched markets, {st['unmatched']} unmatched games, today {st['snapshots_today']} snapshots, {st['trades_today']} trades, "
+          f"{st['gaps_today']} gaps, file {st['db_bytes'] / 1e6:.1f} MB")
+    return 0
+
+
 def cmd_settle(args, s: Settings) -> int:
     from .engine.settle import settle_all
     store = Store(s.db_path)
@@ -477,6 +497,9 @@ def build_parser() -> argparse.ArgumentParser:
     pr = sub.add_parser("presentation", help="seed or reset the deterministic investor demo dataset (demo environment only)")
     pr.add_argument("action", choices=["seed", "reset"])
     pr.set_defaults(fn=cmd_presentation)
+    obl = sub.add_parser("orderbook-logger", help="log Kalshi order books and public trades for tracked games to data/orderbook.db (public data, no account)")
+    obl.add_argument("--seconds", type=float, help="stop after this many seconds (default: run until stopped)")
+    obl.set_defaults(fn=cmd_orderbook_logger)
     mg = sub.add_parser("migrate", help="apply schema migrations (also runs automatically)")
     mg.set_defaults(fn=cmd_migrate)
     return p

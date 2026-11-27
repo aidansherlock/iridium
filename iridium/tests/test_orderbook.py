@@ -1,0 +1,125 @@
+"""The Kalshi order-book logger (engine/orderbook.py): asks derived from bids, strict game matching, duplicate trades,
+and one pass of the loop against a stand-in feed (no network)."""
+from datetime import datetime, timedelta, timezone
+
+from iridium.config import Settings
+from iridium.engine import orderbook as ob
+
+UTC = timezone.utc
+NOW = datetime(2026, 11, 27, 18, 0, tzinfo=UTC)
+START = datetime(2026, 11, 28, 0, 40, tzinfo=UTC)                     # Iridium's start; Kalshi expects expiration at 00:30 + 3 h
+EXP = "2026-11-28T03:30:00Z"
+GAMES = [{"id": "g-knicks", "sport": "nba", "home": "New York Knicks", "away": "Miami Heat", "commence": START.isoformat()},
+         {"id": "g-clippers", "sport": "nba", "home": "Los Angeles Clippers", "away": "Memphis Grizzlies", "commence": START.isoformat()},
+         {"id": "g-ohio-st", "sport": "ncaaf", "home": "Ohio State Buckeyes", "away": "Michigan Wolverines", "commence": START.isoformat()},
+         {"id": "g-habs", "sport": "nhl", "home": "Montréal Canadiens", "away": "St Louis Blues", "commence": START.isoformat()}]
+
+
+def test_asks_are_the_other_sides_bids_seen_from_across():
+    yes_bids = [["0.3700", "5943.42"], ["0.3800", "3762.70"], ["0.3900", "96.00"]]       # as Kalshi sends them: ascending, best last
+    no_bids = [["0.5800", "34755.70"], ["0.5900", "28459.19"], ["0.6000", "6776.03"]]
+    a = ob.asks(yes_bids, no_bids)
+    assert a["yes"] == [["0.4000", "6776.03"], ["0.4100", "28459.19"], ["0.4200", "34755.70"]]     # YES ask at X = NO bid at 1 - X, same size, best first
+    assert a["no"] == [["0.6100", "96.00"], ["0.6200", "3762.70"], ["0.6300", "5943.42"]]          # NO ask at X = YES bid at 1 - X
+    assert float(a["yes"][0][0]) > float(yes_bids[-1][0]) and float(a["no"][0][0]) > float(no_bids[-1][0])    # the best ask sits above the best bid
+    assert ob.asks([], no_bids)["no"] == [] and ob.asks([["0.0010", "5"]], [])["no"] == [["0.9990", "5"]]    # an empty side, and a sub-cent price, stay exact
+
+
+def test_a_game_matches_only_when_both_teams_and_the_start_agree():
+    game, side_of, why = ob.match_event(["Miami", "New York"], "nba", EXP, GAMES)
+    assert game["id"] == "g-knicks" and side_of == {"Miami": "away", "New York": "home"} and why == "teams and start time"
+    assert ob.match_event(["Los Angeles C", "Memphis"], "nba", EXP, GAMES)[0]["id"] == "g-clippers"       # the trailing letter is the nickname's initial
+    assert ob.match_event(["Montreal", "St. Louis"], "nhl", EXP, GAMES)[0]["id"] == "g-habs"              # accents and full stops do not matter
+    assert ob.match_event(["Ohio St.", "Michigan"], "ncaaf", EXP, GAMES)[0]["id"] == "g-ohio-st"
+    # --- these must stay unmatched
+    assert ob.match_event(["Ohio", "Michigan"], "ncaaf", EXP, GAMES)[0] is None                           # Ohio is not Ohio State
+    assert ob.match_event(["Los Angeles L", "Memphis"], "nba", EXP, GAMES)[0] is None                     # the Lakers are not the Clippers
+    assert ob.match_event(["Miami", "New York"], "nhl", EXP, GAMES)[0] is None                            # another league
+    game, _s, why = ob.match_event(["Miami", "New York"], "nba", "2026-11-29T03:30:00Z", GAMES)           # the same teams a day later
+    assert game is None and why == "no tracked game with these two teams near this start time"
+    twice = GAMES + [dict(GAMES[0], id="g-knicks-2", commence=(START + timedelta(hours=1)).isoformat())]
+    game, _s, why = ob.match_event(["Miami", "New York"], "nba", EXP, twice)
+    assert game is None and why.startswith("2 tracked games fit")                                         # two candidates: not guessed
+    assert not ob.team_matches("Virginia", "Virginia Tech Hokies") and not ob.team_matches("Miami", "Miami (OH) RedHawks") and not ob.team_matches("Texas", "Texas A&M Aggies")
+    assert ob.team_matches("Texas A&M", "Texas A&M Aggies") and ob.team_matches("North Carolina", "North Carolina Tar Heels") and ob.team_matches("New York R", "New York Rangers")
+
+
+def trade(i, ticker="KXNBAGAME-26NOV27MIANYK-MIA"):
+    return {"trade_id": f"t-{i}", "ticker": ticker, "created_time": f"2026-11-27T17:{i:02d}:00Z", "yes_price_dollars": "0.4000", "no_price_dollars": "0.6000", "count_fp": "12.50", "taker_side": "yes", "is_block_trade": False}
+
+
+def test_a_trade_polled_twice_is_stored_once(tmp_path):
+    con = ob.connect(tmp_path / "orderbook.db")
+    assert ob.save_trades(con, [trade(1), trade(2), trade(3)], NOW) == 3
+    assert ob.save_trades(con, [trade(2), trade(3), trade(4)], NOW) == 1                                  # the overlap of the next poll
+    assert ob.save_trades(con, [trade(4)], NOW) == 0
+    assert con.execute("SELECT COUNT(*), COUNT(DISTINCT trade_id) FROM trades").fetchone()[:] == (4, 4)
+    assert con.execute("SELECT trades FROM daily WHERE day='2026-11-27'").fetchone()[0] == 4              # the day's count is of new trades only
+    assert con.execute("SELECT yes_price, count FROM trades WHERE trade_id='t-1'").fetchone()[:] == ("0.4000", "12.50")      # kept as received
+
+
+class FakeFeed:
+    """Kalshi's four public calls, answered from memory."""
+
+    def __init__(self):
+        self.fail_books, self.calls = False, []
+        self.book = {"yes_dollars": [[f"0.{20 + i:02d}00", "10.00"] for i in range(15)], "no_dollars": [["0.6000", "7.50"]]}
+
+    def series(self, series):
+        return {"title": "NBA Game", "fee_type": "quadratic_with_maker_fees", "fee_multiplier": 1}
+
+    def events(self, series):
+        mk = lambda ev, team, code: {"ticker": f"{ev}-{code}", "event_ticker": ev, "yes_sub_title": team, "status": "active", "expected_expiration_time": EXP}      # noqa: E731
+        if series != "KXNBAGAME":
+            return []
+        return [{"event_ticker": "KXNBAGAME-26NOV27MIANYK", "title": "Miami vs New York", "markets": [mk("KXNBAGAME-26NOV27MIANYK", "Miami", "MIA"), mk("KXNBAGAME-26NOV27MIANYK", "New York", "NYK")]},
+                {"event_ticker": "KXNBAGAME-26NOV27BKNTOR", "title": "Brooklyn vs Toronto", "markets": [mk("KXNBAGAME-26NOV27BKNTOR", "Brooklyn", "BKN"), mk("KXNBAGAME-26NOV27BKNTOR", "Toronto", "TOR")]}]
+
+    def orderbooks(self, tickers):
+        self.calls.append(list(tickers))
+        if self.fail_books:
+            raise RuntimeError("HTTP 429")
+        return {t: self.book for t in tickers}
+
+    def trades(self, ticker, min_ts=None, max_pages=100):
+        yield [trade(1, ticker), trade(2, ticker)]
+
+
+def test_one_pass_stores_the_book_as_received_and_a_failed_window_becomes_a_gap(tmp_path, monkeypatch):
+    s = Settings(db_path=tmp_path / "iridium.sqlite", kalshi_logger_series=["nba:KXNBAGAME"])
+    monkeypatch.setattr(ob, "iridium_games", lambda path, now: GAMES)
+    clock = [NOW]
+    feed = FakeFeed()
+    lg = ob.Logger(s, feed=feed, now_fn=lambda: clock[0])
+    assert ob.db_path(s) == tmp_path / "orderbook.db"                                                     # its own file, next to the main database
+    r = lg.cycle()
+    assert r == {"snapshots": 2, "trades": 2, "gaps": 0} and feed.calls == [["KXNBAGAME-26NOV27MIANYK-MIA", "KXNBAGAME-26NOV27MIANYK-NYK"]]     # one batch; the unmatched game is not logged
+    m = dict(lg.con.execute("SELECT * FROM markets WHERE ticker='KXNBAGAME-26NOV27MIANYK-MIA'").fetchone())
+    assert (m["match_status"], m["iridium_event_id"], m["iridium_side"], m["commence"], m["fee_type"], m["fee_multiplier"]) == ("matched", "g-knicks", "away", START.isoformat(), "quadratic_with_maker_fees", 1.0)
+    snap = ob.read_snapshot(lg.con.execute("SELECT * FROM snapshots WHERE ticker='KXNBAGAME-26NOV27MIANYK-MIA'").fetchone())
+    assert snap["ts"] == NOW.isoformat() and snap["yes_bids"] == feed.book["yes_dollars"][-10:] and snap["yes_levels"] == 15 and snap["yes_total"] == 150.0     # the 10 best of 15, as received; the total is of all 15
+    assert snap["no_bids"] == [["0.6000", "7.50"]] and snap["asks"]["yes"] == [["0.4000", "7.50"]]
+    st = ob.status(s, NOW)
+    assert (st["markets_tracked"], st["unmatched"], st["snapshots_today"], st["trades_today"], st["gaps_today"]) == (2, 1, 2, 2, 0) and st["last_snapshot"] == NOW.isoformat()
+    assert st["unmatched_list"][0]["title"] == "Brooklyn vs Toronto" and st["unmatched_list"][0]["reason"] == "no tracked game with these two teams near this start time"
+    # --- nothing is due again until the far interval has passed; then a failed request is written down, not skipped
+    clock[0] = NOW + timedelta(seconds=600)
+    assert lg.cycle()["snapshots"] == 0
+    clock[0] = NOW + timedelta(seconds=900)
+    feed.fail_books = True
+    assert lg.cycle() == {"snapshots": 0, "trades": 0, "gaps": 1}
+    gap = dict(lg.con.execute("SELECT * FROM gaps").fetchone())
+    assert (gap["kind"], gap["n_markets"], gap["reason"]) == ("snapshot", 2, "HTTP 429") and ob.status(s, clock[0])["gaps_today"] == 1
+    # --- inside the near window the cadence is 120 s, and logging stops at the start
+    feed.fail_books = False
+    clock[0] = START - timedelta(hours=2)
+    lg.backoff_until = None
+    r = lg.cycle()
+    assert r["snapshots"] == 2 and r["gaps"] == 1                                                        # hours with no snapshot: one "missed" gap, then back on schedule
+    clock[0] += timedelta(seconds=100)
+    assert lg.cycle()["snapshots"] == 0
+    clock[0] += timedelta(seconds=20)
+    assert lg.cycle()["snapshots"] == 2
+    clock[0] = START + timedelta(seconds=1)
+    assert lg.cycle()["snapshots"] == 0 and lg.con.execute("SELECT COUNT(*) FROM markets WHERE final_trades_ts IS NOT NULL").fetchone()[0] == 2
+    assert not ob.enabled(s)                                                                              # no key = demo: `serve` does not start it

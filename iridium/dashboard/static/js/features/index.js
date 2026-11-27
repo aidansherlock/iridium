@@ -15,3 +15,6 @@ import "./depth.js";
 // -- 7 the last three UI tips
 import "./tips.js";
 
+// -- Kalshi order-book logger: status in Settings > Data Health
+import "./orderbook.js";
+

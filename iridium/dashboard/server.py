@@ -252,6 +252,11 @@ class App:
             log.warning("IRIDIUM_HOST=%s ignored: the desktop build listens on 127.0.0.1 only (set IRIDIUM_ALLOW_REMOTE=1 to override)", host)
             host = "127.0.0.1"
         self.start_automation()
+        try:                                                # the Kalshi order-book logger: its own thread and file; it can never stop the dashboard
+            from ..engine import orderbook
+            orderbook.start_background(self.settings)
+        except Exception as e:                              # noqa: BLE001
+            log.warning("order-book logger not started: %s", e)
 
         class H(BaseHTTPRequestHandler):
             server_version = f"{__product__}/{__version__}"
@@ -503,7 +508,13 @@ def register_routes(app: App) -> None:
             unresolved = json.loads(store.meta_get(f"settlement:{app.environment(q)}:unresolved") or "null")
         except json.JSONDecodeError:
             unresolved = None
+        try:
+            from ..engine import orderbook
+            ob = orderbook.status(settings, now)
+        except Exception as e:                              # noqa: BLE001
+            ob = {"error": str(e)}
         return {
+            "orderbook": ob,
             "ok": True, "ready": bool(last) and not state["running"], "now": now.isoformat(), "environment": last.get("environment"), "last_scan": last.get("finished"),
             "unresolved": unresolved, "credits": (last.get("data_health") or {}).get("credits"),
             "scan_age_min": (round((now - last_fin).total_seconds() / 60, 1) if last_fin else None),

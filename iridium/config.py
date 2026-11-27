@@ -114,6 +114,15 @@ class Settings:
     kalshi_base_url: str = field(default_factory=lambda: _env("KALSHI_BASE_URL", "https://api.elections.kalshi.com/trade-api/v2"))
     polymarket_base_url: str = field(default_factory=lambda: _env("POLYMARKET_BASE_URL", "https://gamma-api.polymarket.com"))
 
+    # --- Kalshi order-book and trade logger (engine/orderbook.py): public market data only, written to its own file ---
+    kalshi_logger_enabled: bool = field(default_factory=lambda: _env("KALSHI_LOGGER_ENABLED", "true").lower() in ("1", "true", "yes", "on"))
+    kalshi_snap_far_sec: float = field(default_factory=lambda: _env_f("KALSHI_SNAP_FAR_SEC", 900))
+    kalshi_snap_near_sec: float = field(default_factory=lambda: _env_f("KALSHI_SNAP_NEAR_SEC", 120))
+    kalshi_near_window_hours: float = field(default_factory=lambda: _env_f("KALSHI_NEAR_WINDOW_HOURS", 3))
+    kalshi_logger_series: List[str] = field(default_factory=lambda: [x.strip() for x in _env("KALSHI_LOGGER_SERIES", "nba:KXNBAGAME,nhl:KXNHLGAME,nfl:KXNFLGAME,ncaaf:KXNCAAFGAME,ncaamb:KXNCAAMBGAME").split(",") if x.strip()])
+    kalshi_log_unmatched: bool = field(default_factory=lambda: _env("KALSHI_LOG_UNMATCHED", "false").lower() in ("1", "true", "yes", "on"))
+    orderbook_db: str = field(default_factory=lambda: _env("ORDERBOOK_DB", ""))      # default: orderbook.db next to the main database
+
     # --- board / tiers (evidence grades; eligibility is separate and always requires positive EV) ---
     tier_a_confluence: float = field(default_factory=lambda: _env_f("TIER_A_CONFLUENCE", 65))
     tier_a_min_ev: float = field(default_factory=lambda: _env_f("TIER_A_MIN_EV", 0.01))      # +1%
