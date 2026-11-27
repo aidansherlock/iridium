@@ -406,8 +406,13 @@ class Logger:
                     return False
             except (ValueError, KeyError, TypeError):
                 pass
-        self.con.execute("INSERT INTO meta(key, value) VALUES('heartbeat', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (json.dumps({"token": self.token, "pid": os.getpid(), "ts": now.isoformat()}),))
+        self.beat(now)
         return True
+
+    def beat(self, now: Optional[datetime] = None) -> None:
+        """Say "still here". Also called between trade polls, so a long backfill never looks like a logger that died."""
+        self.con.execute("INSERT INTO meta(key, value) VALUES('heartbeat', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                         (json.dumps({"token": self.token, "pid": os.getpid(), "ts": (now or utcnow()).isoformat()}),))
 
     def interval(self, start: datetime, now: datetime) -> float:
         return self.near if (start - now).total_seconds() <= self.window_h * 3600 else self.far
@@ -490,6 +495,7 @@ class Logger:
         for t in sorted(self.trade_queue, key=lambda k: self.trade_queue[k]):
             if time.monotonic() - began > TRADE_BUDGET_S:
                 break
+            self.beat()
             n = self.poll_trades(t, now)
             if n < 0:
                 out["gaps"] += 1
