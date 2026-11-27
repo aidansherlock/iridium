@@ -595,6 +595,8 @@ def status(settings: Any, now: Optional[datetime] = None) -> Dict[str, Any]:
     out: Dict[str, Any] = {"enabled": enabled(settings), "file": path.name, "exists": path.exists(), "running": False, "last_snapshot": None, "markets_tracked": 0, "markets_logged": 0,
                            "unmatched": 0, "unmatched_list": [], "snapshots_today": 0, "trades_today": 0, "gaps_today": 0, "db_bytes": 0,
                            "log_unmatched": bool(getattr(settings, "kalshi_log_unmatched", False)), "day": now.date().isoformat()}
+    out["mode"] = "all open game markets" if out["log_unmatched"] else "matched games only"
+    out["why_none"] = "The logger has not run yet, so there is no file."
     if not path.exists():
         return out
     out["db_bytes"] = sum(p.stat().st_size for p in (path, Path(str(path) + "-wal")) if p.exists())
@@ -609,6 +611,13 @@ def status(settings: Any, now: Optional[datetime] = None) -> Dict[str, Any]:
         out["unmatched"] = con.execute("SELECT COUNT(DISTINCT event_ticker) FROM markets WHERE match_status<>'matched' AND est_start > ?", (n,)).fetchone()[0]
         out["unmatched_list"] = [dict(r) for r in con.execute("SELECT event_ticker, sport, MAX(title) AS title, MAX(est_start) AS est_start, MAX(match_reason) AS reason FROM markets "
                                                               "WHERE match_status<>'matched' AND est_start > ? GROUP BY event_ticker, sport ORDER BY est_start LIMIT 25", (n,))]
+        if out["markets_logged"]:
+            out["why_none"] = ""
+        elif not con.execute("SELECT 1 FROM markets WHERE COALESCE(commence, est_start) > ? LIMIT 1", (n,)).fetchone():
+            out["why_none"] = "No open game market has been found yet for the configured leagues (the first discovery pass may not have finished)."
+        else:
+            out["why_none"] = ("No Kalshi game is matched to a game Iridium tracks, and only matched games are logged. A game is tracked once a live scan sees it. "
+                               "KALSHI_LOG_UNMATCHED=true logs all open game markets instead.")
         day = con.execute("SELECT snapshots, trades, gaps FROM daily WHERE day=?", (out["day"],)).fetchone()
         if day:
             out["snapshots_today"], out["trades_today"], out["gaps_today"] = day["snapshots"], day["trades"], day["gaps"]

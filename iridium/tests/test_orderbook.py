@@ -123,3 +123,43 @@ def test_one_pass_stores_the_book_as_received_and_a_failed_window_becomes_a_gap(
     clock[0] = START + timedelta(seconds=1)
     assert lg.cycle()["snapshots"] == 0 and lg.con.execute("SELECT COUNT(*) FROM markets WHERE final_trades_ts IS NOT NULL").fetchone()[0] == 2
     assert not ob.enabled(s)                                                                              # no key = demo: `serve` does not start it
+
+
+def test_history_logged_before_a_game_is_tracked_is_kept_when_the_match_arrives(tmp_path, monkeypatch):
+    """KALSHI_LOG_UNMATCHED=true: a market is logged before any scan has seen its game. When a later scan adds the game,
+    the market is matched and everything logged earlier is still there, under the same ticker."""
+    s = Settings(db_path=tmp_path / "iridium.sqlite", kalshi_logger_series=["nba:KXNBAGAME"], kalshi_log_unmatched=True)
+    tracked = []                                                                                          # Iridium knows no game yet
+    monkeypatch.setattr(ob, "iridium_games", lambda path, now: list(tracked))
+    clock = [NOW]
+    lg = ob.Logger(s, feed=FakeFeed(), now_fn=lambda: clock[0])
+    mia = "KXNBAGAME-26NOV27MIANYK-MIA"
+    assert lg.cycle() == {"snapshots": 4, "trades": 2, "gaps": 0}                                         # both games, though neither is matched
+    before = dict(lg.con.execute("SELECT * FROM markets WHERE ticker=?", (mia,)).fetchone())
+    assert (before["match_status"], before["iridium_event_id"], before["commence"]) == ("unmatched", None, None)
+    st = ob.status(s, NOW)
+    assert (st["mode"], st["markets_logged"], st["markets_tracked"], st["why_none"]) == ("all open game markets", 4, 0, "")
+    early_snaps = [r["id"] for r in lg.con.execute("SELECT id FROM snapshots WHERE ticker=? ORDER BY id", (mia,))]
+    early_trades = [r["trade_id"] for r in lg.con.execute("SELECT trade_id FROM trades WHERE ticker=? ORDER BY trade_id", (mia,))]
+    assert len(early_snaps) == 1 and early_trades == ["t-1", "t-2"]
+    # --- a live scan now sees the Knicks game; the next discovery pass matches the market
+    tracked.extend(GAMES)
+    clock[0] = NOW + timedelta(seconds=900)
+    assert lg.cycle()["snapshots"] == 4
+    after = dict(lg.con.execute("SELECT * FROM markets WHERE ticker=?", (mia,)).fetchone())
+    assert (after["match_status"], after["iridium_event_id"], after["iridium_side"], after["commence"], after["matched_ts"]) == ("matched", "g-knicks", "away", START.isoformat(), clock[0].isoformat())
+    assert after["first_seen"] == NOW.isoformat()                                                         # the market row is the same row
+    snaps = [r["id"] for r in lg.con.execute("SELECT id FROM snapshots WHERE ticker=? ORDER BY id", (mia,))]
+    assert snaps[:1] == early_snaps and len(snaps) == 2                                                   # the earlier snapshot is still there, with a new one after it
+    assert [r["trade_id"] for r in lg.con.execute("SELECT trade_id FROM trades WHERE ticker=? ORDER BY trade_id", (mia,))] == early_trades
+    assert ob.status(s, clock[0])["markets_tracked"] == 2 and ob.status(s, clock[0])["unmatched"] == 1
+
+
+def test_the_status_says_which_mode_is_on_and_why_nothing_is_logged(tmp_path, monkeypatch):
+    s = Settings(db_path=tmp_path / "iridium.sqlite", kalshi_logger_series=["nba:KXNBAGAME"])
+    assert ob.status(s, NOW)["why_none"] == "The logger has not run yet, so there is no file." and ob.status(s, NOW)["mode"] == "matched games only"
+    monkeypatch.setattr(ob, "iridium_games", lambda path, now: [])
+    lg = ob.Logger(s, feed=FakeFeed(), now_fn=lambda: NOW)
+    assert lg.cycle()["snapshots"] == 0                                                                   # matched games only, and no game is tracked
+    st = ob.status(s, NOW)
+    assert st["markets_logged"] == 0 and st["unmatched"] == 2 and st["why_none"].startswith("No Kalshi game is matched to a game Iridium tracks")
