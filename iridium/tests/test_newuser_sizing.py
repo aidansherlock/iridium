@@ -97,12 +97,21 @@ def test_the_starter_size_is_what_a_new_desks_scan_actually_stakes_with(tmp_path
     if not staked:
         pytest.skip("today's demo slate has no row with an edge, so there is no stake to compare")
     assert max(float(p["stake"]) for p in staked) <= BANK * 0.015 + 0.01        # nothing above 1.5% of bankroll
-    # the same world at the standard size stakes more on the same rows
+
+    def fractions(picks):
+        """Share of full Kelly each staked row was sized at, for rows no cap or venue limit cut down."""
+        free = [p for p in picks if float(p.get("stake") or 0) > 0 and (p.get("portfolio") or {}).get("full_kelly") and p["portfolio"].get("binding") is None]
+        return [p["kelly_pct"] / p["portfolio"]["full_kelly"] for p in free]
+
+    assert fractions(staked) and all(f == pytest.approx(0.125) for f in fractions(staked))      # every row at one-eighth Kelly
+    # The standard size sizes every row at twice that share. The stakes themselves are not compared row by row: each demo
+    # scan draws a new price tick, so a row with a thin edge can have a smaller edge, and a smaller stake, the second time
+    # (2026-11-27: Colorado's edge went from 0.42% to 0.13% between the two scans and its stake from 75.92 to 47.61).
     Journal(st).save_settings({"setup_done": True, "bankroll": BANK, "kelly_fraction": 0.25, "max_stake_pct": 0.03})
     run_scan(s, st, ["nba", "nhl", "nfl", "mlb"], mode="demo", log_to_ledger=False, settle=False)
-    again = {p["selection_key"]: float(p.get("stake") or 0) for p in create_app(s).client().get("/api/board").json()["picks"]}
-    both = [(float(p["stake"]), again[p["selection_key"]]) for p in staked if again.get(p["selection_key"], 0) > 0]
-    assert both and all(b >= a - 0.01 for a, b in both) and any(b > a + 0.01 for a, b in both)
+    again = [p for p in create_app(s).client().get("/api/board").json()["picks"] if float(p.get("stake") or 0) > 0]
+    assert fractions(again) and all(f == pytest.approx(0.25) for f in fractions(again))
+    assert max(float(p["stake"]) for p in again) <= BANK * 0.03 + 0.01
 
 
 def test_the_shipped_env_example_does_not_set_the_size_for_everyone():
