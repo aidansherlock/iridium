@@ -51,6 +51,7 @@ BATCH = 100                 # tickers per GET /markets/orderbooks (the documente
 TICK_S = 10.0               # how often the loop looks for work
 TRADE_BUDGET_S = 20.0       # wall-clock spent on trade polls in one pass before going back to snapshots
 RETRY_S = 60.0              # a market whose request failed is not asked again sooner than this
+STANDBY_S = 30.0            # a logger standing by looks again this often
 HEARTBEAT_S = 90.0          # another logger with a heartbeat younger than this owns the file
 START_TOL_MIN = 90.0        # a tracked game matches when its start is within this many minutes of Kalshi's published start
 KALSHI_GAME_HOURS = 3.0     # no milestone: the start is estimated as expected_expiration_time - 3 h (the usual case, not a rule)
@@ -442,7 +443,7 @@ class Logger:
     def beat(self, now: Optional[datetime] = None) -> None:
         """Say "still here". Also called between trade polls, so a long backfill never looks like a logger that died."""
         self.con.execute("INSERT INTO meta(key, value) VALUES('heartbeat', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
-                         (json.dumps({"token": self.token, "pid": os.getpid(), "ts": (now or utcnow()).isoformat()}),))
+                         (json.dumps({"token": self.token, "pid": os.getpid(), "ts": (now or self.now_fn()).isoformat()}),))
 
     def interval(self, start: datetime, now: datetime) -> float:
         return self.near if (start - now).total_seconds() <= self.window_h * 3600 else self.far
@@ -576,13 +577,27 @@ class Logger:
             self.con.execute("UPDATE markets SET final_trades_ts=? WHERE ticker=?", (now.isoformat(), r["ticker"]))
         return total
 
-    def run(self, stop: Optional[threading.Event] = None, max_seconds: Optional[float] = None) -> str:
+    def run(self, stop: Optional[threading.Event] = None, max_seconds: Optional[float] = None, standby: bool = False) -> str:
+        """Log until stopped. Only one logger writes a file at a time: a second one returns at once, or with `standby` waits
+        and takes over when the first stops (so `serve` and a scheduled logger can both be running)."""
         stop = stop or threading.Event()
         started = time.monotonic()
+        waiting = False
         while not stop.is_set():
             now = self.now_fn()
             if not self.own(now):
-                return "another logger is already writing this file"
+                if not standby:
+                    return "another logger is already writing this file"
+                if not waiting:
+                    log.info("another logger is writing this file; standing by")
+                    waiting = True
+                if max_seconds is not None and time.monotonic() - started >= max_seconds:
+                    return "stood by: another logger was writing this file"
+                stop.wait(STANDBY_S)
+                continue
+            if waiting:
+                log.info("the other logger stopped; this one is writing now")
+                waiting = False
             try:
                 r = self.cycle(now)
                 if r["snapshots"] or r["trades"] or r["gaps"]:

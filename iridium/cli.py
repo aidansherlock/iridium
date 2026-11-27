@@ -266,7 +266,7 @@ def cmd_orderbook_logger(args, s: Settings) -> int:
     print(f"Kalshi order-book logger -> {ob.db_path(s)}")
     print(f"  snapshots every {s.kalshi_snap_far_sec:g} s, every {s.kalshi_snap_near_sec:g} s inside {s.kalshi_near_window_hours:g} h of the start; stops at the start. Ctrl+C to stop.")
     try:
-        why = ob.Logger(s).run(max_seconds=args.seconds)
+        why = ob.Logger(s).run(max_seconds=args.seconds, standby=True)        # if `serve` is already logging, wait for it rather than write twice
     except KeyboardInterrupt:
         why = "stopped"
     st = ob.status(s)

@@ -200,3 +200,24 @@ def test_the_published_start_is_stored_and_a_file_made_before_the_column_gains_i
     assert rows["OLD-1"]["start_source"] is None and len(rows) == 5                                       # the old row is untouched
     assert (rows["KXNBAGAME-26NOV27MIANYK-MIA"]["est_start"], rows["KXNBAGAME-26NOV27MIANYK-MIA"]["start_source"], rows["KXNBAGAME-26NOV27MIANYK-MIA"]["match_status"]) == ("2026-11-28T00:30:00+00:00", "kalshi_milestone", "matched")
     assert (rows["KXNBAGAME-26NOV27BKNTOR-BKN"]["est_start"], rows["KXNBAGAME-26NOV27BKNTOR-BKN"]["start_source"]) == ("2026-11-28T00:30:00+00:00", "expiration_minus_3h")
+
+
+def test_serve_and_a_scheduled_logger_together_are_one_writer(tmp_path, monkeypatch):
+    """Two loggers on one file (the dashboard's thread and the scheduled command). One writes; the other stands by and takes over only when the first has stopped."""
+    s = Settings(db_path=tmp_path / "iridium.sqlite", kalshi_logger_series=["nba:KXNBAGAME"])
+    monkeypatch.setattr(ob, "iridium_games", lambda path, now: GAMES)
+    monkeypatch.setattr(ob, "TICK_S", 0.0)
+    monkeypatch.setattr(ob, "STANDBY_S", 0.0)
+    clock = [NOW]
+    feed_a, feed_b = FakeFeed(), FakeFeed()
+    a = ob.Logger(s, feed=feed_a, now_fn=lambda: clock[0])
+    b = ob.Logger(s, feed=feed_b, now_fn=lambda: clock[0])
+    assert a.run(max_seconds=0) == "stopped" and len(feed_a.calls) == 1                                    # A took the file and logged
+    assert b.run(max_seconds=0) == "another logger is already writing this file" and feed_b.calls == []   # B, started a moment later, writes nothing
+    assert b.run(max_seconds=0, standby=True) == "stood by: another logger was writing this file" and feed_b.calls == []
+    assert a.con.execute("SELECT COUNT(*) FROM snapshots").fetchone()[0] == 2                             # one writer's worth
+    clock[0] = NOW + timedelta(seconds=ob.HEARTBEAT_S + 900)                                              # A has been gone for longer than a heartbeat
+    assert b.run(max_seconds=0, standby=True) == "stopped" and len(feed_b.calls) == 1                     # B takes over
+    assert a.run(max_seconds=0) == "another logger is already writing this file"                          # and A, coming back, does not write over it
+    rows = a.con.execute("SELECT COUNT(*), COUNT(DISTINCT ticker || ts) FROM snapshots").fetchone()
+    assert rows[0] == rows[1] == 4                                                                        # no snapshot was written twice
