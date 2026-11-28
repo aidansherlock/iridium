@@ -68,7 +68,7 @@ IRIDIUM in **Overpass Black (900)**, uppercase, ~1.2 px tracking, white→lavend
 | 24 | tile values, the phone card's Net EV |
 | 32 | the one display figure of a page (Home's P&L, the available price) |
 
-**Weights: three.** 400 for text, 500 for quiet emphasis, 600 for headings, labels and figures. Nothing is 700 or 800 except the IRIDIUM word in the opening reveal (Geist 800, a logotype). Weight never changes inside a number column; colour carries emphasis there (mint, rose, the cyan selection).
+**Weights: three.** 400 for text, 500 for labels and quiet emphasis (table headers, the ALL CAPS labels over a value, tile labels), 600 for headings, figures and controls. A label is quieter than the figure it heads; when labels were 600 too, more than half of a page's text was semibold and the weight stopped saying anything (changed 2026-11-28). Nothing is 700 or 800 except the IRIDIUM word in the opening reveal (Geist 800, a logotype). Weight never changes inside a number column; colour carries emphasis there (mint, rose, the cyan selection).
 
 **Tracking: 0, with two exceptions.** ALL CAPS labels are opened to `.05em` (`--caps`) with `font-feature-settings:"case"`. Figures of 20 px and more are closed to `-.02em` (`--tight`). Everything else, headings included, is 0. All values are in em. The wordmark and its tagline keep their own wide tracking.
 
