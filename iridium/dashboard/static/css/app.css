@@ -1180,9 +1180,9 @@ label.f input[aria-invalid="true"]{border-color:var(--bad)}
    A block only adds to, or overrides, the rules above it. */
 /* ---- 1: honest expectations */
 .expectbox{border:1px solid var(--line2);border-radius:var(--r2);background:var(--bg2);padding:var(--s3) var(--s4);margin-top:var(--s3)}
-.expect-h{font-size:var(--fs-11);font-weight:600;text-transform:uppercase;letter-spacing:var(--caps);font-feature-settings:"case";color:var(--acc);margin-bottom:6px}
-.expect{margin:0;padding-left:1.25rem;display:grid;gap:8px;font-size:var(--fs-13);line-height:1.4}
-.expect li b{display:block;color:var(--t1)} .expect li span{color:var(--text-context)}
+.expect-h{font-size:var(--fs-11);font-weight:500;text-transform:uppercase;letter-spacing:var(--caps);font-feature-settings:"case";color:var(--t3);margin-bottom:var(--s2)}   /* a label, not a selection: cyan means selected or primary */
+.expect{margin:0;padding-left:1.25rem;display:grid;gap:var(--s3);font-size:var(--fs-14);line-height:1.5}   /* the house line and its two companions are prose a new user reads once, carefully: body size, prose leading */
+.expect li b{display:block;color:var(--t1);margin-bottom:2px} .expect li span{color:var(--text-context)}
 .modal>.expect{margin-top:var(--s3)}
 .pagenote{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px} .pagenote .btn.link{padding:0}
 
