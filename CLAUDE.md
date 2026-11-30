@@ -25,7 +25,7 @@ promises profit. Version 0.11.0. Python standard library only: no runtime depend
 
 ## Open decisions (do not act on these without Aidan)
 
-- **Which line is the product.** The licence gate (`3d663e0`: no crests, gated data sources) is on the props branches and not on `master`. `master` still builds ESPN crest addresses in `iridium/data/logos.py` and reads Kalshi and Polymarket directly.
+- **The rest of the props line.** The licence gate reached `master` on 30 November 2026 (three commits brought over from the props line, at Aidan's word). The props work itself (`ui-props-trust`, about 19 more commits) is still unmerged.
 - **Crash reporting.** Sentry and PostHog are not installed. They would add a dependency and send testers' data off their machines.
 - **Stale limit.** Today: stale at 30 minutes, expired at 90 (`config.py`). The plan's target is a refusal past 10 minutes before a game.
 - **Unused reference math.** `contract_ev`, `breakeven_prob`, `kelly_fraction_contract` in `iridium/core` are called by nothing; live contract pricing is in `iridium/markets/bridge.py`.
@@ -51,7 +51,8 @@ promises profit. Version 0.11.0. Python standard library only: no runtime depend
 - **Motion:** under 300 ms, transform and opacity only, none on keyboard or high-frequency actions, off under reduced motion.
 - **Type:** see `docs/BRAND.md`.
 - **Model honesty:** the baseline is Pinnacle no-vig at call time, not 50/50. A 0 to 100 rating is not a probability. Report CLV by score decile against the Pinnacle close only. Every rule version is counted as a trial.
-- **Logos:** team marks are trademarks. Public, paid and marketing surfaces use generated chips, never crests, unless Aidan has a licence. Never script downloads from ESPN.
+- **Licence mode:** a release runs `LICENSE_MODE=commercial` (the default): no request goes to ESPN, the league stats APIs or Kalshi's and Polymarket's own APIs, and `iridium/data/sources.py` is the registry every request is checked against. `personal` is the owner's machine only. Tests always run as commercial.
+- **Logos:** team marks are trademarks. The app shows monograms only. Public, paid and marketing surfaces use generated chips, never crests, unless Aidan has a licence. Never script downloads from ESPN.
 
 ## How to run things
 
