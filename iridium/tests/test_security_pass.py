@@ -297,4 +297,4 @@ def test_10_the_only_sql_built_from_a_string_uses_the_codes_own_table_names():
         for n, line in enumerate(f.read_text(encoding="utf-8").split("\n"), 1):
             if re.search(r'f"[^"]*\b(SELECT|UPDATE|DELETE|INSERT)\b[^"]*\{', line):
                 hits.append(f"{f.relative_to(ROOT).as_posix()}:{line.strip()[:60]}")
-    assert all(h.startswith("iridium/data/store.py:") for h in hits) and len(hits) == 2, hits      # a migration and a row count, over constant names; a new one must be looked at
+    assert all(h.startswith("iridium/data/store.py:") for h in hits) and len(hits) == 6, hits      # a migration, a row count and the four lines of the ledger seal (Store._seal), all over the code's own table and column names; a new one must be looked at

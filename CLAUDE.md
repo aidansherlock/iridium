@@ -32,7 +32,7 @@ promises profit. Version 0.11.0. Python standard library only: no runtime depend
 
 ## Known gaps from the audit (fix with a failing test first)
 
-- The ledger tables have no triggers: opening fields can be changed. Target: opening fields unchangeable, grading fields written once.
+- (Closed 30 November 2026.) The ledger is sealed: database triggers refuse any change to an opening field and any delete on `decisions`, `signal_ledger`, `paper_orders` and `quotes` (`GRADED` and `Store._seal` in `iridium/data/store.py`). Only the grade is written afterwards. A new column is sealed unless it is added to `GRADED`. The journal is the user's own notebook and stays editable, with its corrections log.
 - No daily public hash of the ledger.
 - No exact-value tests for `kalshi_fee`, the devig methods, Kelly, EV or odds conversions.
 - An out-of-credits reply (HTTP 401 `OUT_OF_USAGE_CREDITS`) shows the user a raw web address and leaves the credits count blank.

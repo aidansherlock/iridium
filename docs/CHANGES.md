@@ -6,6 +6,16 @@ This release works through the audit brief (`Iridium_Quant_Product_Audit_AI_Brie
 
 ---
 
+## The ledger is sealed (30 November 2026)
+
+**What was wrong.** The Phase 0 audit found that nothing in the database stopped a decision's opening price, time or stake from being changed, or a row from being removed. The record was append-only by habit, not by construction.
+
+**What changed.** The database now refuses it. Triggers on `decisions`, `signal_ledger`, `paper_orders` and `quotes` reject any change to a field that is written when the row is opened, and any delete. The only fields that can be written afterwards are the grade: the close, the CLV, the result and its version (`GRADED` in `iridium/data/store.py`). A column added by a later version is sealed unless it is named there. An upgrade of an older database lifts the seal inside its own transaction, retags the old rows as before, and puts the seal back. Opening a sealed database writes nothing.
+
+**What it does not do.** A trigger stops the app and a slip of the hand. It does not stop a person who opens the file with a database tool and removes the trigger first. That is what a published daily hash of the ledger is for, and that is not built yet. The journal is the user's own notebook: it stays editable, and every edit is still logged in `journal_corrections`.
+
+**Judge.** `iridium/tests/test_ledger_sealed.py`, 23 tests: 15 opening fields refused across the four tables, deletes refused, the grade still written, the seal present after reopening and covering a column added later, an older database upgraded and sealed, and a scan, settle and second scan inside the seal. They could not run before the change (the seal did not exist). Full suite: 375 passed. By hand on a private demo database: every command ran, five direct edits and deletes were refused, a grade write was accepted.
+
 ## After Round 16: the websites take the type rules (2026-11-30)
 
 **Asked:** apply the type round to the connected websites, then merge.

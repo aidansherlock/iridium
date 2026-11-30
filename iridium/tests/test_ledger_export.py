@@ -241,6 +241,7 @@ def test_settled_rows_carry_the_grade_and_score(desk):
 
 def test_orders_opened_before_this_release_export_with_nulls_not_guesses(desk):
     s, store, *_ = desk
+    store.execute("DROP TRIGGER seal_paper_orders_update")      # an order from before these columns existed: only a test may lift the seal to imitate one
     store.execute("UPDATE paper_orders SET open_price_raw=NULL, contracts=NULL, fee_rate=NULL, fee_multiplier=NULL, venue_fee=NULL, commence_at_open=NULL")
     lx.set_consent(store, True)
     for row in rows_of(lx.export(store, s)["path"]):

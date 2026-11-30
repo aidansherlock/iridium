@@ -115,6 +115,17 @@ CREATE INDEX IF NOT EXISTS ix_model_forecasts_sel ON model_forecasts(event_id, m
 """
 
 # columns added after the first release: (table, column, ddl)
+# The seal. The only fields that may change after a ledger row is written are its grade (the close and the result). Every
+# other field, and the row itself, is refused by a database trigger (Store._seal), so an opening price, time or stake cannot
+# be edited or removed even by code that tries to. A column added later is sealed unless it is named here.
+# ponytail: a trigger stops the app and a slip, not a person with a database tool; the daily ledger hash is what shows that.
+GRADED: Dict[str, Tuple[str, ...]] = {
+    "decisions": ("close_status", "close_reason", "close_ts", "close_fair", "clv_points", "close_commence", "result", "settled_at", "result_version"),
+    "signal_ledger": ("close_status", "close_reason", "close_ts", "close_fair", "clv_points", "graded_at", "result", "rules_version", "result_version"),
+    "paper_orders": ("status", "result", "profit", "settled_at", "result_version"),
+    "quotes": (),
+}
+
 MIGRATIONS: List[Tuple[str, str, str]] = [
     ("events", "environment", "TEXT NOT NULL DEFAULT 'legacy_unverified'"),
     ("events", "provider_ids", "TEXT"),
@@ -210,15 +221,46 @@ class Store:
         with self._lock:
             cur = self.schema_version()
             if cur >= SCHEMA_VERSION and not self._missing_columns():
+                self._seal()
                 return applied
             self._conn.execute("BEGIN IMMEDIATE")
             try:
+                for name in self._seals():                           # an upgrade retags old rows: lift the seal for it, inside the transaction
+                    self._conn.execute(f"DROP TRIGGER {name}")
                 applied = self._migrate_steps(cur)
                 self._conn.execute("COMMIT")
             except BaseException:
                 self._conn.execute("ROLLBACK")
                 raise
+            self._seal()
         return applied
+
+    def _seals(self) -> Dict[str, str]:
+        return {r["name"]: r["sql"] for r in self._conn.execute("SELECT name, sql FROM sqlite_master WHERE type='trigger' AND name LIKE 'seal!_%' ESCAPE '!'").fetchall()}
+
+    def _seal(self) -> None:
+        """Put the seal on (see GRADED). Written only when it is missing or a column has been added, so opening a sealed
+        database writes nothing."""
+        want: Dict[str, str] = {}
+        for table, graded in GRADED.items():
+            cols = [r["name"] for r in self._conn.execute(f"PRAGMA table_info({table})").fetchall() if r["name"] not in graded]
+            want[f"seal_{table}_update"] = (f"CREATE TRIGGER seal_{table}_update BEFORE UPDATE OF {', '.join(cols)} ON {table} "
+                                            f"BEGIN SELECT RAISE(ABORT, 'sealed: an opening field of {table} cannot be changed'); END")
+            want[f"seal_{table}_delete"] = (f"CREATE TRIGGER seal_{table}_delete BEFORE DELETE ON {table} "
+                                            f"BEGIN SELECT RAISE(ABORT, 'sealed: a {table} row cannot be deleted'); END")
+        have = self._seals()
+        if have == want:
+            return
+        self._conn.execute("BEGIN IMMEDIATE")
+        try:
+            for name in have:
+                self._conn.execute(f"DROP TRIGGER {name}")
+            for sql in want.values():
+                self._conn.execute(sql)
+            self._conn.execute("COMMIT")
+        except BaseException:
+            self._conn.execute("ROLLBACK")
+            raise
 
     def _missing_columns(self) -> List[str]:
         out = []
