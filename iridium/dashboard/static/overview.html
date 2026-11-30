@@ -9,19 +9,25 @@
 <style>
 :root{--bg0:#0A0D13;--bg1:#11161F;--bg2:#182030;--line:#395574;--t1:#F5F9FF;--t2:#BBCADD;--t3:#8FA7C4;--acc:#38DDF8;--acc2:#B29AFF;--acc3:#5C9DFF;--good:#3CE1AF;--warn:#FFD166;--bad:#FF7E97;--on-bright:#07111F}
 *{box-sizing:border-box}
-/* The app's own type system (docs/BRAND.md): Geist, the same file the workspace loads; sizes from its scale (13 / 16 / 20 / 32); weights 400 and 600. */
-@font-face{font-family:Geist;font-weight:100 900;font-display:block;src:url(/static/fonts/geist-variable.woff2) format("woff2")}
-html,body{margin:0;background:var(--bg0);color:var(--t1);font:16px/1.5 Geist,"Segoe UI",-apple-system,Arial,sans-serif;font-synthesis:none;-webkit-font-smoothing:antialiased}
+/* The app's own type system (docs/BRAND.md): IBM Plex Sans, the same local files the workspace loads; sizes 13 / 16 / 20 and a 40 px title; weights 400, 500 and 600. */
+@font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:400;font-display:swap;src:url(/static/fonts/IBMPlexSans-Regular.woff2) format("woff2")}
+@font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:500;font-display:swap;src:url(/static/fonts/IBMPlexSans-Medium.woff2) format("woff2")}
+@font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:600;font-display:swap;src:url(/static/fonts/IBMPlexSans-SemiBold.woff2) format("woff2")}
+html,body{margin:0;background:var(--bg0);color:var(--t1);font:1rem/1.5 "IBM Plex Sans","Segoe UI",Arial,sans-serif;font-synthesis:none;-webkit-font-smoothing:antialiased}
 main{max-width:920px;margin:0 auto;padding:40px 24px 64px}
 header{display:flex;align-items:center;gap:14px;margin-bottom:28px}
 .mark{width:44px;height:44px;flex:none;overflow:visible}   /* the brand mark itself, uncontained, as on the dashboard rail */
 h1,h2,h3{font-weight:600;line-height:1.2;text-wrap:balance}
-h1{font-size:32px;margin:0}
-h2{font-size:20px;margin:32px 0 10px;color:var(--t1)}
+h1{font-size:2.5rem;margin:0}
+h2{font-size:1.25rem;margin:32px 0 10px;color:var(--t1)}
 p,li{color:var(--t2);text-wrap:pretty}
 main>p,.cta p{max-width:72ch}   /* a line a reader can follow back: the page is wide, the measure is not */
-.lede{font-size:20px;line-height:1.4;color:var(--t1);margin:0 0 12px}
-.ver{font-size:13px;font-weight:400;color:var(--t3);margin-left:10px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lede{font-size:1.25rem;line-height:1.4;color:var(--t1);margin:0 0 20px}
+/* The first screen is the product: a capture of the synthetic demo, labelled as sample data, wider than the text column so its figures stay readable. */
+.shot{margin:28px 0 36px;width:min(1180px,100vw - 48px);position:relative;left:50%;transform:translateX(-50%)}
+.shot img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:10px}
+.shot figcaption{max-width:872px;margin:10px auto 0;font-size:.8125rem;line-height:1.385;color:var(--t2)}
+.shot figcaption b{color:var(--warn);font-weight:500}
 /* The four states read as a ledger, not as cards: the status on the left, the entries at a readable measure on the right, a rule between.
    No status gets a colour: green and red carry economic meaning only (docs/BRAND.md), and a hypothesis is not a lesser claim to tint. */
 .ledger{margin:36px 0 0;border-top:1px solid var(--line)}
@@ -31,19 +37,24 @@ main>p,.cta p{max-width:72ch}   /* a line a reader can follow back: the page is 
 li{margin:0 0 8px}
 li:last-child{margin-bottom:0}
 li b{color:var(--t1);font-weight:600}
-.btn{display:inline-block;background:var(--acc);color:var(--on-bright);font-weight:600;padding:12px 18px;border-radius:10px;text-decoration:none;min-height:44px;line-height:20px}
+.btn{display:inline-block;background:var(--acc);color:var(--on-bright);font-weight:500;padding:12px 18px;border-radius:10px;text-decoration:none;min-height:44px;line-height:20px}
+.cta .btn{background:none;color:var(--t1);border:1px solid var(--line)}   /* one filled action on the page: opening the desk. Asking for access is the quiet one */
 .btn:focus-visible{outline:3px solid var(--t1);outline-offset:2px}
-.fine{font-size:13px;color:var(--t3)}
+.fine{font-size:.8125rem;color:var(--t3)}
 .cta{margin-top:36px;padding:24px;border:1px solid var(--line);border-radius:14px;background:var(--bg2)}
 a{color:var(--acc)}
-@media (max-width:600px){main{padding:24px 16px 48px}h1{font-size:24px}.ledger section{grid-template-columns:1fr;gap:10px}.ver{display:block;margin:4px 0 0}}
+@media (max-width:600px){main{padding:24px 16px 48px}h1{font-size:1.75rem}.ledger section{grid-template-columns:1fr;gap:10px}.shot{width:100%;left:0;transform:none}}
 </style>
 </head>
 <body>
 <main>
-<header><svg class="mark" viewBox="0 0 256 256" aria-hidden="true"><defs><linearGradient id="ig" gradientUnits="userSpaceOnUse" x1="62" y1="0" x2="156" y2="0"><stop offset="0" stop-color="#38DDF8"/><stop offset=".5" stop-color="#5C9DFF"/><stop offset="1" stop-color="#B29AFF"/></linearGradient></defs><line x1="91.2" y1="210.6" x2="127.4" y2="58.7" stroke="url(#ig)" stroke-width="58.4" stroke-linecap="round"/><circle cx="181.5" cy="69.5" r="24.5" fill="#fff"/></svg><div><h1>Iridium <span class="ver">v{{VERSION}} · invite-only beta</span></h1><p class="fine" style="margin:2px 0 0">A research desk for sports prices. It never places a bet.</p></div></header>
+<header><svg class="mark" viewBox="0 0 256 256" aria-hidden="true"><defs><linearGradient id="ig" gradientUnits="userSpaceOnUse" x1="62" y1="0" x2="156" y2="0"><stop offset="0" stop-color="#38DDF8"/><stop offset=".5" stop-color="#5C9DFF"/><stop offset="1" stop-color="#B29AFF"/></linearGradient></defs><line x1="91.2" y1="210.6" x2="127.4" y2="58.7" stroke="url(#ig)" stroke-width="58.4" stroke-linecap="round"/><circle cx="181.5" cy="69.5" r="24.5" fill="#fff"/></svg><div><h1>Iridium sports market desk</h1><p class="fine" style="margin:4px 0 0">v{{VERSION}} · invite-only beta · a research desk that never places a bet</p></div></header>
 
-<p class="lede">Iridium compares every price it can see for one exact contract against a no-vig reference, prices the fees and depth at the size you could actually buy, and keeps an auditable record of what it recommended and what happened next.</p>
+<p class="lede">Compare the price you can get with a no-vig Pinnacle reference. See the fee, the quote age and, where a venue publishes it, the available size behind each comparison.</p>
+<p style="margin:0"><a class="btn" href="/#/opportunities?filter=all">Open the desk</a></p>
+<figure class="shot"><picture><source media="(max-width:600px)" srcset="/static/overview-sample-390.png"><img src="/static/overview-sample.png" width="2552" height="844" alt="The contract table on the synthetic demo slate. First row: Houston Astros moneyline, New York Mets at Houston Astros, DraftKings plus 113, which implies 47.0 percent; no-vig reference 49.3 percent from Pinnacle; net EV plus 5.08 percent of the stake; quote age and status in the last columns."></picture>
+<figcaption><b>Sample data.</b> A synthetic demo slate, not real prices. The question it answers: is +113 on the Astros moneyline better than the reference? That price implies 47.0%, Pinnacle's no-vig price is 49.3%, so the quote is worth +5.08% of the stake after fees, and it was read just now.</figcaption></figure>
+<p>Iridium compares every price it can see for one exact contract against a no-vig reference, prices the fees and depth at the size you could actually buy, and keeps an auditable record of what it recommended and what happened next.</p>
 <p>It runs on the user's own computer, on the Python standard library, against data the user licenses directly. The product decision is to be honest about uncertainty: a stale price never carries a stake, an unknown fee is never assumed to be zero, and a model stays labelled experimental until a frozen holdout says otherwise.</p>
 
 <div class="ledger">
