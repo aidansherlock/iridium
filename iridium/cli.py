@@ -189,6 +189,25 @@ def cmd_ledger_export(args, s: Settings) -> int:
     return 0
 
 
+def cmd_ledger_hash(args, s: Settings) -> int:
+    """The daily ledger hash (iridium/engine/ledger_hash.py): checks every line already recorded, adds the day's line. Publishes nothing."""
+    from datetime import date
+    from .engine import ledger_hash as lh
+    env = s.mode()
+    day = date.fromisoformat(args.date) if args.date else lh.yesterday()
+    if day > lh.yesterday():
+        print(f"{day} is not over yet (UTC), so its hash would still change as records open. The last finished day is {lh.yesterday()}.")
+        return 2
+    r = lh.record(Store(s.db_path), env, args.file or (s.db_path.parent / "ledger-hashes.csv"), day)
+    print(f"{r['date']},{env},{lh.SCHEME},{r['rows']},{r['sha256']}")
+    if r["mismatches"]:
+        print(f"DOES NOT MATCH the recorded hash for: {', '.join(r['mismatches'])}. Opening records were changed, removed or backdated after those lines were written.")
+        return 1
+    print(f"{r['status']}: {r['checked']} earlier line(s) re-checked and matching. File: {r['path']}")
+    print("Nothing was published. To publish, commit that file somewhere public.")
+    return 0
+
+
 def cmd_ledger_merge(args, s: Settings) -> int:
     """Merge testers' export files into distinct selections: the table the Ledger page reads."""
     from .engine import ledger_merge as lm
@@ -450,6 +469,10 @@ def build_parser() -> argparse.ArgumentParser:
     lx.add_argument("--consent", choices=["on", "off"], help="turn the export on or off (shows what is shared)")
     lx.add_argument("--status", action="store_true", help="show consent, install id and the last export")
     lx.set_defaults(fn=cmd_ledger_export)
+    lh_ = sub.add_parser("ledger-hash", help="fingerprint every record opened up to the end of a day and re-check earlier fingerprints (writes a local file, publishes nothing)")
+    lh_.add_argument("--date", help="UTC day, YYYY-MM-DD (default: yesterday, the last finished day)")
+    lh_.add_argument("--file", help="where the lines are kept (default: ledger-hashes.csv in the data folder)")
+    lh_.set_defaults(fn=cmd_ledger_hash)
     lmg = sub.add_parser("ledger-merge", help="merge testers' export files into distinct selections for the Ledger page")
     lmg.add_argument("paths", nargs="+", help="export .jsonl files or folders of them")
     lmg.add_argument("--out", required=True, help="folder for ledger_selections.csv/.json and the summary")

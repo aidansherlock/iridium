@@ -6,6 +6,16 @@ This release works through the audit brief (`Iridium_Quant_Product_Audit_AI_Brie
 
 ---
 
+## The daily ledger hash (30 November 2026)
+
+**What it is.** `python -m iridium ledger-hash` writes one line for the last finished UTC day: the date, the environment, the scheme name, the number of records and a SHA-256 over the opening fields of every decision, signal and paper order of the main record opened up to the end of that day (`iridium/engine/ledger_hash.py`). Replays are left out: they have their own run id and can be re-run. Because those fields are sealed and rows are never deleted, a finished day's hash never changes. Each run also re-checks every line already in the file and exits with code 1, naming the days, if one no longer matches.
+
+**Why.** The seal stops the app. A published hash is what shows a reader that nobody went around the seal: an edited price, a removed row, or a row added later with an old date all change the hash for that day.
+
+**What it does not do.** It publishes nothing and nothing runs it each day yet. The lines are kept in `ledger-hashes.csv` in the data folder; publishing means committing that file somewhere public, which is the owner's step. The quotes table is not part of the hash (each decision already carries its price and both clocks). A day that is not over is refused, because its hash would still move as records open.
+
+**Judge.** `iridium/tests/test_ledger_hash.py`, 8 tests: only sealed fields are hashed; the hash survives reopening and grading; a past day is not changed by later records; one edited opening price changes it; a line is written once and then checked; a mismatch is reported, the old line is kept and the command exits 1; an unfinished day is refused. Full suite: 383 passed. By hand on a private demo database: a line was written, a second run matched it.
+
 ## The ledger is sealed (30 November 2026)
 
 **What was wrong.** The Phase 0 audit found that nothing in the database stopped a decision's opening price, time or stake from being changed, or a row from being removed. The record was append-only by habit, not by construction.

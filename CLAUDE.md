@@ -33,7 +33,7 @@ promises profit. Version 0.11.0. Python standard library only: no runtime depend
 ## Known gaps from the audit (fix with a failing test first)
 
 - (Closed 30 November 2026.) The ledger is sealed: database triggers refuse any change to an opening field and any delete on `decisions`, `signal_ledger`, `paper_orders` and `quotes` (`GRADED` and `Store._seal` in `iridium/data/store.py`). Only the grade is written afterwards. A new column is sealed unless it is added to `GRADED`. The journal is the user's own notebook and stays editable, with its corrections log.
-- No daily public hash of the ledger.
+- (Half closed 30 November 2026.) The daily ledger hash exists: `python -m iridium ledger-hash` fingerprints every record opened up to the end of the last finished UTC day, re-checks every earlier line and keeps them in `ledger-hashes.csv` in the data folder (`iridium/engine/ledger_hash.py`). It is not published anywhere and nothing runs it daily yet: both need Aidan.
 - No exact-value tests for `kalshi_fee`, the devig methods, Kelly, EV or odds conversions.
 - An out-of-credits reply (HTTP 401 `OUT_OF_USAGE_CREDITS`) shows the user a raw web address and leaves the credits count blank.
 - `iridium/data/names.py` `best_match` accepts fuzzy matches automatically. Target: exact alias first, a review queue for the rest, never an automatic fuzzy accept.
