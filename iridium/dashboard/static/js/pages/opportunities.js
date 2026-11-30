@@ -7,6 +7,7 @@
 // Filters, the selection, the open section and the list's scroll position survive every selection change and re-render.
 // ============================================================================
 import {S, esc, act, pct, signed, pts, money, amer, fmtPt, mktLabel, when, clock, stamp, ageText, units, titleCase, crest, abbr, SPORT_NAMES, ELIG_LABEL, FAM, sigType, T, drawer, modal, closeBtn, closeDialogs, inLeague, evOf, noScan, leagueEmpty, demoBanner, degradedBanner, rescanBanner, on, emit, bookName, bookShort, myBooks, hrefTo, go, stateOf, degraded, toast, announce, prefs, setPref, copyBtn, ago, kellyX, maxBetPct, REASON_SHORT, setFocus as setFocusCore, ptsH, scopeOf, lastObserved} from "../core.js";
+import {minus, tzName} from "../core.js";
 import {slot, first} from "../slots.js";
 import {oddsChart} from "../charts.js";
 import {mountLens, selText, playable, actionable, priceRow, copyPriceText} from "../lens.js";
@@ -43,20 +44,36 @@ const priceCell = (p, compact = false) => {
   const v = p.best_venue, a = p.best_anywhere;
   if (!v && !a) return `<span class="muted">no price</span>`;
   const show = v || a;
-  const chip = `<span class="price ${v && myBooks().length ? "mine" : ""}">${venueCode(show)}${show.raw_price != null ? "$" + Number(show.raw_price).toFixed(2) : amer(show.decimal)}</span>`;
+  const chip = `<span class="price ${v && myBooks().length ? "mine" : ""}">${venueCode(show)}${show.raw_price != null ? "$" + Number(show.raw_price).toFixed(2) : minus(amer(show.decimal))}</span>`;
   return compact ? chip : chip + `<span class="sub">${esc(show.name || bookName(show.venue))}${show.raw_price != null ? " · " + amer(show.decimal) + " after fees" : ""}${!v && a ? " · not at your books" : ""}${lastObserved(p) ? " · last observed" : ""}</span>`;
 };
-const sizeCell = p => { const v = p.best_venue; if (!v) return `<span class="muted">N/A</span>`;
-  if (v.raw_price == null) return `<span class="muted">limit not published</span>`;
-  if (v.verification !== "book_read") return `<span class="warn">indicative</span><span class="sub">no book read</span>`;
-  return `<b>${v.size != null ? Math.round(v.size) + " shares" : "N/A"}</b><span class="sub">${v.partial ? "fills " + Math.round(v.fill_qty || 0) + " of " + Math.round(p.portfolio?.quantity || 0) : (p.portfolio?.quantity ? "wants " + Math.round(p.portfolio.quantity) : "")}</span>`; };
+// ---- the full table's cells: one matched contract per row; every figure names its unit, and a value that is not there says so
+const scopeTxt = p => { const c = p.contract || {}; return (!c.period || c.period === "full_game" ? "full game" : c.period) + (c.tie_rule === "push" && c.tie_probability > 0 ? ", tie pushes" : ""); };
+/** The row's disclosure: a real button named for the contract. It opens the detail beside the list, whose Prices section leads with the Price Details receipt. */
+const rowBtn = p => { const open = O.open === p.selection_key && !isMobile(); return `<button type="button" class="rowbtn" aria-expanded="${open}"${open ? ' aria-controls="lens"' : ""} ${act("opp.toggle", p.selection_key)}><span class="sr-only">Price details: </span>${esc(selText(p))}<span class="sr-only">, ${esc(mktLabel(p.event.sport, p.market))}, ${esc(p.event.away)} at ${esc(p.event.home)}</span></button>`; };
+const contractCell = (p, compact) => `<th scope="row" class="contract">${rowBtn(p)} ${compact ? "" : `<span class="mk">${esc(mktLabel(p.event.sport, p.market))}</span>`}<span class="sub">${compact ? `${esc(mktLabel(p.event.sport, p.market))} · ${esc(abbr(p.event.away))} @ ${esc(abbr(p.event.home))} · ${esc(when(p.event.commence))}` : `${esc(p.event.away)} @ ${esc(p.event.home)} · ${esc(SPORT_NAMES[p.event.sport])} · ${esc(when(p.event.commence))} · ${esc(scopeTxt(p))}`}</span></th>`;
+const venueCell = p => { const v = p.best_venue, x = v || p.best_anywhere; if (!x) return `<td class="muted">No venue quotes it</td>`;
+  return `<td>${esc(x.name || bookName(x.venue))}<span class="sub"><span class="vk">${x.raw_price != null ? "prediction market" : "sportsbook"}</span>${v && myBooks().includes(x.venue) ? " yours" : ""}${!v ? " not at your books" : ""}</span></td>`; };
+/** The quoted price in the odds format the rest of the app uses, with what it implies on the reference's scale (cost per $1 paid out), so the cell beside it compares like with like. */
+const quoteCell = p => { const x = p.best_venue || p.best_anywhere; if (!x || !(x.decimal > 1)) return `<td class="num muted" data-cell>Unavailable</td>`;
+  return `<td class="num" data-cell>${x.raw_price != null ? "$" + Number(x.raw_price).toFixed(2) + " a share" : minus(amer(x.decimal))}<span class="sub">${x.raw_price != null ? pct(1 / x.decimal) + " with fees" : "implies " + pct(1 / x.decimal)}${lastObserved(p) ? " · last observed" : ""}</span></td>`; };
+const sizeCell = p => { const v = p.best_venue; if (!v) return `<td class="num muted">Unavailable</td>`;
+  if (v.raw_price == null) return `<td class="num muted">Not published<span class="sub">sportsbook limit</span></td>`;
+  if (v.verification !== "book_read" || v.size == null) return `<td class="num"><span class="warn">Not read</span><span class="sub">indicative price</span></td>`;
+  return `<td class="num">${Math.round(v.size)}<span class="sub">${v.partial ? "fills " + Math.round(v.fill_qty || 0) + " of " + Math.round(p.portfolio?.quantity || 0) : (p.portfolio?.quantity ? "wants " + Math.round(p.portfolio.quantity) : "on the book")}</span></td>`; };
+// a stake that cannot be worked out (a stale, unverified or unpriced quote) is unavailable, which is not the same as a stake of $0
+const NO_STAKE = ["quote_stale", "quote_expired", "quote_clock_unknown", "quote_clock_error", "quote_unverified", "reference_stale", "reference_expired", "reference_clock_unknown", "fee_unknown", "settlement_unknown", "source_failed", "no_price", "no_price_at_my_books"];
+const stakeCellFull = p => { const ok = actionable(p) && p.stake > 0; const pf = p.portfolio || {}; const r = (p.current?.reasons || p.reason_codes || [])[0];
+  if (!ok) return `<td class="num" data-cell>${NO_STAKE.includes(r) ? `<span class="muted">Unavailable</span>` : "$0"}<span class="sub why">${esc(first("stake.why", p) || REASON_SHORT[r] || "no stake")}</span></td>`;
+  return `<td class="num" data-cell>${stakeTxt(p.stake)}<span class="sub">${units(p.stake).toLowerCase()} · ${pct(p.kelly_pct, 2)}${pf.binding ? ` · ${esc(pf.binding)} cap` : ""}</span></td>`; };
+const clockTz = iso => new Date(iso).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}) + " " + tzName(iso);
+/** Quote age: the state as a word, the elapsed time, and under it the stored time it was read with its zone and the limit the policy applied. */
+const ageCellFull = p => { const o = p.current?.offer, v = p.best_venue; if (!v) return `<td class="muted">No quote</td>`; const st = o ? o.status : v.quote_status; const age = o?.verified_age_min ?? v.verified_age_min;
+  return `<td><span class="age ${esc(st)}"><i></i>${esc(titleCase(st || "unknown"))}</span> <span class="tnum">${esc(ago(age))}</span><span class="sub">${v.captured_ts ? esc(clockTz(v.captured_ts)) : "no capture time"}${o ? ` · limit ${Math.round(o.stale_after_min)} min` : ""}</span></td>`; };
 const ageCell = (p, compact = false) => { const o = p.current?.offer; const v = p.best_venue; if (!v) return `<span class="muted">N/A</span>`; const st = o ? o.status : v.quote_status;
   const chip = `<span class="age ${esc(st)}"><i></i>${o && o.verified_age_min != null ? esc(ageText(o.verified_age_min)) : (v.verified_age_min != null ? esc(ageText(v.verified_age_min)) : "N/A")}${compact ? " · " + esc(st) : ""}</span>`;
   return compact ? chip : chip + `<span class="sub">${esc(st)}${o ? " · limit " + Math.round(o.stale_after_min) + " min" : ""}</span>`; };
 const eligChip = p => { if (degraded() && stateOf(p) !== "research_only") return `<span class="elig unverified">Status Unknown</span><span class="sub">refresh failed</span>`; const now = stateOf(p); const was = p.current && p.current.changed ? `<span class="sub">was ${esc(ELIG_LABEL[p.eligibility] || p.eligibility)}</span>` : ""; return `<span class="elig ${esc(now)}">${esc(ELIG_LABEL[now] || now)}</span>${was}`; };
-const stakeCell = p => { const ok = actionable(p) && p.stake > 0; const pf = p.portfolio || {};
-  if (!ok) return `<b>0</b><span class="sub">${esc(first("stake.why", p) || REASON_SHORT[(p.current?.reasons || p.reason_codes)[0]] || "no stake")}</span>`;
-  return `<b>${stakeTxt(p.stake)}</b><span class="sub">${units(p.stake)} · ${pct(p.kelly_pct, 2)}${pf.binding ? ` · ${esc(pf.binding)} cap` : ""}${pf.unconstrained_stake != null && pf.unconstrained_stake > p.stake + 0.005 ? ` (Kelly ${stakeTxt(pf.unconstrained_stake)})` : ""}</span>`; };
 const srcName = p => p.fair_source === "pinnacle" ? "Pinnacle" : titleCase(String(p.fair_source || "").replace("_", " ")) + " Books";
 
 // ---- status, portfolio, warnings: the full strip on desktop; a concise strip plus an expandable summary on phones
@@ -109,25 +126,29 @@ const secondaryFilters = venues => `<input type="search" placeholder="Search tea
 
 // ---- the list (full table, or the compact one beside the Lens) and the phone cards
 function table(ps, compact) {
-  const th = (key, label, cls = "") => `<th class="${cls}" ${key ? `aria-sort="${O.sort === key ? (O.dir > 0 ? "ascending" : "descending") : "none"}"` : ""}>${key ? `<button type="button" ${act("opp.sort", key)}>${label}</button>` : label}</th>`;
+  // a heading names its unit once, under the label, so no cell has to; aria-sort only where the column really sorts
+  const th = (key, label, cls = "", unit = "") => `<th scope="col" class="${cls}" ${key ? `aria-sort="${O.sort === key ? (O.dir > 0 ? "ascending" : "descending") : "none"}"` : ""}>${key ? `<button type="button" ${act("opp.sort", key)}>${label}</button>` : label}${unit ? `<span class="unit">${unit}</span>` : ""}</th>`;
   const head = compact
-    ? `<th>Selection</th><th>Price</th>${th("ev", "Net EV", "num")}<th>Status</th>`
-    : `${O.cols.tier ? "<th>Tier</th>" : ""}<th>Game</th><th>Selection</th><th>Venue · Price</th>${th("fair", "No-Vig Probability", "num")}${th("ev", "Net EV", "num")}${th("size", "Available", "num")}${th("stake", "Suggested Stake", "num")}${th("age", "Verified")}${O.cols.move ? th("score", "Move", "num") : ""}<th>Status</th>`;
+    ? `${th("", "Contract")}${th("", "Price")}${th("ev", "Net EV", "num")}${th("", "Status")}`
+    : `${O.cols.tier ? th("", "Tier") : ""}${th("", "Contract")}${th("", "Venue")}${th("", "Price", "num", "odds")}${th("size", "Size", "num", "shares")}${th("fair", "No-Vig Reference", "num", "probability")}${th("ev", "Net EV", "num", "% of stake")}${th("stake", "Stake", "num", "$ · % of bankroll")}${th("age", "Quote Age")}${O.cols.move ? th("score", "Move", "num", "0 to 100") : ""}${th("", "Status")}`;
   const row = p => {
     const sel = O.open === p.selection_key;
-    const game = `<td><div class="flex" style="gap:8px;flex-wrap:nowrap">${crest(p.event.sport, p.event.away, "sm")}<span class="tnum">${esc(abbr(p.event.away))}</span><span class="muted">@</span>${crest(p.event.sport, p.event.home, "sm")}<span>${esc(abbr(p.event.home))}</span></div><span class="sub">${esc(SPORT_NAMES[p.event.sport])} · ${esc(when(p.event.commence))}</span></td>`;
-    const selc = `<td class="sel"><b>${esc(selText(p))}</b><span class="sub">${esc(mktLabel(p.event.sport, p.market))}${compact ? "" : ` · ${esc(p.contract?.period === "full_game" ? "full game" : (p.contract?.period || ""))}${p.contract?.tie_rule === "push" && p.contract?.tie_probability > 0 ? " · tie pushes" : ""}`}</span></td>`;
-    const evc = `<td class="num ${p.best_venue ? (p.ev > 0 ? "pos" : (p.ev < 0 ? "neg" : "")) : ""}" data-cell><b>${p.best_venue ? evPct(p.ev) : "N/A"}</b><span class="sub">${p.best_venue ? "Edge " + ptsH(p.edge) : (p.min_price_american != null ? "needs " + esc(p.min_price_american > 0 ? "+" + p.min_price_american : String(p.min_price_american)) + " or better" : "")}</span></td>`;
+    const evCls = p.best_venue ? (p.ev > 0 ? "pos" : (p.ev < 0 ? "neg" : "")) : "";
+    const needs = p.min_price_american != null ? "needs " + esc(minus(p.min_price_american > 0 ? "+" + p.min_price_american : String(p.min_price_american))) + " or better" : "";
+    const evc = `<td class="num ${evCls}" data-cell><b>${p.best_venue ? minus(evPct(p.ev)) : "Unavailable"}</b><span class="sub">${p.best_venue ? "edge " + minus(ptsH(p.edge)) : needs}</span></td>`;
     const cells = compact
-      ? `<td class="sel"><b>${esc(selText(p))}</b><span class="sub">${esc(abbr(p.event.away))} @ ${esc(abbr(p.event.home))} · ${esc(mktLabel(p.event.sport, p.market))} · ${esc(when(p.event.commence))}</span></td><td data-cell>${priceCell(p, true)}</td><td class="num ${p.best_venue ? (p.ev > 0 ? "pos" : (p.ev < 0 ? "neg" : "")) : ""}" data-cell><b>${p.best_venue ? evPct(p.ev) : "N/A"}</b><span class="sub" style="color:var(--t2)">${actionable(p) && p.stake > 0 ? "stake " + stakeTxt(p.stake) : esc(first("stake.why", p) || REASON_SHORT[(p.current?.reasons || p.reason_codes)[0]] || "no stake")}</span></td><td>${eligChip(p)}${slot("opp.row", p)}</td>`
-      : `${O.cols.tier ? `<td><span class="tier ${p.tier}">${p.tier}</span></td>` : ""}${game}${selc}<td data-cell>${priceCell(p)}</td><td class="num"><b>${pct(p.fair_prob)}</b><span class="sub">${esc(srcName(p))}</span></td>${evc}<td class="num">${sizeCell(p)}</td><td class="num" data-cell>${stakeCell(p)}</td><td>${ageCell(p)}</td>${O.cols.move ? `<td class="num"><span class="score sm ${p.psr >= 85 ? "EXCEPTIONAL" : (p.psr >= 80 ? "ELITE" : (p.psr >= 65 ? "STRONG" : ""))}">${p.psr.toFixed(0)}</span></td>` : ""}<td>${eligChip(p)}${slot("opp.row", p)}</td>`;
-    return `<tr class="clickable ${sel ? "sel" : ""}" tabindex="0" data-key="${esc(p.selection_key)}" aria-selected="${sel}" ${act("opp.open", p.selection_key)} aria-label="${esc(selText(p) + " " + p.event.away + " at " + p.event.home)}">${cells}</tr>`;
+      ? `${contractCell(p, true)}<td data-cell>${priceCell(p, true)}</td><td class="num ${evCls}" data-cell><b>${p.best_venue ? minus(evPct(p.ev)) : "Unavailable"}</b><span class="sub" style="color:var(--t2)">${actionable(p) && p.stake > 0 ? "stake " + stakeTxt(p.stake) : esc(first("stake.why", p) || REASON_SHORT[(p.current?.reasons || p.reason_codes)[0]] || "no stake")}</span></td><td>${eligChip(p)}${slot("opp.row", p)}</td>`
+      : `${O.cols.tier ? `<td><span class="tier ${p.tier}">${p.tier}</span></td>` : ""}${contractCell(p, false)}${venueCell(p)}${quoteCell(p)}${sizeCell(p)}<td class="num"><b>${pct(p.fair_prob)}</b><span class="sub">${esc(srcName(p))}</span></td>${evc}${stakeCellFull(p)}${ageCellFull(p)}${O.cols.move ? `<td class="num"><span class="score sm ${p.psr >= 85 ? "EXCEPTIONAL" : (p.psr >= 80 ? "ELITE" : (p.psr >= 65 ? "STRONG" : ""))}">${p.psr.toFixed(0)}</span></td>` : ""}<td>${eligChip(p)}${slot("opp.row", p)}</td>`;
+    // the row stays a click target and keeps programmatic focus (tabindex -1); the keyboard's stop is the disclosure button in its first cell
+    return `<tr class="clickable ${sel ? "sel" : ""}" tabindex="-1" data-key="${esc(p.selection_key)}" aria-selected="${sel}" ${act("opp.open", p.selection_key)}>${cells}</tr>`;
   };
-  return `<div class="card flush lit hide-m"><div class="tblwrap"><table class="tbl ${compact ? "compact" : ""}" aria-label="Opportunities"><thead><tr>${head}</tr></thead><tbody>${ps.map(row).join("")}
+  const nAll = (S.board?.picks || []).filter(p => inLeague(p.event.sport)).length;
+  const caption = `<caption class="${compact ? "sr-only" : ""}">${ps.length} of ${nAll} contract${nAll === 1 ? "" : "s"} · one matched contract per row${S.status?.last_scan ? ` · scanned ${esc(stamp(S.status.last_scan))} ${esc(tzName(S.status.last_scan))}` : ""}${isDemo() ? ` · <b>Sample data</b>` : ""}</caption>`;
+  return `<div class="card flush lit hide-m"><div class="tblwrap" tabindex="0" role="region" aria-label="Contracts table, scrolls sideways when narrow"><table class="tbl desk ${compact ? "compact" : ""}" aria-label="Opportunities">${caption}<thead><tr>${head}</tr></thead><tbody>${ps.map(row).join("")}
       ${ps.length ? "" : `<tr><td colspan="12" class="empty">${emptyText()}</td></tr>`}
     </tbody></table></div></div>`;
 }
-const cards = (ps, evs) => `<div class="opp-cards show-m">${ps.map(p => `<div class="ocw"><button class="game lit ${O.open === p.selection_key ? "sel" : ""}" data-key="${esc(p.selection_key)}" ${act("opp.open", p.selection_key)}>
+const cards = (ps, evs) => `<div class="opp-cards show-m">${ps.map(p => `<div class="ocw"><button class="game lit ${O.open === p.selection_key ? "sel" : ""}" aria-haspopup="dialog" data-key="${esc(p.selection_key)}" ${act("opp.open", p.selection_key)}>
       <div class="gh"><span class="lg">${esc(SPORT_NAMES[p.event.sport])} · ${esc(when(p.event.commence))}</span>${eligChip(p)}</div>
       <div class="flex between" style="flex-wrap:nowrap;gap:8px"><div class="grow"><div style="font-weight:600;font-size:var(--fs-16)">${esc(selText(p))}</div><div class="muted small">${esc(abbr(p.event.away))} @ ${esc(abbr(p.event.home))} · ${esc(mktLabel(p.event.sport, p.market))}</div></div><span data-cell>${priceCell(p, true)}</span></div>
       <div class="flex" style="margin-top:10px;gap:14px"><span class="small">No-Vig <b>${pct(p.fair_prob)}</b></span><span class="small ${p.ev > 0 ? "pos" : "neg"}" data-cell>EV <b>${p.best_venue ? evPct(p.ev) : "N/A"}</b></span><span class="small" data-cell>Stake <b>${actionable(p) && p.stake > 0 ? stakeTxt(p.stake) : "0"}</b>${actionable(p) && p.stake > 0 ? ` <span class="muted">${esc(units(p.stake))}</span>` : ""}</span>${ageCell(p, true)}</div>${slot("opp.cardWhy", p)}
@@ -135,8 +156,9 @@ const cards = (ps, evs) => `<div class="opp-cards show-m">${ps.map(p => `<div cl
 /** Why the list is empty, in the words of the actual blocking reasons on the board (never "failed the price test" when the cap or the book is the constraint). */
 function emptyText() {
   const all = (S.board?.picks || []).filter(p => inLeague(p.event.sport));
-  if (O.filter !== "eligible") return "Nothing matches this filter.";
   if (!all.length) return "No contracts on the board.";
+  // contracts exist and the filters hide them all: say that, with the way back (never "no data")
+  if (O.filter !== "eligible" || O.q.trim() || O.market || O.venue) return `<b>No contracts match these filters</b><div style="margin-top:8px"><button type="button" class="btn ghost sm" ${act("opp.reset")}>Reset filters</button></div>`;
   const counts = {}; all.filter(p => !playable(p)).forEach(p => { const r = (p.current?.reasons || p.reason_codes || [])[0]; if (r) counts[r] = (counts[r] || 0) + 1; });
   const top = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, n]) => `${esc(REASON_SHORT[k] || k.replace(/_/g, " "))} (${n})`).join(", ");
   const allGone = all.every(p => scopeOf(p) === "expired");      // nothing left to watch: the way on is the last scan's record
@@ -171,8 +193,11 @@ export function renderOpportunities(root) {
 
 // ---- selection: the detail panel beside the list (a full-screen sheet on phones)
 function markSelected(key) {
-  document.querySelectorAll("#page [data-key]").forEach(el => { const on_ = el.dataset.key === key; el.classList.toggle("sel", on_); if (el.hasAttribute("aria-selected")) el.setAttribute("aria-selected", on_); });
+  document.querySelectorAll("#page [data-key]").forEach(el => { const on_ = el.dataset.key === key; el.classList.toggle("sel", on_); if (el.hasAttribute("aria-selected")) el.setAttribute("aria-selected", on_); const b = el.querySelector(".rowbtn"); if (b) b.setAttribute("aria-expanded", on_); });
 }
+/** Focus goes back to where the keyboard was: the row's disclosure button when that is what was pressed, the row itself otherwise. */
+const viaBtn = () => !!(document.activeElement && document.activeElement.classList && document.activeElement.classList.contains("rowbtn"));
+const focusRow = (row, btn) => ((btn && row.querySelector(".rowbtn")) || row).focus({preventScroll: true});
 export function openPick(key) {
   const p = (S.board?.picks || []).find(x => x.selection_key === key);
   if (!p) return;
@@ -180,17 +205,17 @@ export function openPick(key) {
   if (isMobile()) { drawer(`<div class="lens" id="lens" style="position:static;inset:auto;border:0;min-height:0;background:none;box-shadow:none"></div>`, "wide", "Opportunity detail"); mountLens(document.getElementById("lens"), key, {mobile: true}); return; }
   const el = document.getElementById("lens");
   if (el) { markSelected(key); mountLens(el, key); announce(`${selText(p)} selected`); return; }
-  const hadFocus = !!(document.activeElement && document.activeElement.closest && document.activeElement.closest("#page [data-key]"));
+  const hadFocus = !!(document.activeElement && document.activeElement.closest && document.activeElement.closest("#page [data-key]")); const btn = viaBtn();
   O.rendered = false; const y = window.scrollY; emit(); window.scrollTo({top: y});
-  const panel = document.getElementById("lens"); if (panel) { panel.classList.add("open"); const row = document.querySelector(`#page [data-key="${CSS.escape(key)}"]`); if (row) { if (hadFocus) row.focus({preventScroll: true}); row.scrollIntoView({block: "nearest"}); } }
+  const panel = document.getElementById("lens"); if (panel) { panel.classList.add("open"); const row = document.querySelector(`#page [data-key="${CSS.escape(key)}"]`); if (row) { if (hadFocus) focusRow(row, btn); row.scrollIntoView({block: "nearest"}); } }
   announce("Detail panel opened");
 }
 /** The selection the rest of the workspace follows (Markets, Research and the Record Bet dialog pick it up). */
 const setFocus = p => setFocusCore({key: p.selection_key, eventId: p.event.id, market: p.market, side: p.side, label: selText(p), sub: `${abbr(p.event.away)} @ ${abbr(p.event.home)}`, sport: p.event.sport});
 function closePanel(returnFocus = true) {
-  const key = O.open; O.open = null; O.rendered = false;
+  const key = O.open; const btn = viaBtn(); O.open = null; O.rendered = false;
   const y = window.scrollY; emit(); window.scrollTo({top: y});
-  if (returnFocus && key) { const row = document.querySelector(`#page [data-key="${CSS.escape(key)}"]`); if (row) { row.classList.add("sel"); row.setAttribute("aria-selected", "true"); row.focus({preventScroll: true}); } }   // the row stays marked so the place in the list is kept
+  if (returnFocus && key) { const row = document.querySelector(`#page [data-key="${CSS.escape(key)}"]`); if (row) { row.classList.add("sel"); row.setAttribute("aria-selected", "true"); focusRow(row, btn); } }   // the row stays marked so the place in the list is kept
   announce("Detail panel closed");
 }
 
@@ -210,6 +235,9 @@ on("opp.view", i => applyView(O.views[i]));
 on("opp.refresh", () => { O.rendered = false; emit(); });
 on("reload", () => { location.reload(); });
 on("opp.open", key => openPick(key));
+// the row's disclosure button: opens the detail, and closes it when pressed on the row that is already open
+on("opp.toggle", key => { if (O.open === key && document.getElementById("lens") && !isMobile()) closePanel(true); else openPick(key); });
+on("opp.reset", () => { Object.assign(O, {filter: "all", q: "", market: "", venue: "", rendered: false}); emit(); announce("Filters reset"); });
 on("opp.lens", key => { closeDialogs("drawer"); openPick(key || O.open); });
 on("opp.lensOff", () => closePanel(true));
 // keyboard: Escape closes the panel (dialogs first, handled in core); arrow keys move between rows; Enter opens (core)
@@ -220,7 +248,7 @@ document.addEventListener("keydown", e => {
   const cur = e.target.closest && e.target.closest("#page [data-key]"); if (!cur) return;
   const rows = [...document.querySelectorAll("#page [data-key]")].filter(r => r.offsetParent !== null); const i = rows.indexOf(cur); if (i < 0) return;
   const next = rows[i + (e.key === "ArrowDown" ? 1 : -1)]; if (!next) return;
-  e.preventDefault(); next.focus({preventScroll: true}); next.scrollIntoView({block: "nearest"});
+  e.preventDefault(); focusRow(next, viaBtn()); next.scrollIntoView({block: "nearest"});
 }, true);   // capture: a dialog's own Escape (closed by the bubbling handlers) must not also close the panel
 on("opp.explain", async key => {
   toast("Pressure-testing it from the evidence packet…");
