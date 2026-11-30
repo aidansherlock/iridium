@@ -80,6 +80,8 @@ IRIDIUM in **Overpass Black (900)**, uppercase, ~1.2 px tracking, white→lavend
 
 **The investor overview** (`overview.html`) uses the same Geist file and the same scale (12 / 13 / 16 / 20 / 32), with running text held to a 72-character measure.
 
+**The websites** (the `aidansherlock/iridium` repository: the home page, `/beta`, `/prereg` and the built `/demo`) follow the same rules since 2026-11-30: Geist for every word on the same steps, weights 400 / 500 / 600, the same tracking, three of the four line heights (1 / 1.2 / 1.5), `font-synthesis:none`, and Geist Mono for figures read against each other (the worked example's prices, the published SHA-256 hashes). They load the same two subset files, from `fonts/` on the site (`/beta` no longer calls Google Fonts; the home page embeds its fonts so it still opens from disk). One difference is deliberate: a marketing page has display lines, which an interface does not, so there Overpass Black is the display face for the headline, section titles, pinned statements and big figures, 24 px and up, fluid between its steps. Nothing under 24 px is Overpass except the wordmark.
+
 **Checked by** `docs/qa/type/shots.mjs`, which prints, per page and width: the distinct sizes and weights in use, horizontal overflow, clipped text, the font requests and their bytes, and whether signed figures in a column end at the same pixel and are equally wide.
 
 ## Voice

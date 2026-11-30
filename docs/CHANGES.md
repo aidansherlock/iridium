@@ -6,6 +6,26 @@ This release works through the audit brief (`Iridium_Quant_Product_Audit_AI_Brie
 
 ---
 
+## After Round 16: the websites take the type rules (2026-11-30)
+
+**Asked:** apply the type round to the connected websites, then merge.
+
+**The app needed nothing more.** Round 16 (`8f7e79d`, with `46007ce` and `521ad55`) had already done every numbered item of the brief. Re-measured on a private demo instance at this commit with `docs/qa/type/shots.mjs`: at most 7 sizes and 3 weights on Opportunities, Markets and Performance at 1440 and 390; no horizontal overflow and no clipped text; fonts in 2 requests, 71,912 bytes (it was 205,724); all 34 odds on Opportunities the same width (`+161` and `-149` differ by 0 em). The one header that wraps, Beat The Close on Markets at 390, took three lines before the round too. 310 tests pass.
+
+**The websites** (the separate site repository, branch `type-pass`, commit `fd68614`; not pushed, so the live site is unchanged until it is). An earlier pass on 28 Nov had moved the home page and `/beta` from Inter to Geist and most sizes onto the scale, and was left uncommitted. This finishes it:
+
+| Page | Text sizes at 1440 / 390, before | After | Fonts |
+|---|---|---|---|
+| Home | 19 / 24 | 5 / 7 | embedded, as before; Geist Mono added for the worked example |
+| /beta | 7 / 8 | 5 / 6 | 2 files from the site, 54.9 KB; it called Google Fonts (3 requests) |
+| /prereg | 4 / 4 (two off the scale) | 4 / 4 | 2 files from the site, 71.9 KB; it named Inter and loaded nothing |
+
+Weights are 400 / 500 / 600 for all Geist text; tracking is 0, `.05em` on the ALL CAPS labels and `-.02em` on display lines; line heights are 1 / 1.2 / 1.5; no page overflows sideways. Overpass Black stays as the display face only (24 px and up): card titles, step headings and list numerals that were Overpass 900 are Geist 600. `/demo` is built from the app and already carried the round. `docs/BRAND.md` records the rule for the sites.
+
+**Not touched:** the old local preview bundle in `../website` (Inter and Overpass; the built `/demo` replaced it) and the unpublished landing draft in `../Marketing`.
+
+---
+
 ## Kalshi order-book and trade logger (`kalshi-orderbook-logger`, 2026-11-27)
 
 Sportsbook tools price a bet against a line. On an exchange the price you get depends on the order book, and Kalshi's API returns only the book as it is now, so depth history has to be recorded as it happens. This adds a logger for it. It reads public market data only (no account, no key), writes its own file and contains no order code.
