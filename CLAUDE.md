@@ -38,11 +38,12 @@ promises profit. Version 0.11.0. Python standard library only: no runtime depend
 - (Closed 30 November 2026.) An out-of-credits reply (HTTP 401 `OUT_OF_USAGE_CREDITS`) now reads as a sentence and the credits count reads 0 (`OddsAPI._get` in `iridium/data/odds_api.py`).
 - (Half closed 30 November 2026.) Team lookups use `match` in `iridium/data/names.py`: the exact name or an alias a person accepted, never a similar name. Near misses wait on a review list (`python -m iridium names`). Still open: player names for props accept a similar name (`_find_player` in `iridium/stats/windows.py`), and the review list has no screen.
 - (Closed 30 November 2026.) `pyproject.toml` package-data now lists `js/features` and `js/newuser`, and `iridium/tests/test_packaging.py` fails if a dashboard file is left out. `img/leagues` no longer exists (the licence gate removed it).
+- (Closed 30 November 2026.) The suite could write into the data folder and inherit a key from `.env` when run in the owner's folder. The autouse fixture `private_desk` in `iridium/tests/conftest.py` now gives every test an empty data folder and no credentials; `iridium/tests/test_tests_stay_private.py` is the judge. Rule 2 still stands for anything run by hand.
 - Pyright reports 281 errors outside `iridium/core` (which has 0).
 
 ## Standards (targets unless marked met)
 
-- **Tests:** `python -m pytest -q` green before every commit (met: 401 passing on 30 November 2026). Every money function has at least one hand-computed test (met for `iridium/core`; `iridium/markets/bridge.py` is a target).
+- **Tests:** `python -m pytest -q` green before every commit (met: 403 passing on 30 November 2026). Every money function has at least one hand-computed test (met for `iridium/core`; `iridium/markets/bridge.py` is a target).
 - **Types:** zero Pyright errors in `iridium/core` (met) and in the data and engine modules (target).
 - **Speed:** main content in 2.5 s, click response in 200 ms, layout shift 0.1 or less.
 - **Reading:** text contrast 4.5:1, icons and chart lines 3:1, taps 24 px (44 pt on phones), inputs 16 px on phones, visible focus rings.

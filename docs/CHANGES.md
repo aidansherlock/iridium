@@ -6,6 +6,14 @@ This release works through the audit brief (`Iridium_Quant_Product_Audit_AI_Brie
 
 ---
 
+## The tests stay out of the data folder (30 November 2026)
+
+**What was wrong.** `iridium/config.py` reads `.env` and picks the data folder once, when it is imported. Run in the owner's folder, the suite appended to `data/launcher.log`, could write `data/install_funnel.json`, and handed the owner's Odds API key to any test that built its settings without naming one. No test was seen to open the real database or call the odds service, but nothing stopped one.
+
+**What changed.** One piece of test setup (`private_desk` in `iridium/tests/conftest.py`) gives every test its own empty data folder and blanks every credential, both in the environment and in the settings object built at import. No application code changed.
+
+**Judge.** `iridium/tests/test_tests_stay_private.py`, 2 tests: every default path (the data folder, the database, the funnel file, the launcher log, the source cache) is inside the test run's own folder; no setting whose name ends in key, token, topic, user or chat id holds a value. Run with a made-up key in the environment, the full suite passes and the data folder is not written to.
+
 ## Team names: exact, or reviewed (30 November 2026)
 
 **What was wrong.** When a stats source (ESPN, the MLB stats API, the NHL API) did not list a team under the name The Odds API uses, the matcher took the most similar name it could find. Sharing half the words was enough, so "Los Angeles Clippers" could be handed the Lakers' numbers and "New York Rangers" the Islanders'. The same matcher sat behind the lookup of a cached team profile.
