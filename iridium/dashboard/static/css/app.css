@@ -1329,3 +1329,15 @@ table[aria-label="Opportunities"] td.num:not([data-cell])>b{font-weight:600;colo
 .opp-cards .game>div:nth-child(3)>span.pos b,.opp-cards .game>div:nth-child(3)>span.neg b{font-size:var(--fs-24);font-weight:600;letter-spacing:var(--tight);margin-left:4px;vertical-align:-2px}
 .opp-cards .game>div:nth-child(3)>span.pos b{color:var(--good)} .opp-cards .game>div:nth-child(3)>span.neg b{color:var(--bad)}
 
+
+
+/* ==== The desk edit (docs/CHANGES.md, Round 17, 30 November 2026) =========================================================
+   Three visible edits, one heading each, every rule under its heading so an item reverts alone: D1 type, D2 the contract
+   table, D3 the price receipt. Earlier rules are overridden here, not edited in place. */
+
+/* ---- D1: one family. IBM Plex Sans 400 / 500 / 600, the official files unmodified (fonts/LICENSE-ibm-plex-sans.txt), served from
+   this machine only. Figures are the same face with lining tabular figures; nothing is monospaced. Geist keeps one job, the IRIDIUM wordmark. */
+
+/* ---- D2: the contract table. One matched contract per row; the first cell says exactly what it is; every heading names its unit. */
+
+/* ---- D3: the price receipt. Plain label and value rows for one contract: where the price came from, what it costs, what it is measured against. */

@@ -165,6 +165,11 @@ export const stamp = iso => iso ? new Date(iso).toLocaleString([], {month: "shor
 export const stampFull = iso => iso ? new Date(iso).toLocaleString([], {weekday: "short", year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit", timeZoneName: "short"}) : "not reported by the feed";
 export const dshort = iso => { if (!iso) return ""; const d = new Date(iso.length <= 10 ? iso + "T12:00:00" : iso); return d.toLocaleDateString([], {month: "short", day: "numeric"}); };
 export const dlong = iso => { if (!iso) return ""; const d = new Date(iso.length <= 10 ? iso + "T12:00:00" : iso); return d.toLocaleDateString([], {weekday: "short", month: "short", day: "numeric"}); };
+/** Display only: a hyphen that opens a figure is drawn as the minus sign (U+2212), so signed figures are equally wide in a column of tabular figures.
+ *  IBM Plex Sans is shipped unmodified, so the font cannot do this itself. Never use it on text that is copied, exported or parsed. */
+export const minus = s => String(s).replace(/(^|[\s(>])-(?=[$.\d])/g, "$1−");
+/** The short name of the time zone a stored time is shown in ("EST"), to print beside it. */
+export const tzName = iso => { try { return new Intl.DateTimeFormat([], {timeZoneName: "short"}).formatToParts(iso ? new Date(iso) : new Date()).find(x => x.type === "timeZoneName").value; } catch (e) { return ""; } };
 export const ageText = min => min == null ? "age unknown" : (min < 0 ? "clock error" : min < 1 ? "just now" : (min < 60 ? Math.round(min) + " min" : (min < 1440 ? (min / 60).toFixed(1) + " h" : Math.round(min / 1440) + " d")));
 export const unitSize = () => Number(S.status?.user?.unit_size || 10);
 export const units = stake => { if (!(stake > 0)) return ""; const u = (stake / unitSize()).toFixed(1).replace(/\.0$/, ""); return u + (u === "1" ? " Unit" : " Units"); };
