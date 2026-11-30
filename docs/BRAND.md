@@ -45,44 +45,31 @@ Tiers never rely on colour alone: A / B / C letters, ELITE / STRONG / NOTABLE te
 
 ## Logotype
 
-IRIDIUM in **Overpass Black (900)**, uppercase, ~1.2 px tracking, white→lavender gradient on dark and solid black on white. `wordmark.svg` and `logo.svg` embed the font so they render the same everywhere. The one place the word is live text is the opening reveal, which sets IRIDIUM in Geist at weight 800 from the interface's own font file.
+IRIDIUM in **Overpass Black (900)**, uppercase, ~1.2 px tracking, white→lavender gradient on dark and solid black on white. `wordmark.svg` and `logo.svg` embed the font so they render the same everywhere. The one place the word is live text is the opening reveal, which sets IRIDIUM in Geist at weight 800 (`geist-variable.woff2`, kept for that word alone).
 
 ## Type
 
-**The pairing: Overpass Black, Geist, Geist Mono.** Overpass is the display face: wide, heavy and a little industrial, used for the wordmark only (it is embedded in the SVGs, not loaded as a font). Geist is the working face for every word. Geist Mono is the face for figures that are read against each other. One loud face used once, one quiet face used everywhere, and numbers that never jump. (This section named Inter until 2026-11-20, which the interface was not set in: it was Geist, then Source Sans 3 from 2026-11-13, and is Geist again.)
+**One family: IBM Plex Sans.** Every word and every figure in the interface is IBM Plex Sans (since the desk edit of 2026-11-30; it was Geist with Geist Mono for figures before that). Overpass Black stays the display face of the wordmark, embedded in the SVGs. Geist keeps one job: the live IRIDIUM word in the opening reveal and the rail's hidden wordmark, at weight 800 from `geist-variable.woff2`. Nothing is monospaced.
 
-**Files.** Two variable fonts, Geist 1.9 (`geist` npm package 1.9.2, SIL OFL 1.1, no reserved font name), in `iridium/dashboard/static/fonts/`: `geist-variable.woff2` (37.6 KB) and `geist-mono-variable.woff2` (34.3 KB), weights 100 to 900 in each. Each is one `@font-face` with `font-display:block`; `index.html` preloads the Geist file. `docs/qa/type/build_fonts.py` rebuilds both from the upstream TTFs with pyftsubset (`--layout-features=*`; Latin, Latin-1 and Latin Extended-A for Geist, Latin-1 for Geist Mono, plus the interface's symbols: − ± ≤ ≥ ≈ ≠ ∞ × ÷ the eight arrows, ▲ ▼ ▶ ◀ ● and the dashes and quotes). Eight characters the interface uses are not in Geist at all (⌘ ─ ▸ ► ▾ ✎ ✕ ＋) and come from the system font, as they did before. fonttools is a build-time tool only; nothing is added to the runtime. Fallback stack: `Geist, "Segoe UI", -apple-system, Arial, sans-serif` (no `system-ui`, which is a different face on every machine).
+**Files.** Three static files, the official ones from IBM's `@ibm/plex-sans` 2.0.0 package (`fonts/complete/woff2/`), byte for byte as published: `IBMPlexSans-Regular.woff2` (65,080 bytes), `IBMPlexSans-Medium.woff2` (69,148) and `IBMPlexSans-SemiBold.woff2` (69,388), in `iridium/dashboard/static/fonts/` beside `LICENSE-ibm-plex-sans.txt` (SIL OFL 1.1, "Copyright © 2017 IBM Corp. with Reserved Font Name Plex"). The reserved name is why they are not subset, renamed or rebuilt. Each weight is one `@font-face` with `font-display:swap`, at the end of `app.css` under "D1"; `index.html` preloads the regular. No font is fetched from another host. Fallback stack: `"IBM Plex Sans", "Segoe UI", Arial, sans-serif` (the token is `--font-ui`; `--font` and `--mono` both point at it). `geist-mono-variable.woff2` is still in the folder and is no longer loaded.
 
-**The minus sign is in the font.** The build adds one rule to both files: a hyphen that opens a figure (before a digit, `$` or `.`, and not after a letter or a digit) is drawn with the minus sign's glyph (U+2212). The text itself is unchanged, so `-110` is still `-110` when it is copied, parsed, exported or tested, while `2026-11-20`, `12-3` and `No-Vig` keep their hyphens. The rule sits in `ccmp`, which tracking and ligature settings cannot switch off. Do not write U+2212 into a value by hand; write the hyphen and let the font draw it.
+**The minus sign.** The Geist build drew a hyphen that opens a figure as a minus sign inside the font. An unmodified font cannot, so the scan table and the price receipt pass their figures through `minus()` in `core.js`, which swaps that hyphen for U+2212 at display time only. Text that is copied, exported or parsed never goes through it. Other screens still show the hyphen the data carries.
 
-**Sizes: eight, and no others.** 11 / 12 / 13 / 14 / 16 / 20 / 24 / 32 px, as the tokens `--fs-11` … `--fs-32` in `app.css` (in rem, so the browser's text-size setting still scales them). No half-pixel sizes, and no page uses more than seven of the eight.
+**Sizes.** The scale's tokens are unchanged, but the two smallest steps moved up one: `--fs-11` is 12 px and `--fs-12` is 13 px, so nothing in the interface is under 12 px. In use: 16 / 24 for text that explains, 14 / 20 for data and controls, 13 / 18 for metadata and column heads, 28 / 34 for the desk's page title (16 px on a phone, as before), and the existing 20 / 24 / 32 for the figures that head a card. All in rem.
 
-| Size | Use |
-|---|---|
-| 11 | ALL CAPS labels and table headers, chips, chart axes |
-| 12 | captions, supporting lines, form labels |
-| 13 | buttons, figures in table cells, team names in the odds grid |
-| 14 | body text and table text |
-| 16 | card titles, the primary figure of a row, the page title on a phone |
-| 20 | the page title, panel and summary values |
-| 24 | tile values, the phone card's Net EV |
-| 32 | the one display figure of a page (Home's P&L, the available price) |
+**Weights: three.** 400 for text and values, 500 for controls and column heads, 600 for titles and the one figure that leads a card. Weight does not change down a number column; in the scan table only Net EV is 500, because it is the figure a row is read for. `font-synthesis:none` still applies: a weight the files lack is never faked.
 
-**Weights: three.** 400 for text, 500 for labels and quiet emphasis (table headers, the ALL CAPS labels over a value, tile labels), 600 for headings, figures and controls. A label is quieter than the figure it heads; when labels were 600 too, more than half of a page's text was semibold and the weight stopped saying anything (changed 2026-11-28). Nothing is 700 or 800 except the IRIDIUM word in the opening reveal (Geist 800, a logotype). Weight never changes inside a number column; colour carries emphasis there (mint, rose, the cyan selection).
+**Case and tracking.** Table column heads are set in the case they are written in, 13 px at weight 500, with no tracking. The small ALL CAPS labels over a value (the panel's AVAILABLE PRICE, a section's eyebrow) are kept, at 12 px with `.05em`. Sentences are never capitals.
 
-**Tracking: 0, with two exceptions.** ALL CAPS labels are opened to `.05em` (`--caps`) with `font-feature-settings:"case"`. Figures of 20 px and more are closed to `-.02em` (`--tight`). Everything else, headings included, is 0. All values are in em. The wordmark and its tagline keep their own wide tracking.
+**Figures.** Lining tabular figures everywhere a number is read against another (`.num`, `.numeric`, `.tnum`, prices, chart axes): `font-variant-numeric: lining-nums tabular-nums`. Number columns are right-aligned with their headings; names are not. A heading names its unit once, on a second line, so cells do not repeat it. Decimals are the same down a column; an EV is always two. A value that does not exist reads "Unavailable" or "Not published", never 0 and never a dash.
 
-**ALL CAPS** is for table headers, the small labels that head a group or a value (the panel's AVAILABLE PRICE, a section's eyebrow) and book codes (BOV, PIN). Form labels, venue-class chips and sentences are never capitals. Short headings and labels stay Title Case, the house style; notes and help stay sentence case.
+**Line heights.** 1.43 for data (14 / 20), 1.385 for metadata (13 / 18), 1.5 for prose, 1.2 for headings, 1 for one-line display figures.
 
-**Figures.** The body no longer sets tabular figures on everything. Number cells (`.num`), odds, price chips, the odds grid, the venue ladder's prices and every chart axis are Geist Mono with tabular figures, right-aligned in columns, one step smaller than the text beside them (13 beside 14), with the plain zero (`ss09`: a slashed zero is for telling 0 from O in code). Words that sit in a number cell (a note, a "Small Sample" chip, a book code, a column heading) stay in Geist. Display values that stand alone (tile values, Home's P&L, the panel's summary) are Geist with tabular figures, not mono: those slots also hold words ("9 Min Ago", "Fresh"), and a monospaced comma opens a hole in "$1,000" at 24 px. Decimals are the same down a column; an EV is always two (`−0.08%`, `−1.00%`).
+**The overview** (`overview.html`) uses the same three files: a 40 px title (28 on a phone), 20 px lede, 16 px text, 13 px captions.
 
-**Line heights: four.** 1 for one-line display figures, 1.2 for headings, 1.4 for dense interface text, 1.5 for prose. Headings wrap balanced (`text-wrap:balance`). `font-synthesis:none`: a weight or style the files lack is never faked.
+**The websites** (the `aidansherlock/iridium` repository) still follow the earlier rules (Geist, Geist Mono, Overpass Black for display lines). They were not part of the desk edit.
 
-**The investor overview** (`overview.html`) uses the same Geist file and the same scale (12 / 13 / 16 / 20 / 32), with running text held to a 72-character measure.
-
-**The websites** (the `aidansherlock/iridium` repository: the home page, `/beta`, `/prereg` and the built `/demo`) follow the same rules since 2026-11-30: Geist for every word on the same steps, weights 400 / 500 / 600, the same tracking, three of the four line heights (1 / 1.2 / 1.5), `font-synthesis:none`, and Geist Mono for figures read against each other (the worked example's prices, the published SHA-256 hashes). They load the same two subset files, from `fonts/` on the site (`/beta` no longer calls Google Fonts; the home page embeds its fonts so it still opens from disk). One difference is deliberate: a marketing page has display lines, which an interface does not, so there Overpass Black is the display face for the headline, section titles, pinned statements and big figures, 24 px and up, fluid between its steps. Nothing under 24 px is Overpass except the wordmark.
-
-**Checked by** `docs/qa/type/shots.mjs`, which prints, per page and width: the distinct sizes and weights in use, horizontal overflow, clipped text, the font requests and their bytes, and whether signed figures in a column end at the same pixel and are equally wide.
+**Checked by** the acceptance script kept with the round's notes (`docs/qa/desk/verify.mjs`): the three files answer 200 from the local server and are loaded, the rendered width differs from the fallback faces, 11.11 and 88.88 are equally wide, as are −0.04 and +0.12, at 100% and at 200% zoom, and nothing is under 12 px.
 
 ## Voice
 
