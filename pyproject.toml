@@ -22,4 +22,4 @@ build-backend = "setuptools.build_meta"
 include = ["iridium*"]
 
 [tool.setuptools.package-data]
-iridium = ["dashboard/static/*", "dashboard/static/fonts/*", "dashboard/static/css/*", "dashboard/static/js/*", "dashboard/static/js/pages/*", "dashboard/static/audio/*", "dashboard/static/vendor/echarts/*"]
+iridium = ["dashboard/static/*", "dashboard/static/fonts/*", "dashboard/static/css/*", "dashboard/static/js/*", "dashboard/static/js/pages/*", "dashboard/static/js/features/*", "dashboard/static/js/newuser/*", "dashboard/static/img/leagues/*", "dashboard/static/audio/*", "dashboard/static/vendor/echarts/*"]
