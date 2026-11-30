@@ -27,11 +27,12 @@ from typing import Any, Dict, List, Optional, Tuple
 from .. import sports
 from ..markets import book_class
 from ..models import Event, Quote, Snapshot, parse_iso, utcnow
-from .http import Http
+from .http import Http, HttpError
 from .store import Store
 
 log = logging.getLogger("iridium.oddsapi")
 BASE = "https://api.the-odds-api.com/v4"
+OUT_OF_CREDITS = "The Odds API has no credits left on this key. Scans resume when the plan's credits renew, or on a larger plan."
 
 
 class OddsAPI:
@@ -58,9 +59,22 @@ class OddsAPI:
         except ValueError:
             pass
 
+    def _get(self, url: str, params: Dict[str, Any]) -> Any:
+        """One request, with the credit count read whether it succeeds or is refused. A refusal for lack of credits is
+        said as a sentence and the count reads 0; any other refusal is passed on unchanged."""
+        try:
+            return self.http.get_json(url, params)
+        except HttpError as e:
+            if "OUT_OF_USAGE_CREDITS" not in (e.text or ""):
+                raise
+            self.remaining = 0
+            e.args = (OUT_OF_CREDITS,)
+            raise
+        finally:
+            self._track()
+
     def sports(self, all_: bool = False) -> List[Dict[str, Any]]:
-        data = self.http.get_json(f"{BASE}/sports", {"apiKey": self.key, "all": "true" if all_ else "false"})
-        self._track()
+        data = self._get(f"{BASE}/sports", {"apiKey": self.key, "all": "true" if all_ else "false"})
         return data
 
     def odds(self, league_key: str, commence_from: Optional[datetime] = None, commence_to: Optional[datetime] = None,
@@ -73,8 +87,7 @@ class OddsAPI:
             params["commenceTimeFrom"] = commence_from.strftime("%Y-%m-%dT%H:%M:%SZ")
         if commence_to:
             params["commenceTimeTo"] = commence_to.strftime("%Y-%m-%dT%H:%M:%SZ")
-        data = self.http.get_json(f"{BASE}/sports/{league_key}/odds", params)
-        self._track()
+        data = self._get(f"{BASE}/sports/{league_key}/odds", params)
         return parse_odds(data or [], league_key)
 
     def event_odds(self, league_key: str, event_id: str, markets: Optional[str] = None, bookmakers: Optional[str] = None) -> Optional[Snapshot]:
@@ -82,22 +95,19 @@ class OddsAPI:
         if bookmakers:                       # up to 10 bookmakers cost the same as one region
             params["bookmakers"] = bookmakers
             params.pop("regions", None)
-        data = self.http.get_json(f"{BASE}/sports/{league_key}/events/{event_id}/odds", params)
-        self._track()
+        data = self._get(f"{BASE}/sports/{league_key}/events/{event_id}/odds", params)
         snaps = parse_odds([data] if isinstance(data, dict) else data, league_key)
         return snaps[0] if snaps else None
 
     def event_props(self, league_key: str, event_id: str, markets: str, regions: str = "us") -> Dict[str, Any]:
         """Raw per-event odds JSON for player-prop markets (parsed by stats.props). Cost = #markets x #regions credits."""
         params = {"apiKey": self.key, "regions": regions, "markets": markets, "oddsFormat": "decimal", "dateFormat": "iso"}
-        data = self.http.get_json(f"{BASE}/sports/{league_key}/events/{event_id}/odds", params)
-        self._track()
+        data = self._get(f"{BASE}/sports/{league_key}/events/{event_id}/odds", params)
         return data if isinstance(data, dict) else {}
 
     def historical(self, league_key: str, at: datetime) -> List[Snapshot]:
         params = {"apiKey": self.key, "regions": self.regions, "markets": self.markets, "oddsFormat": "decimal", "dateFormat": "iso", "date": at.strftime("%Y-%m-%dT%H:%M:%SZ")}
-        data = self.http.get_json(f"{BASE}/historical/sports/{league_key}/odds", params)
-        self._track()
+        data = self._get(f"{BASE}/historical/sports/{league_key}/odds", params)
         payload = data.get("data", data) if isinstance(data, dict) else data
         ts = parse_iso(data["timestamp"]) if isinstance(data, dict) and data.get("timestamp") else at
         snaps = parse_odds(payload, league_key)
@@ -108,8 +118,7 @@ class OddsAPI:
         return snaps
 
     def scores(self, league_key: str, days_from: int = 2) -> List[Tuple[str, float, float]]:
-        data = self.http.get_json(f"{BASE}/sports/{league_key}/scores", {"apiKey": self.key, "daysFrom": days_from, "dateFormat": "iso"})
-        self._track()
+        data = self._get(f"{BASE}/sports/{league_key}/scores", {"apiKey": self.key, "daysFrom": days_from, "dateFormat": "iso"})
         out: List[Tuple[str, float, float]] = []
         for g in data or []:
             if not g.get("completed"):
