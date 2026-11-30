@@ -1,0 +1,65 @@
+# Iridium: rules for every agent
+
+Read this before touching anything. It records what the Phase 0 audit of 30 November 2026 found
+(full report: `docs/audit/PHASE0-2026-11-30.md`) and the standards Aidan set. Where a number is
+marked "target", the app does not meet it yet.
+
+## What Iridium is
+
+A research desk for sports prices. It checks a price on a sportsbook, Kalshi or Polymarket against
+Pinnacle's no-vig price, after fees, and records every call. It never places an order and never
+promises profit. Version 0.11.0. Python standard library only: no runtime dependencies, no build step.
+
+## Hard rules
+
+1. **Ground truth.** A task is done only with command output or test results. Never say a feature works because the code exists.
+2. **Never the real data or the real key.** Run with `IRIDIUM_DATA_DIR` set to a scratch folder, `IRIDIUM_DEMO=1` and `ODDS_API_KEY=""`, on your own port. Never run a scan, a test suite or any write against the owner's running app or `data/iridium.sqlite`.
+3. **Ask Aidan first** before anything that spends money, sends a message, publishes, pushes, deletes data, merges to `master`, or changes a frozen rule (a threshold, a version, a stale limit, a tier line).
+4. **Words, not numbers, from language models.** A model may write summaries and explanations. It never produces a probability, a price or a stake. The math pipeline does.
+5. **No profit language.** Never write "guaranteed", "sharp money", "verified picks" or "winning". Report results as CLV and calibration with sample size and dates.
+6. **The legacy record and any 30-day result are not proof of skill.** Luck dominates for thousands of bets.
+7. **Unknown is not zero.** An unknown fee, a missing close or a stale price is shown as unknown and never sized or graded as if it were known.
+8. **Small diffs.** One commit per item, each able to revert alone. No new dependency for what a few lines can do. Standard library first.
+9. **One line of work.** Check `git branch -a` and `git worktree list` before starting. Do not start a branch that redoes or fights another one. Never `git add -A` in the main checkout: it holds other sessions' uncommitted work.
+10. **Plain language to Aidan.** Recommendation first, then the reason. No em dashes.
+
+## Open decisions (do not act on these without Aidan)
+
+- **Which line is the product.** The licence gate (`3d663e0`: no crests, gated data sources) is on the props branches and not on `master`. `master` still builds ESPN crest addresses in `iridium/data/logos.py` and reads Kalshi and Polymarket directly.
+- **Crash reporting.** Sentry and PostHog are not installed. They would add a dependency and send testers' data off their machines.
+- **Stale limit.** Today: stale at 30 minutes, expired at 90 (`config.py`). The plan's target is a refusal past 10 minutes before a game.
+- **Unused reference math.** `contract_ev`, `breakeven_prob`, `kelly_fraction_contract` in `iridium/core` are called by nothing; live contract pricing is in `iridium/markets/bridge.py`.
+
+## Known gaps from the audit (fix with a failing test first)
+
+- The ledger tables have no triggers: opening fields can be changed. Target: opening fields unchangeable, grading fields written once.
+- No daily public hash of the ledger.
+- No exact-value tests for `kalshi_fee`, the devig methods, Kelly, EV or odds conversions.
+- An out-of-credits reply (HTTP 401 `OUT_OF_USAGE_CREDITS`) shows the user a raw web address and leaves the credits count blank.
+- `iridium/data/names.py` `best_match` accepts fuzzy matches automatically. Target: exact alias first, a review queue for the rest, never an automatic fuzzy accept.
+- `pyproject.toml` package-data omits `js/features`, `js/newuser` and `img/leagues`.
+- Pyright reports 281 errors outside `iridium/core` (which has 0).
+
+## Standards (targets unless marked met)
+
+- **Tests:** `python -m pytest -q` green before every commit (met: 308 passing). Every money function has at least one hand-computed test (target).
+- **Types:** zero Pyright errors in `iridium/core` (met) and in the data and engine modules (target).
+- **Speed:** main content in 2.5 s, click response in 200 ms, layout shift 0.1 or less.
+- **Reading:** text contrast 4.5:1, icons and chart lines 3:1, taps 24 px (44 pt on phones), inputs 16 px on phones, visible focus rings.
+- **Colour:** never colour alone for status. Always a plus or minus sign or a word. The gradient is for brand moments and the one main button, never data.
+- **Freshness:** every price shows its source and age. Stale prices dim and say "stale".
+- **Motion:** under 300 ms, transform and opacity only, none on keyboard or high-frequency actions, off under reduced motion.
+- **Type:** see `docs/BRAND.md`.
+- **Model honesty:** the baseline is Pinnacle no-vig at call time, not 50/50. A 0 to 100 rating is not a probability. Report CLV by score decile against the Pinnacle close only. Every rule version is counted as a trial.
+- **Logos:** team marks are trademarks. Public, paid and marketing surfaces use generated chips, never crests, unless Aidan has a licence. Never script downloads from ESPN.
+
+## How to run things
+
+```
+python -m pytest -q                      # the suite
+python -m iridium doctor                 # setup check
+python -m iridium demo-seed              # demo history into IRIDIUM_DATA_DIR
+python -m iridium scan                   # demo scan when no key is set
+python -m iridium serve --port 8831      # dashboard on a private port
+uvx --from pyright pyright --pythonversion 3.10 iridium/core
+```
