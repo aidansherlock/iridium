@@ -7,6 +7,7 @@
 // Every number comes from the board payload or from the pricing engine (/api/whatif); nothing is estimated here.
 // ============================================================================
 import {C, S, esc, act, pct, pts, money, amer, fmtPt, mktLabel, when, stamp, stampFull, lastObserved, ageText, units, titleCase, SPORT_NAMES, ELIG_LABEL, REASON_TEXT, FAM, sigType, T, api, latest, isStale, evOf, hrefTo, stateOf, scopeOf, degraded, bookName, myBooks, copyBtn, closeBtn, on, ago, kellyX, maxBetPct, prefs, setPref, dlong, ptsH, post, del, toast, undoable, copyText, roveTabs} from "./core.js";
+import {minus, tzName} from "./core.js";
 import {slot} from "./slots.js";
 import {oddsChart, initTimelines} from "./charts.js";
 
@@ -226,17 +227,48 @@ export function lensSummary(p) {
     <div><b>Verified</b><span class="${esc(o ? o.status : (v ? v.quote_status : ""))}" style="font-size:var(--fs-14)">${o ? esc(titleCase(o.status)) : (v ? esc(titleCase(v.quote_status)) : "N/A")}</span><small>${o && o.verified_age_min != null ? esc(ago(o.verified_age_min)) + ` · limit ${Math.round(o.stale_after_min)} min` : (v && v.captured_ts ? esc(stamp(v.captured_ts)) + " · " + esc(v.verification) : "no verification time")}</small></div>
     <div class="basis">${esc(basisLine(p))}${degraded() ? ' · <span class="warn">status refresh failed</span>' : ""}</div></div>`;
 }
+/** Price Details: the receipt for one contract, as plain label and value rows. Every row is a field of the board payload or a
+ *  calculation the engine already made (docs/HOW_IT_WORKS.md); nothing is estimated here, and a value that is not there says so.
+ *    Contract            side, line, market, event, period, tie rule and resolution source (p.contract)
+ *    Quote Venue         best_venue.name, its kind (a venue with raw_price is a prediction market), how it was read (verification)
+ *    Quoted Price        raw_price (dollars a share) or the American price; implied = 1 / decimal, the all-in cost of $1 paid out
+ *    Side And Size       the side bought; best_venue.size (shares on the book), which a sportsbook does not publish
+ *    Fee                 best_venue.fee for the order when fee_known; unknown is never shown as zero
+ *    Net EV              p.ev, of the money risked, after fees; p.edge = no-vig probability minus the implied cost
+ *    Price Changed       best_venue.source_ts (the venue's own time); Availability Verified: captured_ts, with the policy's limit
+ *    Reference           fair_source, fair_prob, the devig method, and its age when the ages were measured (current.as_of)
+ *    Status              the eligibility and the reasons that block a stake */
+export function receipt(p) {
+  const v = p.best_venue; const c = p.contract || {}; const cur = p.current; const o = cur?.offer; const st = S.status || {};
+  const r = cur?.reference || (p.freshness || {}).reference;
+  const miss = t => `<span class="miss">${t}</span>`;
+  const tz = iso => iso ? " " + esc(tzName(iso)) : "";
+  const reasons = (cur?.reasons || p.reason_codes || []);
+  const qty = p.portfolio?.quote?.quantity;
+  const kind = v ? (v.raw_price != null ? "prediction market" : "sportsbook") : "";
+  const read = v ? ({book_read: "order book read", feed: `displayed price from ${st.provider || "the odds feed"}`, indicative: "indicative price, not an executable offer", cached: "cached price"}[v.verification] || v.verification || "") : "";
+  const sizeTxt = v ? (v.raw_price == null ? "size not published by sportsbooks" : (v.verification !== "book_read" || v.size == null ? miss("size not read (indicative)") : `${Math.round(v.size)} shares on the book${v.partial ? ` · fills ${Math.round(v.fill_qty || 0)} of ${Math.round(qty || 0)}` : ""}`)) : miss("no price");
+  const feeTxt = v ? (v.raw_price == null ? "none charged apart from the price (sportsbook)" : (v.fee_known ? `${money(v.fee, 2)} for ${qty ? "an order of " + Math.round(qty) + " shares" : "the order"} · the venue's published schedule` : miss("unknown · not assumed to be zero"))) : miss("unavailable");
+  const row = (k, val) => `<div><dt>${k}</dt><dd>${val}</dd></div>`;
+  return `<section class="rcpt" aria-labelledby="rcpt-h"><h3 id="rcpt-h">Price Details</h3><dl class="facts receipt">
+    ${row("Contract", `${esc(selText(p))} · ${esc(mktLabel(p.event.sport, p.market))} · ${esc(p.event.away)} @ ${esc(p.event.home)}<small>${esc(c.period === "full_game" || !c.period ? "full game" : c.period)}${c.overtime ? ", overtime counts" : ""}${c.tie_rule === "push" && c.tie_probability > 0 ? " · a tie pushes" : (c.venue_contract ? ` · tie: ${esc(c.venue_contract.tie_rule)}` : "")}${c.resolution_source ? ` · settles on the ${esc(c.resolution_source)}` : ""}</small>`)}
+    ${row("Quote Venue", v ? `${esc(v.name || bookName(v.venue))} <small>${esc(kind)} · ${esc(read)}${myBooks().includes(v.venue) ? " · yours" : ""}</small>` : miss("no venue quotes this contract"))}
+    ${row(lastObserved(p) ? "Last Observed Price" : "Quoted Price", v && v.decimal > 1 ? `<span class="numeric">${v.raw_price != null ? "$" + Number(v.raw_price).toFixed(2) + " a share" : minus(amer(v.decimal))}</span> <small>${v.raw_price != null ? `${minus(amer(v.decimal))} after fees · ` : "American odds · "}${cents(1 / v.decimal)} for each $1 paid out</small>` : miss("unavailable"))}
+    ${row("Side And Size", `Buy ${esc(selText(p))} <small>${sizeTxt}</small>`)}
+    ${row("Fee", feeTxt)}
+    ${row("Net EV", v ? `<span class="numeric ${p.ev > 0 ? "pos" : (p.ev < 0 ? "neg" : "")}">${minus(evPctC(p.ev))}</span> <small>of the money risked, after fees · edge ${minus(pts(p.edge))} (no-vig probability less the implied cost)</small>` : miss("unavailable: no price to value"))}
+    ${row("Price Changed", `<span title="${esc("Book's time: " + stampFull(v?.source_ts))}">${v && v.source_ts ? esc(stamp(v.source_ts)) + " (" + esc(ago(o ? o.price_age_min : v.price_age_min)) + ")" + tz(v.source_ts) : miss("not reported by the feed")}</span>`)}
+    ${row("Availability Verified", `<span title="${esc("Fetched: " + stampFull(v?.captured_ts))}">${v && v.captured_ts ? esc(stamp(v.captured_ts)) + " (" + esc(ago(o ? o.verified_age_min : v.verified_age_min)) + ")" + tz(v.captured_ts) + " · " + esc(v.verification) + " · " : ""}${o ? `<span class="${esc(o.status)}">${esc(o.status)}</span>` : (v ? `<span class="${esc(v.quote_status)}">${esc(v.quote_status)}</span>` : miss("unavailable"))}</span>${o && o.stale_after_min != null ? ` <small>stale after ${Math.round(o.stale_after_min)} min for this feed and time to start</small>` : ""}`)}
+    ${row("Reference", `${esc(p.fair_source === "pinnacle" ? "Pinnacle" : titleCase(String(p.fair_source || "").replace("_", " ")) + " books")} no-vig <span class="numeric">${pct(p.fair_prob)}</span> <small>${esc(st.devig_method || "power")} devig${r ? ` · ${esc(r.status)}${r.age_min != null ? ", " + esc(ageText(r.age_min)) + " old" : ""}` : ""}${cur?.as_of ? ` when measured ${esc(stamp(cur.as_of))}${tz(cur.as_of)}` : ""} · the reference at this scan, not a closing price</small>`)}
+    ${row("Event Status", `<span title="${esc("Start: " + stampFull(p.event.commence) + " · ages measured at " + stampFull(cur?.as_of))}">${cur && cur.minutes_to_start != null ? (cur.minutes_to_start <= 0 ? `<span class="expired">Started ${esc(ageText(-cur.minutes_to_start))} ago</span>` : "Scheduled · starts in " + esc(ageText(cur.minutes_to_start))) : esc(when(p.event.commence))}</span>`)}
+    ${row("Minimum Price For +EV", p.min_price_american != null ? esc(minus(amerTxt(p.min_price_american))) : (p.min_price_decimal ? minus(amer(p.min_price_decimal)) : miss("unavailable")))}
+    ${row("Status", `${degraded() && stateOf(p) !== "research_only" ? "Status unknown: the refresh failed" : esc(ELIG_LABEL[stateOf(p)] || stateOf(p))}${reasons.length ? `<small>${reasons.map(x => esc(REASON_TEXT[x] || x)).join(" ")}</small>` : (stateOf(p) === "research_only" ? `<small>${esc(REASON_TEXT.synthetic_data)}</small>` : "")}`)}
+  </dl></section>`;
+}
 function pricesTab(p, w, d = null) {
-  const v = p.best_venue; const c = p.contract || {}; const cur = p.current;
-  const sizeTxt = v ? (v.raw_price == null ? `<span>not published by sportsbooks</span>` : (v.verification !== "book_read" ? `<span class="miss">not read (indicative)</span>` : (v.size != null ? `<span>${Math.round(v.size)} shares${v.partial ? ` · fills ${Math.round(v.fill_qty || 0)} of ${Math.round(p.portfolio?.quantity || 0)}` : ""}</span>` : `<span class="miss">not read</span>`))) : `<span class="miss">no price</span>`;
-  const feeTxt = v ? (v.raw_price == null ? `<span>none (sportsbook)</span>` : (v.fee_known ? `<span>${money(v.fee, 2)} for the order</span>` : `<span class="miss">unknown</span>`)) : `<span class="miss">N/A</span>`;
+  const v = p.best_venue;
   return `<section class="lq" aria-label="Prices">
-    <div class="facts"><div><b>Contract</b><span>${esc(selText(p))} · ${esc(mktLabel(p.event.sport, p.market))}${c.tie_rule === "push" && c.tie_probability > 0 ? " · tie pushes" : (c.venue_contract ? ` · tie: ${esc(c.venue_contract.tie_rule)}` : "")}</span></div>
-      <div><b>Size</b>${sizeTxt}</div><div><b>Fee</b>${feeTxt}</div>
-      <div><b>Price Changed</b><span title="${esc("Book's time: " + stampFull(v?.source_ts))}">${v && v.source_ts ? esc(stamp(v.source_ts)) + " (" + esc(ago(cur?.offer ? cur.offer.price_age_min : v.price_age_min)) + ")" : `<span class="miss">not reported by the feed</span>`}</span></div>
-      <div><b>Availability Verified</b><span title="${esc("Fetched: " + stampFull(v?.captured_ts))}">${v && v.captured_ts ? esc(stamp(v.captured_ts)) + " (" + esc(ago(cur?.offer ? cur.offer.verified_age_min : v.verified_age_min)) + ") · " + esc(v.verification) + " · " : ""}${cur?.offer ? `<span class="${esc(cur.offer.status)}">${esc(cur.offer.status)}</span>` : (v ? `<span class="${esc(v.quote_status)}">${esc(v.quote_status)}</span>` : `<span class="miss">N/A</span>`)}</span></div>
-      <div><b>Event Status</b><span title="${esc("Start: " + stampFull(p.event.commence) + " · ages measured at " + stampFull(cur?.as_of))}">${cur && cur.minutes_to_start != null ? (cur.minutes_to_start <= 0 ? `<span class="expired">Started ${esc(ageText(-cur.minutes_to_start))} ago</span>` : "Scheduled · starts in " + esc(ageText(cur.minutes_to_start))) : esc(when(p.event.commence))}</span></div>
-      <div><b>Minimum Price For +EV</b><span>${p.min_price_american != null ? esc(amerTxt(p.min_price_american)) : (p.min_price_decimal ? amer(p.min_price_decimal) : "N/A")}</span></div></div>
+    ${receipt(p)}
     <h3>Price Ruler</h3>${priceRuler(p, w)}
     <h3>Every Venue, Same Contract</h3><div data-part="ladder">${venueLadder(p, w, d)}</div>${slot("lens.depth", p)}
     <details class="deep"><summary>Source Records</summary><div class="dbody">${priceRow(p, v, myBooks().length ? "Best at your books" : "Best usable price")}${p.best_anywhere && (!v || p.best_anywhere.venue !== v.venue) ? priceRow(p, p.best_anywhere, "Best anywhere") : ""}${p.price_note ? `<div class="warn small">${esc(p.price_note)}</div>` : ""}${!v && !p.best_anywhere ? `<div class="muted small">No price on this side right now.</div>` : ""}</div></details></section>`;

@@ -1385,3 +1385,11 @@ table[aria-label="Opportunities"].desk td.num.pos[data-cell]>b,table[aria-label=
 .rowbtn:hover{text-decoration:underline;text-underline-offset:3px}
 
 /* ---- D3: the price receipt. Plain label and value rows for one contract: where the price came from, what it costs, what it is measured against. */
+.rcpt>h3{margin-top:0}
+.facts.receipt{display:block;margin:0 0 4px;font-size:var(--fs-14);line-height:1.43;border-top:1px solid var(--line)}
+.facts.receipt>div{display:grid;grid-template-columns:11.5rem minmax(0,1fr);gap:0 16px;padding:7px 0;border-bottom:1px solid var(--line)}
+.facts.receipt dt{color:var(--t3);font-size:var(--fs-12);line-height:1.54}
+.facts.receipt dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.facts.receipt dd small{display:block;font-size:var(--fs-12);line-height:1.385;color:var(--text-context)}
+.facts.receipt dd small .miss,.facts.receipt .miss{color:var(--warn)}
+@media (max-width:600px){ .facts.receipt>div{grid-template-columns:1fr;gap:1px} }
