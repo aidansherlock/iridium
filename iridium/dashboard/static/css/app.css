@@ -1337,6 +1337,27 @@ table[aria-label="Opportunities"] td.num:not([data-cell])>b{font-weight:600;colo
 
 /* ---- D1: one family. IBM Plex Sans 400 / 500 / 600, the official files unmodified (fonts/LICENSE-ibm-plex-sans.txt), served from
    this machine only. Figures are the same face with lining tabular figures; nothing is monospaced. Geist keeps one job, the IRIDIUM wordmark. */
+@font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:400;font-display:swap;src:url(/static/fonts/IBMPlexSans-Regular.woff2) format("woff2")}
+@font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:500;font-display:swap;src:url(/static/fonts/IBMPlexSans-Medium.woff2) format("woff2")}
+@font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:600;font-display:swap;src:url(/static/fonts/IBMPlexSans-SemiBold.woff2) format("woff2")}
+:root{
+  --font-ui:"IBM Plex Sans","Segoe UI",Arial,sans-serif; --font:var(--font-ui); --mono:var(--font-ui);
+  --fs-11:.75rem; --fs-12:.8125rem;   /* the two smallest steps move up one: nothing is under 12 px, and metadata is 13 / 18 */
+  --nav-w:6.75rem;   /* the rail is 8 px wider so its longest label, Opportunities, keeps clear of its box at 12 px */
+}
+body,button,input,select,textarea{font-family:var(--font-ui)}
+body{line-height:1.43}   /* 14 / 20: data and controls */
+.small,.tbl .sub{line-height:1.385}   /* 13 / 18: metadata */
+.explain,.defbox{font-size:var(--fs-16);line-height:1.5}   /* 16 / 24: text that explains */
+.numeric,.num,.tnum,.price,.pricepill,.cell,.book .odds,.hnum,svg text{font-variant-numeric:lining-nums tabular-nums}
+td.numeric,th.numeric{text-align:end}
+.num{font-size:inherit}   /* it was a step smaller to balance a monospace; it is the same face now, so the same size as the text beside it */
+.brand .wordmark{font-family:Geist,var(--font-ui)}
+@media (min-width:1024px){ header.top h1{font-size:1.75rem;line-height:2.125rem;font-weight:600} }   /* 28 / 34: the desk page title */
+/* weights: 400 for text and values, 500 for controls and column heads, 600 for titles */
+.btn,.btn.link,.chip,.chipbtn,.pill,.seg button,.league,.check,.switch,.elig,.tier,.copybtn,.topbtn,.ltabs [role=tab],nav.side a.item,.selchip .fl,.selchip a,.selchip button{font-weight:500}
+.tbl th{font-size:var(--fs-12);line-height:1.385;font-weight:500;text-transform:none;letter-spacing:0}   /* a column head is a label in the case it was written in, not small capitals */
+.tbl td.num b{font-weight:400}   /* weight does not change down a number column; colour and the sign carry the meaning */
 
 /* ---- D2: the contract table. One matched contract per row; the first cell says exactly what it is; every heading names its unit. */
 
