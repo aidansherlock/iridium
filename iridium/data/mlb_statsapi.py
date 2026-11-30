@@ -62,7 +62,7 @@ class MLBStatsAPI:
         return self._teams
 
     def team_id(self, name: str) -> Optional[int]:
-        m = nm.best_match(name, self.teams().keys())
+        m = nm.match(name, self.teams().keys(), self.store, "mlb")
         return int(self.teams()[m]["id"]) if m else None
 
     def probables(self, on: date) -> Dict[int, Dict[str, Any]]:

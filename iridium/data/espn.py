@@ -89,7 +89,7 @@ class ESPN:
         teams = self.teams(path)
         if not teams:
             return None
-        m = nm.best_match(name, teams.keys())
+        m = nm.match(name, teams.keys(), self.store, "espn")
         return teams.get(m) if m else None
 
     # ------------------------------------------------------------------ schedule

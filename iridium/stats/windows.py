@@ -657,13 +657,13 @@ def cache_profiles(store, event, home: TeamProfile, away: TeamProfile) -> None:
 
 
 def profile_lookup(store, settings, last_scan, sport: str, team: str, event_id: Optional[str] = None) -> Tuple[Optional[TeamProfile], Optional[TeamProfile], Optional[str]]:
-    """Find a team's profile for a specific event (or its latest event). Partial names ('Yankees') are tolerated."""
+    """Find a team's profile for a specific event (or its latest event). A partial name ('Yankees') finds the one team it can mean."""
     key_team = None
     ptr = store.cache_get(cache_key(sport, team))
     if ptr is None:
         rows = store.query("SELECT key FROM stats_cache WHERE key LIKE ? AND key NOT LIKE ?", (f"profile:{sport}:%", f"profile:{sport}:%:%"))
         cands = {r[0]: r[0][len(f"profile:{sport}:"):] for r in rows}
-        m = nm.best_match(team, cands.values())
+        m = nm.partial(team, cands.values())
         if m:
             key_team = m
             ptr = store.cache_get(f"profile:{sport}:{m}")

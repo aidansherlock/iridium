@@ -208,6 +208,30 @@ def cmd_ledger_hash(args, s: Settings) -> int:
     return 0
 
 
+def cmd_names(args, s: Settings) -> int:
+    """Team names a stats source spells differently (iridium/data/names.py): list the near misses, settle each by its number.
+    Nothing is matched until a person accepts it."""
+    from .data import names as nm
+    store = Store(s.db_path)
+    rows = nm.pending(store)
+    picks = [(n, True) for n in args.accept] + [(n, False) for n in args.reject]
+    nums = [n for n, _ in picks]
+    bad = sorted({n for n in nums if not 1 <= n <= len(rows) or nums.count(n) > 1})
+    if bad:
+        print(f"Not on the list, or given twice: {', '.join(map(str, bad))}. Run `python -m iridium names` to see the numbers.")
+        return 2
+    for n, ok in picks:
+        r = rows[n - 1]
+        nm.review(store, r["source"], r["name"], accept=ok)
+        print(f"{'Accepted' if ok else 'Rejected'}: {r['source']} \"{r['name']}\" {'is' if ok else 'is not'} \"{r['suggestion']}\".")
+    if not picks:
+        for i, r in enumerate(rows, 1):
+            print(f"{i}. {r['source']} does not list \"{r['name']}\". Closest: \"{r['suggestion']}\".")
+        print("Accept with --accept N, reject with --reject N. Until then these teams show no stats from that source."
+              if rows else "No team names are waiting for review.")
+    return 0
+
+
 def cmd_ledger_merge(args, s: Settings) -> int:
     """Merge testers' export files into distinct selections: the table the Ledger page reads."""
     from .engine import ledger_merge as lm
@@ -473,6 +497,10 @@ def build_parser() -> argparse.ArgumentParser:
     lh_.add_argument("--date", help="UTC day, YYYY-MM-DD (default: yesterday, the last finished day)")
     lh_.add_argument("--file", help="where the lines are kept (default: ledger-hashes.csv in the data folder)")
     lh_.set_defaults(fn=cmd_ledger_hash)
+    nmp = sub.add_parser("names", help="team names a stats source spells differently: list the near misses, accept or reject each one")
+    nmp.add_argument("--accept", type=int, nargs="*", default=[], metavar="N", help="the suggestion is the same team")
+    nmp.add_argument("--reject", type=int, nargs="*", default=[], metavar="N", help="it is not; do not suggest it again")
+    nmp.set_defaults(fn=cmd_names)
     lmg = sub.add_parser("ledger-merge", help="merge testers' export files into distinct selections for the Ledger page")
     lmg.add_argument("paths", nargs="+", help="export .jsonl files or folders of them")
     lmg.add_argument("--out", required=True, help="folder for ledger_selections.csv/.json and the summary")

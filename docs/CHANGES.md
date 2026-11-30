@@ -6,6 +6,16 @@ This release works through the audit brief (`Iridium_Quant_Product_Audit_AI_Brie
 
 ---
 
+## Team names: exact, or reviewed (30 November 2026)
+
+**What was wrong.** When a stats source (ESPN, the MLB stats API, the NHL API) did not list a team under the name The Odds API uses, the matcher took the most similar name it could find. Sharing half the words was enough, so "Los Angeles Clippers" could be handed the Lakers' numbers and "New York Rangers" the Islanders'. The same matcher sat behind the lookup of a cached team profile.
+
+**What changed.** A team lookup now matches the same name (case, punctuation and accents aside) or an alias a person accepted for that source, and nothing else (`match` in `iridium/data/names.py`). A near miss is not matched: it goes on a short review list with the old matcher's guess as the suggestion, and the team shows no stats from that source until someone settles it. `python -m iridium names` lists the names waiting; `--accept N` makes the suggestion an alias for that source, `--reject N` drops it for good. The cached-profile lookup takes a partial name only when exactly one team has every word of it.
+
+**What it does not do.** There is no screen for the review list yet, only the command. No aliases ship with the app: the first scan on a machine that reads these sources (the owner's, in `personal` mode) will list a few names to accept once. Player names for props still accept a similar name (`_find_player` in `iridium/stats/windows.py`); that is a separate change. Kalshi and Polymarket binding was already stricter and is unchanged.
+
+**Judge.** `iridium/tests/test_team_names.py`, 18 tests: same-city teams and near spellings do not match; a near miss is listed once; an accepted alias matches from then on, survives a restart, belongs to its source and never invents a team the source does not list; a rejected one is not listed again; ESPN, MLB and NHL lookups each return nothing for a missing team; a missing team's neighbour is not shown as its profile; the command lists, accepts and rejects by number.
+
 ## The daily ledger hash (30 November 2026)
 
 **What it is.** `python -m iridium ledger-hash` writes one line for the last finished UTC day: the date, the environment, the scheme name, the number of records and a SHA-256 over the opening fields of every decision, signal and paper order of the main record opened up to the end of that day (`iridium/engine/ledger_hash.py`). Replays are left out: they have their own run id and can be re-run. Because those fields are sealed and rows are never deleted, a finished day's hash never changes. Each run also re-checks every line already in the file and exits with code 1, naming the days, if one no longer matches.

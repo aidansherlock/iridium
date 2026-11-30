@@ -26,6 +26,7 @@ BASE = "https://api-web.nhle.com/v1"
 class NHLAPI:
     def __init__(self, store: Optional[Store] = None, http: Optional[Http] = None):
         self.http = http or Http(store)
+        self.store = store
         self._standings: Optional[Dict[str, Dict[str, Any]]] = None
 
     def standings(self) -> Dict[str, Dict[str, Any]]:
@@ -41,7 +42,7 @@ class NHLAPI:
 
     def find(self, name: str) -> Optional[Dict[str, Any]]:
         st = self.standings()
-        m = nm.best_match(name, st.keys())
+        m = nm.match(name, st.keys(), self.store, "nhl")
         return st.get(m) if m else None
 
     def schedule(self, abbr: str) -> List[Dict[str, Any]]:
