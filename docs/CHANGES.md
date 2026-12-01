@@ -22,6 +22,20 @@ A focused visual edit from the interface design brief of 30 November 2026: the d
 
 **Judge.** `python -m pytest -q`: 403 passed (383 before the rebase onto Fix 6 and Fix 7). `docs/qa/desk/verify.mjs` against a private demo copy: 37 checks, all passing (the served font and its weights, tabular figures and right alignment at 100% and at 200% zoom, a long event name, negative, zero and unavailable figures, a stale quote with an unknown fee, the empty filtered list and its reset, tab order and focus rings, the disclosure's expanded state, table semantics, contrast of at least 4.5:1, every outside request blocked, the phone card and receipt). Not run: the older browser suites (`docs/qa/signature`, `interaction_qa.py`, `improve`, `newuser`, `type/shots.mjs`); their selectors (`tr[data-key]`, `aria-selected`, `.lq .facts`, the EV figure's weight) were kept, and `type/shots.mjs` will now report IBM Plex Sans where it expects Geist.
 
+## The props line, replayed onto master: Phases 4 to 6 (1 December 2026, branch `props-on-master`)
+
+**Phase 4.** Yes/No props, scorer markets and ladders, each mapped to one canonical statement (`iridium/markets/propositions.py`, `iridium/markets/registry.py`). No conflict.
+
+**Phase 5.** The market-type registry with its settlement rules, and the direct-venue bind correction for Kalshi and Polymarket. Two one-line conflicts. The three venue bind tests that had been expected failures since Phase 0 now pass.
+
+**Phase 6.** Grading and settlement after games (`iridium/engine/propgrade.py`; tables `prop_results` and `prop_grades`). Stats come from licensed sources only; a player with no participation record is pending and never graded as zero. Two conflicts, both kept whole.
+
+**The seal.** Grading writes to its own tables and to the journal, and changes nothing in a sealed table. The one write to `prop_quotes` is still the insert that leaves a repeated sweep as first recorded.
+
+**Judge.** `python -m pytest -q`: 559 passed, run twice; no test reached outside this machine. Pyright reports no errors in the app; Phase 6 brought two, cleared by annotations in their own commit. On a copy of a real database the upgrade adds the six props tables, leaves every row count unchanged and passes the integrity check, and the seal still refuses a change in each of its original four tables.
+
+**Still limited.** The props interface is not replayed yet, so none of this is visible in the app on this branch. NBA, WNBA, NHL and MLB props stay pending at grading: there is no licensed stat source for them.
+
 ## Prop prices are sealed (1 December 2026, branch `props-on-master`)
 
 **What was open.** Prop prices went into `prop_quotes`, a table the ledger seal did not cover. A sweep sent again under the same id deleted its rows and wrote them again, so a recorded prop price could be replaced.
