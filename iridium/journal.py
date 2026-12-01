@@ -161,6 +161,8 @@ class Journal:
                 if not math.isfinite(v):                              # NaN or Infinity: not a setting; what was there stays
                     continue
                 v = min(max(0.0, v), SETTING_MAX[k])
+            if k == "my_books" and v is not None and not isinstance(v, (list, tuple)):
+                continue                                    # one piece of text or a number is not a list of books: what was there stays
             if k == "my_books":
                 listed: Any = v or []
                 v = [x for x in (x.strip().lower() for x in listed if isinstance(x, str)) if re.fullmatch(r"[a-z0-9_]{1,40}", x)][:80]      # book keys, never free text

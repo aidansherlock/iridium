@@ -17,6 +17,8 @@ from ..journal import register_setting
 
 
 def clean(v: Any) -> List[str]:
+    if v is not None and not isinstance(v, (list, tuple)):
+        raise TypeError("a list of books is expected")          # the save then keeps what was there (journal.save_settings)
     return sorted({str(x).strip().lower() for x in (v or []) if str(x).strip()})
 
 
@@ -24,4 +26,5 @@ register_setting("limited_books", [], clean)
 
 
 def apply(s: Any, u: Dict[str, Any]) -> None:
-    s.limited_books = clean(u.get("limited_books"))
+    stored = u.get("limited_books")
+    s.limited_books = clean(stored if isinstance(stored, (list, tuple)) else None)
