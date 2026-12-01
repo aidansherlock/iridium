@@ -6,6 +6,34 @@ This release works through the audit brief (`Iridium_Quant_Product_Audit_AI_Brie
 
 ---
 
+## The desk upgrade: settlement guard, venue scope, intro and first run (1 December 2026, branch `desk-upgrade`, not committed)
+
+From the brief "Website, #/opportunities & Intro Upgrade (v4.0 Platinum)". Built in the folder `iridium-desk-upgrade` and left uncommitted, as the brief asks, until Aidan has read the test output. No colour and no font changed: `iridium/tests/test_brand_colors_and_fonts_unchanged.py` is the guard, written before any other edit.
+
+**A three-way line is not a two-way line** (`_book_markets` in `iridium/markets/view.py`). Pinnacle's NHL moneyline includes overtime. A European book's home, away and draw line settles at sixty minutes. The view took any book with two or more outcomes, so a regulation price of 2.95 sat beside a no-vig probability built from 2.18 and read as an edge of about thirty points, and took the 3% bet cap. A two-way market now takes exactly two outcomes, neither named Draw, Tie or X; a three-way market takes exactly three. Judge: `test_settlement_guard.py`, 4 tests, 3 failed before the change.
+
+**Venue groups and the board re-read for a scope** (`iridium/markets/__init__.py`, `project_board_scope` in `iridium/engine/board.py`, `GET /api/board?scope=`). Every book has a group: US markets, US books, offshore, international (a key in no list is international). The stored board is re-read for a scope from its own stored prices: the best venue in scope, the stake at that price, the plan under the caps. Scopes: US Markets, US All, My Venues, All Global. With no scope named, the reader's own venues, or US All when they have none. Nothing is fetched, no credit is spent, and the sealed decisions are not touched. All Global is the board as the scan left it. Saving venues, bankroll or limits in Settings re-reads the board at once. A contract whose settlement the venue has not declared now stays Unverified when read later (it used to soften to Watch Price).
+
+**Opportunities.** A Venue Scope bar above the filters. The risk strip names Actual Open Risk (pending bets in the journal) apart from Board Simulated Plan (the stakes the board suggests, added up). A notice when the simulated cap pauses rows, with a switch to show only the rows using it. The Contract column sorts by kickoff. A zero stake says why in two words under it (Cap Reached, Indicative Quote, No Edge, Under Minimum). Keys: J and K move between contracts, M pins or unpins one for comparison, R opens Record Bet from it.
+
+**Intro and first run.** The stray closing tag after the intro is gone. The intro has a line that says what the product is and a line that says when the desk is ready. The startup sound is off until turned on with the control beside the way in, and the choice is remembered. The reveal plays once per tab session, so a refresh goes straight to the desk; Replay and `#intro=1` still play it. The first-run dialog shows a venue preset, the bankroll and the data feed; everything else is under one disclosure, the dialog can always be closed, and "Explore Board With Defaults" goes to the board. A desk with nothing in its journal opens on Opportunities, with three dismissible steps.
+
+**Not built, on purpose.**
+
+* The maker target bid (Phase 3 of the brief). Two unmerged branches, `maker-desk` and `execution-autopsy`, already compute a maker plan, with different rounding and a different minimum edge. A third version would put a second, different target bid beside the first. It waits for Aidan to name the branch that stays.
+* The motion default. The brief changes it from Full to following the system. Aidan's own Windows has animation effects off, and on 13 November 2026 the default was set to Full because the reveal did not play for him. It is left at Full.
+* The first-run venue preset defaults to US sportsbooks and markets together, not markets alone as the brief has it: with markets alone every demo row reads Indicative Quote and the plan is $0 until a maker target exists. One constant (`DEFAULT_PRESET` in `pages/settings.js`).
+
+**Where the brief's facts were out of date.** The page files are in `static/js/pages/`, and `ev.py` is in `iridium/core/`. `barstool` was not in `POPULAR_BOOKS`. The interface font has been IBM Plex Sans since 30 November; the guard snapshots what is there (the two Geist faces and the three Plex faces). There is no `.callout` class; the notice uses `.warnbox`. `bridge.py` has no `same_contract` field: a venue contract on a line that can tie, with no declared tie rule, already gets `settlement_unknown` and no stake, and that was left as it is.
+
+**Two existing tests changed, because what they pinned changed.** `test_tester_walkthrough.py` pinned the toast "Scan again to reprice the board"; the board is now re-read at once. `test_newuser_limits.py` expected a row to keep a limited book as its venue until the next scan; in the reader's scope it is now priced elsewhere at once, and the old assertions are kept for All Global. One check in `docs/qa/desk/verify.mjs` follows the two-word reason back under the stake.
+
+**Still limited.** Home still counts from the board as scanned, so its figures can differ from a scoped Opportunities page. The explanation lines in the detail panel are the scan's own, less its stake and price notes. The demo slate has no row paused by the cap, so the cap notice was seen only in a unit test. Nothing here has run against a live feed.
+
+**Judge.** `python -m pytest -q`: 604 passed (583 before; 21 new). Pyright: 0 errors in `iridium/core` and in the app outside the tests. In a headless browser on a private demo copy at port 18765: 38 of 38 checks (the intro, the first run, the scope bar, the strip, the sort, the keys, 1440 and 390 wide, no script error, no request to another host), and the desk edit's own `verify.mjs`, 37 of 37.
+
+---
+
 ## The contracts list, tidied (1 December 2026, branch `contracts-tidy`)
 
 Aidan's note: the contracts section of Opportunities looked messy and needed room, clear rules between rows, and less in it. One commit for the three views of the list: the full table, the narrow list beside an open contract, and the phone cards. No figure, rule, threshold or payload changed; every value shown was already on the board.
