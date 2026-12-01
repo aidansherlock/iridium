@@ -3,8 +3,9 @@ Player props: the lines and prices behind the Stats tab.
 
 Live:  The Odds API's per-event endpoint (`/sports/{league}/events/{id}/odds`)
        returns player-prop markets (batter_hits, player_points, ...). Each
-       market costs one credit per region, so props are fetched on demand,
-       one click per game, with the cost shown first: and cached.
+       market costs one credit per region, so every fetch is planned first
+       (engine/propcredits.py): a click on one game shows its cost, and an
+       automated sweep runs only inside PROP_DAILY_CREDITS.
 Demo:  lines are set from each player's median and priced like a real
        market (-105 to -125, a couple of books off by half a point).
 
@@ -29,11 +30,9 @@ from ..models import Event, Quote, parse_iso, utcnow
 from .profile import TeamProfile
 from .windows import DEFAULT_PROP_MARKETS, PROP_MARKETS, default_line
 
-PROP_REGIONS = "us"      # props are a US-book product; one region keeps the credit cost = number of markets
-
-
-def cost_estimate(sport: str, markets: Optional[List[str]] = None) -> int:
-    return len(markets or DEFAULT_PROP_MARKETS.get(sport, []))
+def cost_estimate(sport: str, markets: Optional[List[str]] = None, regions: int = 2) -> int:
+    """Credits for one click: markets x regions (PROP_REGIONS, default us,us_ex). The planner (engine/propcredits.py) is the authority."""
+    return len(markets or DEFAULT_PROP_MARKETS.get(sport, [])) * regions
 
 
 def _clock(raw: Any, fallback: Optional[str]) -> Optional[str]:

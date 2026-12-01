@@ -18,6 +18,10 @@ def status_extra(app: Any) -> Dict[str, Any]:
     from . import licence
     out.update(licence.status(app))
 
+    # -- 2 the prop credit planner: what a click costs, today's spend against the budget
+    from . import props
+    out.update(props.status(app))
+
     return out
 
 
@@ -25,6 +29,10 @@ def register_routes(app: Any) -> None:
     # -- 1 the player crosswalk: the unmatched queue and the manual link
     from . import crosswalk
     crosswalk.register(app)
+
+    # -- 2..8 player props: credits, history, grading, feed presence
+    from . import props
+    props.register(app)
 
     # -- 3 why testers stop
     from . import away

@@ -207,7 +207,7 @@ export function propsStatus(e) {
 }
 function propsButton(e) {
   const live = (S.status?.last_mode || S.status?.mode) === "live";
-  return e.props?.rows ? `<button class="btn ghost sm" ${act("rs.props", e.event.id)}>Refresh Props</button>` : `<button class="btn ghost sm" ${act("rs.props", e.event.id)}>Load Player Props${live ? " (uses API credits)" : ""}</button>`;
+  return e.props?.rows ? `<button class="btn ghost sm" ${act("rs.props", e.event.id)}>Refresh Props</button>` : `<button class="btn ghost sm" ${act("rs.props", e.event.id)}>Load Player Props${live ? ` (${S.status?.props?.click_cost?.[e.event.sport] != null ? "about " + S.status.props.click_cost[e.event.sport] + " API credits" : "uses API credits"})` : ""}</button>`;
 }
 on("rs.props", async id => { if (R.busy) return; R.busy = true; toast("Loading player props…"); try { const r = await post(`/api/props/${encodeURIComponent(id)}`); toast(`Props loaded: ${r.rows} lines across ${r.market_keys.length} markets${r.credits_remaining != null ? " · " + r.credits_remaining + " credits left" : ""}`); R.cache = {}; const e = evOf(id); if (e) e.props = {rows: r.rows, source: r.source, fetched: r.fetched, source_oldest: r.source_oldest, source_newest: r.source_newest, quotes_without_source: r.quotes_without_source}; } catch (err) { toast("Props: " + err.message, true); } R.busy = false; emit(); });
 

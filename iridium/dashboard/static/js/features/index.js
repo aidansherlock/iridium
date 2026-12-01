@@ -20,3 +20,6 @@ import "./orderbook.js";
 
 // -- L credits, notices and the licence mode
 import "./licence.js";
+
+// -- 2..8 player props: credits, clocks, history, grading, feed presence
+import "./props.js";

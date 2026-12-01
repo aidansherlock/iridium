@@ -43,6 +43,7 @@ class OddsAPI:
         self.http = http or Http(store)
         self.remaining: Optional[int] = None
         self.used: Optional[int] = None
+        self.last_cost: Optional[int] = None      # x-requests-last: what the most recent call cost (None when the header is absent)
         self.store = store
 
     def _track(self) -> None:
@@ -52,6 +53,7 @@ class OddsAPI:
                 self.remaining = int(float(h["x-requests-remaining"]))
             if "x-requests-used" in h:
                 self.used = int(float(h["x-requests-used"]))
+            self.last_cost = int(float(h["x-requests-last"])) if h.get("x-requests-last") not in (None, "") else None
             if self.store and self.remaining is not None:
                 self.store.meta_set("odds_api_remaining", str(self.remaining))
             if self.store and getattr(self, "used", None) is not None:
@@ -103,6 +105,12 @@ class OddsAPI:
         """Raw per-event odds JSON for player-prop markets (parsed by stats.props). Cost = #markets x #regions credits."""
         params = {"apiKey": self.key, "regions": regions, "markets": markets, "oddsFormat": "decimal", "dateFormat": "iso"}
         data = self._get(f"{BASE}/sports/{league_key}/events/{event_id}/odds", params)
+        return data if isinstance(data, dict) else {}
+
+    def event_markets(self, league_key: str, event_id: str, regions: str = "us") -> Dict[str, Any]:
+        """Which market keys each book offers for one game (1 credit). Used to avoid asking for keys nobody offers."""
+        data = self.http.get_json(f"{BASE}/sports/{league_key}/events/{event_id}/markets", {"apiKey": self.key, "regions": regions, "dateFormat": "iso"})
+        self._track()
         return data if isinstance(data, dict) else {}
 
     def historical(self, league_key: str, at: datetime) -> List[Snapshot]:

@@ -753,12 +753,16 @@ def register_routes(app: App) -> None:
         cached = _props_cached(params["event_id"])
         ev = store.get_event(params["event_id"])
         sport = ev.sport if ev else None
-        return {"event_id": params["event_id"], "sport": sport, "cached": bool(cached), "cost_estimate": props_mod.cost_estimate(sport) if sport else 0,
+        from ..engine import propcredits as pc
+        plan = pc.plan(settings, store, [ev], {ev.sport: DEFAULT_PROP_MARKETS.get(ev.sport, [])}, automated=False) if ev else {"estimate": 0}
+        return {"event_id": params["event_id"], "sport": sport, "cached": bool(cached), "cost_estimate": plan["estimate"],
+                "plan": {k: plan.get(k) for k in ("estimate", "allowed", "reason", "remaining", "reserve", "after", "regions")},
                 "default_markets": DEFAULT_PROP_MARKETS.get(sport or "", []), "mode": settings.mode(), **cached}
 
     @app.route("POST", "/api/props/{event_id}")
     def fetch_props(params, q, body):
-        """Fetch player props for one game. Live mode: costs one credit per market (regions=us). Demo: generated from the players' logs."""
+        """Fetch player props for one game. Live mode: planned first (engine/propcredits.py): markets x PROP_REGIONS credits, refused with
+        the estimate (409) when it would cross CREDITS_RESERVE unless force=1. Demo: generated from the players' logs, no request."""
         from ..stats import props as props_mod
         from ..stats.windows import DEFAULT_PROP_MARKETS, profile_lookup
         from ..models import utcnow
@@ -785,14 +789,21 @@ def register_routes(app: App) -> None:
             payload = props_mod.props_payload(props_mod.demo_props(ev, home, away), "demo", 0)
         else:
             from ..data.odds_api import OddsAPI
-            api = OddsAPI(settings.odds_api_key, props_mod.PROP_REGIONS, ",".join(mk), store=store)
-            try:
-                data = api.event_props(ev.league, ev.id, ",".join(mk), props_mod.PROP_REGIONS)
-            except Exception as e:
-                raise HTTPError(502, f"Props fetch failed: {e}")
-            fetched = utcnow()
-            payload = props_mod.props_payload(props_mod.parse_event_props(data or {}, ev.sport, captured=fetched), "live", len(mk), fetched=fetched)
+            from ..engine import propcredits as pc
+            api = OddsAPI(settings.odds_api_key, ",".join(pc.regions(settings)), ",".join(mk), store=store)
+            force = q.get("force") in ("1", "true")
+            plan = pc.plan(settings, store, [ev], {ev.sport: mk}, automated=False, force=force, include_dfs=bool(markets))
+            if not plan["allowed"]:
+                return Response({"detail": f"Props not fetched: {plan['reason']}.", "estimate": plan["estimate"], "plan": plan,
+                                 "hint": "fetch fewer markets, or repeat with force=1 to go below the reserve knowingly"}, 409)
+            out = pc.sweep(store, settings, [ev], api, {ev.sport: mk}, automated=False, force=force, fetch_only=True)
+            if not out["payloads"]:
+                raise HTTPError(502, "Props fetch failed: " + "; ".join(str(e.get("error")) for e in out["errors"])[:200])
+            got = out["payloads"][0]
+            fetched = got["captured"]
+            payload = props_mod.props_payload(props_mod.parse_event_props(got["data"] or {}, ev.sport, captured=fetched), "live", got["actual"], fetched=fetched)
             payload["credits_remaining"] = api.remaining
+            payload["credits"] = {"estimated": got["estimated"], "actual": got["actual"]}
         store.cache_put(f"props:{event_id}", payload, observed=payload["fetched"], expiry_seconds=PROPS_EXPIRY_S)
         summary_keys = ("source", "fetched", "rows", "market_keys", "source_oldest", "source_newest", "quotes_without_source")
         for e in (state["last"] or {}).get("events", []):

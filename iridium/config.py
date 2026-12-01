@@ -157,6 +157,10 @@ class Settings:
     auto_rescan_min: float = field(default_factory=lambda: _env_f("AUTO_RESCAN_MIN", 0))
     auto_horizon_hours: float = field(default_factory=lambda: _env_f("AUTO_HORIZON_HOURS", 6))
     credits_reserve: float = field(default_factory=lambda: _env_f("CREDITS_RESERVE", 50))
+    # --- player props (engine/propcredits.py): every prop call is planned against these before any request ---
+    prop_regions: str = field(default_factory=lambda: _env("PROP_REGIONS", "us,us_ex"))            # each region costs one credit per market per game
+    prop_daily_credits: float = field(default_factory=lambda: _env_f("PROP_DAILY_CREDITS", 0))     # 0 = automated prop sweeps off; a click on one game still works
+    prop_sweep_min: float = field(default_factory=lambda: _env_f("PROP_SWEEP_MIN", 60))            # minutes between automated prop sweeps, when a budget is set
     anthropic_api_key: str = field(default_factory=lambda: _env("ANTHROPIC_API_KEY", ""))
     contact_email: str = field(default_factory=lambda: _env("CONTACT_EMAIL", ""))                   # where the investor page and feedback point; empty = no contact action      # optional: the AI analyst writes from the evidence packet
 

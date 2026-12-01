@@ -84,6 +84,21 @@ DEFAULT_PROP_MARKETS: Dict[str, List[str]] = {
     "tennis": [],
 }
 
+# What an automated prop sweep asks for per game (engine/propcredits.py): cost = markets x PROP_REGIONS per game.
+# Override per sport with PROP_SWEEP_MARKETS_<SPORT>. Nothing is swept unless PROP_DAILY_CREDITS is set.
+PROP_SWEEP_MARKETS: Dict[str, List[str]] = {
+    "nfl": ["player_anytime_td", "player_pass_yds", "player_rush_yds", "player_reception_yds", "player_receptions", "player_pass_tds", "player_1st_td", "player_tds_over",
+            "player_rush_attempts", "player_pass_completions"],
+    "ncaaf": ["player_anytime_td", "player_pass_yds", "player_rush_yds", "player_reception_yds", "player_receptions", "player_pass_tds"],
+    "nba": ["player_points", "player_rebounds", "player_assists", "player_threes", "player_points_rebounds_assists", "player_steals", "player_blocks", "player_double_double"],
+    "wnba": ["player_points", "player_rebounds", "player_assists", "player_threes", "player_points_rebounds_assists"],
+    "ncaamb": ["player_points", "player_rebounds", "player_assists", "player_threes"],
+    "nhl": ["player_goal_scorer_anytime", "player_points", "player_assists", "player_shots_on_goal", "player_total_saves", "player_goals"],
+    "mlb": ["batter_hits", "batter_total_bases", "batter_home_runs", "pitcher_strikeouts", "batter_hits_runs_rbis", "batter_rbis"],
+    "soccer": ["player_goal_scorer_anytime", "player_shots_on_target", "player_shots"],
+    "tennis": [],
+}
+
 SPANNING_SEASONS = {"nba", "nhl", "ncaamb", "soccer"}      # 2025-26 style labels
 COUNT_STATS = {"H", "TB", "HR", "RBI", "R", "HRR", "1B", "2B", "BB", "SO", "SB", "K", "OUTS", "HA", "ER", "BBA", "PTS", "REB", "AST", "3PM", "PRA", "PR", "PA", "RA",
                "STL", "BLK", "TO", "PASS_TD", "CMP", "ATT", "INT", "RUSH_ATT", "REC", "TD", "TGT", "G", "A", "SOG", "PPP", "SAVES", "GA", "SA", "SHOTS", "SOT", "KP",
