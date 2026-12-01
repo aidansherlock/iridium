@@ -22,6 +22,18 @@ A focused visual edit from the interface design brief of 30 November 2026: the d
 
 **Judge.** `python -m pytest -q`: 403 passed (383 before the rebase onto Fix 6 and Fix 7). `docs/qa/desk/verify.mjs` against a private demo copy: 37 checks, all passing (the served font and its weights, tabular figures and right alignment at 100% and at 200% zoom, a long event name, negative, zero and unavailable figures, a stale quote with an unknown fee, the empty filtered list and its reset, tab order and focus rings, the disclosure's expanded state, table semantics, contrast of at least 4.5:1, every outside request blocked, the phone card and receipt). Not run: the older browser suites (`docs/qa/signature`, `interaction_qa.py`, `improve`, `newuser`, `type/shots.mjs`); their selectors (`tr[data-key]`, `aria-selected`, `.lq .facts`, the EV figure's weight) were kept, and `type/shots.mjs` will now report IBM Plex Sans where it expects Geist.
 
+## The props line, replayed onto master: Phase 8 to the end (1 December 2026, branch `props-on-master`)
+
+**What came over.** Data Health logging books and markets that come and go (`iridium/engine/feedpresence.py`); the end-to-end props scorecard; the props documents; the pricing asserts; and Kalshi fair-price journal bets settling as "Fair price". Every commit of the props line is now on this branch or was already on `master`.
+
+**The fetch at start.** One commit of the props line moved the fetch of the nflverse player table from the prop click to a thread that ran when the app started. Aidan's decision: the app fetches it only when he asks. The click still makes its one planned call; the start-up thread was left out; `python -m iridium props-seed` fetches the table on request, and a prop sweep he has switched on still refreshes it once a day.
+
+**A test that had aged out.** The last check in `test_feed_presence.py` read "the last 48 hours" from the real clock while its sweeps carry November dates, so it passed only near the day it was written. The clock is pinned inside that test.
+
+**Judge.** `python -m pytest -q`: 583 passed; no test reached outside this machine. Pyright reports no errors in the app. `node docs/qa/props/check.mjs` on a private demo of this branch: 63 of 63, desktop and phone, no script error, and the demo server made no connection outside this machine. On a copy of a real database the upgrade to schema 6 adds seven tables, leaves every row count unchanged, passes the integrity check, and the seal holds. Against the original props line, the props files differ in four places only: the seal on prop prices, the type size tokens, and two sets of type annotations.
+
+**Still limited.** Not merged. The browser check covers demo data only. NBA, WNBA, NHL and MLB props stay pending at grading for want of a licensed stat source. The fetch on request has a command and no button.
+
 ## The props line, replayed onto master: Phase 7, the props board (1 December 2026, branch `props-on-master`)
 
 **What came over.** Demo Yes/No and venue rows through the real parser with three demo sweeps, so the demo has a line history; the props board on a game's Lineups tab (`iridium/engine/propboard.py`, `js/features/props.js`, `css/props.css`); and the browser check that judges it (`docs/qa/props/`).
