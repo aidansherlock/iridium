@@ -153,7 +153,7 @@ def kalshi_asks(book: Dict[str, Any], side: str) -> List[Tuple[float, float]]:
     other = "no" if side == "yes" else "yes"
     book = book or {}
     if isinstance(book.get("orderbook_fp"), dict) or isinstance(book.get("orderbook"), dict):
-        book = book.get("orderbook_fp") or book.get("orderbook")
+        book = book.get("orderbook_fp") or book.get("orderbook") or {}
     fp = other + "_dollars"
     levels = book.get(fp) if book.get(fp) is not None else (book.get(other) or [])
     cents = book.get(fp) is None
