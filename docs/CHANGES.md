@@ -22,6 +22,16 @@ A focused visual edit from the interface design brief of 30 November 2026: the d
 
 **Judge.** `python -m pytest -q`: 403 passed (383 before the rebase onto Fix 6 and Fix 7). `docs/qa/desk/verify.mjs` against a private demo copy: 37 checks, all passing (the served font and its weights, tabular figures and right alignment at 100% and at 200% zoom, a long event name, negative, zero and unavailable figures, a stale quote with an unknown fee, the empty filtered list and its reset, tab order and focus rings, the disclosure's expanded state, table semantics, contrast of at least 4.5:1, every outside request blocked, the phone card and receipt). Not run: the older browser suites (`docs/qa/signature`, `interaction_qa.py`, `improve`, `newuser`, `type/shots.mjs`); their selectors (`tr[data-key]`, `aria-selected`, `.lq .facts`, the EV figure's weight) were kept, and `type/shots.mjs` will now report IBM Plex Sans where it expects Geist.
 
+## A book list that is not a list is ignored (1 December 2026)
+
+**What was wrong.** A user keeps two lists of sportsbooks: the ones they use and the ones that limited them. If one piece of text arrived where a list was expected, each was saved as single letters, so no real book matched any more. A number sent as the list of books in use failed the whole save, and the settings request answered with an error. The interface always sends lists, so neither happened in normal use.
+
+**What changed.** Anything that is not a list is ignored for that setting and what was saved stays. The other settings in the same request are still saved. Sending nothing, or an empty list, still clears the list. `save_settings` in `iridium/journal.py` and `clean` in `iridium/newuser/limits.py`.
+
+**Judge.** `iridium/tests/test_book_lists.py`, 19 tests; 15 failed before the change. Six deliberate breaks each make at least one test fail.
+
+**Still limited.** The list of books that limited the user still accepts any text inside a list, where the list of books in use takes only text shaped like a book key.
+
 ## Type errors: the whole app at zero outside the tests (30 November 2026)
 
 **What changed.** The last 46 type errors outside the tests are cleared. One was a real defect and has its own entry below (the empty Kalshi order book). The other 45 are places where the code already guards a value and the checker could not follow it: the demo provider is now declared as what `make_provider("demo", ...)` returns (8 of them), and the rest name a value once, state an existing guard in the condition itself, or correct an annotation. No result changes.
