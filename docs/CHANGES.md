@@ -6,6 +6,16 @@ This release works through the audit brief (`Iridium_Quant_Product_Audit_AI_Brie
 
 ---
 
+## Contract pricing pinned to hand-worked answers (30 November 2026)
+
+**What was missing.** The 21 money-math tests covered the formulas in `iridium/core`. The code that prices a real Kalshi or Polymarket order (`iridium/markets/bridge.py`: walk the order book, charge the fee once for the order, re-price EV and the stake at the all-in cost, carry a tie or push as its own cash flow) had no test with an answer worked out by hand.
+
+**What changed.** Tests only. No application code changed, and every hand-worked answer agreed with the code.
+
+**Judge.** `iridium/tests/test_contract_pricing.py`, 29 tests. Examples: one 50c share costs 52c all-in; 120 contracts across three price levels average 43.75c with a 2.07 fee; a 55% estimate at a 50c ask settles on 34 contracts and a 16.77 stake after four rounds of fee and size; a 59c ask against a 60% estimate carries no stake because the fee makes it 61c; a 50.00 budget buys 111 contracts for 49.91. Seventeen deliberate breaks of `bridge.py` (the fee dropped, the fee charged per share, the book not walked, ties ignored, an unknown fee treated as known, the budget ignoring the fee, and others) each made at least one test fail.
+
+**Still limited.** Three behaviours are now written down, not changed. The first stake buys contracts at the ask price, so the fee comes on top of it (30.00 buys 60 contracts for 31.05); the budget step (`quote_at_size`) is the one that fits the fee inside the money. On an order that crosses price levels the Kalshi fee is worked out at the average price (2.07 in the example; level by level it would be 2.06), which has not been checked against how Kalshi bills such an order. A tie that pays half is counted as half a win when sizing.
+
 ## The tests stay out of the data folder (30 November 2026)
 
 **What was wrong.** `iridium/config.py` reads `.env` and picks the data folder once, when it is imported. Run in the owner's folder, the suite appended to `data/launcher.log`, could write `data/install_funnel.json`, and handed the owner's Odds API key to any test that built its settings without naming one. No test was seen to open the real database or call the odds service, but nothing stopped one.
