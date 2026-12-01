@@ -88,9 +88,9 @@ async function comparePlayers(kind) {
     row("Handedness", reps.map(r => r.player?.hand ? esc(r.player.hand) : MISS)),
     row("Line", reps.map(r => r.player?.line != null ? `${r.player.line}<span class="sub">${esc(r.player.line_source || "")}</span>` : MISS)),
     ...["L5", "L10", "L20", "season"].map(k => row(`Average · ${k}`, vals(r => win(r, k)?.avg, true, v => Number(v).toFixed(1)), "same window for every column")),
-    ...["L5", "L10", "season"].map(k => row(`Over Rate · ${k}`, vals(r => win(r, k)?.pct, true, v => Math.round(100 * v) + "%"), "vs each player's own line")),
+    ...["L5", "L10", "season"].map(k => row(`Over Rate · ${k}`, reps.map(r => { const w = win(r, k); return w && w.pct != null ? `<span data-hit>${Math.round(100 * w.pct)}% (${w.hits}/${w.n - w.pushes})</span>` : MISS; }), "vs each player's own line; shown with its count")),
     row("Median · L10", vals(r => win(r, "L10")?.median, true, v => Number(v).toFixed(1))),
-    row("Home / Away Over Rate", reps.map(r => r.player?.splits ? `${r.player.splits.home?.pct != null ? Math.round(100 * r.player.splits.home.pct) + "%" : "N/A"} / ${r.player.splits.away?.pct != null ? Math.round(100 * r.player.splits.away.pct) + "%" : "N/A"}` : MISS)),
+    row("Home / Away Over Rate", reps.map(r => r.player?.splits ? `${r.player.splits.home?.pct != null ? `<span data-hit>${Math.round(100 * r.player.splits.home.pct)}% (${r.player.splits.home.hits}/${r.player.splits.home.n - r.player.splits.home.pushes})</span>` : "N/A"} / ${r.player.splits.away?.pct != null ? `<span data-hit>${Math.round(100 * r.player.splits.away.pct)}% (${r.player.splits.away.hits}/${r.player.splits.away.n - r.player.splits.away.pushes})</span>` : "N/A"}` : MISS)),
     row("Games Logged", reps.map(r => r.player ? String(r.player.windows?.find(w => w.key === "season")?.n ?? r.player.bars?.length ?? 0) : MISS)),
   ];
   return grid(cols, rows.join("")) + `<p class="muted small" style="margin-top:10px">Rates are against each player's own line${statKey ? ` (${esc(statKey)})` : ""}.</p>`;
