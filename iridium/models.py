@@ -259,6 +259,8 @@ class Pick:
     portfolio: Dict[str, Any] = field(default_factory=dict)    # unconstrained Kelly vs approved stake, binding constraint, budget left
     contract: Dict[str, Any] = field(default_factory=dict)     # the exact proposition (period, tie rule, overtime) and venue contract id
     model_prob_basis: str = "P(win | decided)"                # what model_prob is a probability OF (the same basis the reference uses)
+    maker_plan: Dict[str, Any] = field(default_factory=dict)   # the resting-bid plan beside the taker price (markets.bridge.maker_plan)
+    settlement_warnings: List[Dict[str, str]] = field(default_factory=list)   # where the venue contract and the sportsbook line settle differently
 
     @property
     def selection(self) -> str:
@@ -315,4 +317,6 @@ class Pick:
             "portfolio": self.portfolio,
             "contract": self.contract,
             "commence": iso(self.event.commence),
+            "maker_plan": self.maker_plan,
+            "settlement_warnings": self.settlement_warnings,
         }

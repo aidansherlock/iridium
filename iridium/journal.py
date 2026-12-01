@@ -666,3 +666,25 @@ def _row(r) -> Dict[str, Any]:
         d["odds_american"] = int(q["american"])      # the book's own American price, exactly as saved (unless the price was edited later)
     d["units_profit"] = round(_units_of(d), 2) if d.get("profit") is not None else None
     return d
+
+
+# ------------------------------------------------------------------ the maker desk's settings
+def _flag(v: Any) -> bool:
+    return v if isinstance(v, bool) else str(v).strip().lower() in ("1", "true", "yes", "on")
+
+
+def _between(lo: float, hi: float, hi_open: bool = False, lo_open: bool = False) -> Any:
+    """A number inside the range, or ValueError: the save then keeps what was there."""
+    def f(v: Any) -> float:
+        x = float(v)
+        if isinstance(v, bool) or not math.isfinite(x) or x < lo or x > hi or (hi_open and x == hi) or (lo_open and x == lo):
+            raise ValueError(v)
+        return x
+    return f
+
+
+register_setting("show_tax_breakeven", False, _flag)                          # the 90% loss-cap reference line: off unless asked for
+register_setting("tax_marginal_rate", 0.24, _between(0.0, 1.0, hi_open=True))
+register_setting("maker_default_contracts", 100.0, _between(0.0, 1e6, lo_open=True))    # the order size a maker plan and a new guard start from
+register_setting("maker_min_ev_pct", 1.5, _between(0.0, 50.0))                # the edge a resting bid must keep, in percent
+register_setting("maker_pre_tipoff_cancel_min", 10.0, _between(0.0, 1440.0))  # how long before the start a guard says to cancel

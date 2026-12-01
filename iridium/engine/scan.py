@@ -140,6 +140,9 @@ def apply_user_settings(settings: Settings, store: Store) -> Settings:
     s.user_limits = {k: u.get(k) for k in ("max_exposure_pct", "max_event_exposure_pct", "max_team_exposure_pct", "max_venue_exposure_pct") if u.get(k) is not None}   # type: ignore[attr-defined]
     from .. import newuser
     newuser.apply_user_settings(s, u)                              # the new-user round's own settings (iridium/newuser)
+    for k in ("maker_default_contracts", "maker_min_ev_pct"):      # the maker desk's order size and edge buffer (markets.bridge.maker_plan)
+        if u.get(k) is not None:
+            setattr(s, k, float(u[k]))
     return s
 
 

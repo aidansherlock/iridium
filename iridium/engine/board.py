@@ -132,6 +132,7 @@ def build_picks(event: Event, spec: SportSpec, views: Dict[str, MarketView], con
             eligibility=elig, reason_codes=sorted(set(reasons)), min_price_decimal=pricing.get("min_price_decimal"), policy_version=POLICY_VERSION,
             freshness=pricing.get("freshness") or {}, contract=contract,
             portfolio={"full_kelly": pricing.get("full_kelly", 0.0), "unconstrained_stake": stake, "approved_stake": stake, "quantity": pricing.get("quantity"), "binding": None},
+            maker_plan=pricing.get("maker_plan") or {}, settlement_warnings=pricing.get("settlement_warnings") or [],
             model_prob_basis="P(win | decided)",
         )
         p.explanation = explain_mod.explain(p)

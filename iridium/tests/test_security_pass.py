@@ -231,11 +231,21 @@ def test_7_the_board_and_every_page_still_read_after_all_of_that(desk):
 
 
 # ---------------------------------------------------------------- 8. uploads checked by content
-def test_8_there_is_no_upload_and_a_body_is_json_or_it_is_refused(desk):
-    app, _c, _st = desk
+def test_8_one_text_import_and_a_body_is_json_or_it_is_refused(desk):
+    app, c, _st = desk
     src = (ROOT / "iridium" / "dashboard" / "server.py").read_text(encoding="utf-8")
-    assert "multipart" not in src and "cgi.FieldStorage" not in src        # nothing accepts a file; the only bodies are small JSON documents
-    assert not [rx.pattern for m, rx, _f in app.routes if "upload" in rx.pattern or "import" in rx.pattern]
+    assert "multipart" not in src and "cgi.FieldStorage" not in src        # no file upload: every body is a JSON document
+    # One route takes the TEXT of a file the user chose, inside a JSON body: the execution autopsy (1 December 2026, asked for in
+    # its build brief). The text is parsed as CSV or JSON rows; it is never saved as a file and never run. That route alone may
+    # carry up to 10 MB. Any other upload or import route must be looked at before this list grows.
+    assert [rx.pattern for m, rx, _f in app.routes if "upload" in rx.pattern or "import" in rx.pattern] == ["^/api/autopsy/import$"]
+    from iridium.dashboard import server
+    assert server.max_body("/api/autopsy/import") == 10_000_000
+    assert all(server.max_body(p) == 1_000_000 for p in ("/api/journal", "/api/settings", "/api/autopsy/demo", "/api/autopsy/import/", "/api/autopsy/import/x"))
+    before = sorted(p.name for p in Path(app.settings.db_path).parent.iterdir())
+    r = c.post("/api/autopsy/import", json={"filename": "../../run-me.py", "content": "import os\nos.system('calc')\n"})
+    assert r.status_code == 400 and c.get("/api/autopsy").json()["batches"] == []            # not an export: refused, nothing kept
+    assert sorted(p.name for p in Path(app.settings.db_path).parent.iterdir()) == before     # and no file was written for it
     assert 'Response({"detail": "body must be JSON"}, 400)' in src         # (exercised over a real socket in test_security.py)
 
 

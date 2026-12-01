@@ -320,9 +320,9 @@ class App:
                     length = int(self.headers.get("Content-Length") or 0)
                 except ValueError:
                     length = -1
-                if length < 0 or length > MAX_BODY:
+                if length < 0 or length > max_body(u.path):
                     self.close_connection = True
-                    self._send(Response({"detail": "Content-Length must be a number" if length < 0 else f"request body is larger than {MAX_BODY} bytes"}, 400 if length < 0 else 413))
+                    self._send(Response({"detail": "Content-Length must be a number" if length < 0 else f"request body is larger than {max_body(u.path)} bytes"}, 400 if length < 0 else 413))
                     return
                 body = None
                 if length:
@@ -392,6 +392,12 @@ def overview_page(settings: Settings) -> str:
 
 
 MAX_BODY = 1_000_000      # bytes; every request body is a small JSON document
+AUTOPSY_MAX_BODY = 10_000_000     # except one: a trade-history export the user picked, sent as text to /api/autopsy/import
+
+
+def max_body(path: str) -> int:
+    """The largest body, in bytes, a request to `path` may carry."""
+    return AUTOPSY_MAX_BODY if path == "/api/autopsy/import" else MAX_BODY
 # Sent with every response. The API is for this page only: nothing else may embed it, sniff it into another type, or frame it.
 HARDENING = {"X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer", "Cross-Origin-Resource-Policy": "same-origin"}
 # The pages run only their own module scripts; no inline script, no eval, no plugin, no outside connection. Styles may be inline
@@ -948,6 +954,7 @@ def register_routes(app: App) -> None:
         for p in b.get("picks", []):
             d = dict(p)
             d["current"] = project_status(d, mine_now, now)
+            d.update(tax_line(d))                                   # the opt-in 90% loss-cap reference; nothing unless the user turned it on
             # the venue quotes keep their prices; their status and ages are read at `now`, like the decision itself
             mts = d["current"]["minutes_to_start"]
             for k in ("best_venue", "best_anywhere"):
@@ -990,7 +997,7 @@ def register_routes(app: App) -> None:
                 m = e.get("model") or {}
                 # the model's sides come from this scan's own record on the reference's basis; the record says which scan and when
                 record = {"scan_id": last.get("scan_id"), "issued": last.get("finished"), "status": m.get("status"), "confidence": m.get("confidence"), "version": m.get("version")} if m else None
-                return {**e, **project_event(e, settings), "model_record": record, "props": _props_summary(e),
+                return {**e, **project_event(e, settings), "model_record": record, "props": _props_summary(e), "maker_plans": maker_plans(last, params["event_id"]),
                         "data_label": e.get("data_label") or ("demo" if e["event"].get("environment") == "demo" else e["event"].get("environment"))}
         raise HTTPError(404, "Unknown game.")
 
@@ -1303,6 +1310,150 @@ def register_routes(app: App) -> None:
     @app.route("POST", "/api/shutdown")
     def shutdown(params, q, body):
         return {"ok": True, "message": "Iridium is shutting down. You can close this tab."}
+
+    # ---------------------------------------------------------------- execution autopsy and the maker desk
+    TAX_NOTE = "Illustrative general info under 26 U.S.C. § 165(d), not tax or legal advice."
+    TIE_RULES = ("loss", "split", "50-50", "half", "win", "refund", "push")
+
+    def tax_line(pick: Dict[str, Any]) -> Dict[str, Any]:
+        """{"tax_breakeven": ...} for a board pick when the user asked for it, else {}. Arithmetic from core.ev over the best
+        sportsbook price on this side (a standard -110 when no sportsbook prices it) at the user's own marginal rate."""
+        from ..core import ev as ev_mod
+        user = journal.settings()
+        if not user.get("show_tax_breakeven"):
+            return {}
+        books = [float(v["decimal"]) for v in (pick.get("all_venues") or []) if v and v.get("raw_price") is None and float(v.get("decimal") or 0) > 1.0]
+        dec, rate = (max(books) if books else 1.0 + 100.0 / 110.0), float(user.get("tax_marginal_rate") or 0.0)
+        return {"tax_breakeven": {**ev_mod.sportsbook_after_tax_breakeven(dec, rate), "decimal_odds": dec, "marginal_tax_rate": rate, "loss_deduction_cap": 0.90,
+                                  "basis": "the best sportsbook price on this side" if books else "a standard -110 price", "note": TAX_NOTE}}
+
+    def maker_plans(last: Dict[str, Any], event_id: str) -> List[Dict[str, Any]]:
+        """The maker plan and settlement warnings of every board selection of one game, as the scan priced them."""
+        return [{"selection_key": p.get("selection_key"), "market": p.get("market"), "side": p.get("side"), "point": p.get("point"),
+                 "maker_plan": p.get("maker_plan") or {}, "settlement_warnings": p.get("settlement_warnings") or []}
+                for p in (last.get("board") or {}).get("picks") or [] if (p.get("event") or {}).get("id") == event_id]
+
+    @app.route("POST", "/api/autopsy/import")
+    def autopsy_import(params, q, body):
+        """Body {filename, content}: the text of the user's own Kalshi export (Activity CSV, positions CSV or saved fills JSON).
+        It is read and stored on this machine; no request is made to Kalshi or anyone else."""
+        from ..engine import autopsy
+        b = body if isinstance(body, dict) else {}
+        content = b.get("content")
+        if not isinstance(content, str) or not content.strip():
+            raise HTTPError(400, "Send the export as text: {filename, content}.")
+        if len(content.encode("utf-8")) > AUTOPSY_MAX_BODY:
+            raise HTTPError(413, f"That file is larger than {AUTOPSY_MAX_BODY // 1_000_000} MB. Export a shorter date range.")
+        name = str(b.get("filename") or "")[:300]
+        parsed = autopsy.parse_kalshi_export(content, name)
+        if not parsed["fills"]:
+            raise HTTPError(400, parsed["warnings"][-1] if parsed["source_format"] == "unknown" else "That export has no fills in it: only cash movements or empty rows.")
+        bid = autopsy.save_batch(store, parsed, name)
+        return {"batch_id": bid, "summary": {k: parsed[k] for k in ("source_format", "row_count", "skipped_count", "unknown_unit_rows", "warnings")},
+                "autopsy": autopsy.analyze_batch(store, bid, settings)}
+
+    @app.route("POST", "/api/autopsy/demo")
+    def autopsy_demo(params, q, body):
+        """The labelled sample batch (made-up fills with their own made-up reference paths), created the first time it is asked for."""
+        from ..engine import autopsy
+        bid = autopsy.seed_demo_autopsy(store)
+        return {"batch_id": bid, "demo": True, "autopsy": autopsy.analyze_batch(store, bid, settings)}
+
+    @app.route("GET", "/api/autopsy")
+    def autopsy_get(params, q, body):
+        """The stored imports, newest first; ?batch_id= gives one import's full four-part report."""
+        from ..engine import autopsy
+        bid = qint(q, "batch_id")
+        if bid is None:
+            return {"batches": autopsy.list_batches(store)}
+        try:
+            return autopsy.analyze_batch(store, bid, settings)
+        except KeyError:
+            raise HTTPError(404, "No such import.")
+
+    def guard_out(g: Dict[str, Any]) -> Dict[str, Any]:
+        from ..core.odds import implied_to_american
+        p = g.get("cancel_trigger_prob")
+        return {**g, "cancel_trigger_american": (implied_to_american(float(p)) if p is not None and 0.0 < float(p) < 1.0 else None)}
+
+    @app.route("GET", "/api/maker-guards")
+    def guards_list(params, q, body):
+        """Active guards as they stand now against the latest stored Pinnacle price, then the fired and the closed ones. Reading fires nothing."""
+        from ..engine import maker_guards as guards_mod
+        from ..engine.scan import apply_user_settings
+        return {k: [guard_out(g) for g in rows] for k, rows in guards_mod.view(store, apply_user_settings(settings, store)).items()}
+
+    @app.route("POST", "/api/maker-guards")
+    def guards_create(params, q, body):
+        """Arm a cancel guard on a resting bid the user placed themselves: body {event_id, market, side, point?, limit_price_cents,
+        contracts?, maker_mult?, tie_rule?, pre_tipoff_cancel_min?, notes?}. The cancel trigger is worked out HERE from the price,
+        the size, the fee multiplier and the tie rule (core.ev.cancel_trigger_for_bid); one sent by the page is ignored.
+        Iridium never places, changes or cancels an order."""
+        from .. import sports as sports_mod
+        from ..core import ev as ev_mod
+        from ..engine import maker_guards as guards_mod
+        from ..markets.contracts import push_probability, tie_probability
+        if not isinstance(body, dict):
+            raise HTTPError(400, "Send the guard as JSON.")
+        b: Dict[str, Any] = body
+        ev = store.get_event(str(b.get("event_id") or ""))
+        if ev is None:
+            raise HTTPError(404, "Unknown game.")
+        user = journal.settings()
+
+        def num(key: str, default: Any, lo: float, hi: float) -> float:
+            v: Any = b.get(key) if b.get(key) is not None else default
+            try:
+                x = float(v)
+            except (TypeError, ValueError):
+                raise HTTPError(400, f"{key} must be a number")
+            if isinstance(v, bool) or x != x or not lo <= x <= hi:
+                raise HTTPError(400, f"{key} must be between {lo:g} and {hi:g}")
+            return x
+
+        cents = num("limit_price_cents", None, 1, 99)
+        contracts = num("contracts", user.get("maker_default_contracts") or 100.0, 0, 1e7)
+        if cents != int(cents) or contracts <= 0:
+            raise HTTPError(400, "limit_price_cents is a whole number of cents and contracts is more than zero")
+        maker_mult = num("maker_mult", 0.0, 0, 2)
+        window = num("pre_tipoff_cancel_min", user.get("maker_pre_tipoff_cancel_min", 10.0), 0, 1440)
+        market, side = str(b.get("market") or "h2h"), str(b.get("side") or "")
+        try:
+            three_way = bool(sports_mod.get(ev.sport).three_way and market == "h2h")
+        except KeyError:
+            three_way = False
+        sides = {"h2h": [ev.home, ev.away] + (["Draw"] if three_way else []), "spreads": [ev.home, ev.away], "totals": ["Over", "Under"]}.get(market)
+        if sides is None:
+            raise HTTPError(400, "market must be h2h, spreads or totals")
+        if side not in sides:
+            raise HTTPError(400, f"side must be one of: {', '.join(sides)}")
+        point = None if market == "h2h" else num("point", None, -10000, 10000)       # a spread or a total is a different contract at every line
+        tie_rule = b.get("tie_rule")
+        if tie_rule is not None and tie_rule not in TIE_RULES:
+            raise HTTPError(400, f"tie_rule must be one of: {', '.join(TIE_RULES)}")
+        p_tie, p_push = tie_probability(ev.sport, market, three_way), push_probability(ev.sport, market, point)
+        trigger = ev_mod.cancel_trigger_for_bid(int(cents), contracts, tie_rule, p_tie, p_push, maker_mult=maker_mult)
+        if trigger is None:
+            raise HTTPError(400, "This line can tie or push and the contract's tie rule was not given, so a cancel trigger cannot be worked out. Give the tie rule from the contract's terms."
+                            if (p_tie > 0 or p_push > 0) and tie_rule is None else "No Pinnacle probability between 0% and 100% makes that price worth its cost, so there is nothing to watch for.")
+        try:
+            g = guards_mod.create_guard(store, ev.id, market, side, int(cents), contracts, trigger, environment=ev.environment, event_label=ev.label(), sport=ev.sport,
+                                        commence=ev.commence.isoformat(), point=point, maker_mult=maker_mult, tie_rule=tie_rule, pre_tipoff_cancel_min=window, notes=str(b.get("notes") or ""))
+        except ValueError as e:
+            raise HTTPError(400, str(e))
+        return {"guard": guard_out(g)}
+
+    @app.route("POST", "/api/maker-guards/{rid}/dismiss")
+    def guards_dismiss(params, q, body):
+        """Close a guard: body {"as": "cancelled" | "filled"} (cancelled when left out). The order itself is the user's to cancel."""
+        from ..engine import maker_guards as guards_mod
+        how = str((body if isinstance(body, dict) else {}).get("as") or "cancelled")
+        if how not in ("cancelled", "filled"):
+            raise HTTPError(400, "as must be cancelled or filled")
+        g = (guards_mod.mark_filled if how == "filled" else guards_mod.cancel_guard)(store, int(params["rid"]))
+        if not g:
+            raise HTTPError(404, "No such guard.")
+        return {"guard": guard_out(g)}
 
     from .. import newuser
     newuser.register_routes(app)                                    # the new-user round's routes (iridium/newuser)
