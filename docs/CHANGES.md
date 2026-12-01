@@ -22,6 +22,16 @@ A focused visual edit from the interface design brief of 30 November 2026: the d
 
 **Judge.** `python -m pytest -q`: 403 passed (383 before the rebase onto Fix 6 and Fix 7). `docs/qa/desk/verify.mjs` against a private demo copy: 37 checks, all passing (the served font and its weights, tabular figures and right alignment at 100% and at 200% zoom, a long event name, negative, zero and unavailable figures, a stale quote with an unknown fee, the empty filtered list and its reset, tab order and focus rings, the disclosure's expanded state, table semantics, contrast of at least 4.5:1, every outside request blocked, the phone card and receipt). Not run: the older browser suites (`docs/qa/signature`, `interaction_qa.py`, `improve`, `newuser`, `type/shots.mjs`); their selectors (`tr[data-key]`, `aria-selected`, `.lq .facts`, the EV figure's weight) were kept, and `type/shots.mjs` will now report IBM Plex Sans where it expects Geist.
 
+## The props line, replayed onto master: Phase 7, the props board (1 December 2026, branch `props-on-master`)
+
+**What came over.** Demo Yes/No and venue rows through the real parser with three demo sweeps, so the demo has a line history; the props board on a game's Lineups tab (`iridium/engine/propboard.py`, `js/features/props.js`, `css/props.css`); and the browser check that judges it (`docs/qa/props/`).
+
+**Where it met the interface work on master.** One line in `js/pages/research.js`: the props content (a hit rate always with its count) is kept, with master's type size tokens. The props styles had three sizes typed in by hand, two of them 11 px; they now use `--fs-14` and `--fs-11`, so the board follows the rule that nothing is under 12 px.
+
+**Judge.** `python -m pytest -q`: 562 passed; no test reached outside this machine. Pyright reports no errors in the app; the board brought three, cleared in their own commit. `node docs/qa/props/check.mjs` on a private demo instance of this branch: 61 of 61 checks passed, desktop and phone, no script error. Measured on the board in the browser: the typeface is IBM Plex Sans, the smallest text is 12 px, and nothing overflows sideways at 1440 or 390 px wide. The demo server made no connection outside this machine.
+
+**Still limited.** The check covers demo data only. On the demo board most sportsbook rows carry an "Unknown Rule" settlement chip: the registry has a rule for Kalshi and none it can confirm for those books. The two screenshots under `docs/qa/props/` are the ones recorded on 21 November, before the typeface changed.
+
 ## The props line, replayed onto master: Phases 4 to 6 (1 December 2026, branch `props-on-master`)
 
 **Phase 4.** Yes/No props, scorer markets and ladders, each mapped to one canonical statement (`iridium/markets/propositions.py`, `iridium/markets/registry.py`). No conflict.
