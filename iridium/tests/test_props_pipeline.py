@@ -226,7 +226,7 @@ def test_health_reports_measured_staleness_dropped_rows_and_unmatched_players(wo
     from iridium.models import utcnow
     s, _store, ev = world
     app = create_app(s)
-    now = utcnow()
+    now = utcnow().replace(microsecond=0)                   # the book clock is written to the second: a fraction here made the lag 60 or 61 by chance
     live = sweep(now, {"draftkings": (249.5, 1.87, 1.95)})
     out = pp.ingest(app.store, s, ev, live, now, "h1")
     h = app.client().get("/api/health").json()["props"]
