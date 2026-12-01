@@ -44,7 +44,7 @@ promises profit. Version 0.11.0. Python standard library only: no runtime depend
 
 ## Standards (targets unless marked met)
 
-- **Tests:** `python -m pytest -q` green before every commit (met: 583 passing on `master`, 604 on `desk-upgrade`, 1 December 2026). Every money function has at least one hand-computed test (met for `iridium/core` and `iridium/markets/bridge.py`).
+- **Tests:** `python -m pytest -q` green before every commit (met: 604 passing on `master`, 605 on `desk-spacing`, 1 December 2026). Every money function has at least one hand-computed test (met for `iridium/core` and `iridium/markets/bridge.py`).
 - **Types:** zero Pyright errors in the app outside `iridium/tests` (met). The tests are a target.
 - **Speed:** main content in 2.5 s, click response in 200 ms, layout shift 0.1 or less.
 - **Reading:** text contrast 4.5:1, icons and chart lines 3:1, taps 24 px (44 pt on phones), inputs 16 px on phones, visible focus rings.

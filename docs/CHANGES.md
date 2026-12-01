@@ -6,6 +6,37 @@ This release works through the audit brief (`Iridium_Quant_Product_Audit_AI_Brie
 
 ---
 
+## The spacing pass: intro, first run and Opportunities (1 December 2026, branch `desk-spacing`)
+
+From the second version of the brief ("Master Claude Code Prompt + Skills & Plugins Setup"). Most of that brief was already on `master` from the desk upgrade below; this is what it added. Every change came from a measured audit of real screenshots at 1440x960 and 390x844 (a touch phone), taken on a scratch copy at port 18765. No colour and no font changed, and the guard now also holds the colour map in `core.js`.
+
+| Where | Before | After |
+|---|---|---|
+| Intro: under the wordmark, between its two lines | 18 px, 5 px | 12 px, 6 px |
+| Intro: buttons on a phone | 36.6 px | 44 px |
+| First run, phone: content in a 774 px dialog | 1048 px, both actions below the fold | 972 px, both actions always in view |
+| First run, phone: "Before You Start" | 354 px | 144 px (the three statements, without their explanations) |
+| First run: between groups | 14, 14, 24, 20 px | 20 px each |
+| First run, phone: bankroll text | 14 px | 16 px |
+| Opportunities, 1440: between blocks | 16 px everywhere | 24 px between zones, 12 px between the two tiers of controls |
+| Opportunities, 1440: table starts at | 443 px | 398 px (six rows above the fold, five before) |
+| Risk strip | five figures of one size, one card on two lines | Risk Headroom Left leads at 20 px; every note on one line |
+| Rows | 14 px above and below | 12 px |
+| Opportunities, phone: first contract starts at | 641 px of 844 | 430 px |
+| Opportunities, phone: Filters button | 32.6 px | 44 px |
+
+**Words.** The intro line reads "Cross-venue sports price research against Pinnacle no-vig, after fees." The first-run presets are US Markets & Exchanges, US Sportsbooks + Markets and Custom Selection, and the second action is "Explore Desk With US Defaults". The strip names Risk Headroom Left, Actual Logged Risk and Simulated Board Plan; the card that repeated the filter counts is gone. The three first-visit steps are one quiet line. Under a zero stake the reasons read Stale Quote, Expired Quote and Indicative Feed. "yours" under a venue is left out in the reader's own venue scope, where it repeated on every row.
+
+**Repaired.** `docs/qa/shots.py` filled the unit and ticked two books that the desk upgrade had put inside a closed section, so it would have timed out on a first run. It now opens that section first.
+
+**Not built, on purpose.** The maker target, the Order View switch and the maker receipt (they wait for Aidan to say which maker design stays). The motion default stays Full. The detail panel's receipt still starts near the fold on a 960 px window.
+
+**Also from this brief, outside the repository.** Three project skills in `.claude/skills/` (`breathing-room-auditor`, `iridium-sage-copy`, `vanilla-21st-adapter`), with `.claude/` and `.impeccable/` in `.git/info/exclude`. The Impeccable passes used its written layout and clarity guidance only; its program was not downloaded.
+
+**Judge.** `python -m pytest -q`: 605 passed (604 before; the new one fails if one colour in the map changes by a digit). In a headless browser on a scratch copy: 38 of 38 checks of the intro, the first run, the scope bar, the strip, the sort and the keys; the desk edit's own `verify.mjs`, 37 of 37; `docs/qa/shots.py` at 1440 and 390 run through Edge, 59 pictures, 0 errors (Playwright's own browser is not installed on this machine).
+
+---
+
 ## The desk upgrade: settlement guard, venue scope, intro and first run (1 December 2026, branch `desk-upgrade`, not committed)
 
 From the brief "Website, #/opportunities & Intro Upgrade (v4.0 Platinum)". Built in the folder `iridium-desk-upgrade` and left uncommitted, as the brief asks, until Aidan has read the test output. No colour and no font changed: `iridium/tests/test_brand_colors_and_fonts_unchanged.py` is the guard, written before any other edit.
