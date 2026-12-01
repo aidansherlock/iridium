@@ -236,11 +236,11 @@ def cmd_ledger_merge(args, s: Settings) -> int:
     """Merge testers' export files into distinct selections: the table the Ledger page reads."""
     from .engine import ledger_merge as lm
     from .models import parse_iso
-    rows = lm.load(args.paths)
     since = parse_iso(args.since) if args.since else None
     try:
+        rows = lm.load(args.paths)
         sel, summary = lm.merge(rows, since=since, exclude_installs=[x for x in (args.exclude_installs or "").split(",") if x])
-    except ValueError as e:                             # a row the merge cannot use: name it and write nothing
+    except ValueError as e:                             # a line or a row the merge cannot use: name it and write nothing
         print(f"Ledger merge stopped. {e}")
         return 2
     paths = lm.write(sel, summary, args.out)

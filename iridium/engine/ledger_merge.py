@@ -62,14 +62,28 @@ def _when(r: Dict[str, Any], field: str) -> datetime:
 
 # ------------------------------------------------------------------ input
 def load(paths: Iterable[str | Path]) -> List[Dict[str, Any]]:
-    """Every row of every .jsonl file given (folders are searched recursively)."""
+    """Every row of every .jsonl file given (folders are searched recursively). A line that is not one JSON object, or a
+    file that is not text, stops the load and is named by file and line: a damaged export is never skipped or guessed at."""
     rows: List[Dict[str, Any]] = []
     files: List[Path] = []
     for p in map(Path, paths):
         files.extend(sorted(p.rglob("*.jsonl")) if p.is_dir() else [p])
     for f in files:
-        with open(f, encoding="utf-8") as fh:
-            rows.extend(json.loads(line) for line in fh if line.strip())
+        n = 0
+        try:
+            with open(f, encoding="utf-8") as fh:
+                for n, line in enumerate(fh, 1):
+                    if not line.strip():
+                        continue
+                    try:
+                        row = json.loads(line)
+                    except ValueError:
+                        row = None
+                    if not isinstance(row, dict):
+                        raise ValueError(f"{f}, line {n}: not a ledger row (each line must be one JSON object). Remove or replace that export file, then merge again.")
+                    rows.append(row)
+        except UnicodeDecodeError:
+            raise ValueError(f"{f}, after line {n}: the file is not UTF-8 text. Remove or replace that export file, then merge again.") from None
     return rows
 
 
