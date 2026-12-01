@@ -21,6 +21,8 @@ const ROWS = () => [
     [`${K(IS_MAC ? MOD + "Z" : MOD + " Z")}`, "Undo, while the Undo message is on screen"],
     [K("?"), "This list"]]],
   ["On A List Or A Board", [[`${K("↑")} ${K("↓")}`, "Move between rows"], [K("Enter"), "Open the row in focus"]]],
+  ["On Opportunities", [[`${K("J")} ${K("K")}`, "Next or previous contract"], [K("Enter"), "Open or close the contract's detail"], [K("M")
+, "Pin the contract in the comparison dock, or take it out"], [K("R"), "Record a bet, filled in from the contract"]]],
   ["On Tabs", [[`${K("←")} ${K("→")}`, "Previous or next tab"], [`${K("Home")} ${K("End")}`, "First or last tab"]]],
 ];
 function openKeys() {

@@ -8,12 +8,15 @@
 // ============================================================================
 import {S, esc, act, pct, signed, pts, money, amer, fmtPt, mktLabel, when, clock, stamp, ageText, units, titleCase, crest, abbr, SPORT_NAMES, ELIG_LABEL, FAM, sigType, T, drawer, modal, closeBtn, closeDialogs, inLeague, evOf, noScan, leagueEmpty, demoBanner, degradedBanner, rescanBanner, on, emit, bookName, bookShort, myBooks, hrefTo, go, stateOf, degraded, toast, announce, prefs, setPref, copyBtn, ago, kellyX, maxBetPct, REASON_SHORT, setFocus as setFocusCore, ptsH, scopeOf, lastObserved} from "../core.js";
 import {minus, tzName} from "../core.js";
+import {api, boardUrl} from "../core.js";
+import {togglePin} from "../compare.js";
+import {logPick} from "../logform.js";
 import {slot, first} from "../slots.js";
 import {oddsChart} from "../charts.js";
 import {mountLens, selText, playable, actionable, priceRow, copyPriceText} from "../lens.js";
 import {sincePanel, flashChanged} from "../since.js";
 
-const O = {filter: "eligible", sort: "ev", dir: -1, open: null, pendingRefresh: false, q: "", market: "", venue: "", cols: {tier: false, move: false}, views: [], lensW: Number(prefs().lensW) || 40, rendered: false};
+const O = {filter: "eligible", sort: "ev", dir: -1, open: null, pendingRefresh: false, q: "", market: "", venue: "", cols: {tier: false, move: false}, views: [], lensW: Number(prefs().lensW) || 40, rendered: false, capRows: false};
 try { const saved = JSON.parse(localStorage.getItem("iridium.opp") || "{}"); Object.assign(O, {cols: saved.cols || O.cols, views: saved.views || []}); } catch (e) {}
 const persist = () => { try { localStorage.setItem("iridium.opp", JSON.stringify({cols: O.cols, views: O.views})); } catch (e) {} };
 const isMobile = () => window.matchMedia("(max-width: 1023px)").matches;
@@ -32,6 +35,7 @@ const rows = () => {
   let ps = (S.board?.picks || []).filter(p => inLeague(p.event.sport));
   const scope = {eligible: "playable", watch: "watching", expired: "expired"}[O.filter];      // the same three lists Home counts (core.scopeOf); "all" is every pick
   if (scope) ps = ps.filter(p => scopeOf(p) === scope);
+  if (O.capRows) ps = ps.filter(p => actionable(p) && p.stake > 0);                       // only the rows the simulated plan is spent on
   if (O.market) ps = ps.filter(p => p.market === O.market);
   if (O.venue) ps = ps.filter(p => (p.best_venue && p.best_venue.venue === O.venue) || (p.all_venues || []).some(v => v.venue === O.venue));
   const q = O.q.trim().toLowerCase();
@@ -65,9 +69,14 @@ const sizeCell = p => { const v = p.best_venue; if (!v) return `<td class="num m
 // a stake that cannot be worked out (a stale, unverified or unpriced quote) is unavailable, which is not the same as a stake of $0
 const NO_STAKE = ["quote_stale", "quote_expired", "quote_clock_unknown", "quote_clock_error", "quote_unverified", "reference_stale", "reference_expired", "reference_clock_unknown", "fee_unknown", "settlement_unknown", "source_failed", "no_price", "no_price_at_my_books"];
 const noStake = p => !(actionable(p) && p.stake > 0);
-const whyNoStake = p => { const r = (p.current?.reasons || p.reason_codes || [])[0]; return first("stake.why", p) || REASON_SHORT[r] || "no stake"; };
+// why a stake is missing, in two words, most telling reason first (the codes arrive in alphabetical order)
+const WHY = [["event_started", "Game Started"], ["market_suspended", "Suspended"], ["quote_expired", "Quote Expired"], ["quote_stale", "Quote Stale"], ["quote_unverified", "Indicative Quote"],
+  ["quote_clock_unknown", "No Quote Time"], ["quote_clock_error", "Clock Error"], ["fee_unknown", "Fee Unknown"], ["settlement_unknown", "Settlement Unknown"], ["reference_expired", "Reference Expired"],
+  ["reference_stale", "Reference Stale"], ["reference_clock_unknown", "No Reference Time"], ["no_price_at_my_books", "Not In Scope"], ["no_price", "No Price"], ["exposure_limit", "Cap Reached"],
+  ["insufficient_depth", "Thin Book"], ["below_minimum", "Under Minimum"], ["nonpositive_net_ev", "No Edge"]];
+const whyNoStake = p => { const rs = p.current?.reasons || p.reason_codes || []; const hit = WHY.find(([code]) => rs.includes(code)); return hit ? hit[1] : titleCase(REASON_SHORT[rs[0]] || "no stake"); };
 const stakeCellFull = p => { const pf = p.portfolio || {}; const r = (p.current?.reasons || p.reason_codes || [])[0];
-  if (noStake(p)) return `<td class="num" data-cell>${NO_STAKE.includes(r) ? `<span class="muted">Unavailable</span>` : "$0"}</td>`;
+  if (noStake(p)) return `<td class="num" data-cell>${NO_STAKE.includes(r) ? `<span class="muted">Unavailable</span>` : "$0"}<span class="sub">${esc(whyNoStake(p))}</span></td>`;
   return `<td class="num" data-cell>${stakeTxt(p.stake)}<span class="sub">${units(p.stake).toLowerCase()} · ${pct(p.kelly_pct, 2)}${pf.binding ? ` · ${esc(pf.binding)} cap` : ""}</span></td>`; };
 const clockTz = iso => new Date(iso).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}) + " " + tzName(iso);
 /** Quote age: the state as a word, the elapsed time, and under it the stored time it was read with its zone. The limit the policy applied is named when the quote is past it (it is always in Price Details). */
@@ -93,8 +102,8 @@ function portfolioCards() {
   const ds = dataState();
   return `<div class="pstrip" role="group" aria-label="Portfolio and data status">
     <div class="pc"><div class="k">Bankroll</div><div class="v">${money(bank)}</div><div class="s">1u ${money(st.user?.unit_size)}</div></div>
-    <div class="pc"><div class="k">Actual Exposure</div><div class="v">${money(pf.open ?? 0)}</div><div class="s">${pf.open_positions || 0} Pending Bet${pf.open_positions === 1 ? "" : "s"}${pf.scopes?.paper?.n ? ` · Paper ${money(pf.scopes.paper.total)} Apart` : ""}</div></div>
-    <div class="pc ${pf.remaining != null && pf.remaining <= 0 ? "warn" : ""}"><div class="k">Risk Budget Left</div><div class="v">${money(pf.remaining ?? 0)}</div><div class="s">Of ${money(pf.caps?.total ?? 0)} · ${money(pf.planned ?? 0)} Planned</div></div>
+    <div class="pc" title="Money really at risk: the pending bets in your journal"><div class="k">Actual Open Risk</div><div class="v">${money(pf.open ?? 0)}</div><div class="s">${pf.open_positions || 0} Pending Bet${pf.open_positions === 1 ? "" : "s"} In Your Journal${pf.scopes?.paper?.n ? ` · Paper ${money(pf.scopes.paper.total)} Apart` : ""}</div></div>
+    <div class="pc ${pf.remaining != null && pf.remaining <= 0 ? "warn" : ""}" title="Not money at risk: the stakes this board suggests for the venue scope, added up, as if every one were taken"><div class="k">Board Simulated Plan</div><div class="v">${money(pf.planned ?? 0)}</div><div class="s">Risk Cap Headroom ${money(pf.remaining ?? 0)} Of ${money(pf.caps?.total ?? 0)}</div></div>
     <div class="pc"><div class="k">${isDemo() ? "Research Only" : "Eligible"}</div><div class="v">${isDemo() ? (cur.research_only || 0) : nAct}</div><div class="s">${cur.watch_price || 0} Watching Price</div></div>
     <div class="pc ${ds[0]}"><div class="k">Last Scan</div><div class="v" style="font-size:var(--fs-14)">${esc(ds[1])}</div><div class="s">${S.scanErrors?.length ? `${S.scanErrors.length} Warning${S.scanErrors.length === 1 ? "" : "s"}` : (S.status?.last_scan ? esc(stamp(S.status.last_scan)) : "")}${ds[0] === "stale" || ds[0] === "warn" ? ` · <button class="btn link" style="padding:0" ${act("scan.run")}>Scan Now</button>` : ""}</div></div>
   </div>`;
@@ -104,6 +113,28 @@ function mobileStrip() {
   const pf = S.board?.portfolio || {}; const cur = S.board?.current_counts || {};
   return `<div class="mstrip ${ds[0]}" role="group" aria-label="Environment and data status"><span>Scan ${esc(ds[1])}</span>${S.scanErrors?.length ? `<span class="warn">${S.scanErrors.length} Warning${S.scanErrors.length === 1 ? "" : "s"}</span>` : ""}${ds[0] === "stale" || ds[0] === "warn" ? `<button class="btn link" style="padding:0;margin-left:auto" ${act("scan.run")}>Scan Now</button>` : ""}</div>
     <details class="psum"><summary><span>Bankroll <b>${money(pf.bankroll ?? S.status?.bankroll)}</b></span><span class="sep muted">·</span><span>Risk Left <b>${money(pf.remaining ?? 0)}</b></span><span class="sep muted">·</span><span>${isDemo() ? (cur.research_only || 0) + " Research Only" : (cur.eligible || 0) + " Eligible"}</span><span class="o">Details</span></summary>${portfolioCards()}${rescanBanner()}</details>`;
+}
+
+// ---- the venue scope: which venues count toward the plan. Changing it re-reads the last scan's stored prices; no request leaves the machine.
+const SCOPE_TIP = {us_markets: "Prediction markets and exchanges open to US customers", us_all: "US sportsbooks, prediction markets and exchanges", my_books: "The venues you chose in Settings", all: "Every venue the scan saw"};
+function scopeBar() {
+  const list = S.board?.available_scopes || []; if (!list.length) return "";
+  const n = (S.board.picks || []).filter(p => actionable(p) && p.stake > 0).length;
+  return `<div class="toolbar" role="group" aria-label="Venue scope"><span class="small muted">Venue Scope</span>
+    <div class="seg" role="group" aria-label="Venues counted toward the plan">${list.map(s => `<button type="button" aria-pressed="${S.board.scope === s.key}" title="${esc(SCOPE_TIP[s.key] || s.label)}. Re-read from the last scan (0 API credits)." ${act("opp.scope", s.key)}>${esc(s.label)}</button>`).join("")}</div>
+    <span class="small muted">${n} contract${n === 1 ? "" : "s"} in the plan · re-read from the last scan, no credits used</span></div>`;
+}
+function capNotice(all) {
+  const n = all.filter(p => (p.current?.reasons || p.reason_codes || []).includes("exposure_limit")).length;
+  if (!n && !O.capRows) return "";
+  const cap = S.board?.portfolio?.caps?.total;
+  return `<div class="warnbox" role="status">${n ? `${n} contract${n === 1 ? " is" : "s are"} paused by the ${money(cap ?? 0)} simulated risk cap. Switch the venue scope, or ` : "Showing only the rows the simulated plan is spent on. "}<button type="button" class="btn link" style="padding:0" aria-pressed="${O.capRows}" ${act("opp.capRows")}>${O.capRows ? "show every row" : "show the rows using the cap"}</button>.</div>`;
+}
+function tourStrip() {
+  if (prefs().oppTourDismissed || (S.status?.journal?.n ?? S.status?.journal?.bets ?? 0) > 0) return "";
+  return `<div class="card" role="note" aria-label="How to read this page" style="display:flex;gap:var(--s4);align-items:center;flex-wrap:wrap;margin-bottom:var(--s4);padding:var(--s3) var(--s4)">
+    <span class="small"><b>1.</b> Compare a venue with the Pinnacle no-vig price</span><span class="small"><b>2.</b> Open any row for its fee and depth receipt</span><span class="small"><b>3.</b> Switch the venue scope to your own venues</span>
+    <span class="grow"></span><button type="button" class="btn link" ${act("opp.tourOff")}>Dismiss</button></div>`;
 }
 
 function toolbar(all) {
@@ -134,7 +165,7 @@ function table(ps, compact) {
   const showSize = ps.some(p => p.best_venue && p.best_venue.raw_price != null);      // a sportsbook publishes no size: the column is there only when a listed venue does
   const head = compact
     ? `${th("", "Contract")}${th("", "Price")}${th("ev", "Net EV", "num")}${th("", "Status")}`
-    : `${O.cols.tier ? th("", "Tier") : ""}${th("", "Contract")}${th("", "Venue")}${th("", "Price", "num", "odds")}${showSize ? th("size", "Size", "num", "shares") : ""}${th("fair", "No-Vig", "num", "probability")}${th("ev", "Net EV", "num", "% of stake")}${th("stake", "Stake", "num", "$ · % of bankroll")}${th("age", "Quote Age")}${O.cols.move ? th("score", "Move", "num", "0 to 100") : ""}${th("", "Status")}`;
+    : `${O.cols.tier ? th("", "Tier") : ""}${th("time", "Contract", "", "sorts by kickoff")}${th("", "Venue")}${th("", "Price", "num", "odds")}${showSize ? th("size", "Size", "num", "shares") : ""}${th("fair", "No-Vig", "num", "probability")}${th("ev", "Net EV", "num", "% of stake")}${th("stake", "Stake", "num", "$ · % of bankroll")}${th("age", "Quote Age")}${O.cols.move ? th("score", "Move", "num", "0 to 100") : ""}${th("", "Status")}`;
   const row = p => {
     const sel = O.open === p.selection_key;
     const evCls = p.best_venue ? (p.ev > 0 ? "pos" : (p.ev < 0 ? "neg" : "")) : "";
@@ -142,7 +173,7 @@ function table(ps, compact) {
     const evc = `<td class="num ${evCls}" data-cell><b>${p.best_venue ? minus(evPct(p.ev)) : "Unavailable"}</b><span class="sub">${p.best_venue ? "edge " + minus(ptsH(p.edge)) : needs}</span></td>`;
     const cells = compact
       ? `${contractCell(p, true)}<td data-cell>${priceCell(p, true)}</td><td class="num ${evCls}" data-cell><b>${p.best_venue ? minus(evPct(p.ev)) : "Unavailable"}</b><span class="sub" style="color:var(--t2)">${noStake(p) ? "no stake" : "stake " + stakeTxt(p.stake)}</span></td><td>${eligChip(p)}</td>`
-      : `${O.cols.tier ? `<td><span class="tier ${p.tier}">${p.tier}</span></td>` : ""}${contractCell(p, false)}${venueCell(p)}${quoteCell(p)}${showSize ? sizeCell(p) : ""}<td class="num"><b>${pct(p.fair_prob)}</b><span class="sub">${esc(srcName(p))}</span></td>${evc}${stakeCellFull(p)}${ageCellFull(p)}${O.cols.move ? `<td class="num"><span class="score sm ${p.psr >= 85 ? "EXCEPTIONAL" : (p.psr >= 80 ? "ELITE" : (p.psr >= 65 ? "STRONG" : ""))}">${p.psr.toFixed(0)}</span></td>` : ""}<td class="st">${slot("opp.row", p)}${eligChip(p)}${noStake(p) ? `<span class="sub why">${esc(whyNoStake(p))}</span>` : ""}</td>`;
+      : `${O.cols.tier ? `<td><span class="tier ${p.tier}">${p.tier}</span></td>` : ""}${contractCell(p, false)}${venueCell(p)}${quoteCell(p)}${showSize ? sizeCell(p) : ""}<td class="num"><b>${pct(p.fair_prob)}</b><span class="sub">${esc(srcName(p))}</span></td>${evc}${stakeCellFull(p)}${ageCellFull(p)}${O.cols.move ? `<td class="num"><span class="score sm ${p.psr >= 85 ? "EXCEPTIONAL" : (p.psr >= 80 ? "ELITE" : (p.psr >= 65 ? "STRONG" : ""))}">${p.psr.toFixed(0)}</span></td>` : ""}<td class="st">${slot("opp.row", p)}${eligChip(p)}${noStake(p) && p.best_venue && needs && (p.current?.reasons || p.reason_codes || []).includes("nonpositive_net_ev") ? `<span class="sub why">${needs}</span>` : ""}</td>`;
     // the row stays a click target and keeps programmatic focus (tabindex -1); the keyboard's stop is the disclosure button in its first cell
     return `<tr class="clickable ${sel ? "sel" : ""}" tabindex="-1" data-key="${esc(p.selection_key)}" aria-selected="${sel}" ${act("opp.open", p.selection_key)}>${cells}</tr>`;
   };
@@ -187,7 +218,7 @@ export function renderOpportunities(root) {
   const lensMode = O.open && !isMobile() && all.some(p => p.selection_key === O.open);
   const list = lensMode ? `<div class="lens-layout" style="--lensw:${O.lensW}%"><div class="lens-list">${table(ps, true)}</div><div style="position:relative;min-width:0"><div class="lens-resize" role="separator" aria-orientation="vertical" aria-label="Resize the list" tabindex="0" title="Drag, or use the arrow keys"></div><div class="lens lit focus" id="lens" tabindex="-1" aria-label="Iridium Lens"></div></div></div>`
     : table(ps, false) + cards(ps, evs);
-  root.innerHTML = (isMobile() ? mobileStrip() + degradedBanner() : demoBanner() + rescanBanner() + portfolioCards()) + sincePanel() + toolbar(all) + (evs.length ? list : leagueEmpty());
+  root.innerHTML = (isMobile() ? mobileStrip() + degradedBanner() : demoBanner() + rescanBanner() + portfolioCards()) + sincePanel() + tourStrip() + scopeBar() + capNotice(all) + toolbar(all) + (evs.length ? list : leagueEmpty());
   O.rendered = true;
   if (lensMode) { const ll = root.querySelector(".lens-list"); if (ll) ll.scrollTop = listScroll; mountLens(document.getElementById("lens"), O.open); }
   flashChanged(root);
@@ -224,7 +255,17 @@ function closePanel(returnFocus = true) {
 }
 
 on("opp.filter", k => { O.filter = k; O.rendered = false; emit(); });
-on("opp.sort", k => { if (O.sort === k) O.dir *= -1; else { O.sort = k; O.dir = -1; } O.rendered = false; emit(); });
+on("opp.scope", async k => {
+  const was = prefs().boardScope; setPref("boardScope", k);
+  try { S.board = await api(boardUrl()); S.lastOk.board = Date.now(); delete S.errors.board; }
+  catch (e) { setPref("boardScope", was); toast("The board could not be re-read for that scope: " + e.message, true); return; }
+  O.capRows = false; O.rendered = false; emit();
+  const label = (S.board.available_scopes || []).find(s => s.key === S.board.scope)?.label || k;
+  announce(`Venue scope ${label}. The board was re-read from the last scan; no credits used.`);
+});
+on("opp.capRows", () => { O.capRows = !O.capRows; if (O.capRows) O.filter = "all"; O.rendered = false; emit(); });
+on("opp.tourOff", () => { setPref("oppTourDismissed", true); O.rendered = false; emit(); });
+on("opp.sort", k => { if (O.sort === k) O.dir *= -1; else { O.sort = k; O.dir = k === "time" ? 1 : -1; } O.rendered = false; emit(); });   // kickoff starts with the next game; every figure with its largest
 on("opp.q", (a, el) => { O.q = el.value; const root = document.getElementById("page"); if (S.route.page !== "opportunities") return; const inSheet = !!el.closest("#modal-root"); const pos = el.selectionStart; O.rendered = false; renderOpportunities(root); if (!inSheet) { const n = root.querySelector("input[type=search]"); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} } } });
 on("opp.market", (a, el) => { O.market = el.value; O.rendered = false; emit(); });
 on("opp.venue", (a, el) => { O.venue = el.value; O.rendered = false; emit(); });
@@ -254,6 +295,26 @@ document.addEventListener("keydown", e => {
   const next = rows[i + (e.key === "ArrowDown" ? 1 : -1)]; if (!next) return;
   e.preventDefault(); focusRow(next, viaBtn()); next.scrollIntoView({block: "nearest"});
 }, true);   // capture: a dialog's own Escape (closed by the bubbling handlers) must not also close the panel
+/** The contracts list's own keys, called from the app's key handler when no field or dialog has the keyboard: J and K (and the
+ *  arrows, before any row has focus) move between rows, M pins or unpins the row in the comparison dock, R opens Record Bet
+ *  filled in from it. Enter on a row already opens its detail. Returns true when the key was used. */
+export function oppKeys(e) {
+  const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  if (!["j", "k", "m", "r", "ArrowDown", "ArrowUp"].includes(k)) return false;
+  const list = [...document.querySelectorAll("#page [data-key]")].filter(r => r.offsetParent !== null); if (!list.length) return false;
+  const cur = document.activeElement && document.activeElement.closest ? document.activeElement.closest("#page [data-key]") : null;
+  const i = cur ? list.indexOf(cur) : -1;
+  if (k === "ArrowDown" || k === "ArrowUp" || k === "j" || k === "k") {
+    if (i >= 0 && k.startsWith("Arrow")) return false;                       // on a row the arrows are already handled above
+    const down = k === "j" || k === "ArrowDown"; const next = i < 0 ? (down ? list[0] : null) : list[i + (down ? 1 : -1)];
+    if (!next) return i >= 0;
+    e.preventDefault(); focusRow(next, viaBtn()); next.scrollIntoView({block: "nearest"}); return true;
+  }
+  const p = (S.board?.picks || []).find(x => x.selection_key === (cur ? cur.dataset.key : O.open)); if (!p) return false;
+  e.preventDefault();
+  if (k === "m") togglePin({type: "opp", key: p.selection_key, label: selText(p), sub: `${p.event.away} @ ${p.event.home}`}); else logPick(p.event.id, p.market, p.side);
+  return true;
+}
 on("opp.explain", async key => {
   toast("Pressure-testing it from the evidence packet…");
   const r = await (await import("../core.js")).post("/api/explain", {selection_key: key});

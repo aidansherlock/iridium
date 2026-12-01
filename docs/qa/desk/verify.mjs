@@ -59,7 +59,7 @@ for (const [label, w, h, dsf] of [["100%", 1440, 900, 1], ["200% zoom", 720, 450
   const long = find("M\u00f6nchengladbach");
   check("long event name: it wraps inside its cell and the page still does not scroll sideways", !!long && await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth) && await page.evaluate(() => { const c = document.querySelector("#page table.desk tbody th.contract"); return c.scrollWidth <= c.clientWidth + 1; }), long.slice(0, 160));
   const noPrice = rows.find(r => /No venue quotes it/.test(r)) || "";
-  check("unavailable numbers say so: no price reads Unavailable for price, size, EV and stake, never 0 or N/A", /No venue quotes it Unavailable Unavailable \d+\.\d% Pinnacle Unavailable .*Unavailable No quote/.test(noPrice) && !/N\/A|\$0 /.test(noPrice), noPrice);
+  check("unavailable numbers say so: no price reads Unavailable for price, size, EV and stake, never 0 or N/A", /No venue quotes it Unavailable Unavailable \d+\.\d% Pinnacle Unavailable .*Unavailable No Price No quote/.test(noPrice) && !/N\/A|\$0 /.test(noPrice), noPrice);
   const stale = rows.find(r => /Stale/.test(r)) || "";
   check("stale quote: the state is a word, the stake reads Unavailable with its reason, and the limit comes from the policy", /Unavailable [^$]*stale/i.test(stale) && /Stale 41 min ago .* limit \d+ min/.test(stale) && /Stale Price/.test(stale), stale);
   check("a prediction-market quote names its unit (a share) and what it implies after fees", /\$0\.\d\d a share \d+\.\d% with fees/.test(stale), stale);

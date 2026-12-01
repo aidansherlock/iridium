@@ -25,7 +25,7 @@ import {diffBoards} from "./since.js";
 import {renderDock} from "./compare.js";
 import "./cmdk.js";
 import {renderHome, H, loadHome} from "./pages/home.js";
-import {renderOpportunities} from "./pages/opportunities.js";
+import {renderOpportunities, oppKeys} from "./pages/opportunities.js";
 import {boardUrl} from "./core.js";
 import {renderMarkets} from "./pages/markets.js";
 import {renderResearch, afterRenderResearch, warmGame} from "./pages/research.js";
@@ -283,6 +283,7 @@ document.addEventListener("visibilitychange", cameBack); addEventListener("focus
     const k = e.key.toLowerCase();
     if (k === "/") { e.preventDefault(); document.querySelector('[data-act="cmdk.open"]')?.click(); return; }
     if (armed && Date.now() - armed < 1500 && BY_KEY[k]) { armed = 0; e.preventDefault(); go(BY_KEY[k]); return; }
+    if (S.route.page === "opportunities" && oppKeys(e)) { armed = 0; return; }   // J K M R on the contracts list (G then a letter still goes to a page)
     armed = k === "g" ? Date.now() : 0;
   });
   const combo = IS_MAC ? MOD + "K" : MOD + " K";

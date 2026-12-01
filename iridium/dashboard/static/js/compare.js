@@ -20,6 +20,12 @@ export function pin(item) {
   if (D.items.length >= 3) { toast("The dock holds three. Remove one to add another.", true); return; }
   D.items.push(item); save(); renderDock(); toast(`Pinned ${item.label} for comparison`); announce(`Pinned ${item.label}`);
 }
+/** Pin it, or take it out when it is already there (the M key on the contracts list). */
+export function togglePin(item) {
+  const i = D.items.findIndex(x => idOf(x) === idOf(item));
+  if (i < 0) { pin(item); return; }
+  D.items.splice(i, 1); save(); renderDock(); toast(`Removed ${item.label} from the comparison dock`); announce(`Removed ${item.label}`);
+}
 export function renderDock() {
   const el = document.getElementById("dock"); if (!el) return;
   if (!D.items.length) { el.innerHTML = ""; el.hidden = true; return; }
