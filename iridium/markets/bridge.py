@@ -26,6 +26,7 @@ from ..core import ev as ev_mod
 from ..core import kelly
 from ..markets import PREDICTION_MARKETS, book_class, book_name
 from ..markets.contracts import TIE_PAYOUT, fill_cost, push_probability, tie_probability
+from ..markets.contracts import settlement_divergence_warnings
 from ..markets.view import OutcomeView, age_status, freshness, freshness_limits
 from ..models import VenuePrice, utcnow
 
@@ -186,6 +187,8 @@ def best_for(ov: OutcomeView, settings: Settings, now: Optional[datetime] = None
                                  "stake_note": "", "price_note": "", "ev_anywhere": None, "reasons": reasons,
                                  "min_price_decimal": (1.0 / ov.fair) if ov.fair else None, "freshness": {"reference": _reference(ov, settings, now, mts)},
                                  "full_kelly": 0.0, "quantity": None}
+    result["maker_plan"] = maker_plan(ov, settings, result["freshness"]["reference"]["status"], p_tie, p_push)
+    result["settlement_warnings"] = settlement_divergence_warnings(sport, ov_market(ov), result["maker_plan"]["tie_rule"], three_way) if sport else []
     all_v = venue_prices(ov, settings, now, commence)
     result["all"], result["best_anywhere"] = all_v, (all_v[0] if all_v else None)
     mine = allowed(all_v, settings)
@@ -288,6 +291,36 @@ def best_for(ov: OutcomeView, settings: Settings, now: Optional[datetime] = None
     if plan.capped:
         result["stake_note"] = f"Stake capped at {100*settings.max_stake_pct:.0f}% of bankroll."
     return result
+
+
+# ------------------------------------------------------------------ the maker desk: a resting bid on Kalshi, planned beside the taker price
+def maker_plan(ov: OutcomeView, settings: Settings, reference_status: str, p_tie: float = 0.0, p_push: float = 0.0) -> Dict[str, Any]:
+    """The resting-bid plan for a YES share of this side on Kalshi, for a series with no maker fee (`maker_zero`) and for one
+    that charges it (`maker_fee_tier`), at the user's default order size and edge buffer (core.ev.maker_limit_plan).
+
+    Nothing is read from Kalshi: the inputs are Pinnacle's no-vig probability and Kalshi's published fee schedule, so this
+    works in commercial licence mode with no Kalshi quote at all. It is "unknown" with a reason, never a number, when the
+    reference is missing, not Pinnacle's or not fresh, or when the line can tie or push and no tie rule is declared."""
+    from dataclasses import asdict
+    contracts = float(getattr(settings, "maker_default_contracts", 0) or 100.0)
+    min_ev = float(getattr(settings, "maker_min_ev_pct", 1.5)) / 100.0
+    tie_rule = next((q.tie_rule for q in ov.quotes if q.book == "kalshi" and q.tie_rule in TIE_PAYOUT and q.tie_rule != "na"), None)
+    out: Dict[str, Any] = {"status": "unknown", "reason": None, "venue": "kalshi", "contracts": contracts, "min_ev": min_ev, "fair_prob": ov.fair,
+                           "fair_source": ov.fair_source, "tie_rule": tie_rule, "p_tie": p_tie, "p_push": p_push, "maker_zero": None, "maker_fee_tier": None}
+    if ov.fair is None or not 0.0 < float(ov.fair) < 1.0:
+        out["reason"] = "missing_inputs"
+    elif ov.fair_source != "pinnacle":
+        out["reason"] = "no_pinnacle_reference"
+    elif reference_status != "fresh":
+        out["reason"] = {"stale": "reference_stale", "expired": "reference_expired"}.get(reference_status, "reference_clock_unknown")
+    elif (p_tie > 0 or p_push > 0) and tie_rule is None:
+        out["reason"] = "settlement_unknown"
+    else:
+        for key, mult in (("maker_zero", 0.0), ("maker_fee_tier", 1.0)):
+            out[key] = asdict(ev_mod.maker_limit_plan(float(ov.fair), contracts, min_ev, mult, taker_rate=settings.kalshi_fee_rate,
+                                                      tie_rule=tie_rule, p_tie=p_tie, p_push=p_push))
+        out["status"] = "ok"
+    return out
 
 
 def ov_market(ov: OutcomeView) -> str:

@@ -107,6 +107,49 @@ def push_probability(sport: str, market: str, point: Optional[float]) -> float:
     return (0.3989 / sd) if sd else 0.0
 
 
+# ------------------------------------------------------------------ where a venue contract and a sportsbook line part ways
+RULES_DISCLAIMER = "General contract summary only; verify the full exchange rulebook before trading."
+OVERTIME_LEAGUES = ("nfl", "nhl", "nba")
+_TIE_WORDS = {TIE_LOSS: "a loss for this side", "split": "a 50-50 split", TIE_HALF: "a 50-50 split", "50-50": "a 50-50 split", TIE_WIN: "a win for this side"}
+
+
+def settlement_divergence_warnings(sport: str, market: str, tie_rule: Optional[str], three_way: bool = False) -> List[Dict[str, str]]:
+    """The known ways a Kalshi sports contract can settle differently from the sportsbook line it is compared with, for this
+    sport, market and declared tie rule. A short catalogue of general information, read from rule summaries: it is not the
+    contract's own text and not advice, and every entry carries RULES_DISCLAIMER. `tie_rule` None means the rule was not read."""
+    def w(code: str, severity: str, title: str, detail: str) -> Dict[str, str]:
+        return {"code": code, "severity": severity, "title": title, "detail": detail, "disclaimer": RULES_DISCLAIMER}
+
+    out: List[Dict[str, str]] = []
+    sport = (sport or "").lower()
+    if sport == "mlb":
+        out.append(w("mlb_postponement", "warn", "Postponed games settle differently",
+                     "A sportsbook usually voids a bet on a game that is not played inside its own window. A Kalshi sports contract may stay open for the "
+                     "rescheduled game, or settle at a last fair market price under the exchange's postponement rules once the delay passes about 48 hours. "
+                     "A hedge across the two can end with one leg voided and the other still open."))
+    if sport == "soccer" or three_way:
+        out.append(w("soccer_regulation_draw", "warn", "Draws and extra time",
+                     "A sportsbook moneyline settles on regulation time and the draw is its own outcome. A Kalshi two-way or three-way contract may count "
+                     "extra time, or settle a draw by its own rule. Unless both legs treat a draw the same way, a hedge can lose on both when the match ends level."))
+    p_tie = tie_probability(sport, market, three_way)
+    if p_tie > 0 and tie_rule is None:
+        out.append(w("tie_rule_unknown", "warn", "Tie rule not declared",
+                     "This game can end level and the venue's rule for a tie was not read. An unknown tie rule blocks EV sizing: no maker bid and no cancel "
+                     "trigger is shown until the rule is known."))
+    elif tie_rule in _TIE_WORDS and (p_tie > 0 or sport in OVERTIME_LEAGUES):
+        out.append(w("tie_rule_differs", "warn", "A tie settles differently here",
+                     f"The contract settles a tie as {_TIE_WORDS[tie_rule]}; a sportsbook two-way moneyline refunds the stake. The tie is priced as its own "
+                     "cash flow, so the two prices are not like for like."))
+    elif tie_rule is None and sport in OVERTIME_LEAGUES and market == "h2h":
+        out.append(w("overtime_rule_unverified", "info", "Overtime rule not read",
+                     "Sportsbooks count overtime on a moneyline in this league. The venue's own rule for overtime and ties was not read for this contract; "
+                     "check that overtime counts before comparing prices."))
+    out.append(w("summary_not_full_rules", "info", "A rule summary is not the full contract",
+                 "The summary an exchange app shows can leave out edge cases in the filed contract terms: the approved result source, how a postponed or "
+                 "rescheduled game is handled, and partial settlement when a named player does not take part."))
+    return out
+
+
 def equivalent(a: Contract, b: Contract) -> Tuple[bool, List[str]]:
     """Do the two contracts pay out in the same states? Returns (equivalent, differences)."""
     if a.prop is not None or b.prop is not None:
