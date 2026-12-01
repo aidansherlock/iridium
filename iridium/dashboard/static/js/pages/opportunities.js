@@ -132,9 +132,9 @@ function capNotice(all) {
 }
 function tourStrip() {
   if (prefs().oppTourDismissed || (S.status?.journal?.n ?? S.status?.journal?.bets ?? 0) > 0) return "";
-  return `<div class="card" role="note" aria-label="How to read this page" style="display:flex;gap:var(--s4);align-items:center;flex-wrap:wrap;margin-bottom:var(--s4);padding:var(--s3) var(--s4)">
-    <span class="small"><b>1.</b> Compare a venue with the Pinnacle no-vig price</span><span class="small"><b>2.</b> Open any row for its fee and depth receipt</span><span class="small"><b>3.</b> Switch the venue scope to your own venues</span>
-    <span class="grow"></span><button type="button" class="btn link" ${act("opp.tourOff")}>Dismiss</button></div>`;
+  // one quiet line, not a card: it explains the page once and gets out of the way
+  return `<div class="small muted" role="note" aria-label="How to read this page" style="display:flex;gap:var(--s3);align-items:center;margin-bottom:var(--s3)">
+    <span>Compare a venue with the Pinnacle no-vig price, open a row for its fee receipt, and switch the venue scope to your own venues.</span><button type="button" class="btn link" style="padding:0;flex:none" ${act("opp.tourOff")}>Dismiss</button></div>`;
 }
 
 function toolbar(all) {

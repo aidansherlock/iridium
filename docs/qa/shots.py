@@ -31,6 +31,9 @@ async def main():
             if await page.locator(".modal-bg").count():
                 await shot(page, f"{vname}_setup", False)
                 await page.fill("input[name=bankroll]", "2000")
+                adv = page.locator(".setup-advanced > summary")          # the unit and the individual books are under one disclosure on a first run
+                if await adv.count() and not await page.locator("input[name=unit_size]").is_visible():
+                    await adv.click()
                 await page.fill("input[name=unit_size]", "20")
                 await page.check("input[data-arg='\"draftkings\"']")
                 await page.check("input[data-arg='\"fanduel\"']")

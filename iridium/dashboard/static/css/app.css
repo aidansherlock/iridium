@@ -1399,13 +1399,19 @@ table[aria-label="Opportunities"].desk td.num.pos[data-cell]>b,table[aria-label=
 
 /* ---- Desk upgrade (1 December 2026). Existing tokens only: no colour and no font is added (iridium/tests/test_brand_colors_and_fonts_unchanged.py). */
 /* the intro says what the product is and when the desk is ready; the lines hang under the stage so the mark and the word stay where they were */
-#intro .intro-tagline,#intro .intro-telemetry{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;text-align:center;opacity:0}
-#intro .intro-tagline{top:calc(100% + 18px);font-size:var(--fs-12);font-weight:500;color:var(--text-context)}
-#intro .intro-telemetry{top:calc(100% + 42px);font-size:var(--fs-11);color:var(--t3);font-variant-numeric:tabular-nums}
-#intro.run .intro-tagline,#intro.run .intro-telemetry{animation:fadein .4s ease 2.9s forwards}
-#intro.still .intro-tagline,#intro.still .intro-telemetry{opacity:1}
+#intro .intro-lines{position:absolute;left:50%;top:calc(100% + var(--s3));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:.375rem;width:max-content;max-width:86vw;text-align:center;opacity:0}   /* 12 px under the wordmark, 6 px between the two lines */
+#intro .intro-tagline{font-size:var(--fs-12);font-weight:500;line-height:1.385;color:var(--text-context);text-wrap:balance}
+#intro .intro-telemetry{font-size:var(--fs-11);line-height:1.385;color:var(--t3);font-variant-numeric:tabular-nums}
+#intro.run .intro-lines{animation:fadein .4s ease 2.9s forwards}
+#intro.still .intro-lines{opacity:1}
 #intro .intro-controls{position:absolute;right:22px;bottom:22px;display:flex;gap:8px}
 #intro .intro-controls .skip{position:static}
-@media (max-width:420px){ #intro .intro-tagline{white-space:normal;width:86vw} #intro .intro-telemetry{top:calc(100% + 62px);white-space:normal;width:86vw} }
+@media (pointer:coarse){ #intro .intro-controls .skip{min-height:44px} }   /* a full 44 px under a finger */
 /* first-run setup: four choices, the rest under one disclosure */
 .setup-advanced>.form{margin-top:var(--s3)}
+.setup-form{row-gap:var(--s5)}   /* 20 px between the groups of the dialog, so each choice reads as its own step */
+.setup-form .setup-advanced{margin-top:0}
+.setup-actions{position:sticky;bottom:0;display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;padding:var(--s3) 0 0;background:var(--bg1);border-top:1px solid var(--line)}   /* the two ways on stay in view while the dialog scrolls */
+@media (max-width:600px){ .setup-actions{flex-direction:column-reverse;align-items:stretch;gap:var(--s2);padding-bottom:var(--s2)} }   /* on a phone: one above the other, the main one first */
+@media (max-width:600px){ .modal .expect li>span{display:none} }   /* on a phone the three statements stand without their explanations, so the choices are on the first screen */
+@media (pointer:coarse){ .setup-form .btn,.setup-form .sdet>summary,.modal [data-act="modal.close"]{min-height:44px} .setup-form input:not([type=checkbox]):not([type=radio]),.setup-form select{font-size:var(--fs-16)} }

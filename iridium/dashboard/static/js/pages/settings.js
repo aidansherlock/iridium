@@ -118,7 +118,7 @@ let setupBooks = new Set();
 // The venues a preset stands for, from the directory's own groups (iridium/markets/__init__.py). The first-run default is the
 // US sportsbooks and markets together: with only the markets, every row on the board reads Indicative Quote until a resting
 // bid target exists, so a new reader would see no stake at all.
-const PRESETS = [["us_markets", "US Prediction Markets & Exchanges", ["us_markets"]], ["us_all", "US Sportsbooks + Markets", ["us_markets", "us_books"]], ["custom", "Choose Custom Venues", []]];
+const PRESETS = [["us_markets", "US Markets & Exchanges", ["us_markets"]], ["us_all", "US Sportsbooks + Markets", ["us_markets", "us_books"]], ["custom", "Custom Selection", []]];
 const DEFAULT_PRESET = "us_all";
 const presetBooks = k => { const groups = (PRESETS.find(p => p[0] === k) || [])[2] || []; return (S.books?.directory || []).filter(b => groups.includes(b.group)).map(b => b.key); };
 const presetOf = books => { const mine = [...books].sort().join(","); const hit = PRESETS.find(([k]) => k !== "custom" && mine && presetBooks(k).sort().join(",") === mine); return hit ? hit[0] : (books.size ? "custom" : null); };
@@ -132,7 +132,7 @@ export function openSetup() {
   // never a trap: the dialog always has its close button, and a first visit can go straight to the board with the defaults
   modal(`<div class="flex between"><h2 style="margin:0">${firstRun ? "Welcome To Iridium" : "Settings"}</h2>${closeBtn()}</div>
     ${slot("setup.top", u)}
-    <form data-submit="st.saveSetup" class="form" style="margin-top:14px">
+    <form data-submit="st.saveSetup" class="form setup-form" style="margin-top:14px">
       <div style="grid-column:1/-1">${label("Venues")}
         <div class="bookpick" role="radiogroup" aria-label="Venues counted toward the plan">${PRESETS.map(([k, l]) => `<label class="check"><input type="radio" name="venue_preset" value="${k}" data-change="st.preset" ${preset === k ? "checked" : ""}>${esc(l)}</label>`).join("")}</div>
         <div class="muted small" style="margin-top:6px">These are the venues counted toward the plan. Every other venue's price stays on screen, and the Venue Scope bar on Opportunities switches in one click.</div></div>
@@ -150,13 +150,13 @@ export function openSetup() {
         <label class="f">Per Team (% Of Bankroll)<input name="max_team_exposure_pct" type="number" min="1" max="100" step="1" value="${Math.round(100 * (u.max_team_exposure_pct ?? 0.05))}"></label>
         <label class="f">Per Venue (% Of Bankroll)<input name="max_venue_exposure_pct" type="number" min="1" max="100" step="1" value="${Math.round(100 * (u.max_venue_exposure_pct ?? 0.5))}"></label>
         ${slot("setup.sizing", u)}
-        <div style="grid-column:1/-1"><div class="muted small" style="text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">My Books <span style="text-transform:none;letter-spacing:0">(used when Choose Custom Venues is selected; none selected = the US venues)</span></div>
+        <div style="grid-column:1/-1"><div class="muted small" style="text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">My Books <span style="text-transform:none;letter-spacing:0">(used with Custom Selection; none selected = the US venues)</span></div>
           <div class="bookpick" id="bookpick">${dir.slice(0, 17).map(b => `<label class="check"><input type="checkbox" data-change="st.book" data-arg="${esc(JSON.stringify(b.key))}" ${setupBooks.has(b.key) ? "checked" : ""}>${esc(b.name)}</label>`).join("")}${[...setupBooks].filter(k => !dir.slice(0, 17).some(b => b.key === k)).map(k => `<label class="check"><input type="checkbox" data-change="st.book" data-arg="${esc(JSON.stringify(k))}" checked>${esc(bookName(k))}</label>`).join("")}</div>
           <div class="flex" style="margin-top:10px"><select id="bookmore" aria-label="Add another book"><option value="">Add Another Book</option>${dir.slice(17).map(b => `<option value="${esc(b.key)}">${esc(b.name)}</option>`).join("")}</select><button type="button" class="btn ghost sm" ${act("st.addBook")}>Add</button></div></div>
         ${slot("setup.more", u)}
         <label class="switch" style="grid-column:1/-1"><input type="checkbox" name="beginner_mode" ${u.beginner_mode !== false ? "checked" : ""}>Show "?" definitions next to metric names</label>
       </div></details>
-      <div style="grid-column:1/-1;display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px">${firstRun ? `<button type="button" class="btn ghost" ${act("st.exploreDefaults")}>Explore Board With Defaults</button>` : `<button type="button" class="btn ghost" ${act("modal.close")}>Cancel</button>`}<button class="btn">${firstRun ? "Save &amp; Open Opportunities" : "Save"}</button></div>
+      <div class="setup-actions" style="grid-column:1/-1">${firstRun ? `<button type="button" class="btn ghost" ${act("st.exploreDefaults")}>Explore Desk With US Defaults</button>` : `<button type="button" class="btn ghost" ${act("modal.close")}>Cancel</button>`}<button class="btn">${firstRun ? "Save &amp; Open Opportunities" : "Save"}</button></div>
     </form>`, "narrow", "Settings");
 }
 const customPreset = () => { const r = document.querySelector('input[name="venue_preset"][value="custom"]'); if (r) r.checked = true; const d = document.querySelector(".setup-advanced"); if (d) d.open = true; };
