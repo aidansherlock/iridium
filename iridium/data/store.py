@@ -162,6 +162,22 @@ CREATE TABLE IF NOT EXISTS player_unmatched (
   alias_norm TEXT NOT NULL, raw TEXT, league TEXT NOT NULL, source TEXT NOT NULL, event_id TEXT, teams TEXT, reason TEXT, first_seen TEXT, last_seen TEXT,
   UNIQUE(alias_norm, league, source)
 );
+CREATE TABLE IF NOT EXISTS import_batches (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, imported_at TEXT NOT NULL, source_format TEXT NOT NULL, filename TEXT, row_count INTEGER NOT NULL,
+  skipped_count INTEGER NOT NULL, warnings_json TEXT, is_demo INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS imported_fills (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, batch_id INTEGER NOT NULL, fill_uid TEXT NOT NULL, fill_ts TEXT, ticker TEXT NOT NULL, series TEXT,
+  market_kind TEXT NOT NULL, side TEXT, action TEXT, contracts REAL, price_dollars REAL, fee_dollars REAL, fee_role TEXT NOT NULL,
+  settled_payout REAL, realized_pnl REAL, raw_json TEXT, UNIQUE(batch_id, fill_uid)
+);
+CREATE TABLE IF NOT EXISTS maker_guards (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'active', environment TEXT NOT NULL DEFAULT 'live',
+  event_id TEXT NOT NULL, event_label TEXT, sport TEXT, commence TEXT, market TEXT NOT NULL, side TEXT NOT NULL, point REAL,
+  limit_price_cents INTEGER NOT NULL, contracts REAL NOT NULL, maker_mult REAL NOT NULL DEFAULT 0.0, tie_rule TEXT, cancel_trigger_prob REAL NOT NULL,
+  pre_tipoff_cancel_min REAL NOT NULL DEFAULT 10.0, last_pinnacle_prob REAL, last_checked_at TEXT, triggered_at TEXT, trigger_reason TEXT,
+  alert_sent_at TEXT, notes TEXT
+);
 """
 
 # columns added after the first release: (table, column, ddl)
