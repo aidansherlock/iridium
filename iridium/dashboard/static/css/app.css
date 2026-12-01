@@ -1415,3 +1415,7 @@ table[aria-label="Opportunities"].desk td.num.pos[data-cell]>b,table[aria-label=
 @media (max-width:600px){ .setup-actions{flex-direction:column-reverse;align-items:stretch;gap:var(--s2);padding-bottom:var(--s2)} }   /* on a phone: one above the other, the main one first */
 @media (max-width:600px){ .modal .expect li>span{display:none} }   /* on a phone the three statements stand without their explanations, so the choices are on the first screen */
 @media (pointer:coarse){ .setup-form .btn,.setup-form .sdet>summary,.modal [data-act="modal.close"]{min-height:44px} .setup-form input:not([type=checkbox]):not([type=radio]),.setup-form select{font-size:var(--fs-16)} }
+/* Opportunities: 24 px between zones (the strip, the controls), 12 px between the two tiers of controls, so the page reads as zones and not as one stack */
+.opp-controls{display:flex;flex-direction:column;gap:var(--s3);margin:var(--s6) 0 var(--s4)} .opp-controls>.toolbar{margin-bottom:0}
+.pstrip .pc.lead .v{font-size:var(--fs-20)}   /* one number leads the strip: the headroom left */
+@media (pointer:coarse){ .filters-m{min-height:44px;display:inline-flex;align-items:center} }   /* the Filters button under a finger, like the switches beside it */

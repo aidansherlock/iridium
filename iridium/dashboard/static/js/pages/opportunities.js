@@ -98,13 +98,13 @@ function dataState() {
 }
 function portfolioCards() {
   const pf = S.board?.portfolio || {}; const st = S.status || {}; const bank = pf.bankroll ?? st.bankroll;
-  const cur = S.board?.current_counts || {}; const nAct = cur.eligible || 0;
+  const nPlan = (S.board?.picks || []).filter(p => actionable(p) && p.stake > 0).length;
   const ds = dataState();
   return `<div class="pstrip" role="group" aria-label="Portfolio and data status">
+    <div class="pc lead ${pf.remaining != null && pf.remaining <= 0 ? "warn" : ""}" title="The total exposure limit, less what is really at risk and what this board would add"><div class="k">Risk Headroom Left</div><div class="v">${money(pf.remaining ?? 0)}</div><div class="s">Of The ${money(pf.caps?.total ?? 0)} Cap</div></div>
+    <div class="pc" title="Money really at risk: the pending bets in your journal${pf.scopes?.paper?.n ? `. Paper orders (${money(pf.scopes.paper.total)}) are kept apart and use none of it` : ""}"><div class="k">Actual Logged Risk</div><div class="v">${money(pf.open ?? 0)}</div><div class="s">${pf.open_positions || 0} Pending Bet${pf.open_positions === 1 ? "" : "s"}</div></div>
+    <div class="pc" title="Not money at risk: the stakes this board suggests for the venue scope, added up, as if every one were taken"><div class="k">Simulated Board Plan</div><div class="v">${money(pf.planned ?? 0)}</div><div class="s">${nPlan} Contract${nPlan === 1 ? "" : "s"} In This Scope</div></div>
     <div class="pc"><div class="k">Bankroll</div><div class="v">${money(bank)}</div><div class="s">1u ${money(st.user?.unit_size)}</div></div>
-    <div class="pc" title="Money really at risk: the pending bets in your journal"><div class="k">Actual Open Risk</div><div class="v">${money(pf.open ?? 0)}</div><div class="s">${pf.open_positions || 0} Pending Bet${pf.open_positions === 1 ? "" : "s"} In Your Journal${pf.scopes?.paper?.n ? ` · Paper ${money(pf.scopes.paper.total)} Apart` : ""}</div></div>
-    <div class="pc ${pf.remaining != null && pf.remaining <= 0 ? "warn" : ""}" title="Not money at risk: the stakes this board suggests for the venue scope, added up, as if every one were taken"><div class="k">Board Simulated Plan</div><div class="v">${money(pf.planned ?? 0)}</div><div class="s">Risk Cap Headroom ${money(pf.remaining ?? 0)} Of ${money(pf.caps?.total ?? 0)}</div></div>
-    <div class="pc"><div class="k">${isDemo() ? "Research Only" : "Eligible"}</div><div class="v">${isDemo() ? (cur.research_only || 0) : nAct}</div><div class="s">${cur.watch_price || 0} Watching Price</div></div>
     <div class="pc ${ds[0]}"><div class="k">Last Scan</div><div class="v" style="font-size:var(--fs-14)">${esc(ds[1])}</div><div class="s">${S.scanErrors?.length ? `${S.scanErrors.length} Warning${S.scanErrors.length === 1 ? "" : "s"}` : (S.status?.last_scan ? esc(stamp(S.status.last_scan)) : "")}${ds[0] === "stale" || ds[0] === "warn" ? ` · <button class="btn link" style="padding:0" ${act("scan.run")}>Scan Now</button>` : ""}</div></div>
   </div>`;
 }
@@ -112,7 +112,7 @@ function mobileStrip() {
   const ds = dataState(); const mode = S.status?.last_mode || S.status?.mode || "";
   const pf = S.board?.portfolio || {}; const cur = S.board?.current_counts || {};
   return `<div class="mstrip ${ds[0]}" role="group" aria-label="Environment and data status"><span>Scan ${esc(ds[1])}</span>${S.scanErrors?.length ? `<span class="warn">${S.scanErrors.length} Warning${S.scanErrors.length === 1 ? "" : "s"}</span>` : ""}${ds[0] === "stale" || ds[0] === "warn" ? `<button class="btn link" style="padding:0;margin-left:auto" ${act("scan.run")}>Scan Now</button>` : ""}</div>
-    <details class="psum"><summary><span>Bankroll <b>${money(pf.bankroll ?? S.status?.bankroll)}</b></span><span class="sep muted">·</span><span>Risk Left <b>${money(pf.remaining ?? 0)}</b></span><span class="sep muted">·</span><span>${isDemo() ? (cur.research_only || 0) + " Research Only" : (cur.eligible || 0) + " Eligible"}</span><span class="o">Details</span></summary>${portfolioCards()}${rescanBanner()}</details>`;
+    <details class="psum"><summary><span>Bankroll <b>${money(pf.bankroll ?? S.status?.bankroll)}</b></span><span class="sep muted">·</span><span>Risk Left <b>${money(pf.remaining ?? 0)}</b></span><span class="o">Details</span></summary>${portfolioCards()}${rescanBanner()}</details>`;
 }
 
 // ---- the venue scope: which venues count toward the plan. Changing it re-reads the last scan's stored prices; no request leaves the machine.
@@ -120,9 +120,9 @@ const SCOPE_TIP = {us_markets: "Prediction markets and exchanges open to US cust
 function scopeBar() {
   const list = S.board?.available_scopes || []; if (!list.length) return "";
   const n = (S.board.picks || []).filter(p => actionable(p) && p.stake > 0).length;
-  return `<div class="toolbar" role="group" aria-label="Venue scope"><span class="small muted">Venue Scope</span>
+  return `<div class="toolbar" role="group" aria-label="Venue scope"><span class="small muted hide-m">Venue Scope</span>
     <div class="seg" role="group" aria-label="Venues counted toward the plan">${list.map(s => `<button type="button" aria-pressed="${S.board.scope === s.key}" title="${esc(SCOPE_TIP[s.key] || s.label)}. Re-read from the last scan (0 API credits)." ${act("opp.scope", s.key)}>${esc(s.label)}</button>`).join("")}</div>
-    <span class="small muted">${n} contract${n === 1 ? "" : "s"} in the plan · re-read from the last scan, no credits used</span></div>`;
+    <span class="small muted hide-m">${n} contract${n === 1 ? "" : "s"} in the plan · no credits used</span></div>`;
 }
 function capNotice(all) {
   const n = all.filter(p => (p.current?.reasons || p.reason_codes || []).includes("exposure_limit")).length;
@@ -208,7 +208,7 @@ export function renderOpportunities(root) {
   const investigating = document.querySelector("#drawer-root [role=dialog]") || (O.open && document.getElementById("lens"));
   if (investigating && O.rendered) {   // never reorder under someone's eyes: only the summary and the "new ranking" control update
     O.pendingRefresh = true; const n = root.querySelector("#newrank"); if (n) n.hidden = false;
-    const old = root.querySelector(".since"); const html = sincePanel(); if (old) old.outerHTML = html; else { const tb = root.querySelector(".toolbar"); if (tb) tb.insertAdjacentHTML("beforebegin", html); }
+    const old = root.querySelector(".since"); const html = sincePanel(); if (old) old.outerHTML = html; else { const tb = root.querySelector(".opp-controls") || root.querySelector(".toolbar"); if (tb) tb.insertAdjacentHTML("beforebegin", html); }
     return; }
   O.pendingRefresh = false;
   const listScroll = root.querySelector(".lens-list")?.scrollTop || 0;
@@ -218,7 +218,7 @@ export function renderOpportunities(root) {
   const lensMode = O.open && !isMobile() && all.some(p => p.selection_key === O.open);
   const list = lensMode ? `<div class="lens-layout" style="--lensw:${O.lensW}%"><div class="lens-list">${table(ps, true)}</div><div style="position:relative;min-width:0"><div class="lens-resize" role="separator" aria-orientation="vertical" aria-label="Resize the list" tabindex="0" title="Drag, or use the arrow keys"></div><div class="lens lit focus" id="lens" tabindex="-1" aria-label="Iridium Lens"></div></div></div>`
     : table(ps, false) + cards(ps, evs);
-  root.innerHTML = (isMobile() ? mobileStrip() + degradedBanner() : demoBanner() + rescanBanner() + portfolioCards()) + sincePanel() + tourStrip() + scopeBar() + capNotice(all) + toolbar(all) + (evs.length ? list : leagueEmpty());
+  root.innerHTML = (isMobile() ? mobileStrip() + degradedBanner() : demoBanner() + rescanBanner() + portfolioCards()) + sincePanel() + tourStrip() + capNotice(all) + `<div class="opp-controls">${scopeBar()}${toolbar(all)}</div>` + (evs.length ? list : leagueEmpty());
   O.rendered = true;
   if (lensMode) { const ll = root.querySelector(".lens-list"); if (ll) ll.scrollTop = listScroll; mountLens(document.getElementById("lens"), O.open); }
   flashChanged(root);
