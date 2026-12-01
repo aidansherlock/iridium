@@ -15,6 +15,21 @@ def status(app: Any) -> Dict[str, Any]:
                       "click_cost": {sport: len(keys) * n for sport, keys in DEFAULT_PROP_MARKETS.items() if keys}}}
 
 
+def health(store: Any, settings: Any) -> Dict[str, Any]:
+    """The prop feed's health for /api/health and the Data Health panel: how old book clocks were when captured (p50 / p90),
+    credits estimated against actual, rows the parser dropped by reason, and how many player names are waiting for a link."""
+    import json
+    from ..data.players import Crosswalk
+    from ..engine import propcredits as pc
+    from ..engine import proppipe
+    try:
+        dropped = json.loads(store.meta_get("prop_dropped") or "{}")
+    except json.JSONDecodeError:
+        dropped = {}
+    return {"staleness": proppipe.staleness(store), "credits": pc.summary(store, settings), "dropped": dropped, "crosswalk": Crosswalk(store).stats(),
+            "pricing": proppipe.pricing_mode(settings)}
+
+
 def register(app: Any) -> None:
     @app.route("GET", "/api/prop-credits")
     def budget(params, q, body):

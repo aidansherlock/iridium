@@ -246,6 +246,22 @@ class App:
                     log.warning("auto refresh failed: %s", e)
         threading.Thread(target=loop, name="iridium-auto", daemon=True).start()
 
+    def start_prop_automation(self) -> None:
+        """Budgeted prop sweeps every PROP_SWEEP_MIN minutes. Off unless PROP_DAILY_CREDITS is set; never past the budget or the reserve."""
+        every = float(getattr(self.settings, "prop_sweep_min", 0) or 0)
+        if every <= 0 or float(getattr(self.settings, "prop_daily_credits", 0) or 0) <= 0:
+            return
+
+        def loop():
+            from ..engine import proppipe
+            while not self.state.get("shutdown"):
+                time.sleep(every * 60)
+                try:
+                    log.info("prop sweep: %s", proppipe.auto_sweep(self.store, self.settings))
+                except Exception as e:
+                    log.warning("prop sweep failed: %s", e)
+        threading.Thread(target=loop, name="iridium-props", daemon=True).start()
+
     def serve(self, host: str, port: int) -> ThreadingHTTPServer:
         app = self
         if host not in ("127.0.0.1", "localhost", "::1") and not getattr(self.settings, "allow_remote", False):
@@ -257,6 +273,7 @@ class App:
             orderbook.start_background(self.settings)
         except Exception as e:                              # noqa: BLE001
             log.warning("order-book logger not started: %s", e)
+        self.start_prop_automation()
 
         class H(BaseHTTPRequestHandler):
             server_version = f"{__product__}/{__version__}"
@@ -523,6 +540,7 @@ def register_routes(app: App) -> None:
             "stale_share": (round(sum(1 for a in ages if a > settings.quote_stale_min) / len(ages), 3) if ages else None),
             "errors": last.get("errors", []), "recent_scans": scans, "last_settlement": last_settlement(store), "db": store.stats(), "schema_version": store.schema_version(),
             "live_possible": settings.live_possible, "credits_remaining": store.meta_get("odds_api_remaining"),
+            "props": __import__("iridium.features.props", fromlist=["health"]).health(store, settings),      # prop feed health: measured staleness, credits, dropped rows, unmatched players
         }
 
     # ---------------------------------------------------------------- settings / books
@@ -617,7 +635,10 @@ def register_routes(app: App) -> None:
     PROPS_EXPIRY_S = 12 * 3600
 
     def _props_cached(event_id: Optional[str]) -> Dict[str, Any]:
-        """The cached props payload, never past its written expiry, with per-quote freshness computed now."""
+        """The props for a game with per-quote freshness computed now. Source of truth: the latest sweep in `prop_quotes`
+        (engine/proppipe.py). A labelled fixture sample is the one exception: it is read from its own cache entry, never
+        past its written expiry, and aged at its own as_of."""
+        from ..engine import proppipe
         from ..models import utcnow
         from ..stats import props as props_mod
         if not event_id:
@@ -625,6 +646,8 @@ def register_routes(app: App) -> None:
         key = f"props:{event_id}"
         meta = store.cache_meta(key) or {}
         payload = store.cache_get(key, max_age_seconds=float(meta.get("expiry_seconds") or PROPS_EXPIRY_S)) or {}
+        if payload.get("source") != "fixture":
+            payload = proppipe.payload(store, event_id)
         if payload.get("markets"):
             from ..models import parse_iso
             # a fixture sample is aged at its own fixed as_of (reproducible); every other payload at the wall clock
@@ -634,6 +657,9 @@ def register_routes(app: App) -> None:
             ev = store.get_event(event_id)
             mts = (ev.commence - now).total_seconds() / 60.0 if ev and ev.commence else None
             props_mod.annotate_freshness(payload["markets"], now, settings, mts)
+            if payload.get("source") != "fixture":
+                proppipe.add_fair_prices(payload["markets"], settings)          # PROP_PRICING=display only; never a stake
+                payload["pricing"] = proppipe.pricing_mode(settings)
             payload.update({k: v for k, v in props_mod.summarize(payload["markets"]).items() if k not in payload})
         return payload
 
@@ -642,6 +668,9 @@ def register_routes(app: App) -> None:
         summ = e.get("props") or {}
         if not summ:
             return {}
+        if summ.get("source") != "fixture":
+            from ..engine import proppipe
+            return summ if proppipe.has_rows(store, e["event"]["id"]) else {}
         from ..models import parse_iso, utcnow
         meta = store.cache_meta(f"props:{e['event']['id']}")
         if not meta or not meta.get("fetched"):
@@ -786,7 +815,10 @@ def register_routes(app: App) -> None:
         if ev.environment == "demo" or not settings.live_possible:
             if home is None or away is None:
                 raise HTTPError(404, "No profiles for that game. Scan first.")
-            payload = props_mod.props_payload(props_mod.demo_props(ev, home, away), "demo", 0)
+            from ..engine import proppipe
+            at = utcnow()
+            proppipe.store_shape(store, ev, props_mod.demo_props(ev, home, away), at, at.strftime("demo-%Y%m%dT%H%M%S"), "demo")
+            payload = proppipe.payload(store, event_id)
         else:
             from ..data.odds_api import OddsAPI
             from ..engine import propcredits as pc
@@ -799,17 +831,28 @@ def register_routes(app: App) -> None:
             out = pc.sweep(store, settings, [ev], api, {ev.sport: mk}, automated=False, force=force, fetch_only=True)
             if not out["payloads"]:
                 raise HTTPError(502, "Props fetch failed: " + "; ".join(str(e.get("error")) for e in out["errors"])[:200])
+            from ..engine import proppipe
             got = out["payloads"][0]
-            fetched = got["captured"]
-            payload = props_mod.props_payload(props_mod.parse_event_props(got["data"] or {}, ev.sport, captured=fetched), "live", got["actual"], fetched=fetched)
+            proppipe.seed_licensed(store, settings, ev.sport)
+            ing = proppipe.ingest(store, settings, ev, got["data"] or {}, got["captured"], out["sweep_id"])
+            payload = proppipe.payload(store, event_id) or props_mod.props_payload({}, "live", 0, fetched=got["captured"])
+            payload["cost"] = got["actual"]
             payload["credits_remaining"] = api.remaining
             payload["credits"] = {"estimated": got["estimated"], "actual": got["actual"]}
-        store.cache_put(f"props:{event_id}", payload, observed=payload["fetched"], expiry_seconds=PROPS_EXPIRY_S)
+            payload["ingest"] = {k: ing[k] for k in ("rows", "dropped", "unbound")}
         summary_keys = ("source", "fetched", "rows", "market_keys", "source_oldest", "source_newest", "quotes_without_source")
         for e in (state["last"] or {}).get("events", []):
             if e["event"]["id"] == event_id:
                 e["props"] = {k: payload.get(k) for k in summary_keys}
         return {"event_id": event_id, "sport": ev.sport, "cached": True, **payload, **_props_cached(event_id)}
+
+    @app.route("GET", "/api/props/{event_id}/history")
+    def props_history(params, q, body):
+        """One player's line in one market: the opening quote, then every change, per book (engine/proppipe.history)."""
+        from ..engine import proppipe
+        if not q.get("player_id") or not q.get("market_key"):
+            raise HTTPError(400, "player_id and market_key are required")
+        return proppipe.history(store, params["event_id"], str(q["player_id"]), str(q["market_key"]))
 
     # ---------------------------------------------------------------- scan
     @app.route("POST", "/api/scan")

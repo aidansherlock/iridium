@@ -70,7 +70,7 @@ Credits remaining are shown after every scan (from the provider's `x-requests-re
 
 ## Caching
 
-Cached rows record what was observed, when it was observed, when it was fetched, how long it is valid and the source version. Reopening a cached profile does not reset its freshness. Finalised game logs are kept for a long time; lineups and pre-game quotes are not cached at all.
+Cached rows record what was observed, when it was observed, when it was fetched, how long it is valid and the source version. Reopening a cached profile does not reset its freshness. Finalised game logs are kept for a long time; lineups are not cached at all. Quotes are never served from a cache: game-market quotes are stored once per scan in `quotes` and player-prop quotes once per fetch in `prop_quotes`, each with the book's own clock and the capture time, and a screen reads the latest sweep and works out freshness at the moment it is read. (Before this round a prop fetch was kept as one blob for 12 hours with a single fetch time; that blob is no longer written or read. A labelled fixture sample still loads from its own cache entry.)
 
 ## Storage
 

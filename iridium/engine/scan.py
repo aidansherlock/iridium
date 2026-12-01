@@ -290,10 +290,11 @@ def _track_stats(store: Store, ev: Event, profiles, ev_view: EventView, mode: st
     except Exception as e:
         log.warning("profile cache failed for %s: %s", ev.label(), e)
     try:
-        cached = store.cache_get(f"props:{ev.id}", 12 * 3600)
-        if cached is None and mode == "demo":
-            cached = props_mod.props_payload(props_mod.demo_props(ev, profiles[0], profiles[1]), "demo", 0)
-            store.cache_put(f"props:{ev.id}", cached, observed=cached.get("fetched"), expiry_seconds=12 * 3600)
+        from . import proppipe
+        if mode == "demo" and not proppipe.has_rows(store, ev.id):
+            at = utcnow()
+            proppipe.store_shape(store, ev, props_mod.demo_props(ev, profiles[0], profiles[1]), at, at.strftime("demo-%Y%m%dT%H%M%S"), "demo")
+        cached = proppipe.payload(store, ev.id)          # the latest sweep in prop_quotes (live props arrive by a click or a budgeted sweep)
         if cached:
             summ = props_mod.summarize(cached.get("markets") or {})
             ev_view.props = {"source": cached.get("source"), "fetched": cached.get("fetched"), "rows": cached.get("rows", 0), "market_keys": cached.get("market_keys", []),

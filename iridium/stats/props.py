@@ -254,7 +254,7 @@ def quote_freshness(q: Dict[str, Any], now: datetime, settings, minutes_to_start
     """markets.view.freshness for one prop quote dict (same limits as game markets): no source clock -> "unknown"."""
     from ..markets import view as mview
     qq = Quote(str(q.get("book") or ""), "prop", "", float(q.get("decimal") or 2.0), q.get("line"),
-               _dt(q.get("source_ts")), _dt(q.get("captured_ts")), "open", "feed")
+               _dt(q.get("source_ts")), _dt(q.get("captured_ts")), str(q.get("status") or "open"), str(q.get("verification") or "feed"))
     out = mview.freshness(qq, now, settings, minutes_to_start)
     out["source_ts"], out["captured_ts"] = q.get("source_ts"), q.get("captured_ts")
     return out

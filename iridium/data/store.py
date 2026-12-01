@@ -19,6 +19,8 @@ scans           one row per completed scan (published atomically at the end)
 stats_cache     raw stat payloads by key, with the original observation time
 players         one row per player with one ID across feeds; player_aliases = each spelling seen and how it was bound;
                 player_unmatched = names that could not be bound (data/players.py). v6.
+prop_quotes     every player-prop price captured, sweep after sweep, with the same three clocks as `quotes`, the player ID,
+                the market key and the sweep it came from (engine/proppipe.py). Kept apart from `quotes`. v6.
 journal         the user's actual bets (see journal.py)   journal_corrections   append-only audit trail
 meta            small key/value settings
 
@@ -123,6 +125,14 @@ CREATE TABLE IF NOT EXISTS player_aliases (
   alias_norm TEXT NOT NULL, league TEXT NOT NULL, source TEXT NOT NULL, player_id TEXT NOT NULL, team_at_time TEXT NOT NULL DEFAULT '', confidence TEXT, first_seen TEXT,
   UNIQUE(alias_norm, league, source, team_at_time)
 );
+CREATE TABLE IF NOT EXISTS prop_quotes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, event_id TEXT NOT NULL, player_id TEXT, participant TEXT, market_key TEXT, stat TEXT, period TEXT NOT NULL DEFAULT 'full_game',
+  outcome TEXT, point REAL, book TEXT, decimal REAL, source_ts TEXT, captured_ts TEXT, ingested_ts TEXT, ts TEXT,
+  status TEXT NOT NULL DEFAULT 'open', verification TEXT NOT NULL DEFAULT 'feed', fee_rate REAL, contract_id TEXT, sweep_id TEXT,
+  environment TEXT NOT NULL DEFAULT 'live', entity TEXT NOT NULL DEFAULT 'player', prop_key TEXT, flags TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_prop_quotes_sel ON prop_quotes(event_id, player_id, market_key, ts);
+CREATE INDEX IF NOT EXISTS ix_prop_quotes_sweep ON prop_quotes(event_id, sweep_id);
 CREATE TABLE IF NOT EXISTS player_unmatched (
   alias_norm TEXT NOT NULL, raw TEXT, league TEXT NOT NULL, source TEXT NOT NULL, event_id TEXT, teams TEXT, reason TEXT, first_seen TEXT, last_seen TEXT,
   UNIQUE(alias_norm, league, source)

@@ -161,6 +161,9 @@ class Settings:
     prop_regions: str = field(default_factory=lambda: _env("PROP_REGIONS", "us,us_ex"))            # each region costs one credit per market per game
     prop_daily_credits: float = field(default_factory=lambda: _env_f("PROP_DAILY_CREDITS", 0))     # 0 = automated prop sweeps off; a click on one game still works
     prop_sweep_min: float = field(default_factory=lambda: _env_f("PROP_SWEEP_MIN", 60))            # minutes between automated prop sweeps, when a budget is set
+    # display = show a vig-free fair probability and edge next to prop prices (never a stake); off = prices only.
+    # Unset: display in personal licence mode, off in commercial mode (engine/proppipe.pricing_mode).
+    prop_pricing: str = field(default_factory=lambda: _env("PROP_PRICING", "").strip().lower())
     anthropic_api_key: str = field(default_factory=lambda: _env("ANTHROPIC_API_KEY", ""))
     contact_email: str = field(default_factory=lambda: _env("CONTACT_EMAIL", ""))                   # where the investor page and feedback point; empty = no contact action      # optional: the AI analyst writes from the evidence packet
 

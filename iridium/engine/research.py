@@ -169,6 +169,11 @@ def calibration(store: Store, environment: str, sport: Optional[str] = None, mar
 # ------------------------------------------------------------------ Bet CLV qualification (one definition for Performance and the Lens)
 CLV_REASON_TEXT = {
     "prop_market": "Closing-line comparison is not kept for player props.",
+    "prop_details_missing": "The entry does not record the player, the stat, the side and the line, so it cannot be matched to a closing prop price.",
+    "player_unbound": "The player on this entry could not be matched to one player in this game.",
+    "no_prop_quotes_before_start": "No prop price for this player and stat was stored before the start.",
+    "no_close_at_line": "No book quoted this exact line at the close; a price at another line is a different bet.",
+    "one_sided_close": "The close at this line has no two-sided price from Pinnacle, an exchange or three books, so the vig cannot be removed.",
     "no_game_on_record": "No game on record for this entry.",
     "no_price_recorded": "The entry has no price, so there is nothing to compare with the close.",
     "no_snapshot_before_start": "No market snapshot was stored before the start.",
@@ -196,7 +201,8 @@ def qualified_close(store: Store, row: Dict[str, Any], close_window_min: float =
         out["note"] = " ".join(CLV_REASON_TEXT.get(c, c) for c in codes)
         return out
     if row.get("market") == "prop":
-        return fail("prop_market")
+        from .proppipe import prop_bet_clv          # props have their own close: the same player, stat and LINE (engine/proppipe.py)
+        return prop_bet_clv(store, row, close_window_min, devig_method)
     ev = store.get_event(row["event_id"]) if row.get("event_id") else None
     if not ev:
         return fail("no_game_on_record")
