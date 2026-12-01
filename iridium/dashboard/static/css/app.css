@@ -1203,10 +1203,9 @@ label.f input[aria-invalid="true"]{border-color:var(--bad)}
 .pagenote.yours b{color:var(--t1);font-weight:600}
 
 /* ---- 6: record a bet fast */
-.tbl td .rowrec{display:block;margin-top:6px;padding:3px 10px;font-size:var(--fs-12)}
-.lens-list .rowrec{display:none}                         /* with the detail panel open the list is narrow, and the panel has its own Record Bet */
+.tbl td .rowrec{padding:3px 10px;font-size:var(--fs-12)}   /* level with the row's status; the narrow list beside an open contract has none, the panel has its own Record Bet */
 .ocw{position:relative}
-.ocw .cardrec{position:absolute;right:12px;bottom:12px;z-index:2;padding:5px 12px;font-size:var(--fs-12)}
+.ocw>.btn.ghost.sm.cardrec{position:absolute;right:12px;bottom:12px;z-index:2;padding:5px 12px;font-size:var(--fs-12)}   /* named this fully so the button rules that set position:relative cannot push it out of the card's corner */
 @media (pointer:coarse){ .ocw .cardrec{min-height:44px;padding:8px 16px} }   /* a full 44 px under a finger, like every other small control */
 
 /* ---- 7: never a blank screen */
@@ -1362,22 +1361,26 @@ td.numeric,th.numeric{text-align:end}
 /* ---- D2: the contract table. One matched contract per row; the first cell says exactly what it is; every heading names its unit. */
 .tbl.desk caption{caption-side:top;text-align:left;padding:10px 12px 9px;font-size:var(--fs-12);line-height:1.385;color:var(--text-context);border-bottom:1px solid var(--line)}
 .tbl.desk caption b{font-weight:500;color:var(--warn-ink)}
-.tbl.desk thead th{height:auto;padding-top:9px;padding-bottom:9px;vertical-align:bottom;white-space:nowrap}
+.tbl.desk thead th{height:auto;padding-top:11px;padding-bottom:11px;vertical-align:bottom;white-space:nowrap;border-bottom-color:var(--line2)}
 .tbl.desk thead th .unit{display:block;font-weight:400;color:var(--text-context)}
-.tbl.desk tbody th,.tbl.desk tbody td{height:auto;padding:9px 10px;vertical-align:top} .tbl.desk thead th{padding-left:10px;padding-right:10px} .tbl.desk tr>:first-child{padding-left:12px}
-.tbl.desk tbody th{position:static;background:none;color:var(--t1);font-size:var(--fs-14);line-height:1.43;font-weight:400;text-align:left;white-space:normal;min-width:15rem}
+.tbl.desk tbody th,.tbl.desk tbody td{height:auto;padding:14px;vertical-align:top} .tbl.desk thead th{padding-left:14px;padding-right:14px} .tbl.desk tr>:first-child{padding-left:16px} .tbl.desk tr>:last-child{padding-right:16px}   /* room to read: a row is two lines with air above and below, and a rule under it */
+.tbl.desk tbody th{position:static;background:none;color:var(--t1);font-size:var(--fs-14);line-height:1.43;font-weight:400;text-align:left;white-space:normal;min-width:16rem}
 .tbl.desk tr.clickable:hover th,.tbl.desk tr.clickable:focus-visible th,.tbl.desk tr.sel th{background:var(--bg2)}
 .tbl.desk tr.sel th{box-shadow:inset 3px 0 0 var(--acc)}
 .tbl.desk tr:last-child th{border-bottom:0}
 .tbl.desk td.num,.tbl.desk th.num{text-align:end;white-space:nowrap}
-.tbl.desk:not(.compact) td .sub{white-space:nowrap} .tbl.desk:not(.compact) td .sub.why{white-space:normal;min-width:8rem;max-width:11rem;margin-left:auto}   /* a figure and its note stay on their lines; only a sentence that explains a missing stake wraps */
+.tbl.desk:not(.compact) td .sub{white-space:nowrap} .tbl.desk:not(.compact) td .sub.why{white-space:normal;min-width:9rem;max-width:13rem}   /* a figure and its note stay on their lines; only the sentence under a status, which says why there is no stake, wraps */
+.tbl.desk .contract .sub{max-width:22rem;padding-left:14px;text-wrap:balance}   /* the event line starts under the name, clear of the marker; it is one line where there is room and wraps where there is not, and is never cut short: the settlement scope is at its end */
+.tbl.desk td.qa{white-space:nowrap}
+.tbl.desk:not(.compact) td.st{min-width:13rem} .tbl.desk td.st .rowrec{float:right;margin-left:12px} .tbl.desk td.st .sub.why{clear:both;padding-top:3px}   /* the row's action sits level with its status, at the table's right edge; the reason reads under both */
 .tbl.desk .contract .mk{color:var(--text-context);font-size:var(--fs-12)}
 .tbl.desk .age{font-size:inherit;color:var(--t1)}   /* the state is a word in the text colour; the dot beside it is the only hue */
 .tbl.desk td.num>b{font-weight:400}
 table[aria-label="Opportunities"].desk td.num.pos[data-cell]>b,table[aria-label="Opportunities"].desk td.num.neg[data-cell]>b{font-weight:500}   /* Net EV stays the figure a row is read for */
-.lens-list .tbl.desk tbody th{font-size:var(--fs-13);min-width:0;padding:9px 8px}
-/* a laptop-width window: tighter cells and no venue-kind line, so all nine columns fit without the sideways scroll (which stays as the fallback below that) */
-@media (max-width:1439px){ .tbl.desk:not(.compact) tbody th,.tbl.desk:not(.compact) tbody td,.tbl.desk:not(.compact) thead th{padding-left:7px;padding-right:7px} .tbl.desk:not(.compact) tbody th{min-width:12.5rem} .tbl.desk:not(.compact) .vk{display:none} }
+.lens-list .tbl.desk tbody th{font-size:var(--fs-13);min-width:0;max-width:11.5rem;padding:10px} .lens-list .tbl.desk tbody td{padding:10px}
+.lens-list .rowbtn,.lens-list .tbl.desk .contract .sub{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}   /* beside an open contract the list is a way to move between contracts: one line for the name, one for the event */
+/* a laptop-width window: tighter cells and a narrower first column, so the columns fit without the sideways scroll (which stays as the fallback below that) */
+@media (max-width:1439px){ .tbl.desk:not(.compact) tbody th,.tbl.desk:not(.compact) tbody td,.tbl.desk:not(.compact) thead th{padding-left:10px;padding-right:10px} .tbl.desk:not(.compact) tbody th{min-width:13rem} }
 /* the row disclosure: a real button named for the contract, with a marker that turns when its detail is open */
 .rowbtn{font:inherit;font-weight:500;color:var(--t1);background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:left}
 .rowbtn::before{content:"";display:inline-block;border-style:solid;border-width:4px 0 4px 6px;border-color:transparent transparent transparent var(--t3);margin-right:8px;vertical-align:1px}
