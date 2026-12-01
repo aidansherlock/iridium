@@ -42,14 +42,14 @@ export function guardsPanel({empty = false} = {}) {
     const now = g.status === "active" ? g.pinnacle_prob : g.last_pinnacle_prob;
     const ref = now != null ? `<b class="numeric">${pct(now)}</b>` : `<span class="miss">Unknown</span>`;
     const why = now == null ? `<span class="sub">${esc(REF_WHY[g.reference_status] || "no reference to compare")}</span>` : (g.status === "triggered" ? `<span class="sub">when it fired</span>` : "");
-    return `<tr><td class="sel"><b>${esc(g.side)}${esc(fmtPt(g.market, g.point))} @ ${cents(g.limit_price_cents)}</b><span class="sub">${esc(g.event_label || g.event_id)} · ${Math.round(g.contracts)} contracts${g.maker_mult > 0 ? " · maker fee tier" : ""}${g.environment === "demo" ? " · sample data" : ""}</span></td>
-      <td>${pill(g)}${g.trigger_reason ? `<span class="sub">${esc(g.trigger_reason)}</span>` : ""}</td>
-      <td class="num">${ref}${why}</td><td class="num"><b class="numeric">${trig(g.cancel_trigger_prob, g.cancel_trigger_american)}</b></td>
-      <td>${esc(when(g.commence))}<span class="sub">${g.minutes_to_commence != null && g.minutes_to_commence > 0 ? "in " + esc(ageText(g.minutes_to_commence)) + " · " : ""}cancel ${Math.round(g.pre_tipoff_cancel_min)} min before</span></td>
-      <td>${closeBtns(g)}</td></tr>`;
+    return `<tr><td class="sel" data-label=""><b>${esc(g.side)}${esc(fmtPt(g.market, g.point))} @ ${cents(g.limit_price_cents)}</b><span class="sub">${esc(g.event_label || g.event_id)} · ${Math.round(g.contracts)} contracts${g.maker_mult > 0 ? " · maker fee tier" : ""}${g.environment === "demo" ? " · sample data" : ""}</span></td>
+      <td data-label="Status">${pill(g)}${g.trigger_reason ? `<span class="sub">${esc(g.trigger_reason)}</span>` : ""}</td>
+      <td class="num" data-label="Pinnacle No-Vig">${ref}${why}</td><td class="num" data-label="Cancel Trigger"><b class="numeric">${trig(g.cancel_trigger_prob, g.cancel_trigger_american)}</b></td>
+      <td data-label="Start">${esc(when(g.commence))}<span class="sub">${g.minutes_to_commence != null && g.minutes_to_commence > 0 ? "in " + esc(ageText(g.minutes_to_commence)) + " · " : ""}cancel ${Math.round(g.pre_tipoff_cancel_min)} min before</span></td>
+      <td data-label="">${closeBtns(g)}</td></tr>`;
   };
   return `<section class="card flush mk-guards" aria-labelledby="mk-guards-h"><div class="mk-guards-h"><h2 id="mk-guards-h">Active Cancel Guards</h2><span class="muted small">Checked at each scan against the latest stored Pinnacle price. Iridium never places or cancels an order.</span></div>
-    <div class="tblwrap" tabindex="0" role="region" aria-label="Cancel guards table, scrolls sideways when narrow"><table class="tbl compact"><thead><tr><th scope="col">Resting Bid</th><th scope="col">Status</th><th scope="col" class="num">Pinnacle No-Vig</th><th scope="col" class="num">Cancel Trigger</th><th scope="col">Start</th><th scope="col"><span class="sr-only">Close the guard</span></th></tr></thead><tbody>${rows.map(row).join("")}</tbody></table></div></section>`;
+    <div class="tblwrap" tabindex="0" role="region" aria-label="Cancel guards table, scrolls sideways when narrow"><table class="tbl compact stack-m"><thead><tr><th scope="col">Resting Bid</th><th scope="col">Status</th><th scope="col" class="num">Pinnacle No-Vig</th><th scope="col" class="num">Cancel Trigger</th><th scope="col">Start</th><th scope="col"><span class="sr-only">Close the guard</span></th></tr></thead><tbody>${rows.map(row).join("")}</tbody></table></div></section>`;
 }
 on("mk.dismiss", async a => {
   const r = await post(`/api/maker-guards/${a.id}/dismiss`, {as: a.as});

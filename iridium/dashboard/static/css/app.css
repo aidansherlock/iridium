@@ -1451,6 +1451,7 @@ table[aria-label="Opportunities"].desk td.num.pos[data-cell]>b,table[aria-label=
 .mk-guards .chip+.sub{margin-top:4px;max-width:36ch}
 .mk-guards td.num b,.mk-guards .mk-acts{white-space:nowrap;flex-wrap:nowrap}
 .mk-guards td.sel{min-width:220px}
+@media (max-width:1023px){ .mk-guards .tbl.stack-m td.sel{display:block;min-width:0} .mk-guards .tblwrap{padding:0 var(--s2) var(--s2)} }   /* on a phone a guard is a short labelled card: its name on one line, the game under it */
 .mk-guards .miss,.xa-tiles .miss,.xa-grid .miss{color:var(--warn)}
 .xa-import h2,.xa-head h2,.xa-grid .card h2{margin:0}
 .xa-import p{margin:6px 0 var(--s4)}
