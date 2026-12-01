@@ -194,7 +194,8 @@ def simulate(store: Store, settings: Settings, environment: str, run_id: str, ho
                 close = {m: {side: ov.fair for side, ov in mv.outcomes.items() if ov.fair is not None and ov.fair_source == "pinnacle"} for m, mv in vs_close.items()}
                 points = {m: {side: ov.point for side, ov in mv.outcomes.items()} for m, mv in vs_close.items()}
                 ledger.grade_close(ev.id, close, points, ev.sport, close_ts=before[-1].ts, commence=ev.commence)
-            ledger.grade_result(ev.id, ev.home, ev.away, res[0], res[1], spec.three_way, result_version=store.result_version(ev.id))
+            if res:                                     # always true here: an event without a result never enters the timeline
+                ledger.grade_result(ev.id, ev.home, ev.away, res[0], res[1], spec.three_way, result_version=store.result_version(ev.id))
             settle(store, environment, run_id, event_ids=[ev.id])
             continue
         cutoff = moment
@@ -207,7 +208,8 @@ def simulate(store: Store, settings: Settings, environment: str, run_id: str, ho
         sigs = PinnacleSignalEngine(spec, ledger.multiplier_as_of(cutoff), settings.devig_method).evaluate(asof, cutoff)
         sigs += market_signals.evaluate(spec, latest, settings.devig_method, cutoff, settings)
         for s_ in sigs:
-            ov = views.get(s_.market).outcomes.get(s_.side) if views.get(s_.market) else None
+            sig_mv = views.get(s_.market)
+            ov = sig_mv.outcomes.get(s_.side) if sig_mv else None
             ledger.log(s_, ev.commence, ov.fair if ov else None, ov.best.decimal if ov and ov.best else None)
         for s_ in sigs:
             if s_.point is None and s_.market in ("spreads", "totals") and s_.market in views and s_.side in views[s_.market].outcomes:

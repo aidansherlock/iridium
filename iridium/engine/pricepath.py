@@ -16,7 +16,6 @@ re-price that quote against any forecast with `ev = ev_slope * p + ev_icpt`, per
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
-from types import SimpleNamespace
 from typing import Any, Dict, List, Optional
 
 from .. import sports
@@ -33,7 +32,7 @@ def _ev_line(vp, settings, p_tie: float, three_way: bool, p_push: float) -> Opti
     """EV per unit as a line in the win probability, from the board's own pricing engine."""
     if not vp.decimal or vp.decimal <= 1.0 or not vp.fee_known:
         return None
-    lo, hi = (float(bridge._ev_and_plan(SimpleNamespace(fair=p), vp, settings, p_tie, three_way, p_push)["ev"]) for p in (0.25, 0.75))
+    lo, hi = (float(bridge._ev_and_plan(mview.OutcomeView("", None, fair=p), vp, settings, p_tie, three_way, p_push)["ev"]) for p in (0.25, 0.75))
     slope = (hi - lo) / 0.5
     if slope <= 0:
         return None
@@ -54,7 +53,7 @@ def build(event: Event, history: List[Snapshot], forecasts: List[Dict[str, Any]]
         for q in s.quotes:
             if q.market != market or q.outcome != side:
                 continue
-            vp = bridge.venue_prices(SimpleNamespace(quotes=[q]), settings, s.ts, event.commence)[0]
+            vp = bridge.venue_prices(mview.OutcomeView("", None, quotes=[q]), settings, s.ts, event.commence)[0]
             f = mview.freshness(q, s.ts, settings, mts)
             p_push = push_probability(event.sport, market, q.point)
             line = _ev_line(vp, settings, p_tie, three_way, p_push) if q.status == "open" else None
@@ -62,7 +61,7 @@ def build(event: Event, history: List[Snapshot], forecasts: List[Dict[str, Any]]
             same = before is not None and before["decimal"] == q.decimal and before["status"] == q.status
             o = {"ts": s.ts.isoformat(), "book": q.book, "decimal": q.decimal, "american": decimal_to_american(q.decimal) if q.decimal > 1 else None,
                  "point": q.point, "status": q.status, "quote_status": f["status"], "verification": q.verification,
-                 "source_ts": iso(q.source_ts), "first_seen": before["first_seen"] if same else s.ts.isoformat(),
+                 "source_ts": iso(q.source_ts), "first_seen": before["first_seen"] if before is not None and same else s.ts.isoformat(),
                  "stale_after_min": f["stale_after_min"], "clock_error": f["clock_error"],
                  "raw_price": vp.raw_price, "fee": vp.fee, "fee_known": vp.fee_known, "all_in_decimal": vp.decimal, "tie_rule": q.tie_rule,
                  "push_probability": p_push, **(line or {"ev_slope": None, "ev_icpt": None, "break_even": (1.0 / q.decimal if q.decimal > 1 else None)})}

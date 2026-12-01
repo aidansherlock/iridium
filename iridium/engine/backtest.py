@@ -99,7 +99,8 @@ def run(store: Store, settings: Settings, hours_before: float = 3.0, sport: Opti
         sigs = engine.evaluate(asof, asof[-1].ts)
         vs_fire = mview.all_markets(asof[-1], settings.devig_method, spec.three_way)
         for s in sigs:
-            ov = vs_fire.get(s.market).outcomes.get(s.side) if vs_fire.get(s.market) else None
+            fire_mv = vs_fire.get(s.market)
+            ov = fire_mv.outcomes.get(s.side) if fire_mv else None
             ledger.log(s, ev.commence, ov.fair if ov else None, ov.best.decimal if ov and ov.best else None)
         n_sig += len(sigs)
         before = [s for s in history if s.ts <= ev.commence]

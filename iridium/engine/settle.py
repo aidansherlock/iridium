@@ -24,7 +24,7 @@ from ..models import utcnow
 from ..signals.ledger import Ledger, grade_side
 
 
-def settle_all(store: Store, settings: Settings, environment: str, now: Optional[datetime] = None, note: str = "") -> Dict[str, int]:
+def settle_all(store: Store, settings: Settings, environment: str, now: Optional[datetime] = None, note: str = "") -> Dict[str, Any]:
     now = now or utcnow()
     ledger = Ledger(store, environment=environment, close_window_min=float(getattr(settings, "close_window_min", 180.0)))
     n_close = n_res = 0

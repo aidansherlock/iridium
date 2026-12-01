@@ -189,7 +189,7 @@ def match_event(sides: List[str], sport: str, expected_expiration: Optional[str]
         if kstart is not None:
             if abs((commence - kstart).total_seconds()) > START_TOL_MIN * 60:
                 continue
-        else:
+        elif exp is not None:
             hours = (exp - commence).total_seconds() / 3600.0
             if not START_WINDOW_H[0] <= hours <= START_WINDOW_H[1]:
                 continue

@@ -127,7 +127,7 @@ def close_snapshot(store: Store, ev: Event, market: str) -> Optional[Snapshot]:
     return cands[-1] if cands else None
 
 
-def d_eff(venue: str, decimal: float, payload: Optional[Any] = None) -> Tuple[Optional[float], Optional[str]]:
+def d_eff(venue: Optional[str], decimal: float, payload: Optional[Any] = None) -> Tuple[Optional[float], Optional[str]]:
     """Effective decimal at the open after venue fees (pre-registration section 2). (None, reason) when unknown.
 
     decisions.decimal is already the fee-inclusive effective decimal (models.VenuePrice.decimal, built in
@@ -267,6 +267,8 @@ def run_pass(store: Store, settings, api=None, now: Optional[datetime] = None, w
         calls = []
     spent = 0
     for c in calls:
+        if api is None:                                 # not reached: the calls were emptied above when there is no adapter
+            break
         ok, why = credits_check(store, settings, spent + c["credits"], max_credits)
         if not ok:
             out["skipped"].append(f"{c['league']}: refused, {why}")

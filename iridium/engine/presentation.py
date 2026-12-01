@@ -57,7 +57,7 @@ def seed(store, settings, journal, state: Optional[Dict[str, Any]] = None, sport
     removed = reset(store)
     sp = sports or list(settings.sports)
     prov = scan_mod.make_provider("demo", store, settings)
-    if not store.events(environment="demo"):
+    if isinstance(prov, scan_mod.DemoProvider) and not store.events(environment="demo"):
         prov.seed_history(sp, per_sport=10)
         from . import backtest as bt
         bt.run(store, settings, hours_before=0.25, environment="demo", run_id="demo")
@@ -92,7 +92,7 @@ def seed(store, settings, journal, state: Optional[Dict[str, Any]] = None, sport
     pending: List[Dict[str, Any]] = []
     seen = set()
     for p in picks:
-        if p.event.id in seen or len(pending) >= 3:
+        if p.event.id in seen or len(pending) >= 3 or p.best_venue is None:
             continue
         seen.add(p.event.id)
         pending.append(journal.add({"sport": p.event.sport, "event_id": p.event.id, "event_label": f"{p.event.away} at {p.event.home}", "commence": p.event.commence.isoformat(),

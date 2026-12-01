@@ -127,7 +127,7 @@ def allocate(picks: List[Pick], settings: Settings, open_: Optional[Dict[str, An
                 "venue": caps["venue"] - used_venue.get(venue, 0.0) if venue else float("inf")}
         if team:
             room["team"] = caps["team"] - used_team.get(team, 0.0)
-        tight = min(room, key=room.get)
+        tight = min(room, key=lambda k: room[k])
         approved = max(0.0, min(want, room[tight]))
         approved = round(approved, 2)
         binding = tight if approved + 1e-9 < want else None
@@ -148,7 +148,7 @@ def allocate(picks: List[Pick], settings: Settings, open_: Optional[Dict[str, An
                         if quote.get("ev") is not None:
                             p.ev = float(quote["ev"])
                             p.edge = float(quote["edge"])
-                            if quote.get("decimal"):
+                            if quote.get("decimal") and p.best_venue is not None:
                                 p.best_venue.decimal = float(quote["decimal"])
                                 p.best_venue.raw_price = float(quote["avg_price"])
                                 p.best_venue.fee = float(quote["fee"])

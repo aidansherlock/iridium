@@ -281,9 +281,9 @@ def model_sides(e: Dict[str, Any]) -> Dict[str, Dict[str, Dict[str, Any]]]:
     for market, mv in (e.get("markets") or {}).items():
         for side in mv.get("sides") or {}:
             prob = decided_prob(mo, market, side, home, away)
-            if prob is None:
-                continue
             t = mo.side_triple(market, side, home, away)
+            if prob is None or t is None:
+                continue
             out.setdefault(market, {})[side] = {"prob": prob, "p_win": t.win, "p_loss": t.loss, "p_push": t.push, "basis": "P(win | decided)"}
     return out
 

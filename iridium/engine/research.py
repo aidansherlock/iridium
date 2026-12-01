@@ -211,8 +211,8 @@ def qualified_close(store: Store, row: Dict[str, Any], close_window_min: float =
     if age_min > close_window_min:
         return fail("outside_close_window")
     vs = mview.all_markets(snap, devig_method, sports.get(ev.sport).three_way)
-    mv = vs.get(row.get("market"))
-    ov = mv.outcomes.get(row.get("side")) if mv else None
+    mv = vs.get(row.get("market") or "")
+    ov = mv.outcomes.get(row.get("side") or "") if mv else None
     if ov is None:
         return fail("side_not_in_close")
     if ov.fair is None or ov.fair_source != "pinnacle" or ov.pinnacle is None:
@@ -228,7 +228,7 @@ def qualified_close(store: Store, row: Dict[str, Any], close_window_min: float =
     venue = (row.get("venue") or "").lower()
     if venue in PREDICTION_MARKETS:
         reasons = []
-        if push_probability(ev.sport, row.get("market"), row.get("point")) > 0:
+        if push_probability(ev.sport, row.get("market") or "", row.get("point")) > 0:
             reasons.append("settlement_basis_differs")
         reasons.append("fee_basis_unknown")
         return fail(*reasons)

@@ -27,7 +27,7 @@ def packet(pick: Dict[str, Any], event_view: Optional[Dict[str, Any]] = None) ->
     items: List[Dict[str, Any]] = []
     n = 0
 
-    def add(kind: str, value: Any, source: str, ts: Optional[str], note: str = "") -> str:
+    def add(kind: str, value: Any, source: str, ts: Optional[str], note: Optional[str] = "") -> str:
         nonlocal n
         n += 1
         iid = f"i{n}"
@@ -151,7 +151,7 @@ def pressure_test(pk: Dict[str, Any]) -> Dict[str, Any]:
     # ---- thesis
     if not o:
         thesis = f"There is no thesis at a price: nothing usable is quoted on {name}" + (f" [{sel['id']}]" if sel else "") + "."
-    elif ev is not None and ev > 0 and refp is not None and imp is not None:
+    elif off and ref and evi and ev is not None and ev > 0 and refp is not None and imp is not None:
         thesis = (f"{o['venue']} offers {price} on {name} [{off['id']}]. The no-vig reference puts the chance at {100 * refp:.1f}% [{ref['id']}]; that price needs only "
                   f"{100 * imp:.1f}%. The gap is worth {100 * ev:+.2f}% of the money risked after fees [{evi['id']}].")
     else:
@@ -163,7 +163,7 @@ def pressure_test(pk: Dict[str, Any]) -> Dict[str, Any]:
     cons = [i for i in pk["items"] if i["kind"] == "conflict"]
     if cons:
         against.append(f"A signal points the other way: {cons[0]['value']} [{cons[0]['id']}].")
-    if o and ev is not None and ev > 0 and refp is not None and imp is not None:
+    if o and ref and ev is not None and ev > 0 and refp is not None and imp is not None:
         against.append(f"The whole edge is {100 * (refp - imp):.2f} points wide. If the true chance is {100 * imp:.1f}% and not {100 * refp:.1f}%, this price is worth nothing, "
                        f"and the reference is one book's estimate, not a fact [{ref['id']}].")
     if model and refp is not None and model["value"] is not None and float(model["value"]) < refp:
@@ -185,7 +185,7 @@ def pressure_test(pk: Dict[str, Any]) -> Dict[str, Any]:
             change.append(f"The price moves to {m['american']} or worse: there the expected value is gone [{mp['id']}].")
         else:
             change.append(f"The price improves past {m['american']}: only then is there expected value [{mp['id']}].")
-    if o and imp is not None and ev is not None and ev > 0:
+    if o and ref and imp is not None and ev is not None and ev > 0:
         change.append(f"The no-vig reference falls to {100 * imp:.1f}% or lower [{ref['id']}].")
     if not blocked:
         change.append("The price or the reference goes stale, or the game starts: the stake is withdrawn until both are verified again.")

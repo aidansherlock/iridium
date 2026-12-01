@@ -10,13 +10,13 @@ journal_context() One journal entry with the decision it came from and its Bet C
 """
 from __future__ import annotations
 
-from types import SimpleNamespace
 from typing import Any, Dict, List, Optional
 
 from ..config import Settings
 from ..core.odds import decimal_to_american
 from ..markets import bridge, book_name
 from ..markets.contracts import TIE_PAYOUT, push_probability
+from ..markets.view import OutcomeView
 from ..models import VenuePrice, parse_iso, utcnow
 
 
@@ -39,7 +39,7 @@ def whatif(last: Dict[str, Any], settings: Settings, selection_key: str) -> Dict
     three_way = sports.get(sport).three_way and pick["market"] == "h2h"
     p_tie = float((pick.get("contract") or {}).get("tie_probability") or 0.0)
     p_push = push_probability(sport, pick["market"], pick.get("point"))
-    ov = SimpleNamespace(fair=pick["fair_prob"], fair_source=pick["fair_source"], point=pick.get("point"), name=pick["side"])
+    ov = OutcomeView(pick["side"], pick.get("point"), fair=pick["fair_prob"], fair_source=pick["fair_source"])
     p = float(pick["fair_prob"])
     mine = bridge.my_books(settings)
     rows: List[Dict[str, Any]] = []

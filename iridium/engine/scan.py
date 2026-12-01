@@ -189,8 +189,8 @@ def _pinnacle_history(history: List[Snapshot], devig_method: str, three_way: boo
 def _freshness(latest: Snapshot, now: datetime, settings: Settings) -> Dict[str, Any]:
     mts = (latest.event.commence - now).total_seconds() / 60.0
     pin = [q for q in latest.quotes if q.book == "pinnacle"]
-    ages = [q.age_minutes(now) for q in latest.quotes if q.ts is not None]
-    pin_ages = [q.age_minutes(now) for q in pin if q.ts is not None]
+    ages = [a for a in (q.age_minutes(now) for q in latest.quotes) if a is not None]
+    pin_ages = [a for a in (q.age_minutes(now) for q in pin) if a is not None]
     pf = mview.freshness(pin[0], now, settings, mts) if pin else None
     return {"captured_ts": latest.ts.isoformat(), "ingested_ts": latest.ingested_ts.isoformat() if latest.ingested_ts else None,
             "oldest_quote_min": (round(max(ages), 1) if ages else None), "newest_quote_min": (round(min(ages), 1) if ages else None),
@@ -226,9 +226,8 @@ def analyse_event(event: Event, history: List[Snapshot], profiles, settings: Set
 
         def best_lookup(s: Signal):
             mv = views.get(s.market)
-            if mv and s.side in mv.outcomes and mv.outcomes[s.side].best:
-                return mv.outcomes[s.side].best.decimal
-            return None
+            best = mv.outcomes[s.side].best if mv and s.side in mv.outcomes else None
+            return best.decimal if best else None
         ledger.log_many(signals, event.commence, fair_lookup, best_lookup)
     # evidence without a line (a totals lean, a pitcher-form total) was formed against the current main line: bind it there
     # explicitly, so it can never be pooled with evidence about another number
@@ -264,9 +263,9 @@ def analyse_event(event: Event, history: List[Snapshot], profiles, settings: Set
         for m, mv in views.items():
             for name, ov in mv.outcomes.items():
                 prob = board_mod.decided_prob(model_out, m, name, event.home, event.away)
-                if prob is None:
-                    continue
                 tri = model_out.side_triple(m, name, event.home, event.away)
+                if prob is None or tri is None:
+                    continue
                 ev_view.forecasts.append({"market": m, "side": name, "point": ov.point, "prob": prob, "p_win": tri.win, "p_loss": tri.loss, "p_push": tri.push,
                                           "basis": "P(win | decided)", "status": model_out.status, "confidence": model_out.confidence})
     return ev_view, signals, picks
@@ -511,7 +510,7 @@ def run_scan(settings: Settings, store: Store, sport_keys: Optional[List[str]] =
             errors.append(f"grading: {e}")
     credits = None
     if mode == "live" and hasattr(provider, "odds"):
-        credits = getattr(provider.odds, "remaining", None)
+        credits = getattr(getattr(provider, "odds"), "remaining", None)
         health["credits"]["remaining_after"] = credits
         health["credits"]["used"] = (estimate["remaining"] - credits) if (credits is not None and estimate["remaining"] is not None) else None
     user = {"bankroll": settings.bankroll, "unit_size": getattr(settings, "unit_size", round(settings.bankroll * 0.01, 2)),
