@@ -23,7 +23,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 from ..core import devig as devig_mod
 from ..models import Event, Quote, Snapshot
@@ -308,7 +308,7 @@ def clock_error(source_ts: Optional[datetime], captured_ts: Optional[datetime], 
     return ""
 
 
-def freshness(q: Quote, now: datetime, settings, minutes_to_start: Optional[float]) -> Dict[str, object]:
+def freshness(q: Quote, now: datetime, settings, minutes_to_start: Optional[float]) -> Dict[str, Any]:
     """Status and both ages of a quote: when the PRICE last changed (source clock) and when its AVAILABILITY was last
     verified (capture clock). Both must be inside the limits for the quote to be usable. A book clock later than our
     capture or evaluation time, or a capture time later than the evaluation time (beyond CLOCK_SKEW_SEC), is a data

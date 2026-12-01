@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field
-from typing import Callable, Dict, List, Optional, Sequence
+from typing import Any, Callable, Dict, List, Optional, Sequence
 
 from ..core.prob import Triple, matrix_cover_triple, matrix_over_triple, normal_cover_triple, normal_over_triple
 
@@ -200,7 +200,7 @@ def clamp(x: float, lo: float, hi: float) -> float:
 # SportSpec
 # ----------------------------------------------------------------------------
 
-ModelFn = Callable[[Dict[str, float], Dict[str, float], Dict[str, object]], ModelOutput]
+ModelFn = Callable[[Dict[str, float], Dict[str, float], Dict[str, Any]], ModelOutput]
 
 
 @dataclass

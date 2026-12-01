@@ -15,7 +15,7 @@ regulation ties split with a slight lean to the better team (OT/SO).
 """
 from __future__ import annotations
 
-from typing import Dict
+from typing import Any, Dict
 
 from .base import ModelOutput, SportSpec, clamp, matrix_cover_triple, matrix_outcomes, matrix_over_triple, poisson_matrix, stat
 
@@ -84,7 +84,7 @@ def _g(d: Dict[str, float], key: str, default: float) -> float:
         return default
 
 
-def model(home: Dict[str, float], away: Dict[str, float], ctx: Dict[str, object]) -> ModelOutput:
+def model(home: Dict[str, float], away: Dict[str, float], ctx: Dict[str, Any]) -> ModelOutput:
     used, notes = {}, []
 
     def lam(off: Dict[str, float], dfn: Dict[str, float], label: str, home_side: bool) -> float:

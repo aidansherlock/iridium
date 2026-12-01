@@ -26,7 +26,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 from datetime import date, datetime
-from typing import Dict, List, Optional, Sequence, Tuple, Union
+from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 from ..core import decay
 
@@ -47,7 +47,7 @@ class Observation:
     line: Optional[float] = None       # the prop/total line that game, if any
     opponent: Optional[str] = None
     home: Optional[bool] = None
-    meta: Dict[str, object] = field(default_factory=dict)
+    meta: Dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass
@@ -91,7 +91,7 @@ class TrendReport:
     def _f(x: Optional[float]) -> str:
         return "n/a" if x is None else (f"{x:.3f}" if abs(x) < 1 else f"{x:.2f}")
 
-    def to_dict(self) -> Dict[str, object]:
+    def to_dict(self) -> Dict[str, Any]:
         return self.__dict__.copy()
 
 
@@ -185,7 +185,7 @@ def analyze(
     )
 
 
-def compare(home: TrendReport, away: TrendReport, higher_is_better: Optional[bool] = True) -> Dict[str, object]:
+def compare(home: TrendReport, away: TrendReport, higher_is_better: Optional[bool] = True) -> Dict[str, Any]:
     """Which side has the edge on this stat right now, and how big is it?"""
     if home.weighted_mean is None or away.weighted_mean is None:
         return {"edge": None, "favours": None}

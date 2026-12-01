@@ -24,7 +24,7 @@ Twenty-five individually capped 3% stakes are not a 3% portfolio risk.
 """
 from __future__ import annotations
 
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 from ..config import Settings
 from ..markets import book_class, bridge
@@ -39,11 +39,11 @@ def limits_for(settings: Settings) -> Dict[str, float]:
     return {k: float(user.get(k, v) or v) for k, v in DEFAULT_LIMITS.items()}
 
 
-def _empty() -> Dict[str, object]:
+def _empty() -> Dict[str, Any]:
     return {"total": 0.0, "by_event": {}, "by_team": {}, "by_venue": {}, "n": 0}
 
 
-def _tally(out: Dict[str, object], rows) -> None:
+def _tally(out: Dict[str, Any], rows) -> None:
     for r in rows:
         st = float(r["stake"] or 0)
         if st <= 0:
@@ -58,12 +58,12 @@ def _tally(out: Dict[str, object], rows) -> None:
             out["by_venue"][r["venue"]] = out["by_venue"].get(r["venue"], 0.0) + st
 
 
-def open_exposure(store, environment: str) -> Dict[str, object]:
+def open_exposure(store, environment: str) -> Dict[str, Any]:
     """Money at risk right now, by scope. The top-level figures ARE the actual scope (pending journal bets); the paper scope
     rides along under `paper` for display and is never part of the allocation."""
-    out: Dict[str, object] = _empty()
+    out: Dict[str, Any] = _empty()
     out["scope"] = "actual"
-    paper: Dict[str, object] = _empty()
+    paper: Dict[str, Any] = _empty()
     try:
         _tally(out, store.query("SELECT event_id, side, venue, stake, market FROM journal WHERE result='PENDING' AND environment=?", (environment,)))
         _tally(paper, store.query("SELECT event_id, side, venue, stake, market FROM paper_orders WHERE status='open' AND environment=? AND run_id=?", (environment, environment)))
@@ -73,7 +73,7 @@ def open_exposure(store, environment: str) -> Dict[str, object]:
     return out
 
 
-def _requote(p: Pick, budget: float, settings: Settings, caps_room_venue: Dict[str, float]) -> Optional[Dict[str, object]]:
+def _requote(p: Pick, budget: float, settings: Settings, caps_room_venue: Dict[str, float]) -> Optional[Dict[str, Any]]:
     """The order `budget` buys for this pick, at the best venue AT THAT SIZE among the usable venues the user can use.
     Returns None for a pick without a priced venue."""
     if p.best_venue is None or p.fair_prob is None:
@@ -101,7 +101,7 @@ def _requote(p: Pick, budget: float, settings: Settings, caps_room_venue: Dict[s
     return q
 
 
-def allocate(picks: List[Pick], settings: Settings, open_: Optional[Dict[str, object]] = None) -> Dict[str, object]:
+def allocate(picks: List[Pick], settings: Settings, open_: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     lim = limits_for(settings)
     bank = float(settings.bankroll or 0)
     caps = {"total": bank * lim["max_exposure_pct"], "event": bank * lim["max_event_exposure_pct"], "team": bank * lim["max_team_exposure_pct"], "venue": bank * lim["max_venue_exposure_pct"]}

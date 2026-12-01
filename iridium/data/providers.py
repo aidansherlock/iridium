@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import logging
 from datetime import date, datetime, timedelta, timezone
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 from .. import sports
 from ..config import Settings
@@ -154,7 +154,7 @@ class LiveProvider(Provider):
         self._snap_cache: Dict[str, Snapshot] = {}
         self._kalshi_markets: Optional[list] = None
         self._poly_markets: Optional[list] = None
-        self.league_states: Dict[str, Dict[str, Dict[str, object]]] = {}   # sport -> league key -> {status, events, error}
+        self.league_states: Dict[str, Dict[str, Dict[str, Any]]] = {}   # sport -> league key -> {status, events, error}
 
     def _league_keys(self, sport: str) -> List[str]:
         """Odds API keys to scan for a sport. Wildcards (tennis_*) are resolved from the live sports list."""
@@ -184,7 +184,7 @@ class LiveProvider(Provider):
         from .http import HttpError
         leagues = self._league_keys(sport)
         out: List[Event] = []
-        states: Dict[str, Dict[str, object]] = {}
+        states: Dict[str, Dict[str, Any]] = {}
         self.league_states[sport] = states
         horizon = utcnow() + timedelta(hours=self.settings.scan_hours_ahead)
         for lk in leagues:

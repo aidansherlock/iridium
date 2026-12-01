@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import date, datetime
-from typing import Dict, List, Optional, Sequence, Union
+from typing import Any, Dict, List, Optional, Sequence, Union
 
 from ..core import decay
 
@@ -58,7 +58,7 @@ class MatchupReport:
     cover_pct_decayed: Optional[float]
     over_pct_decayed: Optional[float]
     usable: bool                      # enough fresh evidence to be a signal at all
-    games: List[Dict[str, object]] = field(default_factory=list)
+    games: List[Dict[str, Any]] = field(default_factory=list)
     notes: List[str] = field(default_factory=list)
 
     def summary(self) -> str:

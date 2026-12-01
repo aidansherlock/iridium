@@ -16,7 +16,7 @@ Margin is treated as Normal with SD 13.5 (NFL) / 16.5 (college).
 """
 from __future__ import annotations
 
-from typing import Dict, List
+from typing import Any, Dict, List
 
 from .base import ModelOutput, SportSpec, StatDef, clamp, margin_to_prob, stat
 
@@ -129,7 +129,7 @@ def _g(d: Dict[str, float], key: str, default: float) -> float:
 
 
 def make_model(spec_key: str):
-    def model(home: Dict[str, float], away: Dict[str, float], ctx: Dict[str, object]) -> ModelOutput:
+    def model(home: Dict[str, float], away: Dict[str, float], ctx: Dict[str, Any]) -> ModelOutput:
         spec = SPEC_NFL if spec_key == "nfl" else SPEC_NCAAF
         used = {}
         notes = []

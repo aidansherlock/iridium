@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import json
 from datetime import datetime, timedelta
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 from .. import sports
 from ..config import Settings
@@ -65,13 +65,13 @@ GAME_OVER_HOURS = 4.0          # a game this long past its start should have a f
 PROVIDER_SCORES_DAYS = 3       # the Odds API scores endpoint reaches back at most 3 days
 
 
-def unresolved_items(store: Store, environment: str, now: Optional[datetime] = None) -> Dict[str, object]:
+def unresolved_items(store: Store, environment: str, now: Optional[datetime] = None) -> Dict[str, Any]:
     """Pending journal bets, open paper orders and ungraded decisions whose game should be over but has no final score,
     each with an explicit state: `awaiting_score` (the next scan can still fetch it) or `score_unavailable` (older than the
     provider reaches; needs an audited manual settlement or a manual score)."""
     now = now or utcnow()
     from ..models import parse_iso
-    out: Dict[str, object] = {"n": 0, "journal": [], "paper": [], "decisions": 0, "as_of": now.isoformat(),
+    out: Dict[str, Any] = {"n": 0, "journal": [], "paper": [], "decisions": 0, "as_of": now.isoformat(),
                               "states": {"awaiting_score": "the game is over but no final score has arrived yet; the next scan fetches scores up to 3 days back",
                                          "score_unavailable": "older than the provider's 3-day score window; settle the bet manually (every manual settlement is recorded in the correction history) or enter the score"}}
     def state(commence: datetime) -> Optional[str]:
@@ -115,7 +115,7 @@ def settle_decisions(store: Store, environment: str, run_id: Optional[str] = Non
     return n
 
 
-def regrade_event(store: Store, settings: Settings, event_id: str, note: str = "corrected score") -> Dict[str, object]:
+def regrade_event(store: Store, settings: Settings, event_id: str, note: str = "corrected score") -> Dict[str, Any]:
     """Audited re-grade after a score correction: every ledger row, decision, paper order and journal entry graded under
     an older result version is graded again under the current one; the previous outcome and P&L are kept in the audit."""
     import json
@@ -125,7 +125,7 @@ def regrade_event(store: Store, settings: Settings, event_id: str, note: str = "
     if not ev or not res or not version:
         return {"event_id": event_id, "regraded": 0, "note": "no final score"}
     spec = sports.get(ev.sport)
-    changes: List[Dict[str, object]] = []
+    changes: List[Dict[str, Any]] = []
     for env in ("live", "demo"):
         led = Ledger(store, env, float(getattr(settings, "close_window_min", 180.0)))
         for rid in led.events_graded_under_other_result_version(event_id, version):
@@ -156,7 +156,7 @@ def regrade_event(store: Store, settings: Settings, event_id: str, note: str = "
     return {"event_id": event_id, "result_version": version, "regraded": len(changes), "changes": changes}
 
 
-def last_settlement(store: Store, environment: Optional[str] = None) -> Optional[Dict[str, object]]:
+def last_settlement(store: Store, environment: Optional[str] = None) -> Optional[Dict[str, Any]]:
     q, args = "SELECT * FROM settlements", []
     if environment:
         q += " WHERE environment=?"

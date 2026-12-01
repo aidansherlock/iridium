@@ -11,7 +11,7 @@ Covers: EPL, MLS, La Liga, Bundesliga, Serie A, Champions League (configurable).
 """
 from __future__ import annotations
 
-from typing import Dict
+from typing import Any, Dict
 
 from .base import ModelOutput, SportSpec, clamp, matrix_cover_triple, matrix_outcomes, matrix_over_triple, poisson_matrix, stat
 
@@ -76,7 +76,7 @@ def _g(d: Dict[str, float], key: str, default: float) -> float:
         return default
 
 
-def model(home: Dict[str, float], away: Dict[str, float], ctx: Dict[str, object]) -> ModelOutput:
+def model(home: Dict[str, float], away: Dict[str, float], ctx: Dict[str, Any]) -> ModelOutput:
     used, notes = {}, []
     lg = (LEAGUE_GPG_HOME + LEAGUE_GPG_AWAY) / 2.0
     h_att = _g(home, "xg_for_pg", _g(home, "gf_pg", lg)) / lg

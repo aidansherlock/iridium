@@ -19,7 +19,7 @@ nudge (MLB home teams win ~53-54%).
 """
 from __future__ import annotations
 
-from typing import Dict
+from typing import Any, Dict
 
 from .base import (ModelOutput, SportSpec, clamp, inv_logit, logit, normal_cdf, pythagorean, stat)
 
@@ -156,7 +156,7 @@ def _g(d: Dict[str, float], key: str, default: float) -> float:
         return default
 
 
-def model(home: Dict[str, float], away: Dict[str, float], ctx: Dict[str, object]) -> ModelOutput:
+def model(home: Dict[str, float], away: Dict[str, float], ctx: Dict[str, Any]) -> ModelOutput:
     """Expected runs -> Pythagenpat win probability, with starting pitchers."""
     used: Dict[str, float] = {}
     notes = []

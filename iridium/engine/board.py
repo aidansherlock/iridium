@@ -27,7 +27,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 from ..config import Settings
 from ..markets import book_class, bridge
@@ -53,7 +53,7 @@ class Board:
     note: str = ""
     eligibility_counts: Dict[str, int] = field(default_factory=dict)
     policy_version: str = POLICY_VERSION
-    portfolio: Dict[str, object] = field(default_factory=dict)
+    portfolio: Dict[str, Any] = field(default_factory=dict)
 
     @property
     def eligible(self) -> List[Pick]:
@@ -63,7 +63,7 @@ class Board:
     def watch(self) -> List[Pick]:
         return [p for p in self.picks if p.eligibility != "eligible"]
 
-    def to_dict(self) -> Dict[str, object]:
+    def to_dict(self) -> Dict[str, Any]:
         return {"picks": [p.to_dict() for p in self.picks], "tier_counts": self.tier_counts, "note": self.note,
                 "eligibility_counts": self.eligibility_counts, "policy_version": self.policy_version,
                 "n_eligible": len(self.eligible), "n_watch": len(self.watch), "portfolio": self.portfolio}
@@ -179,7 +179,7 @@ def _tier(conf: float, psr: float, ev: float, elig: str, s: Settings) -> Optiona
     return None
 
 
-def assemble(picks: List[Pick], settings: Settings, open_exposure: Optional[Dict[str, object]] = None) -> Board:
+def assemble(picks: List[Pick], settings: Settings, open_exposure: Optional[Dict[str, Any]] = None) -> Board:
     from . import portfolio as portfolio_mod
     order = {"A": 0, "B": 1, "C": 2}
     # one pick per exact selection (event, market, side, signed line): different lines are different contracts
@@ -216,7 +216,7 @@ def assemble(picks: List[Pick], settings: Settings, open_exposure: Optional[Dict
     return Board(chosen, counts, note, ecounts, POLICY_VERSION, summary)
 
 
-def offer_now(v: Dict[str, object], settings: Settings, now: datetime, mts: Optional[float]) -> tuple:
+def offer_now(v: Dict[str, Any], settings: Settings, now: datetime, mts: Optional[float]) -> tuple:
     """One stored quote (a pick's venue or a game's book quote) as it stands at `now`: (offer, reason codes). Status and
     both ages are measured at the evaluation time, never copied from the scan, so a price from two days ago cannot read
     "just now". `v` carries venue (or book), verification, source_ts and captured_ts."""
@@ -250,7 +250,7 @@ def offer_now(v: Dict[str, object], settings: Settings, now: datetime, mts: Opti
             "stale_after_min": round(stale, 1), "expire_after_min": round(expire, 1)}, reasons
 
 
-def venue_now(v: Optional[Dict[str, object]], settings: Settings, now: datetime, mts: Optional[float]) -> Optional[Dict[str, object]]:
+def venue_now(v: Optional[Dict[str, Any]], settings: Settings, now: datetime, mts: Optional[float]) -> Optional[Dict[str, Any]]:
     """A copy of a stored venue quote with its status and ages re-read at `now` (the scan's own status is kept as scan_status)."""
     if not v:
         return v
@@ -265,7 +265,7 @@ def venue_now(v: Optional[Dict[str, object]], settings: Settings, now: datetime,
     return out
 
 
-def model_sides(e: Dict[str, object]) -> Dict[str, Dict[str, Dict[str, object]]]:
+def model_sides(e: Dict[str, Any]) -> Dict[str, Dict[str, Dict[str, Any]]]:
     """The model's estimate for every quoted side of a stored game, from that scan's own model record and on the ONE basis
     the no-vig reference uses: P(win | decided), with the push leg beside it. The Research table reads this, the board's
     model_prob and the model signal are built from the same legs, so one scan cannot show two different model numbers."""
@@ -277,7 +277,7 @@ def model_sides(e: Dict[str, object]) -> Dict[str, Dict[str, Dict[str, object]]]
     mo = ModelOutput(home_prob=m.get("home_prob"), away_prob=m.get("away_prob"), draw_prob=m.get("draw_prob") or 0.0,
                      over_triple=tri(m.get("total_triple")), cover_triple=tri(m.get("spread_triple")))
     home, away = e["event"]["home"], e["event"]["away"]
-    out: Dict[str, Dict[str, Dict[str, object]]] = {}
+    out: Dict[str, Dict[str, Dict[str, Any]]] = {}
     for market, mv in (e.get("markets") or {}).items():
         for side in mv.get("sides") or {}:
             prob = decided_prob(mo, market, side, home, away)
@@ -288,7 +288,7 @@ def model_sides(e: Dict[str, object]) -> Dict[str, Dict[str, Dict[str, object]]]
     return out
 
 
-def project_event(e: Dict[str, object], settings: Settings, now: Optional[datetime] = None) -> Dict[str, object]:
+def project_event(e: Dict[str, Any], settings: Settings, now: Optional[datetime] = None) -> Dict[str, Any]:
     """What a stored game looks like NOW, for Research: whether it has started, every book quote's status and age at the
     evaluation time, and the model's sides on the reference's basis. The scan record is untouched. A fixture sample is read
     at its own fixed as_of (reproducible, labelled "sample"); every other game at the wall clock."""
@@ -296,8 +296,8 @@ def project_event(e: Dict[str, object], settings: Settings, now: Optional[dateti
     now = now or (parse_iso(fixed) if fixed else utcnow())
     commence = parse_iso(e["event"]["commence"]) if e["event"].get("commence") else None
     mts = (commence - now).total_seconds() / 60.0 if commence else None
-    markets: Dict[str, object] = {}
-    pins: List[Dict[str, object]] = []
+    markets: Dict[str, Any] = {}
+    pins: List[Dict[str, Any]] = []
     for m, mv in (e.get("markets") or {}).items():
         sides = {}
         for name, s in (mv.get("sides") or {}).items():
@@ -319,7 +319,7 @@ def project_event(e: Dict[str, object], settings: Settings, now: Optional[dateti
 
 
 # ---------------------------------------------------------------- read-time status projection
-def project_status(d: Dict[str, object], settings: Settings, now: Optional[datetime] = None) -> Dict[str, object]:
+def project_status(d: Dict[str, Any], settings: Settings, now: Optional[datetime] = None) -> Dict[str, Any]:
     """What a stored decision looks like NOW: the snapshot is untouched; ages and kickoff are re-evaluated on read.
     `d` is a Pick.to_dict() payload."""
     now = now or utcnow()
@@ -329,7 +329,7 @@ def project_status(d: Dict[str, object], settings: Settings, now: Optional[datet
     started = mts is not None and mts <= 0
     if started:
         reasons.append("event_started")
-    out: Dict[str, object] = {"as_of": now.isoformat(), "minutes_to_start": (round(mts, 1) if mts is not None else None)}
+    out: Dict[str, Any] = {"as_of": now.isoformat(), "minutes_to_start": (round(mts, 1) if mts is not None else None)}
     v = d.get("best_venue")
     if v:
         out["offer"], offer_reasons = offer_now(v, settings, now, mts)

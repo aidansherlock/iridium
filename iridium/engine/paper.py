@@ -19,7 +19,7 @@ after a decision's cutoff can reach it. It runs in its own replay run id and nev
 from __future__ import annotations
 
 from datetime import datetime, timedelta
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 from .. import sports
 from ..config import Settings
@@ -95,7 +95,7 @@ def settle(store: Store, environment: str, run_id: Optional[str] = None, regrade
     return n
 
 
-def report(store: Store, environment: str, run_id: Optional[str] = None, sport: Optional[str] = None, limit: int = 200) -> Dict[str, object]:
+def report(store: Store, environment: str, run_id: Optional[str] = None, sport: Optional[str] = None, limit: int = 200) -> Dict[str, Any]:
     run_id = run_id or environment
     q, args = "SELECT * FROM paper_orders WHERE environment=? AND run_id=?", [environment, run_id]
     if sport:
@@ -126,7 +126,7 @@ CLV_BOOT_RESAMPLES = 2000
 CLV_BOOT_SEED = 20261125
 
 
-def close_report(store: Store, environment: str, run_id: Optional[str] = None, sport: Optional[str] = None) -> Dict[str, object]:
+def close_report(store: Store, environment: str, run_id: Optional[str] = None, sport: Optional[str] = None) -> Dict[str, Any]:
     """CLV vs the close for paper orders, read from each order's linked decision. Only close_status='qualified' counts
     (the same meaning the signal ledger uses); orders without a linked decision or a qualified close stay unknown."""
     run_id = run_id or environment
@@ -139,7 +139,7 @@ def close_report(store: Store, environment: str, run_id: Optional[str] = None, s
     rows = store.query(q, args)
     xs = sorted(float(r["clv_points"]) for r in rows if r["close_status"] == "qualified" and r["clv_points"] is not None)
     n = len(xs)
-    out: Dict[str, object] = {"n_orders": len(rows), "n_with_qualified_close": n, "mean_clv_points": None, "median_clv_points": None,
+    out: Dict[str, Any] = {"n_orders": len(rows), "n_with_qualified_close": n, "mean_clv_points": None, "median_clv_points": None,
                               "beat_close_share": None, "ci95": None, "ci95_status": "not enough data", "ci_min_n": CLV_CI_MIN_N}
     if not n:
         return out
@@ -161,7 +161,7 @@ SETTLE_LAG_HOURS = 3.5      # a result becomes available this long after the sta
 
 
 def simulate(store: Store, settings: Settings, environment: str, run_id: str, hours_before: float = 3.0, sport: Optional[str] = None,
-             now: Optional[datetime] = None, settle_lag_hours: float = SETTLE_LAG_HOURS) -> Dict[str, object]:
+             now: Optional[datetime] = None, settle_lag_hours: float = SETTLE_LAG_HOURS) -> Dict[str, Any]:
     """Replay the policy on ONE clock. Every game yields two moments: its decision cutoff (start minus `hours_before`) and
     its settlement (start plus `settle_lag_hours`). The moments are walked in time order, so at each decision only games
     that could already be over have freed their capital; overlapping games share the same exposure limits, and a result
@@ -227,8 +227,8 @@ def simulate(store: Store, settings: Settings, environment: str, run_id: str, ho
     return out
 
 
-def _run_exposure(store: Store, environment: str, run_id: str) -> Dict[str, object]:
-    out: Dict[str, object] = {"total": 0.0, "by_event": {}, "by_team": {}, "by_venue": {}, "n": 0}
+def _run_exposure(store: Store, environment: str, run_id: str) -> Dict[str, Any]:
+    out: Dict[str, Any] = {"total": 0.0, "by_event": {}, "by_team": {}, "by_venue": {}, "n": 0}
     for r in store.query("SELECT event_id, side, venue, stake, market FROM paper_orders WHERE status='open' AND environment=? AND run_id=?", (environment, run_id)):
         st = float(r["stake"] or 0)
         out["total"] += st

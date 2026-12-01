@@ -16,7 +16,7 @@ import json
 import logging
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 from .. import __version__, sports
 from ..config import Settings
@@ -43,20 +43,20 @@ class LiveUnavailable(RuntimeError):
 class EventView:
     event: Event
     snapshot_count: int
-    markets: Dict[str, object]                 # summarised market view for the UI
+    markets: Dict[str, Any]                 # summarised market view for the UI
     signals: List[Signal]
-    confluence: List[Dict[str, object]]
-    trend_table: Dict[str, object]
-    matchup_info: Dict[str, object]
-    model: Optional[Dict[str, object]]
-    pinnacle_history: Dict[str, List[Dict[str, object]]]   # market -> [{ts, side: fair...}]
-    windows: Dict[str, object] = field(default_factory=dict)   # L10 / ATS / O-U / H2H brief for both teams (Stat Tracker)
-    props: Dict[str, object] = field(default_factory=dict)     # player props fetched for this game (demo: generated)
-    freshness: Dict[str, object] = field(default_factory=dict) # quote ages / status for the latest snapshot
-    coverage: Dict[str, object] = field(default_factory=dict)  # which inputs were available for this game
-    forecasts: List[Dict[str, object]] = field(default_factory=list)   # this scan's model forecast per exact side (stored by run_scan, not sent to the UI)
+    confluence: List[Dict[str, Any]]
+    trend_table: Dict[str, Any]
+    matchup_info: Dict[str, Any]
+    model: Optional[Dict[str, Any]]
+    pinnacle_history: Dict[str, List[Dict[str, Any]]]   # market -> [{ts, side: fair...}]
+    windows: Dict[str, Any] = field(default_factory=dict)   # L10 / ATS / O-U / H2H brief for both teams (Stat Tracker)
+    props: Dict[str, Any] = field(default_factory=dict)     # player props fetched for this game (demo: generated)
+    freshness: Dict[str, Any] = field(default_factory=dict) # quote ages / status for the latest snapshot
+    coverage: Dict[str, Any] = field(default_factory=dict)  # which inputs were available for this game
+    forecasts: List[Dict[str, Any]] = field(default_factory=list)   # this scan's model forecast per exact side (stored by run_scan, not sent to the UI)
 
-    def to_dict(self) -> Dict[str, object]:
+    def to_dict(self) -> Dict[str, Any]:
         return {
             "event": self.event.to_dict(), "snapshot_count": self.snapshot_count, "markets": self.markets,
             "signals": [s.to_dict() for s in self.signals], "confluence": self.confluence, "trend_table": self.trend_table,
@@ -78,16 +78,16 @@ class ScanResult:
     graded_results: int = 0
     errors: List[str] = field(default_factory=list)
     credits_remaining: Optional[int] = None
-    user: Dict[str, object] = field(default_factory=dict)      # bankroll / unit size / my books used for this scan
+    user: Dict[str, Any] = field(default_factory=dict)      # bankroll / unit size / my books used for this scan
     scan_id: Optional[int] = None
-    settlement: Dict[str, object] = field(default_factory=dict)
-    data_health: Dict[str, object] = field(default_factory=dict)
+    settlement: Dict[str, Any] = field(default_factory=dict)
+    data_health: Dict[str, Any] = field(default_factory=dict)
 
     @property
     def environment(self) -> str:
         return self.mode
 
-    def to_dict(self) -> Dict[str, object]:
+    def to_dict(self) -> Dict[str, Any]:
         pins = sorted([s for s in self.signals if s.family == "pinnacle"], key=lambda s: -s.score)
         board = self.board.to_dict()
         for p in board["picks"]:
@@ -134,12 +134,12 @@ def apply_user_settings(settings: Settings, store: Store) -> Settings:
     return s
 
 
-def _summarise_markets(views: Dict[str, mview.MarketView], now: datetime, settings: Settings, commence: Optional[datetime] = None) -> Dict[str, object]:
+def _summarise_markets(views: Dict[str, mview.MarketView], now: datetime, settings: Settings, commence: Optional[datetime] = None) -> Dict[str, Any]:
     from ..core.odds import decimal_to_american
     from ..markets import book_class, book_name
     mts = (commence - now).total_seconds() / 60.0 if commence else None
 
-    def q_dict(q) -> Dict[str, object]:
+    def q_dict(q) -> Dict[str, Any]:
         f = mview.freshness(q, now, settings, mts)
         return {"book": q.book, "name": book_name(q.book), "class": book_class(q.book), "decimal": q.decimal,
                 "american": decimal_to_american(q.decimal) if q.decimal > 1 else None, "point": q.point,
@@ -147,7 +147,7 @@ def _summarise_markets(views: Dict[str, mview.MarketView], now: datetime, settin
                 "age_min": (round(q.age_minutes(now), 1) if q.ts else None), "status": f["status"], "verification": q.verification, "size": q.size,
                 "contract_id": q.contract_id, "tie_rule": q.tie_rule, "stale_after_min": f["stale_after_min"]}
 
-    out: Dict[str, object] = {}
+    out: Dict[str, Any] = {}
     for m, mv in views.items():
         sides = {}
         for name, ov in mv.outcomes.items():
@@ -164,12 +164,12 @@ def _summarise_markets(views: Dict[str, mview.MarketView], now: datetime, settin
     return out
 
 
-def _pinnacle_history(history: List[Snapshot], devig_method: str, three_way: bool) -> Dict[str, List[Dict[str, object]]]:
-    out: Dict[str, List[Dict[str, object]]] = {}
+def _pinnacle_history(history: List[Snapshot], devig_method: str, three_way: bool) -> Dict[str, List[Dict[str, Any]]]:
+    out: Dict[str, List[Dict[str, Any]]] = {}
     for s in history:
         vs = mview.all_markets(s, devig_method, three_way)
         for m, mv in vs.items():
-            row: Dict[str, object] = {"ts": s.ts.isoformat()}
+            row: Dict[str, Any] = {"ts": s.ts.isoformat()}
             for name, ov in mv.outcomes.items():
                 if ov.fair_source == "pinnacle" and ov.fair is not None:
                     row[name] = round(ov.fair, 4)
@@ -186,7 +186,7 @@ def _pinnacle_history(history: List[Snapshot], devig_method: str, three_way: boo
     return out
 
 
-def _freshness(latest: Snapshot, now: datetime, settings: Settings) -> Dict[str, object]:
+def _freshness(latest: Snapshot, now: datetime, settings: Settings) -> Dict[str, Any]:
     mts = (latest.event.commence - now).total_seconds() / 60.0
     pin = [q for q in latest.quotes if q.book == "pinnacle"]
     ages = [q.age_minutes(now) for q in latest.quotes if q.ts is not None]
@@ -303,7 +303,7 @@ def grade_pending(store: Store, ledger: Ledger, provider: Optional[Provider], no
 class CreditsReserve(RuntimeError):
     """A live scan would spend the Odds API credits below the configured reserve. Carries the estimate."""
 
-    def __init__(self, estimate: Dict[str, object]):
+    def __init__(self, estimate: Dict[str, Any]):
         super().__init__(f"the scan needs about {estimate['total']} credits; {estimate['remaining']} remain and the reserve is {estimate['reserve']}")
         self.estimate = estimate
 
@@ -311,7 +311,7 @@ class CreditsReserve(RuntimeError):
 SCORES_CREDITS_PER_LEAGUE = 2       # /scores with daysFrom costs 2 per call (the-odds-api.com/liveapi/guides/v4, read 2026-10-31)
 
 
-def estimate_credits(settings: Settings, store: Store, sport_keys: Optional[List[str]] = None, mode: Optional[str] = None) -> Dict[str, object]:
+def estimate_credits(settings: Settings, store: Store, sport_keys: Optional[List[str]] = None, mode: Optional[str] = None) -> Dict[str, Any]:
     """What the next scan will cost in Odds API credits, before any request is made: one credit per region per market per
     league for odds, plus the scores call per league. Player props are fetched on demand and are not included."""
     mode = mode or settings.mode()
@@ -419,7 +419,7 @@ def run_scan(settings: Settings, store: Store, sport_keys: Optional[List[str]] =
     all_signals: List[Signal] = []
     all_picks: List[board_mod.Pick] = []
     errors: List[str] = []
-    health: Dict[str, object] = {"provider": provider.name, "sports": {}, "credits": {"estimated": estimate["total"], "remaining_before": estimate["remaining"], "reserve": estimate["reserve"]}}
+    health: Dict[str, Any] = {"provider": provider.name, "sports": {}, "credits": {"estimated": estimate["total"], "remaining_before": estimate["remaining"], "reserve": estimate["reserve"]}}
     # results first (so grading below can use them); after days offline, reach back as far as the provider allows (3 days)
     if mode == "live":
         pending_age = _pending_result_age_days(store, environment, now)
@@ -433,7 +433,7 @@ def run_scan(settings: Settings, store: Store, sport_keys: Optional[List[str]] =
             except Exception as e:
                 errors.append(f"results {sk}: {e}")
     for sk in sport_keys:
-        sh: Dict[str, object] = {"events": 0, "analysed": 0, "errors": 0, "status": "ok"}
+        sh: Dict[str, Any] = {"events": 0, "analysed": 0, "errors": 0, "status": "ok"}
         health["sports"][sk] = sh
         try:
             events = provider.events(sk)
@@ -502,7 +502,7 @@ def run_scan(settings: Settings, store: Store, sport_keys: Optional[List[str]] =
     n_orders = paper_mod.place_from_board(store, environment, environment, scan_id, board.picks, board.policy_version, settings=settings)
     board.portfolio["paper_orders_opened"] = n_orders
     gc = gr = 0
-    settlement: Dict[str, object] = {}
+    settlement: Dict[str, Any] = {}
     if ledger and settle:
         try:
             settlement = settle_mod.settle_all(store, settings, environment, now, note=f"scan {scan_id}")
@@ -534,7 +534,7 @@ def run_scan(settings: Settings, store: Store, sport_keys: Optional[List[str]] =
     return res
 
 
-def weekly_ledger_export(store: Store, settings: Settings, environment: str) -> Optional[Dict[str, object]]:
+def weekly_ledger_export(store: Store, settings: Settings, environment: str) -> Optional[Dict[str, Any]]:
     """After a LIVE scan, write the tester's weekly Ledger export if they opted in and the last one is a week old.
     Off by default; never on demo or replay; a failure here never fails the scan."""
     if environment != "live":

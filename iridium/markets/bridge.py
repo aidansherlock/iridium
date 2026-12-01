@@ -19,7 +19,7 @@ The Venue Bridge: every pick is priced at EVERY venue we can see, then at the ve
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 from ..config import Settings
 from ..core import ev as ev_mod
@@ -86,7 +86,7 @@ def venue_prices(ov: OutcomeView, settings: Settings, now: Optional[datetime] = 
     return out
 
 
-def _status_reason(v: VenuePrice, f: Dict[str, object]) -> str:
+def _status_reason(v: VenuePrice, f: Dict[str, Any]) -> str:
     if v.quote_status == "fresh":
         return ""
     if v.quote_status == "unverified":
@@ -130,7 +130,7 @@ def usable(v: VenuePrice) -> bool:
     return v.quote_status == "fresh" and v.fee_known
 
 
-def _reference(ov: OutcomeView, settings: Settings, now: datetime, mts: Optional[float]) -> Dict[str, object]:
+def _reference(ov: OutcomeView, settings: Settings, now: datetime, mts: Optional[float]) -> Dict[str, Any]:
     cls = "sharp" if ov.fair_source == "pinnacle" else "soft"
     stale, expire = freshness_limits(settings, cls, "feed", mts)
     age = (now - ov.ref_ts).total_seconds() / 60.0 if ov.ref_ts else None
@@ -138,7 +138,7 @@ def _reference(ov: OutcomeView, settings: Settings, now: datetime, mts: Optional
     return {"status": status, "age_min": (round(age, 1) if age is not None else None), "source": ov.fair_source, "stale_after_min": round(stale, 1), "expire_after_min": round(expire, 1)}
 
 
-def _ev_and_plan(ov: OutcomeView, v: VenuePrice, settings: Settings, p_tie: float, three_way: bool, p_push: float = 0.0) -> Dict[str, object]:
+def _ev_and_plan(ov: OutcomeView, v: VenuePrice, settings: Settings, p_tie: float, three_way: bool, p_push: float = 0.0) -> Dict[str, Any]:
     """Net EV per unit staked and the UNCONSTRAINED Kelly plan at this venue's all-in price, with the contract's own tie / push
     cash flows. The reference is P(win | decided). A sportsbook refunds a push, so the EV scales by the decided mass and Kelly's
     decided-probability formulation is unchanged. A venue CONTRACT settles its tie / push state by its declared rule (a YES share
@@ -170,7 +170,7 @@ def _ev_and_plan(ov: OutcomeView, v: VenuePrice, settings: Settings, p_tie: floa
 
 
 def best_for(ov: OutcomeView, settings: Settings, now: Optional[datetime] = None, commence: Optional[datetime] = None,
-             sport: str = "", three_way: bool = False) -> Dict[str, object]:
+             sport: str = "", three_way: bool = False) -> Dict[str, Any]:
     """Best price anywhere, best USABLE price (fresh, verified, fee known, at the venues you use), EV, stake, reasons.
 
     The stake is the unconstrained quarter-Kelly amount at the verified all-in cost at size; the portfolio step
@@ -180,7 +180,7 @@ def best_for(ov: OutcomeView, settings: Settings, now: Optional[datetime] = None
     p_tie = tie_probability(sport, ov_market(ov), three_way) if sport else 0.0
     p_push = push_probability(sport, ov_market(ov), ov.point) if sport else 0.0
     reasons: List[str] = []
-    result: Dict[str, object] = {"all": [], "allowed": [], "best": None, "best_anywhere": None, "ev": None, "edge": None, "kelly_pct": 0.0, "stake": 0.0,
+    result: Dict[str, Any] = {"all": [], "allowed": [], "best": None, "best_anywhere": None, "ev": None, "edge": None, "kelly_pct": 0.0, "stake": 0.0,
                                  "stake_note": "", "price_note": "", "ev_anywhere": None, "reasons": reasons,
                                  "min_price_decimal": (1.0 / ov.fair) if ov.fair else None, "freshness": {"reference": _reference(ov, settings, now, mts)},
                                  "full_kelly": 0.0, "quantity": None}
@@ -297,7 +297,7 @@ def ov_market(ov: OutcomeView) -> str:
 
 
 # ------------------------------------------------------------------ one reconciled quote at the FINAL size
-def quote_at_size(v: VenuePrice, budget: float, settings: Settings, fair: float, p_tie: float = 0.0, p_push: float = 0.0) -> Dict[str, object]:
+def quote_at_size(v: VenuePrice, budget: float, settings: Settings, fair: float, p_tie: float = 0.0, p_push: float = 0.0) -> Dict[str, Any]:
     """The order that `budget` actually buys at this venue, solved so that quantity x price + fee <= budget:
     quantity, average price over the book, the venue fee at THAT quantity (nonlinear, rounded the venue's way), the total debit,
     the net EV and edge at the all-in cost per share, the shortfall when the book is thinner than the budget, and whether the

@@ -19,7 +19,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 from .. import sports
 from ..config import Settings
@@ -36,9 +36,9 @@ class BacktestResult:
     signals: int
     graded_close: int
     graded_results: int
-    overall: Dict[str, object]
-    by_type: List[Dict[str, object]]
-    by_tier: Dict[str, Dict[str, object]] = field(default_factory=dict)
+    overall: Dict[str, Any]
+    by_type: List[Dict[str, Any]]
+    by_tier: Dict[str, Dict[str, Any]] = field(default_factory=dict)
     excluded: Dict[str, int] = field(default_factory=dict)
     environment: str = "replay"
     hours_before: float = 3.0

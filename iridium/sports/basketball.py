@@ -13,7 +13,7 @@ advantage, with rest adjustments. Margin ~ Normal(sd 12 / 10.5 / 11).
 """
 from __future__ import annotations
 
-from typing import Dict, List
+from typing import Any, Dict, List
 
 from .base import ModelOutput, SportSpec, StatDef, clamp, margin_to_prob, stat
 
@@ -110,7 +110,7 @@ def _g(d: Dict[str, float], key: str, default: float) -> float:
 
 
 def make_model(spec_key: str):
-    def model(home: Dict[str, float], away: Dict[str, float], ctx: Dict[str, object]) -> ModelOutput:
+    def model(home: Dict[str, float], away: Dict[str, float], ctx: Dict[str, Any]) -> ModelOutput:
         spec = {"nba": SPEC_NBA, "wnba": SPEC_WNBA, "ncaamb": SPEC_NCAAMB}[spec_key]
         used, notes = {}, []
         league_pace = {"nba": 99.0, "wnba": 96.0, "ncaamb": 68.0}[spec_key]

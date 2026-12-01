@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import json
 import logging
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 from ..data.http import Http
 
@@ -74,7 +74,7 @@ class Notifier:
             results["none"] = "no alert channel configured (set NTFY_TOPIC, PUSHOVER_*, or TELEGRAM_* in .env)"
         return results
 
-    def alert_board(self, picks: List[Pick], all_picks: Optional[List[Pick]] = None) -> Dict[str, object]:
+    def alert_board(self, picks: List[Pick], all_picks: Optional[List[Pick]] = None) -> Dict[str, Any]:
         """Alert on TRANSITIONS, once each: a selection becoming eligible (at or above ALERT_MIN_TIER), and a selection that was
         alerted leaving eligibility or materially changing (stake or price moved by 25% or more). Every alert key expires at
         kickoff, so a game never alerts again after it starts."""

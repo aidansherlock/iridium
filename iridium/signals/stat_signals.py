@@ -7,7 +7,7 @@ reported (so you can see it) but it does not become a signal.
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 from ..models import Event, Signal
 from ..sports.base import ModelOutput, SportSpec
@@ -54,10 +54,10 @@ def _report(spec: SportSpec, prof: TeamProfile, key: str) -> Optional[trends.Tre
 
 # ---------------------------------------------------------------------------- trend family
 
-def evaluate_trends(spec: SportSpec, event: Event, home: TeamProfile, away: TeamProfile, now: datetime) -> Tuple[List[Signal], Dict[str, object]]:
+def evaluate_trends(spec: SportSpec, event: Event, home: TeamProfile, away: TeamProfile, now: datetime) -> Tuple[List[Signal], Dict[str, Any]]:
     """Return trend signals plus a 'trend table' (every driver stat, both teams) for display."""
     out: List[Signal] = []
-    table: Dict[str, object] = {"home": {}, "away": {}, "drivers": []}
+    table: Dict[str, Any] = {"home": {}, "away": {}, "drivers": []}
     side_score = 0.0
     side_weight = 0.0
     tot_score = 0.0
@@ -134,9 +134,9 @@ def evaluate_trends(spec: SportSpec, event: Event, home: TeamProfile, away: Team
 
 # ---------------------------------------------------------------------------- matchup family
 
-def evaluate_matchups(spec: SportSpec, event: Event, home: TeamProfile, away: TeamProfile, now: datetime) -> Tuple[List[Signal], Dict[str, object]]:
+def evaluate_matchups(spec: SportSpec, event: Event, home: TeamProfile, away: TeamProfile, now: datetime) -> Tuple[List[Signal], Dict[str, Any]]:
     out: List[Signal] = []
-    info: Dict[str, object] = {}
+    info: Dict[str, Any] = {}
     games = list({(str(g.when)[:10], g.home, g.away): g for g in home.games + away.games}.values())   # same game from both schedules counts once
     h2h = mu.head_to_head(home.team, away.team, games, home.asof, spec.half_life_days, home.season_start, spec.season_penalty)
     info["h2h"] = {"summary": h2h.summary(), "n": h2h.n, "effective_n": h2h.effective_n, "freshness": h2h.freshness, "label": h2h.freshness_label,
@@ -189,7 +189,7 @@ def evaluate_model(spec: SportSpec, event: Event, home: TeamProfile, away: TeamP
     Every side gets its OWN leg of the model's win/loss/push triple (Under is never 1 - Over; the away spread is never
     the home spread). A model with missing required inputs (confidence below `min_confidence`) is still reported for
     research, but it emits no signal and is flagged `watch_data`."""
-    ctx: Dict[str, object] = {k: v for k, v in lines.items() if v is not None}
+    ctx: Dict[str, Any] = {k: v for k, v in lines.items() if v is not None}
     try:
         mo = spec.model(home.model_inputs(), away.model_inputs(), ctx)
     except Exception as e:  # a model must never crash a scan

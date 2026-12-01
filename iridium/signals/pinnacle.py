@@ -38,7 +38,7 @@ the observation interval and its largest gap, a chart-quality grade and a verdic
 from __future__ import annotations
 
 from datetime import datetime, timedelta
-from typing import Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from ..core.odds import fmt_american
 from ..markets import view as mview
@@ -143,7 +143,7 @@ class PinnacleSignalEngine:
         comp: Dict[str, float] = {k: 0.0 for k in COMPONENT_MAX}
         flags: List[str] = []
         steps: List[str] = []
-        ev: Dict[str, object] = {"market": market, "side": side, "snapshots": len(snaps), "pinnacle_points": len(pin), "score_kind": "movement score (descriptive)"}
+        ev: Dict[str, Any] = {"market": market, "side": side, "snapshots": len(snaps), "pinnacle_points": len(pin), "score_kind": "movement score (descriptive)"}
         event = snaps[-1].event
         hours_to_start = (event.commence - now).total_seconds() / 3600.0
         ev["hours_to_start"] = round(hours_to_start, 2)
@@ -294,7 +294,7 @@ class PinnacleSignalEngine:
 
     # ------------------------------------------------------------------ the story (odds-movement read-out)
     def _story(self, market: str, side: str, pin, latest, score: float, tier: str, now: datetime, hours_to_start: float,
-               net_units: float, flags: List[str], snaps: List[Snapshot]) -> Dict[str, object]:
+               net_units: float, flags: List[str], snaps: List[Snapshot]) -> Dict[str, Any]:
         """Reads the Pinnacle odds path the way a bettor reads an odds-movement chart."""
         path = [{"ts": t.isoformat(), "source_ts": src.isoformat() if src else None, "american": fmt_american(dec), "decimal": dec, "point": pt, "fair": round(f, 4)} for (t, f, pt, dec, src) in pin]
         units = [0.0] + [self._units(market, side, pin[i], pin[i + 1]) for i in range(len(pin) - 1)]

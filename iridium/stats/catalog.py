@@ -4,7 +4,7 @@ sport?": used by the dashboard, the docs generator, and the trend engine.
 """
 from __future__ import annotations
 
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 from .. import sports
 from ..sports.base import StatDef
@@ -22,7 +22,7 @@ def find(sport: str, key: str) -> Optional[StatDef]:
     return next((s for s in for_sport(sport) if s.key == key), None)
 
 
-def as_rows(sport: str) -> List[Dict[str, object]]:
+def as_rows(sport: str) -> List[Dict[str, Any]]:
     return [
         {"key": s.key, "label": s.label, "entity": s.entity, "category": s.category,
          "higher_is_better": s.higher_is_better, "unit": s.unit, "source": s.source, "description": s.description}
@@ -30,7 +30,7 @@ def as_rows(sport: str) -> List[Dict[str, object]]:
     ]
 
 
-def coverage_summary() -> Dict[str, object]:
+def coverage_summary() -> Dict[str, Any]:
     out = {}
     for k, spec in sports.SPECS.items():
         cats = spec.stats_by_category()

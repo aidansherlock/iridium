@@ -28,7 +28,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 from ..data.store import Store
 from ..models import Signal, parse_iso, selection_key, utcnow
@@ -202,7 +202,7 @@ class Ledger:
         """A reliability callable frozen at `as_of` for a replay decision."""
         return lambda sport, family, type_: self.multiplier(sport, family, type_, as_of)
 
-    def report(self, sport: Optional[str] = None) -> List[Dict[str, object]]:
+    def report(self, sport: Optional[str] = None) -> List[Dict[str, Any]]:
         """Reliability table for the dashboard / CLI (this environment)."""
         q = "SELECT DISTINCT sport, family, type, flags FROM signal_ledger WHERE environment=? AND run_id=?"
         args: List[object] = [self.environment, self.run_id]
@@ -211,7 +211,7 @@ class Ledger:
             args.append(sport)
         rows = self.store.query(q, args)
         seen = set()
-        out: List[Dict[str, object]] = []
+        out: List[Dict[str, Any]] = []
         for r in rows:
             keys = [(r["sport"], r["family"], r["type"])]
             if r["family"] == "pinnacle":
@@ -225,7 +225,7 @@ class Ledger:
         out.sort(key=lambda d: (d["sport"], d["family"], -(d["n_fired"] or 0)))
         return out
 
-    def by_tier(self, sport: Optional[str] = None) -> List[Dict[str, object]]:
+    def by_tier(self, sport: Optional[str] = None) -> List[Dict[str, Any]]:
         """Hit rates of Pinnacle signals by strength bucket: the honest 'how often does an 80+ signal beat the close?'."""
         rows = self._rated_rows(sport)
         buckets = [("EXCEPTIONAL", 85, 1000), ("ELITE", 80, 85), ("STRONG", 65, 80), ("NOTABLE", 50, 65), ("WEAK", 0, 50)]
@@ -235,7 +235,7 @@ class Ledger:
             out.append({"tier": name, **_bucket_stats(sub)})
         return out
 
-    def by_rating(self, sport: Optional[str] = None, thresholds=(86, 85, 84, 80, 75, 70)) -> List[Dict[str, object]]:
+    def by_rating(self, sport: Optional[str] = None, thresholds=(86, 85, 84, 80, 75, 70)) -> List[Dict[str, Any]]:
         """Cumulative hit rates by rating ('86 and over: 4-0'), the way a bettor asks the question. Cumulative buckets
         OVERLAP by construction; `bands()` gives the disjoint version. Pending games are listed, not counted."""
         rows = self._rated_rows(sport)
@@ -245,7 +245,7 @@ class Ledger:
             out.append({"threshold": t, "label": f"{t}+", **_bucket_stats(sub)})
         return out
 
-    def bands(self, sport: Optional[str] = None, edges=(86, 84, 80, 70, 0)) -> List[Dict[str, object]]:
+    def bands(self, sport: Optional[str] = None, edges=(86, 84, 80, 70, 0)) -> List[Dict[str, Any]]:
         """Disjoint rating bands (86+, 84-85, 80-83, 70-79, under 70) with Wilson intervals."""
         rows = self._rated_rows(sport)
         out = []
@@ -257,13 +257,13 @@ class Ledger:
             top = lo
         return out
 
-    def rated_picks(self, sport: Optional[str] = None, min_score: float = 70, limit: int = 40) -> List[Dict[str, object]]:
+    def rated_picks(self, sport: Optional[str] = None, min_score: float = 70, limit: int = 40) -> List[Dict[str, Any]]:
         """The rows behind the hit rates: one row per exact selection as it FIRST fired, newest first."""
         rows = [r for r in self._rated_rows(sport) if r["score"] >= min_score]
         rows.sort(key=lambda r: (r["commence"] or "", r["score"]), reverse=True)
         return rows[:limit]
 
-    def _rated_rows(self, sport: Optional[str]) -> List[Dict[str, object]]:
+    def _rated_rows(self, sport: Optional[str]) -> List[Dict[str, Any]]:
         """Pinnacle rows in this environment, one per exact selection (event, market, side, signed line).
         Each row is the first firing of that selection; results are never transferred between lines."""
         q = "SELECT event_id, sport, market, side, point, score, clv_points, close_status, close_reason, result, commence, fired_at, selection_key, pin_fair_at_fire, best_decimal_at_fire FROM signal_ledger WHERE family='pinnacle' AND environment=? AND run_id=?"
@@ -271,7 +271,7 @@ class Ledger:
         if sport:
             q += " AND sport=?"
             args.append(sport)
-        out: List[Dict[str, object]] = []
+        out: List[Dict[str, Any]] = []
         names: Dict[str, tuple] = {}
         for r in self.store.query(q, args):
             d = dict(r)
@@ -284,7 +284,7 @@ class Ledger:
             out.append(d)
         return out
 
-    def overall(self, sport: Optional[str] = None) -> Dict[str, object]:
+    def overall(self, sport: Optional[str] = None) -> Dict[str, Any]:
         q = "SELECT clv_points, result, family, close_status, fired_at FROM signal_ledger WHERE environment=? AND run_id=?"
         args: List[object] = [self.environment, self.run_id]
         if sport:
@@ -305,7 +305,7 @@ class Ledger:
             "win_rate": (sum(1 for x in results if x == "WIN") / len(results)) if results else None,
         }
 
-    def recent(self, limit: int = 100, sport: Optional[str] = None) -> List[Dict[str, object]]:
+    def recent(self, limit: int = 100, sport: Optional[str] = None) -> List[Dict[str, Any]]:
         q = "SELECT * FROM signal_ledger WHERE environment=? AND run_id=?"
         args: List[object] = [self.environment, self.run_id]
         if sport:
@@ -332,7 +332,7 @@ def _wilson(k: int, n: int, z: float = 1.96) -> Optional[Dict[str, float]]:
     return {"lo": max(0.0, centre - half), "hi": min(1.0, centre + half)}
 
 
-def _bucket_stats(sub: List[Dict[str, object]]) -> Dict[str, object]:
+def _bucket_stats(sub: List[Dict[str, Any]]) -> Dict[str, Any]:
     res = [r for r in sub if r["result"] in ("WIN", "LOSS")]
     wins = sum(1 for r in res if r["result"] == "WIN")
     graded = [r["clv_points"] for r in sub if r["clv_points"] is not None and r.get("clv_available")]
