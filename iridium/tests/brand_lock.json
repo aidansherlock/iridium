@@ -5046,6 +5046,7 @@
 "f5d2287694a0c57b"
 ]
 },
+"core_colour_map": "export const C = {canvas: \"#0A0D13\", panel: \"#11161F\", elevated: \"#182030\", selected: \"#212B3D\", line: \"#395574\", line2: \"#4A6A8C\", t1: \"#F5F9FF\", t2: \"#BBCADD\", t3: \"#8FA7C4\", context: \"#A8C7E8\",\n  cyan: \"#38DDF8\", blue: \"#5C9DFF\", violet: \"#B29AFF\", volt: \"#C6F432\", good: \"#3CE1AF\", warn: \"#FFD166\", bad: \"#FF7E97\", onBright: \"#07111F\", white: \"#FFFFFF\"};",
 "css_lines": [
 "009ef3ca6c6a0651",
 "00b1773574f7cbcf",

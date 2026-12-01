@@ -5,7 +5,8 @@ The brand lock: no colour and no font changes.
 is what the app looked like, not what this branch made of it. The tests say:
 
   * every `@font-face` rule and every `:root` block in app.css is there word for word, and no other one was added;
-  * the WebGL background (flow.js) is byte for byte the same file, with its two colour vectors;
+  * the WebGL background (flow.js) is byte for byte the same file, with its two colour vectors, and the colour map in
+    core.js (C) is the same object;
   * a line that is new in app.css, in a script or in the page shell brings no font family, no font face and no colour written
     as a number (#hex, rgb(), hsl()): a new rule is styled with the tokens and classes that already exist.
 """
@@ -64,6 +65,15 @@ def test_the_webgl_background_is_the_same_file():
     flow = text(STATIC / "js" / "flow.js")
     assert hashlib.sha256(flow.encode("utf-8")).hexdigest() == SNAP["flow_sha256"]
     assert "vec3(56.0, 221.0, 248.0)" in flow and "vec3(178.0, 154.0, 255.0)" in flow
+
+
+def test_the_colour_map_the_charts_read_is_what_it_was():
+    # core.js keeps the same colours as the stylesheet tokens in one object, C, for the charts and the canvas
+    core = text(STATIC / "js" / "core.js")
+    found = re.search(r"(?ms)^export const C = \{.*?\};", core)
+    assert found and found.group(0) == SNAP["core_colour_map"]
+    for pair in ('canvas: "#0A0D13"', 'panel: "#11161F"', 'line: "#395574"', 't1: "#F5F9FF"'):
+        assert pair in SNAP["core_colour_map"], pair
 
 
 def test_a_new_style_rule_brings_no_colour_and_no_font():
