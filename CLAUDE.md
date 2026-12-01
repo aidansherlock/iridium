@@ -25,7 +25,7 @@ promises profit. Version 0.11.0. Python standard library only: no runtime depend
 
 ## Open decisions (do not act on these without Aidan)
 
-- **The rest of the props line.** The licence gate reached `master` on 30 November 2026 (three commits brought over from the props line, at Aidan's word). The props work itself (`ui-props-trust`) is being replayed onto `master` one phase at a time on the branch `props-on-master` (folder `iridium-props-replay`), never merged in one piece: the two lines clash in 20 files. Phases 0 to 3 are replayed there (fixtures, names and the player crosswalk, the credit planner, props in the quote pipeline). Aidan's decision of 1 December 2026: the app fetches nflverse files only when he asks, never when it starts; the later props commit that moves that fetch to the start (`6d8119c`) must not be replayed as written. Still to decide: whether `prop_quotes` is sealed like `quotes` (today a replayed sweep deletes and rewrites its own rows).
+- **The rest of the props line.** The licence gate reached `master` on 30 November 2026 (three commits brought over from the props line, at Aidan's word). The props work itself (`ui-props-trust`) is being replayed onto `master` one phase at a time on the branch `props-on-master` (folder `iridium-props-replay`), never merged in one piece: the two lines clash in 20 files. Phases 0 to 3 are replayed there (fixtures, names and the player crosswalk, the credit planner, props in the quote pipeline). Aidan's decision of 1 December 2026: the app fetches nflverse files only when he asks, never when it starts; the later props commit that moves that fetch to the start (`6d8119c`) must not be replayed as written. Aidan's decision of 1 December 2026: `prop_quotes` is sealed like `quotes`; a sweep sent again under the same id is left as first recorded.
 - **Crash reporting.** Sentry and PostHog are not installed. They would add a dependency and send testers' data off their machines.
 - **Stale limit.** Today: stale at 30 minutes, expired at 90 (`config.py`). The plan's target is a refusal past 10 minutes before a game.
 - **Unused reference math.** `contract_ev`, `breakeven_prob`, `kelly_fraction_contract` in `iridium/core` are called by nothing; live contract pricing is in `iridium/markets/bridge.py`.
@@ -44,7 +44,7 @@ promises profit. Version 0.11.0. Python standard library only: no runtime depend
 
 ## Standards (targets unless marked met)
 
-- **Tests:** `python -m pytest -q` green before every commit (met: 492 passing on `master`, 520 on `props-on-master`, 1 December 2026). Every money function has at least one hand-computed test (met for `iridium/core` and `iridium/markets/bridge.py`).
+- **Tests:** `python -m pytest -q` green before every commit (met: 492 passing on `master`, 532 on `props-on-master`, 1 December 2026). Every money function has at least one hand-computed test (met for `iridium/core` and `iridium/markets/bridge.py`).
 - **Types:** zero Pyright errors in the app outside `iridium/tests` (met). The tests are a target.
 - **Speed:** main content in 2.5 s, click response in 200 ms, layout shift 0.1 or less.
 - **Reading:** text contrast 4.5:1, icons and chart lines 3:1, taps 24 px (44 pt on phones), inputs 16 px on phones, visible focus rings.

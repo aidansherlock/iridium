@@ -22,6 +22,16 @@ A focused visual edit from the interface design brief of 30 November 2026: the d
 
 **Judge.** `python -m pytest -q`: 403 passed (383 before the rebase onto Fix 6 and Fix 7). `docs/qa/desk/verify.mjs` against a private demo copy: 37 checks, all passing (the served font and its weights, tabular figures and right alignment at 100% and at 200% zoom, a long event name, negative, zero and unavailable figures, a stale quote with an unknown fee, the empty filtered list and its reset, tab order and focus rings, the disclosure's expanded state, table semantics, contrast of at least 4.5:1, every outside request blocked, the phone card and receipt). Not run: the older browser suites (`docs/qa/signature`, `interaction_qa.py`, `improve`, `newuser`, `type/shots.mjs`); their selectors (`tr[data-key]`, `aria-selected`, `.lq .facts`, the EV figure's weight) were kept, and `type/shots.mjs` will now report IBM Plex Sans where it expects Geist.
 
+## Prop prices are sealed (1 December 2026, branch `props-on-master`)
+
+**What was open.** Prop prices went into `prop_quotes`, a table the ledger seal did not cover. A sweep sent again under the same id deleted its rows and wrote them again, so a recorded prop price could be replaced.
+
+**What changed.** Aidan's decision: `prop_quotes` is under the same seal as `quotes`. No field of a recorded prop price can be changed and no row can be deleted. A sweep sent again under the same id is left as first recorded. A new sweep is added beside the old one, as before.
+
+**Judge.** `iridium/tests/test_prop_quotes_sealed.py`, 12 tests; 11 failed before the change. Three deliberate breaks each make at least one test fail. The suite passes (532, 3 expected failures). On a copy of a real database the upgrade leaves every row count unchanged and the 8 seal triggers become 10.
+
+**Still limited.** Sweep ids are written to the second, so two sweeps of one game inside the same second count as one and the second is not recorded.
+
 ## The props line, replayed onto master: Phase 2 and Phase 3 (1 December 2026, branch `props-on-master`)
 
 **Phase 2.** The credit planner for every prop call (`iridium/engine/propcredits.py`): the estimate is shown before a click spends anything, a request below the credits reserve is refused, and automated sweeps stay off unless a daily budget is set.
