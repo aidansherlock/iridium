@@ -113,7 +113,8 @@ def parse_rows(data: Dict[str, Any], sport: str, captured: datetime) -> Tuple[Li
 def _insert(store: Store, event: Event, sweep_id: str, rows: List[Dict[str, Any]], environment: str) -> None:
     now = utcnow().isoformat()
     with store.tx() as c:
-        c.execute("DELETE FROM prop_quotes WHERE event_id=? AND sweep_id=?", (event.id, sweep_id))          # a replayed sweep replaces itself
+        if c.execute("SELECT 1 FROM prop_quotes WHERE event_id=? AND sweep_id=? LIMIT 1", (event.id, sweep_id)).fetchone():
+            return                                      # prop_quotes is sealed: a sweep sent again under the same id stays as first recorded
         c.executemany("INSERT INTO prop_quotes(event_id, player_id, participant, market_key, stat, period, outcome, point, book, decimal, source_ts, captured_ts, ingested_ts, ts, "
                       "status, verification, fee_rate, contract_id, sweep_id, environment, entity, prop_key, flags) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                       [(event.id, r.get("player_id"), r["participant"], r["market_key"], r["stat"], r.get("period") or "full_game", r["outcome"], r.get("point"), r["book"], r["decimal"],

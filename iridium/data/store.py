@@ -149,6 +149,7 @@ GRADED: Dict[str, Tuple[str, ...]] = {
     "signal_ledger": ("close_status", "close_reason", "close_ts", "close_fair", "clv_points", "graded_at", "result", "rules_version", "result_version"),
     "paper_orders": ("status", "result", "profit", "settled_at", "result_version"),
     "quotes": (),
+    "prop_quotes": (),          # a prop price is a price: nothing in it is graded afterwards
 }
 
 MIGRATIONS: List[Tuple[str, str, str]] = [
