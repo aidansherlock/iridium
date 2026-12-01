@@ -106,7 +106,47 @@ def parse_rows(data: Dict[str, Any], sport: str, captured: datetime) -> Tuple[Li
                     continue
                 rows.append({"participant": str(who), "market_key": mk, "stat": stat, "period": period, "alt": alt, "outcome": side, "point": point, "book": book, "decimal": price,
                              "source_ts": mts, "captured_ts": cap, "verification": verification_of(str(book)), "status": "open"})
+    flag_rows(rows)
     return rows, dropped
+
+
+def flag_rows(rows: List[Dict[str, Any]]) -> None:
+    """Row flags, never a merge and never a drop:
+      no_side_not_offered / under_not_offered   the book quotes this player's Yes (Over) with no No (Under): one-sided
+      depth_level      an exchange lists several prices for one selection (its order book): the best is the quote, the rest are depth
+      duplicate_leg    a sportsbook lists the same leg twice in one market (two "No Touchdown" legs): a data error; none of them is used"""
+    legs: Dict[Tuple, List[Dict[str, Any]]] = {}
+    sides: Dict[Tuple, set] = {}
+    for r in rows:
+        legs.setdefault((r["book"], r["market_key"], r["participant"], r["outcome"], r["point"]), []).append(r)
+        sides.setdefault((r["book"], r["market_key"], r["participant"], r["point"]), set()).add(r["outcome"])
+    flags: Dict[int, List[str]] = {}
+    for group in legs.values():
+        if len(group) > 1:
+            if book_class(str(group[0]["book"])) == "exchange":
+                for r in sorted(group, key=lambda x: -x["decimal"])[1:]:
+                    flags.setdefault(id(r), []).append("depth_level")
+            else:
+                for r in group:
+                    flags.setdefault(id(r), []).append("duplicate_leg")
+    for r in rows:
+        have = sides[(r["book"], r["market_key"], r["participant"], r["point"])]
+        if r["outcome"] == "yes" and "no" not in have:
+            flags.setdefault(id(r), []).append("no_side_not_offered")
+        if r["outcome"] == "over" and "under" not in have:
+            flags.setdefault(id(r), []).append("under_not_offered")
+        r["flags"] = ",".join(flags[id(r)]) if id(r) in flags else None
+
+
+def add_prop_keys(event: Event, rows: List[Dict[str, Any]]) -> None:
+    """The canonical proposition key of every row (markets/propositions.py). A non-player entry (No Touchdown, a D/ST)
+    gets a key under its own name, so it is still a member of its market's field."""
+    from ..data import names as nm
+    from ..markets.propositions import from_quote
+    for r in rows:
+        who = r.get("player_id") or f"{r.get('entity') or 'entity'}:{nm.normalize(r['participant']).replace(' ', '_')}"
+        p = from_quote(event.id, who, r["stat"], r.get("period") or "full_game", r["outcome"], r.get("point"))
+        r["prop_key"] = p.key if p else None
 
 
 # ----------------------------------------------------------------------------- ingest
@@ -145,19 +185,12 @@ def bind(store: Store, event: Event, rows: List[Dict[str, Any]], source: str, le
 def ingest(store: Store, settings: Any, event: Event, data: Dict[str, Any], captured: datetime, sweep_id: str, source: str = "odds_api") -> Dict[str, Any]:
     rows, dropped = parse_rows(data, event.sport, captured)
     unbound = bind(store, event, rows, source)
-    for hook in INGEST_HOOKS:                          # later phases annotate rows (canonical keys, flags) before they are stored
-        hook(store, settings, event, rows)
+    add_prop_keys(event, rows)
     _insert(store, event, sweep_id, rows, event.environment or "live")
     out = {"event_id": event.id, "sweep_id": sweep_id, "captured": captured.isoformat(), "rows": len(rows), "dropped": dropped, "unbound": unbound,
            "books": sorted({r["book"] for r in rows}), "markets": sorted({r["market_key"] for r in rows})}
     _count_dropped(store, dropped)
-    for hook in AFTER_INGEST_HOOKS:                    # feed presence (which books and markets came and went)
-        hook(store, settings, event, rows, captured, sweep_id)
     return out
-
-
-INGEST_HOOKS: List[Any] = []
-AFTER_INGEST_HOOKS: List[Any] = []
 
 
 def _count_dropped(store: Store, dropped: Dict[str, int]) -> None:
@@ -183,6 +216,8 @@ def store_shape(store: Store, event: Event, markets: Dict[str, List[Dict[str, An
                 rows.append({"participant": r["player"], "market_key": mk, "stat": r.get("stat"), "period": "full_game", "outcome": side, "point": q.get("line"), "book": q.get("book"),
                              "decimal": float(q["decimal"]), "source_ts": q.get("source_ts"), "captured_ts": q.get("captured_ts") or captured.isoformat(), "verification": "feed", "status": "open"})
     bind(store, event, rows, source, league=f"demo:{event.sport}" if (event.environment == "demo") else None)
+    flag_rows(rows)
+    add_prop_keys(event, rows)
     _insert(store, event, sweep_id, rows, event.environment or "live")
     return len(rows)
 
@@ -213,7 +248,8 @@ def quote_dict(r: Dict[str, Any]) -> Dict[str, Any]:
 def research_markets(store: Store, event_id: str, as_of: Optional[datetime] = None) -> Dict[str, List[Dict[str, Any]]]:
     """{base market key: [one row per player]} for Over/Under props, alternates folded into the player's ladder."""
     from ..stats import props as props_mod
-    rows = [r for r in latest_rows(store, event_id, as_of) if r["outcome"] in ("over", "under") and r["entity"] == "player" and r["point"] is not None]
+    rows = [r for r in latest_rows(store, event_id, as_of) if r["outcome"] in ("over", "under") and r["entity"] == "player" and r["point"] is not None
+            and "depth_level" not in (r["flags"] or "") and "duplicate_leg" not in (r["flags"] or "")]
     names = _names(store, event_id)
     by: Dict[str, Dict[str, Dict[str, Any]]] = {}
     best: Dict[Tuple, Dict[str, Any]] = {}
@@ -244,6 +280,140 @@ def payload(store: Store, event_id: str) -> Dict[str, Any]:
     out = props_mod.props_payload(markets, "demo" if meta[0]["env"] == "demo" else "live", 0, fetched=parse_iso(meta[0]["fetched"]))
     out["sweeps"] = meta[0]["sweeps"]
     return out
+
+
+# ----------------------------------------------------------------------------- Yes/No markets
+def venue_fee(venue: str, price: float, settings: Any) -> Tuple[Optional[float], bool]:
+    """(fee per contract, known) at a prediction-market venue, from markets.bridge.contract_fee on a 100-contract order
+    (Kalshi rounds the fee up to the cent once per order). Unknown stays unknown: never zero. A sportsbook price has no fee."""
+    from ..markets.bridge import contract_fee
+    if str(venue) not in ("kalshi", "polymarket", "polymarket_us"):
+        return 0.0, True
+    fee = contract_fee("polymarket" if venue == "polymarket_us" else venue, price, settings, 100.0)
+    return (None, False) if fee is None else (fee / 100.0, True)
+
+
+def yesno_markets(store: Store, event_id: str, as_of: Optional[datetime] = None) -> Dict[str, List[Dict[str, Any]]]:
+    """{market key: [one row per player (or team entity)]} for Yes/No props, each with one entry per book holding its
+    Yes quote, its No quote or the note that no No side is offered. A "No Touchdown" outcome is not a row: it is the
+    field's complement and is listed under `field`."""
+    rows = [r for r in latest_rows(store, event_id, as_of) if r["outcome"] in ("yes", "no") and "depth_level" not in (r["flags"] or "")]
+    names = _names(store, event_id)
+    out: Dict[str, Dict[str, Dict[str, Any]]] = {}
+    field: Dict[str, List[Dict[str, Any]]] = {}
+    for r in rows:
+        base, period, _alt = split_key(r["market_key"])
+        mk = base if period == "full_game" else f"{base}_{period}"
+        if r["entity"] == "no_scorer":
+            field.setdefault(mk, []).append({"book": r["book"], "name": r["participant"], "decimal": r["decimal"], "outcome": r["outcome"]})
+            continue
+        who = r["player_id"] or r["participant"]
+        row = out.setdefault(mk, {}).setdefault(who, {"player": names.get(r["player_id"]) or r["participant"], "player_id": r["player_id"], "entity": r["entity"], "stat": r["stat"],
+                                                      "market": mk, "prop_key": None, "books": {}})
+        b = row["books"].setdefault(r["book"], {"book": r["book"], "name": book_name(r["book"]), "class": book_class(r["book"]), "yes": None, "no": None, "no_note": None, "flags": []})
+        q = dict(quote_dict(r), price=1.0 / r["decimal"], flags=r["flags"])
+        if r["outcome"] == "yes":
+            row["prop_key"] = row["prop_key"] or r["prop_key"]
+        if b[r["outcome"]] is None or (r["flags"] or "") == "":
+            b[r["outcome"]] = q
+        for f in (r["flags"] or "").split(","):
+            if f and f not in b["flags"]:
+                b["flags"].append(f)
+    result: Dict[str, List[Dict[str, Any]]] = {}
+    for mk, by in out.items():
+        lst = []
+        for row in by.values():
+            row["books"] = sorted(row["books"].values(), key=lambda b: b["name"])
+            for b in row["books"]:
+                if b["yes"] and not b["no"]:
+                    b["no_note"] = f"No side not offered at {b['name']} (as of {b['yes']['source_ts'] or 'an unknown book time'})"
+            row["field"] = field.get(mk, [])
+            lst.append(row)
+        result[mk] = sorted(lst, key=lambda r: (r["entity"] != "player", r["player"]))
+    return result
+
+
+def field_fair(rows: List[Dict[str, Any]], method: str = "power") -> Dict[str, float]:
+    """One book's first / last scorer market, vig removed ACROSS THE FIELD (exactly one outcome wins, "No Touchdown"
+    included): {participant: probability}, summing to 1. {} when the book's field has a duplicated leg (a data error)."""
+    yes = [r for r in rows if r["outcome"] == "yes" and "depth_level" not in (r.get("flags") or "")]
+    if not yes or any("duplicate_leg" in (r.get("flags") or "") for r in yes):
+        return {}
+    probs = devig([1.0 / float(r["decimal"]) for r in yes], method)
+    return {r["participant"]: p for r, p in zip(yes, probs)}
+
+
+ONE_SIDED = "One-sided market: no fair price"
+
+
+def annotate_yesno(view: Dict[str, List[Dict[str, Any]]], now: datetime, settings: Any, minutes_to_start: Optional[float]) -> Dict[str, List[Dict[str, Any]]]:
+    """Freshness on every Yes/No quote (the unchanged markets.view rules), the fee-adjusted price at a venue, the best
+    FRESH price per side, and, with PROP_PRICING=display, a vig-free probability with its source. Nothing here sizes a bet."""
+    from ..stats import props as props_mod
+    from ..stats.windows import FIELD_STATS
+    show_fair = pricing_mode(settings) == "display"
+    method = getattr(settings, "devig_method", "power")
+    for mk, rows in (view or {}).items():
+        for row in rows:
+            for b in row["books"]:
+                for side in ("yes", "no"):
+                    q = b[side]
+                    if not q:
+                        continue
+                    q["freshness"] = props_mod.quote_freshness(q, now, settings, minutes_to_start)
+                    if b["class"] == "prediction":
+                        fee, known = venue_fee(b["book"], q["price"], settings)
+                        q["fee"], q["fee_known"] = fee, known
+                        q["price_after_fee"] = (q["price"] + fee) if known else None
+                        q["decimal_after_fee"] = (1.0 / (q["price"] + fee)) if known and (q["price"] + fee) > 0 else None
+            for side in ("yes", "no"):
+                usable = [b[side] for b in row["books"] if b[side] and b[side]["freshness"]["status"] == "fresh" and "duplicate_leg" not in b["flags"]]
+                row["best_" + side] = max(usable, key=lambda q: q["decimal"]) if usable else None
+        if not show_fair or not rows:
+            continue
+        if rows[0]["stat"] in FIELD_STATS:
+            # one winner across the field: remove the vig across every outcome each book lists, then average the books
+            per_book: Dict[str, Dict[str, float]] = {}
+            books = sorted({b["book"] for row in rows for b in row["books"]})
+            for book in books:
+                legs = []
+                clean = True
+                for row in rows:
+                    b = next((x for x in row["books"] if x["book"] == book), None)
+                    if b and b["yes"]:
+                        clean = clean and "duplicate_leg" not in b["flags"] and b["yes"]["freshness"]["status"] == "fresh"
+                        legs.append({"participant": row["player"], "outcome": "yes", "decimal": b["yes"]["decimal"], "flags": None})
+                extra = [f for f in (rows[0].get("field") or []) if f["book"] == book and f["outcome"] == "yes"]
+                if len(extra) != 1 or not clean or book_class(book) == "prediction":
+                    continue                           # no "no scorer" outcome, a duplicated one, a stale leg or an indicative venue: this book's field is not used
+                legs.append({"participant": extra[0]["name"], "outcome": "yes", "decimal": extra[0]["decimal"], "flags": None})
+                per_book[book] = field_fair(legs, method)
+            for row in rows:
+                have = [b for b in sorted(per_book) if row["player"] in per_book[b]]
+                if not have:
+                    row["fair_note"] = "No fair price: no book lists a complete, fresh field for this market."
+                    continue
+                p = sum(per_book[b][row["player"]] for b in have) / len(have)
+                n_out = len(per_book[have[0]])
+                src = (f"{book_name(have[0])}, vig removed across the field of {n_out} outcomes" if len(have) == 1
+                       else f"{len(have)} books ({', '.join(sorted(book_name(b) for b in have))}), vig removed across the field")
+                row["fair"] = {"yes": p, "no": 1.0 - p, "source": src, "books": len(have)}
+                row["edge"] = {"yes": (p - 1.0 / row["best_yes"]["decimal"]) if row["best_yes"] else None, "no": None}
+            continue
+        for row in rows:
+            pairs: Dict[str, Dict[str, float]] = {}
+            for b in row["books"]:
+                for side in ("yes", "no"):
+                    q = b[side]
+                    if q and q["freshness"]["status"] == "fresh" and "duplicate_leg" not in b["flags"]:
+                        pairs.setdefault(b["book"], {})[side] = float(q["decimal"])
+            ref = reference_fair(pairs, "yes", method)
+            if ref is None:
+                row["fair_note"] = ONE_SIDED if not any(len(s) == 2 for s in pairs.values()) else FAIR_NOTE
+                continue
+            row["fair"] = {"yes": ref["prob"], "no": 1.0 - ref["prob"], "source": ref["source"], "books": len(ref["books"])}
+            row["edge"] = {side: ((row["fair"][side] - 1.0 / row["best_" + side]["decimal"]) if row["best_" + side] else None) for side in ("yes", "no")}
+    return view
 
 
 # ----------------------------------------------------------------------------- history

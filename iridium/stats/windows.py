@@ -40,8 +40,9 @@ STAT_CHIPS: Dict[str, Dict[str, List[Tuple[str, str]]]] = {
                        ("PA", "Pts + ast"), ("RA", "Reb + ast"), ("STL", "Steals"), ("BLK", "Blocks"), ("TO", "Turnovers"), ("MIN", "Minutes")]},
     "nfl": {
         "passer": [("PASS_YDS", "Passing yards"), ("PASS_TD", "Passing TDs"), ("CMP", "Completions"), ("ATT", "Pass attempts"), ("INT", "Interceptions"), ("RUSH_YDS", "Rushing yards")],
-        "rusher": [("RUSH_YDS", "Rushing yards"), ("RUSH_ATT", "Carries"), ("REC", "Receptions"), ("REC_YDS", "Receiving yards"), ("RUSH_REC_YDS", "Rush + rec yards"), ("TD", "Touchdowns")],
-        "receiver": [("REC", "Receptions"), ("REC_YDS", "Receiving yards"), ("TGT", "Targets"), ("TD", "Touchdowns"), ("RUSH_REC_YDS", "Rush + rec yards")],
+        "rusher": [("RUSH_YDS", "Rushing yards"), ("RUSH_ATT", "Carries"), ("REC", "Receptions"), ("REC_YDS", "Receiving yards"), ("RUSH_REC_YDS", "Rush + rec yards"), ("TD", "Touchdowns"),
+                   ("RUSH_TD", "Rushing TDs")],
+        "receiver": [("REC", "Receptions"), ("REC_YDS", "Receiving yards"), ("TGT", "Targets"), ("TD", "Touchdowns"), ("RUSH_REC_YDS", "Rush + rec yards"), ("REC_TD", "Receiving TDs")],
     },
     "nhl": {
         "skater": [("PTS", "Points"), ("G", "Goals"), ("A", "Assists"), ("SOG", "Shots on goal"), ("BLK", "Blocked shots"), ("PPP", "Power-play points"), ("TOI", "Ice time (min)")],
@@ -67,9 +68,36 @@ PROP_MARKETS: Dict[str, Dict[str, str]] = {
     "soccer": {"player_shots_on_target": "SOT", "player_shots": "SHOTS", "player_assists": "A"},
     "tennis": {},
 }
+# Yes/No, scorer and defensive markets (Phase 4). A Yes on a counting stat means "at least one" (markets/propositions.py).
+PROP_MARKETS["nfl"].update({
+    "player_anytime_td": "TD", "player_tds_over": "TD", "player_1st_td": "FIRST_TD", "player_last_td": "LAST_TD", "player_rush_tds": "RUSH_TD", "player_reception_tds": "REC_TD",
+    "player_pass_longest_completion": "PASS_LONG", "player_reception_longest": "REC_LONG", "player_rush_longest": "RUSH_LONG", "player_field_goals": "FG",
+    "player_kicking_points": "KICK_PTS", "player_sacks": "SACKS", "player_solo_tackles": "SOLO_TKL", "player_tackles_assists": "TKL_AST", "player_defensive_interceptions": "DEF_INT"})
+PROP_MARKETS["nba"].update({
+    "player_double_double": "DD", "player_triple_double": "TD3", "player_first_basket": "FIRST_BASKET", "player_first_team_basket": "FIRST_TEAM_BASKET",
+    "player_blocks_steals": "STOCKS", "player_frees_made": "FTM", "player_field_goals": "FGM", "player_points_q1": "PTS", "player_rebounds_q1": "REB", "player_assists_q1": "AST"})
+PROP_MARKETS["nhl"].update({"player_goal_scorer_anytime": "G", "player_goal_scorer_first": "FIRST_GOAL", "player_goal_scorer_last": "LAST_GOAL"})
+PROP_MARKETS["mlb"].update({"batter_first_home_run": "FIRST_HR", "batter_triples": "3B", "pitcher_record_a_win": "WIN"})
+PROP_MARKETS["soccer"].update({"player_goal_scorer_anytime": "G", "player_first_goal_scorer": "FIRST_GOAL", "player_last_goal_scorer": "LAST_GOAL",
+                               "player_to_receive_card": "CARD", "player_to_receive_red_card": "RED_CARD"})
+# markets with one winner across the whole field (plus "no scorer"): vig is removed across the field, not per player
+FIELD_STATS = {"FIRST_TD", "LAST_TD", "FIRST_GOAL", "LAST_GOAL", "FIRST_BASKET", "FIRST_TEAM_BASKET", "FIRST_HR"}
+# Yes/No markets on something that happens or not: no alternate ladder exists for them
+_NO_LADDER = FIELD_STATS | {"DD", "TD3", "WIN", "CARD", "RED_CARD"}
+for _sport, _map in PROP_MARKETS.items():
+    for _key, _stat in list(_map.items()):
+        if _stat not in _NO_LADDER and _key not in ("player_anytime_td", "player_goal_scorer_anytime") and not _key.endswith(("_alternate", "_q1")):
+            _map.setdefault(_key + "_alternate", _stat)          # an alternate ladder is the same stat at other lines; every rung is kept
 PROP_MARKETS["wnba"] = PROP_MARKETS["nba"]
 PROP_MARKETS["ncaamb"] = PROP_MARKETS["nba"]
 PROP_MARKETS["ncaaf"] = PROP_MARKETS["nfl"]
+# labels for stat codes that come from prop markets and have no game-log chip
+PROP_STAT_LABELS: Dict[str, str] = {
+    "TD": "Touchdowns", "FIRST_TD": "First touchdown", "LAST_TD": "Last touchdown", "RUSH_TD": "Rushing TDs", "REC_TD": "Receiving TDs", "PASS_LONG": "Longest completion",
+    "REC_LONG": "Longest reception", "RUSH_LONG": "Longest rush", "FG": "Field goals made", "KICK_PTS": "Kicking points", "SACKS": "Sacks", "SOLO_TKL": "Solo tackles",
+    "TKL_AST": "Tackles + assists", "DEF_INT": "Interceptions (defence)", "DD": "Double-double", "TD3": "Triple-double", "FIRST_BASKET": "First basket",
+    "FIRST_TEAM_BASKET": "First basket for his team", "STOCKS": "Blocks + steals", "FTM": "Free throws made", "FGM": "Field goals made", "G": "Goals", "FIRST_GOAL": "First goal",
+    "LAST_GOAL": "Last goal", "FIRST_HR": "First home run", "3B": "Triples", "WIN": "Pitcher records the win", "CARD": "To receive a card", "RED_CARD": "To receive a red card"}
 
 # What a one-click "fetch props" pulls by default (kept short: each market costs a credit per region).
 DEFAULT_PROP_MARKETS: Dict[str, List[str]] = {
@@ -102,7 +130,7 @@ PROP_SWEEP_MARKETS: Dict[str, List[str]] = {
 SPANNING_SEASONS = {"nba", "nhl", "ncaamb", "soccer"}      # 2025-26 style labels
 COUNT_STATS = {"H", "TB", "HR", "RBI", "R", "HRR", "1B", "2B", "BB", "SO", "SB", "K", "OUTS", "HA", "ER", "BBA", "PTS", "REB", "AST", "3PM", "PRA", "PR", "PA", "RA",
                "STL", "BLK", "TO", "PASS_TD", "CMP", "ATT", "INT", "RUSH_ATT", "REC", "TD", "TGT", "G", "A", "SOG", "PPP", "SAVES", "GA", "SA", "SHOTS", "SOT", "KP",
-               "ACES", "DF", "GW", "TG", "BPC"}
+               "ACES", "DF", "GW", "TG", "BPC", "RUSH_TD", "REC_TD", "FG", "KICK_PTS", "SACKS", "SOLO_TKL", "TKL_AST", "DEF_INT", "STOCKS", "FTM", "FGM", "3B"}
 
 
 def season_label(season_start: date, sport: str) -> str:
@@ -122,7 +150,7 @@ def stat_label(sport: str, key: str) -> str:
         for k, label in role_chips:
             if k == key:
                 return label
-    return key
+    return PROP_STAT_LABELS.get(key, key)
 
 
 # ----------------------------------------------------------------------------- small helpers

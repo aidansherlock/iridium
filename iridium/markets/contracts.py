@@ -64,6 +64,7 @@ class Contract:
     tick: Optional[float] = None
     min_qty: Optional[float] = None
     bind_reason: str = "bound"          # bound | ambiguous | unbound | no_start_time
+    prop: Optional[Any] = None          # a player prop's canonical proposition (markets.propositions.Proposition); None for game markets
 
     @property
     def selection_key(self) -> str:
@@ -108,6 +109,13 @@ def push_probability(sport: str, market: str, point: Optional[float]) -> float:
 
 def equivalent(a: Contract, b: Contract) -> Tuple[bool, List[str]]:
     """Do the two contracts pay out in the same states? Returns (equivalent, differences)."""
+    if a.prop is not None or b.prop is not None:
+        # player props: the same statement about the same player, or the reason they differ ("push state differs" for a
+        # whole-number sportsbook line against a venue rung). Game markets below are unchanged.
+        if a.prop is None or b.prop is None:
+            return False, ["different proposition"]
+        from .propositions import compare
+        return compare(a.prop, b.prop)
     diffs: List[str] = []
     if (a.event_id or "") != (b.event_id or "") or not a.event_id:
         diffs.append("different or unbound event")
