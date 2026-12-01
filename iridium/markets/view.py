@@ -103,6 +103,9 @@ def _pair_key(q: Quote, event: Event) -> Optional[float]:
     return canonical_line(q, event)
 
 
+DRAW_LABELS = {"draw", "tie", "x"}      # how a feed names the third outcome of a regulation-time line
+
+
 def _book_markets(quotes: List[Quote], three_way: bool, event: Event) -> Dict[str, List[MarketSide]]:
     """Group a market's quotes by book and by canonical line, keeping only complete, consistent sides."""
     by_book: Dict[str, Dict[Optional[float], List[Quote]]] = {}
@@ -111,11 +114,17 @@ def _book_markets(quotes: List[Quote], three_way: bool, event: Event) -> Dict[st
             continue
         by_book.setdefault(q.book, {}).setdefault(_pair_key(q, event), []).append(q)
     out: Dict[str, List[MarketSide]] = {}
-    need = 3 if three_way else 2
     for book, lines in by_book.items():
         for _pk, qs in lines.items():
             names = {x.outcome for x in qs}
-            if len(names) >= need:
+            # A line is the same contract only when it has the same outcomes. A two-way market takes exactly two, neither of
+            # them a draw: a book's regulation-time line (home, away, draw) pays on a narrower event than a line that includes
+            # overtime, and beside a two-way no-vig price it reads as an edge that is not there. A three-way market takes three.
+            if three_way:
+                same_contract = len(names) == 3
+            else:
+                same_contract = len(names) == 2 and not any(str(n).strip().lower() in DRAW_LABELS for n in names)
+            if same_contract:
                 # keep one quote per outcome (latest source time wins)
                 dedup: Dict[str, Quote] = {}
                 for x in qs:
