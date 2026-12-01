@@ -13,7 +13,7 @@ import math
 import random
 import zlib
 from datetime import date, datetime, timedelta, timezone
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 from .. import sports
 from ..models import Event, Quote, Snapshot
@@ -151,7 +151,7 @@ class DemoWorld:
             return "total_up"
         return "flat"
 
-    def history(self, ev: Event, n_snaps: int = 7, scenario: Optional[str] = None) -> Tuple[List[Snapshot], Dict[str, float]]:
+    def history(self, ev: Event, n_snaps: int = 7, scenario: Optional[str] = None) -> Tuple[List[Snapshot], Dict[str, Any]]:
         """Return snapshots (oldest first) and the hidden truth (true probs, lines)."""
         spec = sports.get(ev.sport)
         sc = scenario or self.scenario()
@@ -163,6 +163,7 @@ class DemoWorld:
             truth = [p_home, p_draw, p_away]
         else:
             p_home = self.rng.uniform(0.36, 0.68)
+            p_draw, p_away = 0.0, 1 - p_home                # two-way: read only on the three-way branches below
             truth = [p_home, 1 - p_home]
         # the opener sits near the hidden truth with noise; a real move (steam / drift) is drawn TOWARD the truth
         # with some overshoot, so, as in the hypothesis the product tests, moves carry information in this demo world.

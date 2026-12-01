@@ -127,7 +127,7 @@ class Kalshi:
         if commence is None and event is not None:
             commence = event.commence
         if commence is not None:
-            chosen, why = bind(cands, Event("tmp", "", None, home, away, commence), sibling_events)
+            chosen, why = bind(cands, Event("tmp", "", "", home, away, commence), sibling_events)
         else:
             chosen, why = (cands[0], "bound_without_start_time") if len(cands) == 1 and sibling_events <= 1 else (None, "ambiguous")
         if chosen is None:

@@ -171,8 +171,9 @@ class MLBStatsAPI:
                 hr, bb, k = (_f(p.get("homeRuns"), 0) or 0), (_f(p.get("baseOnBalls"), 0) or 0), (_f(p.get("strikeOuts"), 0) or 0)
                 hbp = _f(p.get("hitByPitch"), 0) or 0
                 prof.stats["fip"] = (13 * hr + 3 * (bb + hbp) - 2 * k) / ip + FIP_CONSTANT
-            if _f(p.get("saveOpportunities"), 0):
-                prof.stats["save_pct"] = (_f(p.get("saves"), 0) or 0) / _f(p.get("saveOpportunities"), 1)
+            chances = _f(p.get("saveOpportunities"), 0)
+            if chances:
+                prof.stats["save_pct"] = (_f(p.get("saves"), 0) or 0) / chances
         if "runs_per_game" in prof.stats and "runs_allowed_per_game" in prof.stats and gp:
             rs, ra = prof.stats["runs_per_game"] * gp, prof.stats["runs_allowed_per_game"] * gp
             prof.stats["run_diff"] = rs - ra

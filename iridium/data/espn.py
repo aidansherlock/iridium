@@ -111,7 +111,8 @@ class ESPN:
                     side = {"name": c.get("team", {}).get("displayName"), "id": str(c.get("team", {}).get("id")), "score": None, "winner": c.get("winner")}
                     sc = c.get("score")
                     if isinstance(sc, dict):
-                        side["score"] = float(sc.get("value")) if sc.get("value") is not None else None
+                        val = sc.get("value")
+                        side["score"] = float(val) if val is not None else None
                     elif sc is not None:
                         try:
                             side["score"] = float(sc)
@@ -154,7 +155,7 @@ class ESPN:
             if ht and at:
                 chosen_path = path
                 break
-        if not chosen_path:
+        if not chosen_path or not ht or not at:
             log.info("ESPN: could not resolve teams for %s", event.label())
             return
         for prof, team, opp in ((home, ht, at), (away, at, ht)):

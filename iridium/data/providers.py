@@ -108,8 +108,9 @@ class DemoProvider(Provider):
             try:
                 from ..markets import view as mview
                 mv = mview.build(snaps[-1], "h2h", "power", sports.get(ev.sport).three_way)
-                if mv and ev.home in mv.outcomes and mv.outcomes[ev.home].fair is not None:
-                    p_close = mv.outcomes[ev.home].fair
+                fair = mv.outcomes[ev.home].fair if mv and ev.home in mv.outcomes else None
+                if fair is not None:
+                    p_close = fair
             except Exception:
                 pass
             hs, as_ = self.world.result(ev.sport, 0.5 * truth["p_home"] + 0.5 * p_close, truth.get("total"))
@@ -234,7 +235,7 @@ class LiveProvider(Provider):
                 continue
             try:
                 if getattr(self, attr) is None:
-                    setattr(self, attr, adapter.open_sports_markets() if venue == "kalshi" else adapter.active_markets())
+                    setattr(self, attr, self.kalshi.open_sports_markets() if venue == "kalshi" else self.poly.active_markets())
                 found = adapter.find_game(s.event.home, s.event.away, getattr(self, attr), commence=s.event.commence, sibling_events=siblings, event=s.event)
             except Exception as e:
                 log.debug("%s lookup failed: %s", venue, e)
