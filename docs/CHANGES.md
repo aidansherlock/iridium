@@ -22,6 +22,18 @@ A focused visual edit from the interface design brief of 30 November 2026: the d
 
 **Judge.** `python -m pytest -q`: 403 passed (383 before the rebase onto Fix 6 and Fix 7). `docs/qa/desk/verify.mjs` against a private demo copy: 37 checks, all passing (the served font and its weights, tabular figures and right alignment at 100% and at 200% zoom, a long event name, negative, zero and unavailable figures, a stale quote with an unknown fee, the empty filtered list and its reset, tab order and focus rings, the disclosure's expanded state, table semantics, contrast of at least 4.5:1, every outside request blocked, the phone card and receipt). Not run: the older browser suites (`docs/qa/signature`, `interaction_qa.py`, `improve`, `newuser`, `type/shots.mjs`); their selectors (`tr[data-key]`, `aria-selected`, `.lq .facts`, the EV figure's weight) were kept, and `type/shots.mjs` will now report IBM Plex Sans where it expects Geist.
 
+## The props line, replayed onto master: Phase 0 and Phase 1 (1 December 2026, branch `props-on-master`)
+
+**Why a replay.** The props line (`ui-props-trust`, 22 commits from 20 to 25 November) and `master` had moved apart: a trial merge left 20 files in conflict, and resolving them all one way or the other left 35 or 49 tests failing. So the line is brought over one phase at a time, with the suite passing at each step.
+
+**Phase 0.** The synthetic and recorded Odds API fixtures, the fixture recorder and the venue bind tests come over unchanged. Three venue bind tests are marked as expected failures until Phase 5.
+
+**Phase 1.** Deterministic name matching and the player crosswalk (`iridium/data/players.py`, schema 6: `players`, `player_aliases`, `player_unmatched`; `GET /api/players/unmatched`, `GET /api/players/search`, `POST /api/players/link`). Three decisions were taken where the lines clashed. ESPN, MLB and NHL keep the exact-or-reviewed team-name rule; the props matcher reads venue titles only. The head-to-head split keeps the exact opponent rule, because the props rule counts "Kansas" as the Kansas State Wildcats. The table of venue spellings keeps the name `ALIASES`, and the stored list of reviewed aliases is reached through `REVIEWED`.
+
+**Judge.** `python -m pytest -q`: 502 passed, 3 expected failures; no test reached outside this machine. Pyright reports no errors in the app. The upgrade from schema 5 to 6 was run on a copy of a real database: every row count unchanged, the integrity check passes, and the ledger seal still refuses a change in each of its four tables.
+
+**Still limited.** Sixteen commits of the props line are not replayed yet. `normalize` now folds accents and drops apostrophes, so a cached team profile or a reviewed alias whose name has either is looked up under a new key and is rebuilt or asked about again. The first start on an existing database makes a full backup copy before the upgrade.
+
 ## The ledger merge names the file and line of a broken line (1 December 2026)
 
 **What was wrong.** A tester's export file is one ledger row per line. A line cut off part way stopped the merge with a JSON error that named no file. A line holding a list or a number got past the reader and failed later with an unrelated error. A file that was not text gave a codec error. With dozens of export files, none of these said where to look.
