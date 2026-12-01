@@ -366,7 +366,7 @@ def prop_bet_clv(store: Store, row: Dict[str, Any], close_window_min: float = 18
         return fail("player_unbound")
     out["player_id"] = res.player_id
     final, close_ts = closing_rows(store, ev, res.player_id, str(row["prop_stat"]).strip().upper(), close_window_min)
-    if not final:
+    if not final or close_ts is None:
         return fail("no_prop_quotes_before_start")
     age_min = (ev.commence - parse_iso(close_ts)).total_seconds() / 60.0
     out.update({"close_ts": close_ts, "close_age_min": round(age_min, 1), "close_window_min": close_window_min})
