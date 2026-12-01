@@ -22,6 +22,16 @@ A focused visual edit from the interface design brief of 30 November 2026: the d
 
 **Judge.** `python -m pytest -q`: 403 passed (383 before the rebase onto Fix 6 and Fix 7). `docs/qa/desk/verify.mjs` against a private demo copy: 37 checks, all passing (the served font and its weights, tabular figures and right alignment at 100% and at 200% zoom, a long event name, negative, zero and unavailable figures, a stale quote with an unknown fee, the empty filtered list and its reset, tab order and focus rings, the disclosure's expanded state, table semantics, contrast of at least 4.5:1, every outside request blocked, the phone card and receipt). Not run: the older browser suites (`docs/qa/signature`, `interaction_qa.py`, `improve`, `newuser`, `type/shots.mjs`); their selectors (`tr[data-key]`, `aria-selected`, `.lq .facts`, the EV figure's weight) were kept, and `type/shots.mjs` will now report IBM Plex Sans where it expects Geist.
 
+## The ledger merge names the file and line of a broken line (1 December 2026)
+
+**What was wrong.** A tester's export file is one ledger row per line. A line cut off part way stopped the merge with a JSON error that named no file. A line holding a list or a number got past the reader and failed later with an unrelated error. A file that was not text gave a codec error. With dozens of export files, none of these said where to look.
+
+**What changed.** The reader (`load` in `iridium/engine/ledger_merge.py`) stops at the first line that is not one JSON object and says which file and which line; a file that is not text is named too. `iridium ledger-merge` prints that one line, exits with code 2 and writes no file, the same way it already does for a row with no open or export time. Whole files load exactly as before.
+
+**Judge.** `iridium/tests/test_ledger_merge_files.py`, 9 tests; 8 failed before the change. Seven deliberate breaks each make at least one test fail.
+
+**Still limited.** A path that does not exist still ends in a traceback, though that one does name the path.
+
 ## A book list that is not a list is ignored (1 December 2026)
 
 **What was wrong.** A user keeps two lists of sportsbooks: the ones they use and the ones that limited them. If one piece of text arrived where a list was expected, each was saved as single letters, so no real book matched any more. A number sent as the list of books in use failed the whole save, and the settings request answered with an error. The interface always sends lists, so neither happened in normal use.
