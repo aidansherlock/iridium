@@ -1363,7 +1363,7 @@ td.numeric,th.numeric{text-align:end}
 .tbl.desk caption b{font-weight:500;color:var(--warn-ink)}
 .tbl.desk thead th{height:auto;padding-top:11px;padding-bottom:11px;vertical-align:bottom;white-space:nowrap;border-bottom-color:var(--line2)}
 .tbl.desk thead th .unit{display:block;font-weight:400;color:var(--text-context)}
-.tbl.desk tbody th,.tbl.desk tbody td{height:auto;padding:14px;vertical-align:top} .tbl.desk thead th{padding-left:14px;padding-right:14px} .tbl.desk tr>:first-child{padding-left:16px} .tbl.desk tr>:last-child{padding-right:16px}   /* room to read: a row is two lines with air above and below, and a rule under it */
+.tbl.desk tbody th,.tbl.desk tbody td{height:auto;padding:.75rem .875rem;vertical-align:top} .tbl.desk thead th{padding-left:14px;padding-right:14px} .tbl.desk tr>:first-child{padding-left:16px} .tbl.desk tr>:last-child{padding-right:16px}   /* room to read: a row is two lines with air above and below, and a rule under it */
 .tbl.desk tbody th{position:static;background:none;color:var(--t1);font-size:var(--fs-14);line-height:1.43;font-weight:400;text-align:left;white-space:normal;min-width:16rem}
 .tbl.desk tr.clickable:hover th,.tbl.desk tr.clickable:focus-visible th,.tbl.desk tr.sel th{background:var(--bg2)}
 .tbl.desk tr.sel th{box-shadow:inset 3px 0 0 var(--acc)}

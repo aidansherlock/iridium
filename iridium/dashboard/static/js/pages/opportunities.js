@@ -57,7 +57,8 @@ const scopeTxt = p => { const c = p.contract || {}; return (!c.period || c.perio
 const rowBtn = p => { const open = O.open === p.selection_key && !isMobile(); return `<button type="button" class="rowbtn" aria-expanded="${open}"${open ? ' aria-controls="lens"' : ""} ${act("opp.toggle", p.selection_key)}><span class="sr-only">Price details: </span>${esc(selText(p))}<span class="sr-only">, ${esc(mktLabel(p.event.sport, p.market))}, ${esc(p.event.away)} at ${esc(p.event.home)}</span></button>`; };
 const contractCell = (p, compact) => `<th scope="row" class="contract">${rowBtn(p)} ${compact ? "" : `<span class="mk">${esc(mktLabel(p.event.sport, p.market))}</span>`}<span class="sub" title="${esc(p.event.away)} @ ${esc(p.event.home)}">${compact ? `${esc(abbr(p.event.away))} @ ${esc(abbr(p.event.home))} · ${esc(when(p.event.commence))}` : `${esc(abbr(p.event.away))} @ ${esc(abbr(p.event.home))} · ${esc(SPORT_NAMES[p.event.sport])} · ${esc(when(p.event.commence))} · ${esc(scopeTxt(p))}`}</span></th>`;
 const venueCell = p => { const v = p.best_venue, x = v || p.best_anywhere; if (!x) return `<td class="muted">No venue quotes it</td>`;
-  const note = [x.raw_price != null ? "prediction market" : "", v && myBooks().includes(x.venue) ? "yours" : "", !v ? "not at your books" : ""].filter(Boolean).join(" · ");
+  // "yours" is said only where it tells venues apart: in the reader's own scope every counted venue is theirs
+  const note = [x.raw_price != null ? "prediction market" : "", v && myBooks().includes(x.venue) && S.board?.scope !== "my_books" ? "yours" : "", !v ? "not at your books" : ""].filter(Boolean).join(" · ");
   return `<td>${esc(x.name || bookName(x.venue))}${note ? `<span class="sub">${note}</span>` : ""}</td>`; };
 /** The quoted price in the odds format the rest of the app uses, with what it implies on the reference's scale (cost per $1 paid out), so the cell beside it compares like with like. */
 const quoteCell = p => { const x = p.best_venue || p.best_anywhere; if (!x || !(x.decimal > 1)) return `<td class="num muted" data-cell>Unavailable</td>`;
@@ -70,7 +71,7 @@ const sizeCell = p => { const v = p.best_venue; if (!v) return `<td class="num m
 const NO_STAKE = ["quote_stale", "quote_expired", "quote_clock_unknown", "quote_clock_error", "quote_unverified", "reference_stale", "reference_expired", "reference_clock_unknown", "fee_unknown", "settlement_unknown", "source_failed", "no_price", "no_price_at_my_books"];
 const noStake = p => !(actionable(p) && p.stake > 0);
 // why a stake is missing, in two words, most telling reason first (the codes arrive in alphabetical order)
-const WHY = [["event_started", "Game Started"], ["market_suspended", "Suspended"], ["quote_expired", "Quote Expired"], ["quote_stale", "Quote Stale"], ["quote_unverified", "Indicative Quote"],
+const WHY = [["event_started", "Game Started"], ["market_suspended", "Suspended"], ["quote_expired", "Expired Quote"], ["quote_stale", "Stale Quote"], ["quote_unverified", "Indicative Feed"],
   ["quote_clock_unknown", "No Quote Time"], ["quote_clock_error", "Clock Error"], ["fee_unknown", "Fee Unknown"], ["settlement_unknown", "Settlement Unknown"], ["reference_expired", "Reference Expired"],
   ["reference_stale", "Reference Stale"], ["reference_clock_unknown", "No Reference Time"], ["no_price_at_my_books", "Not In Scope"], ["no_price", "No Price"], ["exposure_limit", "Cap Reached"],
   ["insufficient_depth", "Thin Book"], ["below_minimum", "Under Minimum"], ["nonpositive_net_ev", "No Edge"]];
@@ -112,7 +113,7 @@ function mobileStrip() {
   const ds = dataState(); const mode = S.status?.last_mode || S.status?.mode || "";
   const pf = S.board?.portfolio || {}; const cur = S.board?.current_counts || {};
   return `<div class="mstrip ${ds[0]}" role="group" aria-label="Environment and data status"><span>Scan ${esc(ds[1])}</span>${S.scanErrors?.length ? `<span class="warn">${S.scanErrors.length} Warning${S.scanErrors.length === 1 ? "" : "s"}</span>` : ""}${ds[0] === "stale" || ds[0] === "warn" ? `<button class="btn link" style="padding:0;margin-left:auto" ${act("scan.run")}>Scan Now</button>` : ""}</div>
-    <details class="psum"><summary><span>Bankroll <b>${money(pf.bankroll ?? S.status?.bankroll)}</b></span><span class="sep muted">·</span><span>Risk Left <b>${money(pf.remaining ?? 0)}</b></span><span class="o">Details</span></summary>${portfolioCards()}${rescanBanner()}</details>`;
+    <details class="psum"><summary><span>Bankroll <b>${money(pf.bankroll ?? S.status?.bankroll)}</b></span><span class="sep muted">·</span><span>Risk Headroom <b>${money(pf.remaining ?? 0)}</b></span><span class="o">Details</span></summary>${portfolioCards()}${rescanBanner()}</details>`;
 }
 
 // ---- the venue scope: which venues count toward the plan. Changing it re-reads the last scan's stored prices; no request leaves the machine.
