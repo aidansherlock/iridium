@@ -17,7 +17,7 @@ from __future__ import annotations
 import csv
 import json
 import math
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
@@ -33,7 +33,6 @@ TEST_MARKETS = ("h2h", "spreads", "totals")
 CLOSE_WINDOW = timedelta(minutes=60)
 SENSITIVITY_WINDOW = timedelta(minutes=180)
 POSTPONED = timedelta(hours=24)
-_EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
 COLUMNS = (
     "key", "status", "reason", "event_id", "sport", "league", "home", "away", "commence_latest", "market", "side", "point",
     "rep_install_id", "rep_order_id", "open_ts", "venue", "venue_kind", "open_price_raw", "contracts_test", "venue_fee_recomputed",
@@ -45,6 +44,20 @@ COLUMNS = (
 
 def _t(s: Optional[str]) -> Optional[datetime]:
     return parse_iso(s) if s else None
+
+
+def _when(r: Dict[str, Any], field: str) -> datetime:
+    """A time the merge cannot work without (when the order opened, when the file was exported). A row that lacks it, or
+    holds one that cannot be read, stops the merge and is named: a damaged export is found and fixed, never dropped or
+    guessed at."""
+    try:
+        t = _t(r.get(field))
+    except (ValueError, TypeError, AttributeError):
+        t = None
+    if t is None:
+        raise ValueError(f"install {r.get('install_id')!r}, order {r.get('order_id')}: {field} is missing or unreadable ({r.get(field)!r}). "
+                         "Fix or remove that export file, then merge again.")
+    return t
 
 
 # ------------------------------------------------------------------ input
@@ -65,8 +78,10 @@ def _latest_copies(rows: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:
     for r in rows:
         if r.get("schema_version") != SCHEMA:
             raise ValueError(f"row of unknown schema {r.get('schema_version')!r} (expected {SCHEMA})")
+        _when(r, "open_ts")                              # every row is checked, kept or not
+        exported = _when(r, "exported_at")
         k = (r["install_id"], r["order_id"])
-        if k not in keep or (_t(r["exported_at"]) or _EPOCH) > (_t(keep[k]["exported_at"]) or _EPOCH):
+        if k not in keep or exported > _when(keep[k], "exported_at"):
             keep[k] = r
     return list(keep.values())
 
@@ -145,13 +160,13 @@ def merge(rows: Sequence[Dict[str, Any]], since: Optional[datetime] = None, excl
     excluded = set(exclude_installs)
     out: List[Dict[str, Any]] = []
     for key, grp in groups.items():
-        grp.sort(key=lambda r: (_t(r["open_ts"]), str(r["install_id"]), int(r["order_id"])))
+        grp.sort(key=lambda r: (_when(r, "open_ts"), str(r["install_id"]), int(r["order_id"])))
         # the author's and company installs never represent a key a tester also took; the key is theirs only if nobody else's
         rep = next((r for r in grp if r["install_id"] not in excluded), grp[0])
-        latest = max(grp, key=lambda r: _t(r["exported_at"]))         # the newest view of the game and its grade
+        latest = max(grp, key=lambda r: _when(r, "exported_at"))         # the newest view of the game and its grade
         start = _t(latest.get("commence_latest"))
         start_open = _t(rep.get("commence_at_open"))
-        opened = _t(rep["open_ts"])
+        opened = _when(rep, "open_ts")
         d_eff, d_src, c_used, fee = _d_eff(rep)
         needed = _outcomes_needed(rep["market"], rep["sport"], rep["home"], rep["away"])
         snaps = _snapshots(by_market[(rep["event_id"], rep["market"])])
@@ -170,7 +185,7 @@ def merge(rows: Sequence[Dict[str, Any]], since: Optional[datetime] = None, excl
             status, reason = "excluded", "opened after the start"
         elif start_open is not None and start is not None and abs(start - start_open) > POSTPONED:
             status, reason = "void", "postponed"
-        elif ts_close is None or ts_close < start - CLOSE_WINDOW:
+        elif ts_close is None or start is None or ts_close < start - CLOSE_WINDOW:
             status, reason = "ungraded", "no qualified close"
         elif ts_close < opened:
             status, reason = "ungraded", "close fetched before the open"
@@ -188,7 +203,7 @@ def merge(rows: Sequence[Dict[str, Any]], since: Optional[datetime] = None, excl
             "stake": rep.get("stake"), "n_orders": len(grp), "n_installs": len({r["install_id"] for r in grp}),
             "close_fetch_ts": ts_close.isoformat() if ts_close else None, "close_point": cp,
             "q_close": q if graded else None, "line_adj": adj if graded else None, "clv_points": clv if graded else None,
-            "beat_close": (clv > 0) if graded else None, "clv_points_180": sens,
+            "beat_close": (clv > 0) if graded and clv is not None else None, "clv_points_180": sens,
             "fair_prob_at_open": rep.get("fair_prob_at_open"), "model_prob": rep.get("model_prob"),
             "result": next((r["result"] for r in grp if r.get("result")), None), "policy_version": rep.get("policy_version"),
             "app_version": rep.get("app_version"), "build": rep.get("build"),
@@ -203,7 +218,7 @@ def merge(rows: Sequence[Dict[str, Any]], since: Optional[datetime] = None, excl
     in_scope = [s for s in out if s["status"] != "excluded"]
     last_export: Dict[str, str] = {}
     for r in rows:
-        if r["install_id"] not in last_export or _t(r["exported_at"]) > _t(last_export[r["install_id"]]):
+        if r["install_id"] not in last_export or _when(r, "exported_at") > parse_iso(last_export[r["install_id"]]):
             last_export[r["install_id"]] = r["exported_at"]
     summary = {"schema_version": SCHEMA, "orders": len(rows), "distinct_selections": len(out), "installs": len(last_export),
                "by_status": by_status, "by_reason": by_reason,

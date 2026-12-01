@@ -237,8 +237,12 @@ def cmd_ledger_merge(args, s: Settings) -> int:
     from .engine import ledger_merge as lm
     from .models import parse_iso
     rows = lm.load(args.paths)
-    sel, summary = lm.merge(rows, since=parse_iso(args.since) if args.since else None,
-                            exclude_installs=[x for x in (args.exclude_installs or "").split(",") if x])
+    since = parse_iso(args.since) if args.since else None
+    try:
+        sel, summary = lm.merge(rows, since=since, exclude_installs=[x for x in (args.exclude_installs or "").split(",") if x])
+    except ValueError as e:                             # a row the merge cannot use: name it and write nothing
+        print(f"Ledger merge stopped. {e}")
+        return 2
     paths = lm.write(sel, summary, args.out)
     print(f"{summary['orders']} orders from {summary['installs']} installs -> {summary['distinct_selections']} distinct selections {summary['by_status']}")
     for k, v in paths.items():

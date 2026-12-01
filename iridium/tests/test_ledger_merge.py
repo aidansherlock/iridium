@@ -218,3 +218,32 @@ def test_merge_rejects_rows_of_an_unknown_schema(tmp_path):
     bad = row("a", 1, schema_version="something-else")
     with pytest.raises(ValueError):
         lm.merge([bad])
+
+
+# ------------------------------------------------------------------ a damaged export stops the merge, by name
+@pytest.mark.parametrize("field, value", [("open_ts", None), ("open_ts", ""), ("open_ts", "yesterday"), ("exported_at", None), ("exported_at", "not a time")])
+def test_a_row_without_a_readable_open_or_export_time_stops_the_merge_and_is_named(field, value):
+    good, bad = row("install-a", 1), row("install-b", 7, **{field: value})
+    with pytest.raises(ValueError) as e:
+        lm.merge([good, bad])
+    msg = str(e.value)
+    assert "install-b" in msg and "order 7" in msg and field in msg and "install-a" not in msg
+
+
+def test_a_damaged_older_copy_is_not_hidden_behind_a_newer_good_one():
+    old, new = row("install-a", 1, exported=START, open_ts=None), row("install-a", 1, exported=START + timedelta(days=7))
+    with pytest.raises(ValueError, match="install-a"):
+        lm.merge([old, new])
+    undated = row("install-a", 1, exported_at=None)                 # which copy is newer cannot be known
+    with pytest.raises(ValueError, match="exported_at"):
+        lm.merge([undated, new])
+
+
+def test_the_command_names_the_bad_row_and_writes_nothing(tmp_path, capsys):
+    src, out = tmp_path / "exports", tmp_path / "out"
+    src.mkdir()
+    (src / "a.jsonl").write_text("\n".join(json.dumps(r) for r in (row("install-a", 1), row("install-b", 7, open_ts=None))), encoding="utf-8")
+    assert cli.main(["ledger-merge", str(src), "--out", str(out)]) == 2
+    printed = capsys.readouterr().out
+    assert "install-b" in printed and "order 7" in printed and "open_ts" in printed and "Traceback" not in printed
+    assert not out.exists() or not list(out.iterdir())

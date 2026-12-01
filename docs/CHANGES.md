@@ -22,6 +22,16 @@ A focused visual edit from the interface design brief of 30 November 2026: the d
 
 **Judge.** `python -m pytest -q`: 403 passed (383 before the rebase onto Fix 6 and Fix 7). `docs/qa/desk/verify.mjs` against a private demo copy: 37 checks, all passing (the served font and its weights, tabular figures and right alignment at 100% and at 200% zoom, a long event name, negative, zero and unavailable figures, a stale quote with an unknown fee, the empty filtered list and its reset, tab order and focus rings, the disclosure's expanded state, table semantics, contrast of at least 4.5:1, every outside request blocked, the phone card and receipt). Not run: the older browser suites (`docs/qa/signature`, `interaction_qa.py`, `improve`, `newuser`, `type/shots.mjs`); their selectors (`tr[data-key]`, `aria-selected`, `.lq .facts`, the EV figure's weight) were kept, and `type/shots.mjs` will now report IBM Plex Sans where it expects Geist.
 
+## The ledger merge names a damaged row and stops (30 November 2026)
+
+**What was wrong.** The ledger merge combines testers' export files for the pre-registered test. A row with no open time, or no export time, stopped it with a Python `TypeError` that named nothing. A time that could not be read gave "Invalid isoformat string" with no row. An older copy with no export time was treated as the oldest and dropped without a word.
+
+**What changed.** Aidan's decision: stop, and say which row. Every row, kept or not, must carry a readable `open_ts` and `exported_at` (`_when` in `iridium/engine/ledger_merge.py`). One that does not stops the merge with the install, the order and the field, and `iridium ledger-merge` prints that one line, exits with code 2 and writes no file. No row is dropped or guessed at. Rows that are in order are merged exactly as before: the 19 earlier merge tests are unchanged and pass.
+
+**Judge.** `iridium/tests/test_ledger_merge.py`, 7 new tests (26 in the file); all 7 failed before the change. Eight deliberate breaks each make at least one test fail. This also clears the last 9 type errors in the engine: `pyright --pythonversion 3.10 iridium/core iridium/data iridium/engine` reports 0.
+
+**Still limited.** The message names the install and the order, not the file the row came from. A line that is not valid JSON still stops the merge with a traceback.
+
 ## Type errors: the data modules at zero, the engine at nine (30 November 2026)
 
 **What was wrong.** The type checker reported 471 errors across the app (338 outside the tests). About 270 of them came from one habit: dicts of mixed JSON values were annotated as holding bare objects, which forbids the indexing and arithmetic the code does on them. That noise hid the errors worth reading.

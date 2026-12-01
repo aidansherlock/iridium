@@ -76,7 +76,9 @@ The exporter does not qualify or filter closes. That happens only in the merge a
 
 `iridium ledger-merge <files or folders> --out <dir> [--since <ISO>] [--exclude-installs id1,id2]`
 
-1. Read every row. Keep the latest `exported_at` copy of each `(install_id, order_id)`.
+1. Read every row. Keep the latest `exported_at` copy of each `(install_id, order_id)`. Every row, kept or not, must
+   carry a readable `open_ts` and `exported_at`. One that does not stops the merge with a message naming its install
+   and order, and nothing is written: a damaged export is found and fixed, never dropped or guessed at.
 2. Group rows by the dedupe key `event_id|market|side` (line left out, pre-registration section 4). The
    representative order is the earliest `open_ts` (ignoring excluded installs whenever another install holds the key);
    ties go to the smallest `install_id`, then the smallest `order_id`.
