@@ -105,7 +105,8 @@ def world(tmp_path):
     pp.ingest(store, s, ev, PAYLOAD, COMMENCE - timedelta(minutes=30), "close")
     j = Journal(store)
     bets = {"hale": j.add({"market": "prop", "side": "Over", "point": 249.5, "odds_decimal": 1.9, "stake": 10, "event_id": "g1", "prop_player": "Marcus Hale", "prop_stat": "PASS_YDS", "venue": "draftkings", "environment": "live"})["id"],
-            "diaz": j.add({"market": "prop", "side": "Yes", "point": 0.5, "odds_decimal": 7.0, "stake": 5, "event_id": "g1", "prop_player": "Omar Diaz", "prop_stat": "TD", "venue": "draftkings", "environment": "live"})["id"]}
+            "diaz": j.add({"market": "prop", "side": "Yes", "point": 0.5, "odds_decimal": 7.0, "stake": 5, "event_id": "g1", "prop_player": "Omar Diaz", "prop_stat": "TD", "venue": "draftkings", "environment": "live"})["id"],
+            "vance": j.add({"market": "prop", "side": "Yes", "point": 0.5, "odds_decimal": 5.5, "stake": 5, "event_id": "g1", "prop_player": "Kyle Vance", "prop_stat": "TD", "venue": "kalshi", "environment": "live"})["id"]}
     return s, store, ev, nfl, bets
 
 
@@ -165,6 +166,9 @@ def test_zero_snaps_is_fair_price_at_kalshi_void_at_a_book_and_a_missing_player_
     assert store.query("SELECT COUNT(*) FROM prop_results WHERE player_id='nfl:00-08'")[0][0] == 0         # no participation record: no result row, never a 0
     j = {r["id"]: r for r in Journal(store).entries(limit=10)}
     assert j[bets["hale"]]["result"] == "WIN" and j[bets["hale"]]["settled_by"] == "prop_stats" and j[bets["diaz"]]["result"] == "PENDING"
+    assert j[bets["vance"]]["result"] == "FAIR_PRICE" and j[bets["vance"]]["settled_by"] == "prop_stats" and j[bets["vance"]]["profit"] == 0.0
+    corr = [dict(r) for r in store.query("SELECT * FROM journal_corrections WHERE journal_id=? AND field='result'", (bets["vance"],))]
+    assert corr and "last pre-game fair price" in (corr[-1].get("note") or "")
     assert grade(store, "00-01", "TD", ">=", 1, "kalshi")["grade"] == "win"                                 # after expiration the Kalshi row is graded
 
 

@@ -125,7 +125,7 @@ function gradesHtml(b) {
 function betsHtml(b) {
   if (!b.bets.length) return "";
   return `<h3>Your Prop Bets On This Game</h3>${b.bets.map(x => { const c = x.clv || {};
-    return `<div class="small pbbet" data-bet>${esc(x.player || "")} ${esc(x.stat || "")} ${esc(x.side || "")} ${x.line ?? ""} at ${am(x.odds_decimal >= 2 ? Math.round((x.odds_decimal - 1) * 100) : Math.round(-100 / (x.odds_decimal - 1)))} · ${esc(x.result || "PENDING")}
+    return `<div class="small pbbet" data-bet>${esc(x.player || "")} ${esc(x.stat || "")} ${esc(x.side || "")} ${x.line ?? ""} at ${am(x.odds_decimal >= 2 ? Math.round((x.odds_decimal - 1) * 100) : Math.round(-100 / (x.odds_decimal - 1)))} · ${esc(x.result === "FAIR_PRICE" ? "Fair price" : (x.result || "PENDING"))}
       · ${c.status === "qualified" ? `Bet CLV ${(100 * c.clv_points) >= 0 ? "+" : ""}${(100 * c.clv_points).toFixed(1)} pts against the close at the same line <span class="muted">(${esc(c.reference_source || "")}, close ${esc(hms(c.close_ts))})</span>` : `<span class="muted">Bet CLV not available: ${esc(c.note || (c.reasons || []).join(", "))}</span>`}</div>`; }).join("")}`;
 }
 function boardHtml(b) {

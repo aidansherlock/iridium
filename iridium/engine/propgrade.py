@@ -377,7 +377,9 @@ def settle(store: Store, settings: Any, environment: str, now: Optional[datetime
                 seen.add((key, venue, ""))
                 if _upsert_grade(store, key, ev.id, venue, "", reg.rule_id(rule), g, now):
                     out["props_changed"] += 1
-            want = {"win": "WIN", "loss": "LOSS", "push": "PUSH", "void": "VOID"}.get(g["grade"])
+            # fair_price is a Kalshi settlement (last pre-game fair), not a sportsbook void: journal shows FAIR_PRICE
+            # with profit 0 until a fair settlement price is stored for P&L. Never leave those rows PENDING forever.
+            want = {"win": "WIN", "loss": "LOSS", "push": "PUSH", "void": "VOID", "fair_price": "FAIR_PRICE"}.get(g["grade"])
             if want and bet["result"] == "PENDING":
                 Journal(store).settle(bet["id"], want, by="prop_stats", note=g["note"])
                 out["journal_props_settled"] += 1

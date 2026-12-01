@@ -65,7 +65,7 @@ JOURNAL_MIGRATIONS = [
 DATA_LABELS = ("live", "replay", "fixture", "demo")
 ENTRY_KINDS = ("bet", "saved_selection")
 
-RESULTS = ("WIN", "LOSS", "PUSH", "VOID", "PENDING")
+RESULTS = ("WIN", "LOSS", "PUSH", "VOID", "FAIR_PRICE", "PENDING")
 MARKETS = ("h2h", "spreads", "totals", "prop")
 DEFAULT_SETTINGS: Dict[str, Any] = {
     "bankroll": 1000.0, "unit_size": 10.0, "monthly_goal": 300.0, "my_books": [], "beginner_mode": True, "setup_done": False,
@@ -604,7 +604,7 @@ def _profit(result: str, stake: float, odds_decimal: float) -> Optional[float]:
         return round(stake * (odds_decimal - 1.0), 2)
     if result == "LOSS":
         return round(-stake, 2)
-    if result in ("PUSH", "VOID"):
+    if result in ("PUSH", "VOID", "FAIR_PRICE"):
         return 0.0
     return None
 
