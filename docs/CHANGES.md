@@ -22,6 +22,16 @@ A focused visual edit from the interface design brief of 30 November 2026: the d
 
 **Judge.** `python -m pytest -q`: 403 passed (383 before the rebase onto Fix 6 and Fix 7). `docs/qa/desk/verify.mjs` against a private demo copy: 37 checks, all passing (the served font and its weights, tabular figures and right alignment at 100% and at 200% zoom, a long event name, negative, zero and unavailable figures, a stale quote with an unknown fee, the empty filtered list and its reset, tab order and focus rings, the disclosure's expanded state, table semantics, contrast of at least 4.5:1, every outside request blocked, the phone card and receipt). Not run: the older browser suites (`docs/qa/signature`, `interaction_qa.py`, `improve`, `newuser`, `type/shots.mjs`); their selectors (`tr[data-key]`, `aria-selected`, `.lq .facts`, the EV figure's weight) were kept, and `type/shots.mjs` will now report IBM Plex Sans where it expects Geist.
 
+## Type errors: the data modules at zero, the engine at nine (30 November 2026)
+
+**What was wrong.** The type checker reported 471 errors across the app (338 outside the tests). About 270 of them came from one habit: dicts of mixed JSON values were annotated as holding bare objects, which forbids the indexing and arithmetic the code does on them. That noise hid the errors worth reading.
+
+**What changed.** Three commits, none of which changes a result. The data modules: 8 small edits, 13 errors to 0. The annotation: 109 annotations in 23 files now say `Dict[str, Any]`. The engine: 43 places where the code already guards a value and the checker could not follow it, 52 errors to 9. The whole app is at 147 (92 of them in the tests).
+
+**Judge.** `pyright --pythonversion 3.10 iridium/data iridium/core` reports 0. The suite passes (449) after each commit and with each commit reverted alone. The demo seed, the backtest, the execution and calibration reports, 25 what-if tables and 10 price paths give identical numbers on the code before and after the engine edits.
+
+**Still limited.** The 9 errors left in the engine are all in `iridium/engine/ledger_merge.py` and they are real: a row with no open time or no export time stops the merge with a `TypeError`. That was reproduced and not changed, because what happens to such a row is a rule of the pre-registered test. The `Any` annotation removes noise; it does not prove those dicts are used correctly. The rest of the app (46) and the tests (92) are not done.
+
 ## Head-to-head: the opponent's own name, not a name that shares words (30 November 2026)
 
 **What was wrong.** The head-to-head split on the player page and the team page counted a past game when the opponent's name and the logged name shared all the words of the shorter one. College sources log the other opponents by school, so for a game against the Kansas State Wildcats every past game against "Kansas" was counted as head-to-head too. The same went for "Ohio" and Ohio State, and for a bare "New York" and either New York team. An accented name ("Montréal") did not match its plain spelling at all.
