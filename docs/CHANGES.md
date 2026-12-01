@@ -6,6 +6,23 @@ This release works through the audit brief (`Iridium_Quant_Product_Audit_AI_Brie
 
 ---
 
+## The maker desk and the execution autopsy (1 December 2026, branch `maker-desk`)
+
+Two tools for someone who rests limit orders on Kalshi, built from the brief of 1 December 2026 in six commits, one per layer. Iridium still places no order. Nothing here calls Kalshi, Polymarket, ESPN or a league API: live prices are the Pinnacle quotes Iridium already holds, and fill history is a file the user exports from Kalshi and drops on the page.
+
+**The math** (`iridium/core/ev.py`). The Kalshi maker fee, a reader that says whether a fee on a fill matches the taker schedule, the maker schedule, no fee, or none of them ("unknown"), the highest bid that still clears a minimum edge against a no-vig probability, the Pinnacle probability at which a resting bid stops being worth holding (the cancel trigger), and an illustrative after-tax breakeven for a sportsbook price. Ties and pushes follow the contract's declared tie rule; a line that can tie with no declared rule gets no plan.
+
+**The plan and the warnings** (`iridium/markets/bridge.py`, `iridium/markets/contracts.py`). Each Kalshi price on the board carries a maker plan, or the reason there is none (no Pinnacle reference, a reference that is stale, expired or has no clock, an undeclared tie rule). Each also carries settlement warnings where a venue and a sportsbook can settle the same game differently. Every warning says it is a general summary and that the full rulebook decides.
+
+**The autopsy** (`iridium/engine/autopsy.py`, page "Execution Autopsy"). Reads four Kalshi export layouts (the activity CSV, the 2026 and 2025 positions CSVs, the fills JSON), keeps the batch in three new tables that are not sealed (`import_batches`, `imported_fills`, `maker_guards`), and sorts fills into taker, maker with a fee, maker with no fee, and unknown. Where Iridium holds Pinnacle prices for the game it reports CLV after fees and flags a fill as picked off (stale at fill, moved against within 15 minutes, or after the start). Without those prices the fill reads unknown, never zero. A demo batch, labelled DEMO DATA, shows the page with no file.
+
+**The guards** (`iridium/engine/maker_guards.py`). A user records a resting bid; each scan compares Pinnacle's no-vig price with the bid's cancel trigger and the time to the start, and sends one alert through the user's own ntfy, Pushover or Telegram channel when it is time to cancel. Opening the page never fires a guard.
+
+**The routes.** `POST /api/autopsy/import`, `POST /api/autopsy/demo`, `GET /api/autopsy`, `GET` and `POST /api/maker-guards`, `POST /api/maker-guards/{id}/dismiss`. The import route alone accepts a body up to 10 MB; every other route keeps 1 MB. `test_security_pass.py` item 8 used to say no import route exists and now names this one route.
+
+**What it does not do.** The export layouts come from the header names in the brief and have not been read against a real Kalshi export. The settlement warnings are general wording, not checked against the exchange rulebook. A fill binds to a game only through a contract Iridium stored a price for, or a ticker that names both teams of a game it holds; real tickers that use short codes may read unknown. The after-tax line refers to 26 U.S.C. § 165(d) as general information, not tax or legal advice, and is off unless switched on in Settings.
+
+**Judge.** 145 new tests: `test_money_math.py` (the golden answers), `test_maker_desk.py`, `test_autopsy.py`, `test_maker_guards.py`, `test_monopoly_api.py`, `test_maker_ui.py`, and `test_maker_offline.py`, which runs the four entry points in commercial mode and records no request (one, to the user's own ntfy topic, when an alert channel is set). Full suite: 728 passed, replayed on `master` after the props line. Pyright: 0 errors in `iridium/core` and in the app outside the tests. In a browser on a private demo copy, at 1440 and 375 wide: no console errors and no text wider than its box on Home, the board with a receipt open, and the autopsy page.
 ## The spacing pass: intro, first run and Opportunities (1 December 2026, branch `desk-spacing`)
 
 From the second version of the brief ("Master Claude Code Prompt + Skills & Plugins Setup"). Most of that brief was already on `master` from the desk upgrade below; this is what it added. Every change came from a measured audit of real screenshots at 1440x960 and 390x844 (a touch phone), taken on a scratch copy at port 18765. No colour and no font changed, and the guard now also holds the colour map in `core.js`.
