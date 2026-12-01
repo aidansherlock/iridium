@@ -120,15 +120,13 @@ def _mean(xs: Sequence[float]) -> Optional[float]:
 
 
 def _same(a: Optional[str], b: Optional[str]) -> bool:
+    """Two names for ONE team: equal, case, punctuation and accents aside. The rule the signals use (matchup.head_to_head);
+    the data sources write this game's opponent under its own name for it. Shared words are not enough: "Kansas" is not
+    "Kansas State Wildcats" and "New York" is not a team."""
     if not a or not b:
         return False
-    if a == b:
-        return True
-    na, nb = nm.normalize(a), nm.normalize(b)
-    if na == nb:
-        return True
-    ta, tb = set(na.split()), set(nb.split())
-    return bool(ta and tb and (ta <= tb or tb <= ta))
+    ka = nm._key(a)
+    return a == b or (bool(ka) and ka == nm._key(b))
 
 
 def default_line(values: Sequence[float], stat: str) -> Optional[float]:

@@ -22,6 +22,16 @@ A focused visual edit from the interface design brief of 30 November 2026: the d
 
 **Judge.** `python -m pytest -q`: 403 passed (383 before the rebase onto Fix 6 and Fix 7). `docs/qa/desk/verify.mjs` against a private demo copy: 37 checks, all passing (the served font and its weights, tabular figures and right alignment at 100% and at 200% zoom, a long event name, negative, zero and unavailable figures, a stale quote with an unknown fee, the empty filtered list and its reset, tab order and focus rings, the disclosure's expanded state, table semantics, contrast of at least 4.5:1, every outside request blocked, the phone card and receipt). Not run: the older browser suites (`docs/qa/signature`, `interaction_qa.py`, `improve`, `newuser`, `type/shots.mjs`); their selectors (`tr[data-key]`, `aria-selected`, `.lq .facts`, the EV figure's weight) were kept, and `type/shots.mjs` will now report IBM Plex Sans where it expects Geist.
 
+## Head-to-head: the opponent's own name, not a name that shares words (30 November 2026)
+
+**What was wrong.** The head-to-head split on the player page and the team page counted a past game when the opponent's name and the logged name shared all the words of the shorter one. College sources log the other opponents by school, so for a game against the Kansas State Wildcats every past game against "Kansas" was counted as head-to-head too. The same went for "Ohio" and Ohio State, and for a bare "New York" and either New York team. An accented name ("Montréal") did not match its plain spelling at all.
+
+**What changed.** `_same` in `iridium/stats/windows.py` now asks for the same name, case, punctuation and accents aside. That is the rule the signals already used (`head_to_head` in `iridium/stats/matchup.py`), and the data sources already write this game's opponent under its own name for it. The signals were not affected by the old check and are not changed.
+
+**Judge.** `iridium/tests/test_h2h_opponent_names.py`, 7 tests; 5 failed before the change. Six deliberate breaks each make at least one test fail. A private demo scan of all nine sports (68 team profiles, 6,191 head-to-head games) counts exactly the same games under the old and the new rule, so nothing that was right is lost there.
+
+**Still limited.** If a source names this game's opponent differently from the odds feed ("LA Clippers" against "Los Angeles Clippers"), the split shows no head-to-head games. That was already so before this change.
+
 ## Player names: the same name, or the one player it can mean (30 November 2026)
 
 **What was wrong.** The player page looked a name up with the similar-name matcher: a shared surname was enough, so "Seth Curry" opened Stephen Curry's numbers and "Jalen Williams" opened Jaylin Williams's when only one of them had a game log. A prop price was bound to the first quoted player whose words fitted, so with "Michael Carter" and "Michael Carter II" both quoted, the second could be shown the first one's price. An accented name ("Jokić") did not bind to its plain spelling at all.
