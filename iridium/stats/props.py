@@ -21,7 +21,7 @@ A quote with no source clock is never treated as fresh: `annotate_freshness` mar
 from __future__ import annotations
 
 import random
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional
 
 from ..core.odds import decimal_to_american
@@ -209,6 +209,54 @@ def demo_props(event: Event, home: TeamProfile, away: TeamProfile, seed: int = 7
         if rows:
             out[mk] = rows
     return out
+
+
+# sport -> (Yes/No market key, the game-log stat it is about, the first-scorer field market, its "no scorer" outcome)
+DEMO_YESNO = {"nfl": ("player_anytime_td", "TD", "player_1st_td", "No Touchdown"), "ncaaf": ("player_anytime_td", "TD", "player_1st_td", "No Touchdown"),
+              "nhl": ("player_goal_scorer_anytime", "G", "player_goal_scorer_first", "No Goalscorer"), "soccer": ("player_goal_scorer_anytime", "G", "player_first_goal_scorer", "No Goalscorer")}
+
+
+def demo_yesno_payload(event: Event, home: TeamProfile, away: TeamProfile, captured: datetime, drift: float = 0.0, seed: int = 7) -> Dict[str, Any]:
+    """A generated event-odds payload in The Odds API's shape, so demo Yes/No props run through the real parser:
+    an "anytime" market (two sportsbooks Yes-only, an exchange quoting both sides, a prediction market quoting Yes and
+    No, one player with no No side) and a first-scorer market with its "no scorer" outcome. Prices come from each
+    demo player's own game log. `drift` moves the prices a little, so earlier sweeps differ and a line history exists.
+    Each market carries a generated book time shortly before `captured`, like the demo's game markets."""
+    spec = DEMO_YESNO.get(event.sport)
+    if not spec:
+        return {"id": event.id, "bookmakers": []}
+    any_key, stat, first_key, none_name = spec
+    rng = random.Random(seed + sum(ord(c) for c in event.id))
+    players = []
+    for prof in (home, away):
+        for name, logs in prof.player_logs.items():
+            vals = [g.stats[stat] for g in logs if stat in g.stats]
+            if len(vals) >= 5:
+                players.append((name, min(0.85, max(0.04, sum(1 for v in vals if v >= 1) / len(vals) + drift * rng.uniform(-1, 1)))))
+    players = sorted(players, key=lambda x: (-x[1], x[0]))[:10]
+    if not players:
+        return {"id": event.id, "bookmakers": []}
+
+    def stamp(seconds: int) -> str:
+        return (captured - timedelta(seconds=seconds)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    def yes(name: str, p: float, hold: float, no: bool = False) -> List[Dict[str, Any]]:
+        rows = [{"name": "Yes", "description": name, "price": round(max(1.02, 1.0 / (p * (1 + hold))), 2)}]
+        if no:
+            rows.append({"name": "No", "description": name, "price": round(max(1.02, 1.0 / ((1 - p) * (1 + hold))), 2)})
+        return rows
+    total = sum(p for _n, p in players)
+    field = [(n, 0.96 * p / total) for n, p in players] + [(none_name, 0.04)]
+    books = [
+        {"key": "draftkings", "title": "DraftKings", "markets": [
+            {"key": any_key, "last_update": stamp(60), "outcomes": [o for n, p in players for o in yes(n, p, 0.09)]},
+            {"key": first_key, "last_update": stamp(60), "outcomes": [o for n, p in field for o in yes(n, p, 0.22)]}]},
+        {"key": "fanduel", "title": "FanDuel", "markets": [{"key": any_key, "last_update": stamp(95), "outcomes": [o for n, p in players[:8] for o in yes(n, p, 0.10)]}]},
+        {"key": "novig", "title": "Novig", "markets": [{"key": any_key, "last_update": stamp(20), "outcomes": [o for n, p in players[:6] for o in yes(n, p, 0.015, no=True)]}]},
+        {"key": "kalshi", "title": "Kalshi", "markets": [{"key": any_key, "last_update": stamp(20),
+                                                         "outcomes": [o for i, (n, p) in enumerate(players[:5]) for o in yes(n, p, 0.03, no=(i != 4))]}]},
+    ]
+    return {"id": event.id, "home_team": event.home, "away_team": event.away, "commence_time": event.commence.isoformat(), "bookmakers": books}
 
 
 def _quotes(props: Dict[str, List[Dict[str, Any]]]):

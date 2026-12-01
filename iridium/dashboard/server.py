@@ -816,8 +816,7 @@ def register_routes(app: App) -> None:
             if home is None or away is None:
                 raise HTTPError(404, "No profiles for that game. Scan first.")
             from ..engine import proppipe
-            at = utcnow()
-            proppipe.store_shape(store, ev, props_mod.demo_props(ev, home, away), at, at.strftime("demo-%Y%m%dT%H%M%S"), "demo")
+            proppipe.demo_sweeps(store, settings, ev, home, away)
             payload = proppipe.payload(store, event_id)
         else:
             from ..data.odds_api import OddsAPI

@@ -184,7 +184,7 @@ def bind(store: Store, event: Event, rows: List[Dict[str, Any]], source: str, le
 
 def ingest(store: Store, settings: Any, event: Event, data: Dict[str, Any], captured: datetime, sweep_id: str, source: str = "odds_api") -> Dict[str, Any]:
     rows, dropped = parse_rows(data, event.sport, captured)
-    unbound = bind(store, event, rows, source)
+    unbound = bind(store, event, rows, source, league=f"demo:{event.sport}" if event.environment == "demo" else None)      # demo names never enter the real crosswalk
     add_prop_keys(event, rows)
     _insert(store, event, sweep_id, rows, event.environment or "live")
     out = {"event_id": event.id, "sweep_id": sweep_id, "captured": captured.isoformat(), "rows": len(rows), "dropped": dropped, "unbound": unbound,
@@ -727,3 +727,21 @@ def auto_sweep(store: Store, settings: Any, now: Optional[datetime] = None, api:
         seed_licensed(store, settings, sport)
     out = pc.sweep(store, settings, events, api, now=None, ingest=lambda ev, data, captured, sid: ingest(store, settings, ev, data, captured, sid))
     return {"ran": bool(out["payloads"]), "events": len(out["payloads"]), "estimate": out["plan"]["estimate"], "actual": out["actual"], "reason": out["plan"]["reason"], "errors": out["errors"]}
+
+
+# ----------------------------------------------------------------------------- demo
+def demo_sweeps(store: Store, settings: Any, event: Event, home: Any, away: Any, now: Optional[datetime] = None) -> int:
+    """Demo props for one game, through the same table and parser as live: the Over/Under lines (once), and three sweeps of
+    Yes/No and venue rows (six hours ago, three hours ago, now) so the demo has a line history. No request is made."""
+    from ..stats import props as props_mod
+    now = now or utcnow()
+    n = 0
+    if not has_rows(store, event.id):
+        n += store_shape(store, event, props_mod.demo_props(event, home, away), now, now.strftime("demo-%Y%m%dT%H%M%S"), "demo")
+    if not store.query("SELECT 1 FROM prop_quotes WHERE event_id=? AND outcome IN ('yes','no') LIMIT 1", (event.id,)):
+        for i, (ago, drift) in enumerate(((6.0, 0.05), (3.0, 0.025), (0.0, 0.0))):
+            at = now - timedelta(hours=ago)
+            payload = props_mod.demo_yesno_payload(event, home, away, at, drift)
+            if payload.get("bookmakers"):
+                n += ingest(store, settings, event, payload, at, at.strftime(f"demo-yn{i}-%Y%m%dT%H%M%S"), source="demo")["rows"]
+    return n

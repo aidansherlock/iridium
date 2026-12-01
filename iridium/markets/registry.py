@@ -267,3 +267,8 @@ def protected_check(yes_protected: Optional[float], yes_standard: Optional[float
         return None
     return (f"Protected Yes {yes_protected:.2f} is below the standard Yes {yes_standard:.2f} for the same player and strike: a data-quality warning "
             "(a Protected contract should trade at or above the standard one); one of the two prices is probably out of date")
+
+
+def by_id(rid: str) -> Optional[Dict[str, Any]]:
+    venue, _, family = str(rid).partition(":")
+    return next((e for e in ENTRIES if e["venue"] == venue and e["family"] == family), None)

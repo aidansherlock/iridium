@@ -198,7 +198,7 @@ def test_demo_props_go_through_the_same_table_and_touch_no_network(tmp_path, mon
     ev = res.events[0].event
     n = store.query("SELECT COUNT(*) FROM prop_quotes WHERE event_id=? AND environment='demo'", (ev.id,))[0][0]
     assert n > 0 and res.events[0].props["source"] == "demo" and res.events[0].props["rows"] > 0
-    assert store.query("SELECT COUNT(*) FROM prop_quotes WHERE source_ts IS NOT NULL")[0][0] == 0                    # generated prices carry no book clock: never shown as fresh
+    assert store.query("SELECT COUNT(*) FROM prop_quotes WHERE source_ts IS NOT NULL AND outcome IN ('over','under')")[0][0] == 0      # the demo Over/Under generator carries no book clock: never shown as fresh
     assert store.query("SELECT COUNT(*) FROM players WHERE league NOT LIKE 'demo:%'")[0][0] == 0                     # demo names never enter the real crosswalk
     assert pp.auto_sweep(store, s)["ran"] is False                                                                    # no key: the budgeted sweep does nothing
     assert pp.staleness(store)["n"] == 0
@@ -226,7 +226,7 @@ def test_health_reports_measured_staleness_dropped_rows_and_unmatched_players(wo
     from iridium.models import utcnow
     s, _store, ev = world
     app = create_app(s)
-    now = utcnow().replace(microsecond=0)                   # the book clock is written to the second: a fraction here made the lag 60 or 61 by chance
+    now = utcnow().replace(microsecond=0)          # the feed's clocks are whole seconds
     live = sweep(now, {"draftkings": (249.5, 1.87, 1.95)})
     out = pp.ingest(app.store, s, ev, live, now, "h1")
     h = app.client().get("/api/health").json()["props"]
