@@ -208,6 +208,17 @@ def cmd_ledger_hash(args, s: Settings) -> int:
     return 0
 
 
+def cmd_props_seed(args, s: Settings) -> int:
+    """Fetch the licensed player table (nflverse, for NFL player IDs) now. The app never does this by itself when it starts
+    or on a prop click: a person asks here, or switches on the prop sweep, which refreshes it once a day."""
+    from .engine import proppipe
+    store = Store(s.db_path)
+    for sport in s.sports:
+        n = proppipe.seed_licensed(store, s, sport, max_age_h=0.0)
+        print(f"{sport}: {n} players added or updated" if n else f"{sport}: nothing to fetch (no licensed player table for this league, or the source is not allowed in this mode)")
+    return 0
+
+
 def cmd_names(args, s: Settings) -> int:
     """Team names a stats source spells differently (iridium/data/names.py): list the near misses, settle each by its number.
     Nothing is matched until a person accepts it."""
@@ -501,6 +512,7 @@ def build_parser() -> argparse.ArgumentParser:
     lh_.add_argument("--date", help="UTC day, YYYY-MM-DD (default: yesterday, the last finished day)")
     lh_.add_argument("--file", help="where the lines are kept (default: ledger-hashes.csv in the data folder)")
     lh_.set_defaults(fn=cmd_ledger_hash)
+    sub.add_parser("props-seed", help="fetch the licensed player table for props now (the app never fetches it by itself)").set_defaults(fn=cmd_props_seed)
     nmp = sub.add_parser("names", help="team names a stats source spells differently: list the near misses, accept or reject each one")
     nmp.add_argument("--accept", type=int, nargs="*", default=[], metavar="N", help="the suggestion is the same team")
     nmp.add_argument("--reject", type=int, nargs="*", default=[], metavar="N", help="it is not; do not suggest it again")

@@ -832,7 +832,6 @@ def register_routes(app: App) -> None:
                 raise HTTPError(502, "Props fetch failed: " + "; ".join(str(e.get("error")) for e in out["errors"])[:200])
             from ..engine import proppipe
             got = out["payloads"][0]
-            proppipe.seed_licensed(store, settings, ev.sport)
             ing = proppipe.ingest(store, settings, ev, got["data"] or {}, got["captured"], out["sweep_id"])
             try:      # the owner's machine only (LICENSE_MODE=personal): Kalshi's own prop contracts for this game
                 ing["kalshi"] = proppipe.fetch_kalshi_props(store, settings, ev, got["captured"], out["sweep_id"])

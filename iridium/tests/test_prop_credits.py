@@ -173,9 +173,7 @@ def test_a_click_on_one_game_is_planned_first_and_refused_below_the_reserve_unle
     refused = c.post("/api/props/e1")
     assert refused.status_code == 409 and refused.json()["estimate"] == 10 and "reserve" in refused.json()["detail"] and sent == []
     ok = c.post("/api/props/e1?force=1")
-    odds = [u for u in sent if "api.the-odds-api.com" in u]
-    assert ok.status_code == 200 and len(odds) == 1 and "regions=us%2Cus_ex" in odds[0]
-    assert all("github.com/nflverse/" in u for u in sent if u not in odds)                    # the only other request: the licensed NFL player table, for player IDs
+    assert ok.status_code == 200 and len(sent) == 1 and "regions=us%2Cus_ex" in sent[0]
     assert ok.json()["credits"] == {"estimated": 10, "actual": 4} and ok.json()["credits_remaining"] == 51
     b = c.get("/api/prop-credits").json()
     assert b["spent_today"] == 4 and (b["last"]["estimated"], b["last"]["actual"], b["last"]["automated"]) == (10, 4, False) and b["automated"] is False
