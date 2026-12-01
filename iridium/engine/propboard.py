@@ -58,7 +58,7 @@ def hit_rates(logs: Dict[str, Any], player: str, stat: str, line: Optional[float
     def hit(v: float) -> Optional[bool]:
         if at_least is not None:
             return v >= at_least
-        return None if v == line else v > line
+        return None if line is None or v == line else v > line
 
     def count(rows: List[Any]) -> Dict[str, int]:
         hs = [hit(v) for _d, v in rows]
@@ -127,9 +127,9 @@ def board(store: Store, settings: Any, last_scan: Any, event_id: str, now: Optio
     for mk in sorted(yn):
         rows = []
         for r in yn[mk]:
-            books = []
+            venues: List[Dict[str, Any]] = []
             for b in r["books"]:
-                books.append({**{k: b.get(k) for k in ("book", "name", "class", "no_note", "flags", "protected", "contract_id", "rule_id", "rule_known", "vs_sportsbook", "warning")},
+                venues.append({**{k: b.get(k) for k in ("book", "name", "class", "no_note", "flags", "protected", "contract_id", "rule_id", "rule_known", "vs_sportsbook", "warning")},
                               "yes": _slim(b["yes"]), "no": _slim(b["no"])})
             hit = hit_rates(logs, r["player"], r["stat"], None, at_least=float(r.get("threshold") or 1)) if r["entity"] == "player" else None
             model = []
@@ -142,7 +142,7 @@ def board(store: Store, settings: Any, last_scan: Any, event_id: str, now: Optio
                                       "fair": r["fair"]["yes"], "source": r["fair"]["source"], "edge_pts": (100.0 * (r["fair"]["yes"] - cost)) if cost is not None else None,
                                       "updated": y.get("source_ts") or y.get("captured_ts"), "status": (y.get("freshness") or {}).get("status")})
             rows.append({"player": r["player"], "player_id": r.get("player_id"), "entity": r["entity"], "stat": r["stat"], "stat_label": stat_label(ev.sport, r["stat"]),
-                         "threshold": r.get("threshold"), "prop_key": r.get("prop_key"), "books": books, "best_yes": _slim(r.get("best_yes")), "best_no": _slim(r.get("best_no")),
+                         "threshold": r.get("threshold"), "prop_key": r.get("prop_key"), "books": venues, "best_yes": _slim(r.get("best_yes")), "best_no": _slim(r.get("best_no")),
                          "fair": r.get("fair"), "fair_note": r.get("fair_note"), "edge": r.get("edge"), "model": model, "field": r.get("field") or [],
                          "hit": hit, "hit_note": None if hit else (no_logs or "No game log for this player and stat."), "market_key": mk})
         out["yesno"].append({"market": mk, "label": stat_label(ev.sport, yn[mk][0]["stat"]) if yn[mk] else mk, "rows": rows})
