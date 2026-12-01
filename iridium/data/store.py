@@ -21,6 +21,8 @@ players         one row per player with one ID across feeds; player_aliases = ea
                 player_unmatched = names that could not be bound (data/players.py). v6.
 prop_quotes     every player-prop price captured, sweep after sweep, with the same three clocks as `quotes`, the player ID,
                 the market key and the sweep it came from (engine/proppipe.py). Kept apart from `quotes`. v6.
+prop_results    the official stat per player per game, versioned like results_history (a correction is a new version). v6.
+prop_grades     one grade per proposition per venue, with the value graded, its version, the rule and a note. v6.
 journal         the user's actual bets (see journal.py)   journal_corrections   append-only audit trail
 meta            small key/value settings
 
@@ -101,7 +103,7 @@ CREATE TABLE IF NOT EXISTS meta (
 );
 CREATE TABLE IF NOT EXISTS settlements (
   id INTEGER PRIMARY KEY AUTOINCREMENT, ran_at TEXT, environment TEXT, graded_close INTEGER, graded_results INTEGER,
-  journal_settled INTEGER, decisions_settled INTEGER, note TEXT
+  journal_settled INTEGER, decisions_settled INTEGER, note TEXT, props_graded INTEGER, props_pending INTEGER
 );
 CREATE TABLE IF NOT EXISTS watches (
   id INTEGER PRIMARY KEY AUTOINCREMENT, created TEXT, environment TEXT NOT NULL DEFAULT 'live',
@@ -133,6 +135,18 @@ CREATE TABLE IF NOT EXISTS prop_quotes (
 );
 CREATE INDEX IF NOT EXISTS ix_prop_quotes_sel ON prop_quotes(event_id, player_id, market_key, ts);
 CREATE INDEX IF NOT EXISTS ix_prop_quotes_sweep ON prop_quotes(event_id, sweep_id);
+CREATE TABLE IF NOT EXISTS prop_results (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, event_id TEXT NOT NULL, player_id TEXT NOT NULL, stat TEXT NOT NULL, period TEXT NOT NULL DEFAULT 'full_game',
+  value REAL, participated TEXT NOT NULL DEFAULT 'unknown', source TEXT, source_version TEXT, observed_at TEXT, is_final INTEGER NOT NULL DEFAULT 0,
+  version INTEGER NOT NULL DEFAULT 1
+);
+CREATE INDEX IF NOT EXISTS ix_prop_results ON prop_results(event_id, player_id, stat, period, version);
+CREATE TABLE IF NOT EXISTS prop_grades (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, prop_key TEXT NOT NULL, event_id TEXT, venue TEXT NOT NULL, rule_id TEXT, grade TEXT NOT NULL, graded_value REAL,
+  value_version INTEGER, graded_at TEXT, note TEXT, contract_id TEXT NOT NULL DEFAULT '',
+  UNIQUE(prop_key, venue, contract_id)
+);
+CREATE INDEX IF NOT EXISTS ix_prop_grades_event ON prop_grades(event_id);
 CREATE TABLE IF NOT EXISTS player_unmatched (
   alias_norm TEXT NOT NULL, raw TEXT, league TEXT NOT NULL, source TEXT NOT NULL, event_id TEXT, teams TEXT, reason TEXT, first_seen TEXT, last_seen TEXT,
   UNIQUE(alias_norm, league, source)
@@ -193,6 +207,8 @@ MIGRATIONS: List[Tuple[str, str, str]] = [
     ("paper_orders", "fee_multiplier", "REAL"),
     ("paper_orders", "venue_fee", "REAL"),
     ("paper_orders", "commence_at_open", "TEXT"),
+    ("settlements", "props_graded", "INTEGER"),
+    ("settlements", "props_pending", "INTEGER"),
 ]
 
 

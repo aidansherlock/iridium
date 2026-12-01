@@ -5,6 +5,7 @@ nflverse (github.com/nflverse/nflverse-data release files, CC BY 4.0): the NFL s
   stats_player/stats_player_week_Y.csv.gz one row per player per game: passing, rushing, receiving, defence, kicking
   players/players.csv.gz                  the player table with the league's own ID (gsis_id) and other providers' IDs
   pbp/play_by_play_Y.csv.gz               play by play (used for first and last touchdown scorers when grading)
+  snap_counts/snap_counts_Y.csv.gz        snaps per player per game (who took part; a zero-snap row = dressed, did not play)
 
 Files are saved under data/sources/nflverse and re-read from disk until they are older than their limit; the file's
 own time is the fetch time. Column names were read from the real files on 2026-11-20. Credit: "NFL data from nflverse".
@@ -39,7 +40,8 @@ STAT_COLS = {"passing_yards": "PASS_YDS", "passing_tds": "PASS_TD", "completions
              "carries": "RUSH_ATT", "rushing_tds": "RUSH_TD", "receptions": "REC", "receiving_yards": "REC_YDS", "targets": "TGT", "receiving_tds": "REC_TD"}
 TD_COLS = ("rushing_tds", "receiving_tds", "special_teams_tds", "def_tds", "fumble_recovery_tds")      # touchdowns a player SCORED (a passing TD is the receiver's)
 ROLE = {"QB": "passer", "RB": "rusher", "WR": "receiver", "TE": "receiver"}
-KEEP = ("player_id", "player_display_name", "position", "position_group", "season", "week", "season_type", "game_id", "team", "opponent_team") + tuple(STAT_COLS) + TD_COLS
+GRADE_COLS = ("fg_made", "pat_made", "def_sacks", "def_tackles_solo", "def_tackle_assists", "def_interceptions")      # kicking and defensive props (engine/propgrade.py)
+KEEP = ("player_id", "player_display_name", "position", "position_group", "season", "week", "season_type", "game_id", "team", "opponent_team") + tuple(STAT_COLS) + TD_COLS + GRADE_COLS
 
 
 def season_of(when: datetime) -> int:
@@ -84,6 +86,10 @@ class NFLVerse:
     def players(self) -> List[Dict[str, str]]:
         return self._rows("players", "players.csv.gz", 7 * 86400, ("gsis_id", "display_name", "first_name", "last_name", "suffix", "birth_date", "position", "latest_team", "last_season",
                                                                   "espn_id", "pfr_id", "status"))
+
+    def snap_counts(self, season: int) -> List[Dict[str, str]]:
+        """Snaps per player per game. A row with zero snaps is a player who dressed and did not play; no row is no information."""
+        return self._rows("snap_counts", f"snap_counts_{season}.csv.gz", 6 * 3600, ("game_id", "pfr_player_id", "player", "team", "offense_snaps", "defense_snaps", "st_snaps"))
 
     def pbp(self, season: int) -> List[Dict[str, str]]:
         return self._rows("pbp", f"play_by_play_{season}.csv.gz", 6 * 3600, ("game_id", "play_id", "qtr", "game_seconds_remaining", "touchdown", "td_player_id", "td_player_name", "td_team",

@@ -5,7 +5,8 @@ Settlement: an explicit, idempotent job. Reading a page never grades anything.
     1. close-grade ledger rows whose games have started (qualified close only),
     2. result-grade ledger rows and decisions whose games have final scores,
     3. settle pending journal entries that are tied to a stored game,
-    4. write one row to `settlements` so the UI can show "last settled at".
+    4. grade player props from official stats by each venue's rule (engine/propgrade.py),
+    5. write one row to `settlements` so the UI can show "last settled at".
 
 Every step is safe to re-run: graded rows are skipped, results never change
 once written (corrections are separate, audited edits).
@@ -24,7 +25,7 @@ from ..models import utcnow
 from ..signals.ledger import Ledger, grade_side
 
 
-def settle_all(store: Store, settings: Settings, environment: str, now: Optional[datetime] = None, note: str = "") -> Dict[str, Any]:
+def settle_all(store: Store, settings: Settings, environment: str, now: Optional[datetime] = None, note: str = "", prop_sources: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     now = now or utcnow()
     ledger = Ledger(store, environment=environment, close_window_min=float(getattr(settings, "close_window_min", 180.0)))
     n_close = n_res = 0
@@ -54,11 +55,22 @@ def settle_all(store: Store, settings: Settings, environment: str, now: Optional
     paper_mod.settle(store, environment)
     from ..journal import Journal
     n_j = Journal(store).settle_from_results(environment)
+    # 5. player props: official stats (versioned) and one grade per proposition per venue, by that venue's rule. Idempotent;
+    #    a stat source that fails or is not licensed leaves the props pending and never stops the rest of settlement.
+    props = {"prop_results": 0, "props_changed": 0, "props_graded": 0, "props_pending": 0, "journal_props_settled": 0}
+    try:
+        from . import propgrade
+        props = propgrade.settle(store, settings, environment, now, sources=prop_sources)
+    except Exception as e:      # noqa: BLE001
+        import logging
+        logging.getLogger("iridium.settle").warning("prop grading failed: %s", e)
     unresolved = unresolved_items(store, environment, now)
     store.meta_set(f"settlement:{environment}:unresolved", json.dumps(unresolved, default=str))
-    store.execute("INSERT INTO settlements(ran_at,environment,graded_close,graded_results,journal_settled,decisions_settled,note) VALUES(?,?,?,?,?,?,?)",
-                  (now.isoformat(), environment, n_close, n_res, n_j, n_dec, (note + f"; unresolved {unresolved['n']}") if unresolved["n"] else note))
-    return {"graded_close": n_close, "graded_results": n_res, "journal_settled": n_j, "decisions_settled": n_dec, "ran_at": now.isoformat(), "unresolved": unresolved}
+    store.execute("INSERT INTO settlements(ran_at,environment,graded_close,graded_results,journal_settled,decisions_settled,note,props_graded,props_pending) VALUES(?,?,?,?,?,?,?,?,?)",
+                  (now.isoformat(), environment, n_close, n_res, n_j + props["journal_props_settled"], n_dec, (note + f"; unresolved {unresolved['n']}") if unresolved["n"] else note,
+                   props["props_graded"], props["props_pending"]))
+    return {"graded_close": n_close, "graded_results": n_res, "journal_settled": n_j + props["journal_props_settled"], "decisions_settled": n_dec, "ran_at": now.isoformat(),
+            "unresolved": unresolved, **props}
 
 
 GAME_OVER_HOURS = 4.0          # a game this long past its start should have a final score
