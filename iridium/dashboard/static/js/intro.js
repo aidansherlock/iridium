@@ -1,6 +1,6 @@
 // ============================================================================
-// The Iridium Reveal: the loading screen, played once on every fresh load of the page (a new tab or window, and a refresh),
-// never on navigation inside the app, filtering or scans. About 4.2 s: from darkness a low, concentrated glow forms where the mark will be; a
+// The Iridium Reveal: the loading screen, played once per tab session (the first load in a tab or window; a refresh after that
+// goes straight to the desk), never on navigation inside the app, filtering or scans. Replay in Settings and #intro=1 always play it. About 4.2 s: from darkness a low, concentrated glow forms where the mark will be; a
 // point of light traces the bar from foot to head, revealing the mark behind it; the light settles into the detached white
 // point; IRIDIUM appears in its final place, centred beneath the mark, through a mask that opens from the mark's centreline
 // with its right edge leading; once everything is still, slash, dot and wordmark light up together, once; the finished logo
@@ -18,7 +18,12 @@
 // counts while the tab is visible: hiding the tab pauses the reveal AND its timers, so a long absence resumes where it left off.
 // Settings has Play On Launch and Replay.
 // ============================================================================
-import {prefs, reducedMotion, toast} from "./core.js";
+import {prefs, setPref, reducedMotion, toast} from "./core.js";
+const SESSION = "iridium.intro.session";   // set once the reveal has been offered in this tab: a refresh does not replay it
+const soundOn = () => prefs().introSound === true;   // the cue is a choice, off until the reader turns it on (WCAG 1.4.2: no sound that starts by itself without a control)
+let telemetry = "";               // the readiness line under the wordmark, once the desk's state is known
+/** One line under the wordmark that says the desk is ready (app.js calls it when status and board have loaded). */
+export function updateIntroTelemetry(text) { telemetry = String(text || ""); const t = document.getElementById("intro-telemetry"); if (t && telemetry) t.textContent = telemetry; }
 const FADE = 300;                 // the dissolve into the application (matches #intro's opacity transition)
 const RECOVERY = 6800;            // failure only: if the end-of-animation event never arrives (an unusual browser), the overlay still leaves
 const CUE = "/static/audio/intro-cue.m4a", CUE_LEAD = 0.23;   // the cue as recorded opens with 0.23 s of silence; starting past it keeps the sound on the picture's clock
@@ -27,7 +32,8 @@ const STILL_HOLD = 1100;          // reduced motion: how long the finished compo
 let markup = null;                // the intro's own HTML, kept so it can be replayed
 let state = null;                 // the running playback: timers and listeners to clean up
 let cue = null;                   // the startup sound; null until a reveal with motion is about to play
-function cuePlay() { if (!cue) return; try { const p = cue.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }   // blocked before the first click in some browsers: the reveal then runs silent
+function cueMake() { if (cue) return; try { cue = new Audio(CUE + "#t=" + CUE_LEAD); cue.preload = "auto"; cue.volume = 1; } catch (e) { cue = null; } }
+function cuePlay() { if (!cue || !soundOn()) return; try { const p = cue.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }   // blocked before the first click in some browsers: the reveal then runs silent
 function cueStop() { if (cue) { try { cue.pause(); } catch (e) {} } }
 let doneResolve = null; const donePromise = new Promise(r => { doneResolve = r; });
 /** Resolves once the intro has left (or at once when there is none): dialogs and focus changes wait for it. */
@@ -68,12 +74,23 @@ function play(el) {
   const glow = el.querySelector(".glow"), stage = el.querySelector(".stage");
   el.classList.remove("run", "out", "paused", "still"); el.removeAttribute("aria-hidden");
   for (const id of ["app", "bottom-nav"]) document.getElementById(id)?.setAttribute("inert", "");
-  let skip = el.querySelector(".skip");
+  let skip = el.querySelector("#intro-skip") || el.querySelector(".skip:not(#intro-sound)");
   if (!skip) { skip = document.createElement("button"); skip.type = "button"; skip.className = "skip"; skip.textContent = "Skip"; skip.setAttribute("aria-label", "Skip the intro"); el.appendChild(skip); }
   skip.onclick = () => end(el);
+  const tl = el.querySelector("#intro-telemetry"); if (tl && telemetry) tl.textContent = telemetry;
+  const snd = el.querySelector("#intro-sound");
+  const paint = () => { if (snd) { snd.setAttribute("aria-pressed", String(soundOn())); snd.textContent = soundOn() ? "Sound On" : "Sound Off"; } };
+  paint();
+  if (snd) snd.onclick = () => {
+    setPref("introSound", !soundOn()); paint();
+    if (soundOn()) { cueMake(); if (cue && el.classList.contains("run")) { try { cue.currentTime = CUE_LEAD; } catch (e) {} cuePlay(); } }
+    else if (cue) { try { cue.pause(); cue.currentTime = 0; } catch (e) {} }
+  };
   state = {timer: null, hold: null, raf: null, recovery: null, recoveryLeft: null, recoveryStarted: 0};
-  if (!reduced) { try { cue = cue || new Audio(CUE + "#t=" + CUE_LEAD); cue.preload = "auto"; cue.volume = 1; } catch (e) { cue = null; } }   // fetched while the fonts settle, so it can start with the picture
-  state.onKey = e => { if (!el.isConnected) return; if (["Escape", "Enter", " "].includes(e.key)) { e.preventDefault(); end(el); } e.stopPropagation(); };   // the app underneath gets no keys while the reveal is up
+  if (!reduced && soundOn()) cueMake();   // fetched while the fonts settle, so it can start with the picture; never fetched while sound is off
+  state.onKey = e => { if (!el.isConnected) return;
+    if (e.target === snd && (e.key === "Enter" || e.key === " ")) { e.stopPropagation(); return; }   // on the sound control those keys press it; Escape still leaves
+    if (["Escape", "Enter", " "].includes(e.key)) { e.preventDefault(); end(el); } e.stopPropagation(); };   // the app underneath gets no keys while the reveal is up
   document.addEventListener("keydown", state.onKey, true);
   state.onVis = () => { if (document.hidden) pause(el); else resume(el); };
   document.addEventListener("visibilitychange", state.onVis);
@@ -103,10 +120,11 @@ export function maybeIntro() {
   const el = document.getElementById("intro");
   if (!el) { doneResolve(); return; }
   markup = el.outerHTML;
-  // One reveal per page load: this runs once at boot, so a route change can never replay it. Earlier builds kept a per-tab
-  // "played" flag (sessionStorage iridium.intro.played) that silenced every refresh; it is no longer read.
+  // One reveal per tab session: this runs once at boot, so a route change can never replay it, and a refresh in a tab that
+  // has already been offered the reveal goes straight to the desk (the app is never made inert for it). #intro=1 and Replay play it on demand.
   const forced = location.hash.includes("intro=1");
-  if (!forced && (prefs().intro === "off" || reducedMotion())) { el.remove(); doneResolve(); return; }   // off, or Motion reduced: straight to the app, no intro at all
+  let seen = false; try { seen = sessionStorage.getItem(SESSION) === "1"; sessionStorage.setItem(SESSION, "1"); } catch (e) {}
+  if (!forced && (prefs().intro === "off" || reducedMotion() || seen)) { el.remove(); doneResolve(); return; }   // off, Motion reduced, or already seen in this tab: straight to the app
   play(el);
 }
 export function replayIntro() {

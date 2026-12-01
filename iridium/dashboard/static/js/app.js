@@ -3,7 +3,7 @@
 // ============================================================================
 import {S, SPORTS, SPORT_NAMES, esc, act, when, clock, ageText, api, post, toast, on, onChange, emit, onRoute, route, go, hrefTo, loadAll, loadStatus, loadScan, loadLedger, closeDialogs, LOGO_MARK, announce, applyAppearance, noteRecent, setFocus, IS_MAC, MOD} from "./core.js";
 applyAppearance();                       // before anything renders: glow, motion and density come from the remembered appearance
-import {maybeIntro, introDone} from "./intro.js";
+import {maybeIntro, introDone, updateIntroTelemetry} from "./intro.js";
 
 /** "N/A" is the absence of a figure. Wherever it stands alone as a value (a tile, a table cell, a detail-panel fact) it is marked .na
  *  and the stylesheet draws it quietly; one pass per frame in which the page, a sheet or a dialog changed. */
@@ -297,7 +297,13 @@ document.addEventListener("visibilitychange", cameBack); addEventListener("focus
   maybeIntro();
   route();
   renderPage();
+  const landed = !location.hash.replace(/^#\/?/, "");            // opened at the bare address, not at a page someone chose
   await loadAll();
+  { const ps = S.board?.picks || []; const lg = [...new Set(ps.map(p => SPORT_NAMES[p.event.sport] || p.event.sport))];
+    const where = lg.length > 2 ? `${lg.slice(0, 2).join(", ")} and ${lg.length - 2} more` : lg.join(" and ");
+    updateIntroTelemetry(ps.length ? `Ready · ${ps.length} contract${ps.length === 1 ? "" : "s"} across ${where} · Press Enter` : "Ready · no scan yet · Press Enter"); }
+  // a desk with nothing in its journal opens on the contracts, where the first steps are; Home stays one click away
+  if (landed && S.status && !(S.status.journal?.n > 0) && !location.hash.replace(/^#\/?/, "")) go("opportunities");
   if (S.status && !S.status.user?.setup_done) introDone().then(() => setTimeout(openSetup, 300));   // the first-run dialog waits for the reveal to leave
   renderSynced();
   each("app.ready", S.status);                                  // a feature may act once the desk's state is known (js/slots.js)

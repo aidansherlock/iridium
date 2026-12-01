@@ -20,7 +20,7 @@ function line() {
 }
 const auto = () => C?.automation ? `<div><span>Automatic Scans</span><b><span class="${C.automation.over_free_tier ? "chip warn" : "chip outline"}">Up To ${Number(C.automation.monthly_up_to).toLocaleString()} A Month</span> <small>one scan every ${C.automation.every_min} min${C.automation.over_free_tier ? ` · more than the free ${C.free_tier}` : ""}</small></b></div>` : "";
 
-addSlot("setup.more", u => u.setup_done ? "" : `<div class="nunote" style="grid-column:1/-1"><b>${FREE}</b> Demo data costs nothing. Live prices come from The Odds API, which has a free plan. <span data-cost>${(load(), line())}</span></div>`);
+addSlot("setup.feed", u => u.setup_done ? "" : `<div class="nunote" style="grid-column:1/-1"><b>${FREE}</b> Demo data costs nothing. Live prices come from The Odds API, which has a free plan. <span data-cost>${(load(), line())}</span></div>`);
 addSlot("settings.data", () => `<div><span>Price</span><b>Free In The Beta <small>No subscription · no card on file · Iridium never bills you</small></b></div>
   <div><span>Free Odds Plan</span><b class="costline"><small data-cost style="font-size:inherit">${(load(), line())}</small></b></div>${auto()}`);
 

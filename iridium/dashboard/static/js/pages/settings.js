@@ -2,7 +2,7 @@
 // Settings: leagues to scan, mode, alerts, your numbers (first-run setup), data health, help, quit.
 // ============================================================================
 import {S, SPORTS, SPORT_NAMES, esc, act, money, when, ageText, api, post, toast, optimistic, on, emit, modal, closeBtn, closeDialogs, loadStatus, bookName, T, skeleton, errorBox, prefs, setPref, applyAppearance, copyBtn, ago, settingsChanged, motionPref, copyText} from "../core.js";
-import {boardUrl} from "../core.js";
+import {boardUrl, go} from "../core.js";
 import {slot, each} from "../slots.js";
 import {invalidateRecords} from "../logform.js";
 
@@ -115,42 +115,73 @@ on("st.quitConfirm", async () => { try { await post("/api/shutdown"); } catch (e
 
 // ---- first-run setup / settings dialog
 let setupBooks = new Set();
+// The venues a preset stands for, from the directory's own groups (iridium/markets/__init__.py). The first-run default is the
+// US sportsbooks and markets together: with only the markets, every row on the board reads Indicative Quote until a resting
+// bid target exists, so a new reader would see no stake at all.
+const PRESETS = [["us_markets", "US Prediction Markets & Exchanges", ["us_markets"]], ["us_all", "US Sportsbooks + Markets", ["us_markets", "us_books"]], ["custom", "Choose Custom Venues", []]];
+const DEFAULT_PRESET = "us_all";
+const presetBooks = k => { const groups = (PRESETS.find(p => p[0] === k) || [])[2] || []; return (S.books?.directory || []).filter(b => groups.includes(b.group)).map(b => b.key); };
+const presetOf = books => { const mine = [...books].sort().join(","); const hit = PRESETS.find(([k]) => k !== "custom" && mine && presetBooks(k).sort().join(",") === mine); return hit ? hit[0] : (books.size ? "custom" : null); };
 export function openSetup() {
   const u = S.status?.user || {}; setupBooks = new Set(u.my_books || []);
   const dir = (S.books?.directory || []);
-  modal(`<div class="flex between"><h2 style="margin:0">${u.setup_done ? "Settings" : "Welcome To Iridium"}</h2>${u.setup_done ? closeBtn() : ""}</div>
+  const firstRun = !u.setup_done;
+  const preset = presetOf(setupBooks) || (firstRun ? DEFAULT_PRESET : "custom");
+  const feed = slot("setup.feed", u);
+  const label = t => `<div class="muted small" style="text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">${t}</div>`;
+  // never a trap: the dialog always has its close button, and a first visit can go straight to the board with the defaults
+  modal(`<div class="flex between"><h2 style="margin:0">${firstRun ? "Welcome To Iridium" : "Settings"}</h2>${closeBtn()}</div>
     ${slot("setup.top", u)}
     <form data-submit="st.saveSetup" class="form" style="margin-top:14px">
-      <label class="f" style="grid-column:1/-1">Name <span style="text-transform:none;letter-spacing:0">(optional)</span><input name="display_name" maxlength="40" value="${esc(u.display_name || "")}" autocomplete="off"></label>
-      <label class="f">Bankroll ($)<input name="bankroll" type="number" min="1" step="1" value="${u.bankroll ?? 1000}" required data-input="st.bankroll" autofocus></label>
-      <label class="f">Unit: One Normal Bet ($)<input name="unit_size" type="number" min="0.5" step="0.5" value="${u.unit_size ?? 10}" required data-input="st.unitTouched"></label>
-      <label class="f">Monthly Goal ($)<input name="monthly_goal" type="number" min="0" step="10" value="${u.monthly_goal ?? 300}"></label>
-      <label class="f">Total Exposure Limit (% Of Bankroll)<input name="max_exposure_pct" type="number" min="1" max="100" step="1" value="${Math.round(100 * (u.max_exposure_pct ?? 0.15))}"></label>
-      <label class="f">Per Game (% Of Bankroll)<input name="max_event_exposure_pct" type="number" min="1" max="100" step="1" value="${Math.round(100 * (u.max_event_exposure_pct ?? 0.05))}"></label>
-      <label class="f">Per Team (% Of Bankroll)<input name="max_team_exposure_pct" type="number" min="1" max="100" step="1" value="${Math.round(100 * (u.max_team_exposure_pct ?? 0.05))}"></label>
-      <label class="f">Per Venue (% Of Bankroll)<input name="max_venue_exposure_pct" type="number" min="1" max="100" step="1" value="${Math.round(100 * (u.max_venue_exposure_pct ?? 0.5))}"></label>
-      ${slot("setup.sizing", u)}
-      <div style="grid-column:1/-1"><div class="muted small" style="text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">My Books <span style="text-transform:none;letter-spacing:0">(none selected = all books)</span></div>
-        <div class="bookpick" id="bookpick">${dir.slice(0, 17).map(b => `<label class="check"><input type="checkbox" data-change="st.book" data-arg="${esc(JSON.stringify(b.key))}" ${setupBooks.has(b.key) ? "checked" : ""}>${esc(b.name)}</label>`).join("")}${[...setupBooks].filter(k => !dir.slice(0, 17).some(b => b.key === k)).map(k => `<label class="check"><input type="checkbox" data-change="st.book" data-arg="${esc(JSON.stringify(k))}" checked>${esc(bookName(k))}</label>`).join("")}</div>
-        <div class="flex" style="margin-top:10px"><select id="bookmore" aria-label="Add another book"><option value="">Add Another Book</option>${dir.slice(17).map(b => `<option value="${esc(b.key)}">${esc(b.name)}</option>`).join("")}</select><button type="button" class="btn ghost sm" ${act("st.addBook")}>Add</button></div></div>
-      ${slot("setup.more", u)}
-      <label class="switch" style="grid-column:1/-1"><input type="checkbox" name="beginner_mode" ${u.beginner_mode !== false ? "checked" : ""}>Show "?" definitions next to metric names</label>
-      <div style="grid-column:1/-1;display:flex;gap:10px;justify-content:flex-end;margin-top:6px">${u.setup_done ? `<button type="button" class="btn ghost" ${act("modal.close")}>Cancel</button>` : ""}<button class="btn">Save</button></div>
+      <div style="grid-column:1/-1">${label("Venues")}
+        <div class="bookpick" role="radiogroup" aria-label="Venues counted toward the plan">${PRESETS.map(([k, l]) => `<label class="check"><input type="radio" name="venue_preset" value="${k}" data-change="st.preset" ${preset === k ? "checked" : ""}>${esc(l)}</label>`).join("")}</div>
+        <div class="muted small" style="margin-top:6px">These are the venues counted toward the plan. Every other venue's price stays on screen, and the Venue Scope bar on Opportunities switches in one click.</div></div>
+      <div style="grid-column:1/-1"><label class="f">Bankroll ($)<input name="bankroll" type="number" min="1" step="1" value="${u.bankroll ?? 1000}" required data-input="st.bankroll" autofocus></label>
+        <div class="flex" style="gap:8px;margin-top:8px" role="group" aria-label="Quick bankroll">${[250, 1000, 5000].map(v => `<button type="button" class="chipbtn" ${act("st.bankFill", v)}>${money(v)}</button>`).join("")}</div></div>
+      <div style="grid-column:1/-1">${label("Data Feed")}
+        <div class="small">${S.status?.live_possible ? "An Odds API key is saved: scans use live prices." : "Explore the built-in demo snapshot. It costs nothing and needs no account."}</div>
+        ${feed ? `<details class="sdet"><summary>Paste The Odds API Key</summary><div style="margin-top:8px">${feed}</div></details>` : ""}</div>
+      <details class="sdet setup-advanced" style="grid-column:1/-1" ${firstRun ? "" : "open"}><summary>Advanced Risk Caps &amp; Individual Venues</summary><div class="form">
+        <label class="f" style="grid-column:1/-1">Name <span style="text-transform:none;letter-spacing:0">(optional)</span><input name="display_name" maxlength="40" value="${esc(u.display_name || "")}" autocomplete="off"></label>
+        <label class="f">Unit: One Normal Bet ($)<input name="unit_size" type="number" min="0.5" step="0.5" value="${u.unit_size ?? 10}" required data-input="st.unitTouched"></label>
+        <label class="f">Monthly Goal ($)<input name="monthly_goal" type="number" min="0" step="10" value="${u.monthly_goal ?? 300}"></label>
+        <label class="f">Total Exposure Limit (% Of Bankroll)<input name="max_exposure_pct" type="number" min="1" max="100" step="1" value="${Math.round(100 * (u.max_exposure_pct ?? 0.15))}"></label>
+        <label class="f">Per Game (% Of Bankroll)<input name="max_event_exposure_pct" type="number" min="1" max="100" step="1" value="${Math.round(100 * (u.max_event_exposure_pct ?? 0.05))}"></label>
+        <label class="f">Per Team (% Of Bankroll)<input name="max_team_exposure_pct" type="number" min="1" max="100" step="1" value="${Math.round(100 * (u.max_team_exposure_pct ?? 0.05))}"></label>
+        <label class="f">Per Venue (% Of Bankroll)<input name="max_venue_exposure_pct" type="number" min="1" max="100" step="1" value="${Math.round(100 * (u.max_venue_exposure_pct ?? 0.5))}"></label>
+        ${slot("setup.sizing", u)}
+        <div style="grid-column:1/-1"><div class="muted small" style="text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">My Books <span style="text-transform:none;letter-spacing:0">(used when Choose Custom Venues is selected; none selected = the US venues)</span></div>
+          <div class="bookpick" id="bookpick">${dir.slice(0, 17).map(b => `<label class="check"><input type="checkbox" data-change="st.book" data-arg="${esc(JSON.stringify(b.key))}" ${setupBooks.has(b.key) ? "checked" : ""}>${esc(b.name)}</label>`).join("")}${[...setupBooks].filter(k => !dir.slice(0, 17).some(b => b.key === k)).map(k => `<label class="check"><input type="checkbox" data-change="st.book" data-arg="${esc(JSON.stringify(k))}" checked>${esc(bookName(k))}</label>`).join("")}</div>
+          <div class="flex" style="margin-top:10px"><select id="bookmore" aria-label="Add another book"><option value="">Add Another Book</option>${dir.slice(17).map(b => `<option value="${esc(b.key)}">${esc(b.name)}</option>`).join("")}</select><button type="button" class="btn ghost sm" ${act("st.addBook")}>Add</button></div></div>
+        ${slot("setup.more", u)}
+        <label class="switch" style="grid-column:1/-1"><input type="checkbox" name="beginner_mode" ${u.beginner_mode !== false ? "checked" : ""}>Show "?" definitions next to metric names</label>
+      </div></details>
+      <div style="grid-column:1/-1;display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px">${firstRun ? `<button type="button" class="btn ghost" ${act("st.exploreDefaults")}>Explore Board With Defaults</button>` : `<button type="button" class="btn ghost" ${act("modal.close")}>Cancel</button>`}<button class="btn">${firstRun ? "Save &amp; Open Opportunities" : "Save"}</button></div>
     </form>`, "narrow", "Settings");
 }
+const customPreset = () => { const r = document.querySelector('input[name="venue_preset"][value="custom"]'); if (r) r.checked = true; const d = document.querySelector(".setup-advanced"); if (d) d.open = true; };
+on("st.preset", (a, el) => { if (el.value === "custom") customPreset(); });
+on("st.bankFill", v => { const f = document.querySelector('form[data-submit="st.saveSetup"]'); if (!f) return; f.bankroll.value = v; if (!f.unit_size.dataset.touched) f.unit_size.value = Math.max(1, Math.round(v / 100)); f.bankroll.focus(); });
+on("st.exploreDefaults", async () => {            // the defaults, recorded so the dialog does not come back on every load; everything stays editable in Settings
+  const books = presetBooks(DEFAULT_PRESET);
+  closeDialogs("modal");
+  try { await post("/api/settings", {setup_done: true, my_books: books}); if (S.status) S.status.user = {...S.status.user, setup_done: true, my_books: books}; if (S.board) S.board = await api(boardUrl()); } catch (e) { toast("Your defaults could not be saved: " + e.message, true); }
+  go("opportunities"); emit();
+});
 on("settings.open", () => openSetup());
 on("st.bankroll", (a, el) => { const un = el.form.unit_size; if (!un.dataset.touched) un.value = Math.max(1, Math.round(el.value / 100)); });
 on("st.unitTouched", (a, el) => { el.dataset.touched = 1; });
-on("st.book", (k, el) => { if (el.checked) setupBooks.add(k); else setupBooks.delete(k); });
-on("st.addBook", () => { const s = document.getElementById("bookmore"); const k = s.value; if (!k) return; if (!setupBooks.has(k)) { setupBooks.add(k); document.getElementById("bookpick").insertAdjacentHTML("beforeend", `<label class="check"><input type="checkbox" data-change="st.book" data-arg="${esc(JSON.stringify(k))}" checked>${esc(bookName(k))}</label>`); } s.value = ""; });
+on("st.book", (k, el) => { if (el.checked) setupBooks.add(k); else setupBooks.delete(k); customPreset(); });
+on("st.addBook", () => { const s = document.getElementById("bookmore"); const k = s.value; if (!k) return; customPreset(); if (!setupBooks.has(k)) { setupBooks.add(k); document.getElementById("bookpick").insertAdjacentHTML("beforeend", `<label class="check"><input type="checkbox" data-change="st.book" data-arg="${esc(JSON.stringify(k))}" checked>${esc(bookName(k))}</label>`); } s.value = ""; });
 on("st.saveSetup", async d => {
   const body = {bankroll: +d.bankroll, unit_size: +d.unit_size, monthly_goal: +d.monthly_goal, max_exposure_pct: (+d.max_exposure_pct || 15) / 100, max_event_exposure_pct: (+d.max_event_exposure_pct || 5) / 100,
-    max_team_exposure_pct: (+d.max_team_exposure_pct || 5) / 100, max_venue_exposure_pct: (+d.max_venue_exposure_pct || 50) / 100, my_books: [...setupBooks], beginner_mode: d.beginner_mode === "on", setup_done: true, display_name: (d.display_name || "").trim()};
+    max_team_exposure_pct: (+d.max_team_exposure_pct || 5) / 100, max_venue_exposure_pct: (+d.max_venue_exposure_pct || 50) / 100, my_books: (d.venue_preset && d.venue_preset !== "custom" ? presetBooks(d.venue_preset) : [...setupBooks]), beginner_mode: d.beginner_mode === "on", setup_done: true, display_name: (d.display_name || "").trim()};
   each("setup.save", d, body);                                  // a feature adds the fields it put in the dialog (js/slots.js)
   // the new bankroll, unit and name are on screen at once; if the server refuses, they go back and the dialog reopens
   const was = S.status ? S.status.user : null, wasBeginner = S.beginner;
   const ok = await optimistic(() => { if (S.status) S.status.user = {...was, ...body}; S.beginner = body.beginner_mode; closeDialogs("modal"); toast(was && was.setup_done ? "Saved. The board is re-read for your venues and limits; no credits used." : "Saved. Now press Scan (top right) to see the demo board."); emit(); },
     () => post("/api/settings", body), () => { if (S.status) S.status.user = was; S.beginner = wasBeginner; emit(); openSetup(); }, "Your settings");
   if (ok && S.board) { try { S.board = await api(boardUrl()); S.lastOk.board = Date.now(); } catch (e) {} }   // the stored prices, read again for the new venues, bankroll and limits: no scan, no credits
-  if (ok) { await invalidateRecords(); emit(); }   // Home, Journal and Performance re-read the new name, goal and bankroll
+  if (ok) { await invalidateRecords(); emit(); }
+  if (ok && !(was && was.setup_done)) go("opportunities");        // a first save lands on the contracts   // Home, Journal and Performance re-read the new name, goal and bankroll
 });
