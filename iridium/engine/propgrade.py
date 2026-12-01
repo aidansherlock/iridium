@@ -288,7 +288,7 @@ def _journal_props(store: Store, environment: str) -> List[Dict[str, Any]]:
     return [dict(r) for r in store.query("SELECT * FROM journal WHERE market='prop' AND environment=? AND event_id IS NOT NULL", (environment,))]
 
 
-def _journal_prop(store: Store, ev: Event, row: Dict[str, Any]) -> Optional[Tuple[str, Dict[str, Any]]]:
+def _journal_prop(store: Store, ev: Event, row: Dict[str, Any]) -> Optional[Tuple[str, Any]]:
     """(prop_key, parsed) for a journal prop bet, bound through the crosswalk; None when the player, stat, side or line cannot be read."""
     from ..data.players import Crosswalk
     from ..markets.propositions import from_quote
@@ -317,7 +317,7 @@ def settle(store: Store, settings: Any, environment: str, now: Optional[datetime
     for ev in events:
         rows = [dict(r) for r in store.query("SELECT DISTINCT prop_key, book, contract_id, flags, market_key, entity FROM prop_quotes WHERE event_id=? AND prop_key IS NOT NULL", (ev.id,))]
         bets = [(b, _journal_prop(store, ev, b)) for b in journal if b["event_id"] == ev.id]
-        props: Dict[str, Dict[str, Any]] = {r["prop_key"]: parse_key(r["prop_key"]) for r in rows}
+        props: Dict[str, Any] = {r["prop_key"]: parse_key(r["prop_key"]) for r in rows}      # a key that cannot be parsed is dropped two lines down
         props.update({k: p for _b, kp in bets if kp for k, p in [kp]})
         props = {k: p for k, p in props.items() if p}
         # ---- 1. the official stats, when a source this build may use covers the league
