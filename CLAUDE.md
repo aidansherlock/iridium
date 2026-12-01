@@ -34,7 +34,7 @@ promises profit. Version 0.11.0. Python standard library only: no runtime depend
 
 - (Closed 30 November 2026.) The ledger is sealed: database triggers refuse any change to an opening field and any delete on `decisions`, `signal_ledger`, `paper_orders` and `quotes` (`GRADED` and `Store._seal` in `iridium/data/store.py`). Only the grade is written afterwards. A new column is sealed unless it is added to `GRADED`. The journal is the user's own notebook and stays editable, with its corrections log.
 - (Half closed 30 November 2026.) The daily ledger hash exists: `python -m iridium ledger-hash` fingerprints every record opened up to the end of the last finished UTC day, re-checks every earlier line and keeps them in `ledger-hashes.csv` in the data folder (`iridium/engine/ledger_hash.py`). It is not published anywhere and nothing runs it daily yet: both need Aidan.
-- (Closed 30 November 2026.) The money math is pinned to hand-computed answers: `iridium/tests/test_money_math.py` covers the odds conversions, the four devig methods, the Kalshi and Polymarket fees, EV, Kelly with its cap, and CLV.
+- (Closed 30 November 2026.) The money math is pinned to hand-computed answers: `iridium/tests/test_money_math.py` covers the odds conversions, the four devig methods, the Kalshi and Polymarket fees, EV, Kelly with its cap, and CLV. The live contract pricing in `iridium/markets/bridge.py` (order book walk, fee per order, all-in cost, stake, ties and pushes, the order a budget buys) is pinned in `iridium/tests/test_contract_pricing.py`.
 - (Closed 30 November 2026.) An out-of-credits reply (HTTP 401 `OUT_OF_USAGE_CREDITS`) now reads as a sentence and the credits count reads 0 (`OddsAPI._get` in `iridium/data/odds_api.py`).
 - (Half closed 30 November 2026.) Team lookups use `match` in `iridium/data/names.py`: the exact name or an alias a person accepted, never a similar name. Near misses wait on a review list (`python -m iridium names`). Still open: player names for props accept a similar name (`_find_player` in `iridium/stats/windows.py`), and the review list has no screen.
 - (Closed 30 November 2026.) `pyproject.toml` package-data now lists `js/features` and `js/newuser`, and `iridium/tests/test_packaging.py` fails if a dashboard file is left out. `img/leagues` no longer exists (the licence gate removed it).
@@ -43,7 +43,7 @@ promises profit. Version 0.11.0. Python standard library only: no runtime depend
 
 ## Standards (targets unless marked met)
 
-- **Tests:** `python -m pytest -q` green before every commit (met: 403 passing on 30 November 2026). Every money function has at least one hand-computed test (met for `iridium/core`; `iridium/markets/bridge.py` is a target).
+- **Tests:** `python -m pytest -q` green before every commit (met: 432 passing on 30 November 2026). Every money function has at least one hand-computed test (met for `iridium/core` and `iridium/markets/bridge.py`).
 - **Types:** zero Pyright errors in `iridium/core` (met) and in the data and engine modules (target).
 - **Speed:** main content in 2.5 s, click response in 200 ms, layout shift 0.1 or less.
 - **Reading:** text contrast 4.5:1, icons and chart lines 3:1, taps 24 px (44 pt on phones), inputs 16 px on phones, visible focus rings.
