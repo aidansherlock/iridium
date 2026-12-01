@@ -227,9 +227,11 @@ class App:
                 alerts = Notifier(self.settings, self.store).alert_board(res.board.eligible, res.board.picks)
                 from ..engine import watch as watch_mod
                 watches = watch_mod.check(self.store, self.state["last"], self.settings, notify=True, user=self.journal.settings())
+                from ..engine import maker_guards as guards_mod
+                guards = guards_mod.evaluate_guards(self.store, self.settings, notify=True)
             finally:
                 self.state["running"] = False
-        return {"ran": True, "sports": sports, "mode": mode, "alerts": alerts, "watches": watches, "finished": res.finished.isoformat()}
+        return {"ran": True, "sports": sports, "mode": mode, "alerts": alerts, "watches": watches, "maker_guards": guards, "finished": res.finished.isoformat()}
 
     def start_automation(self) -> None:
         every = float(getattr(self.settings, "auto_rescan_min", 0) or 0)
@@ -891,8 +893,11 @@ def register_routes(app: App) -> None:
                 state["errors"] = res.errors
                 alerts = Notifier(settings, store).alert_board(res.board.eligible, res.board.picks) if q.get("alert") in ("1", "true") else None
                 watches = watch_mod.check(store, d, settings, notify=q.get("alert") in ("1", "true"), user=journal.settings())
+                from ..engine import maker_guards as guards_mod
+                guards = guards_mod.evaluate_guards(store, settings, notify=q.get("alert") in ("1", "true"))     # resting bids the user asked to have watched
                 return {"ok": True, "scan_id": res.scan_id, "environment": md, "n_events": len(res.events), "n_signals": len(res.signals), "board": d["board"]["tier_counts"],
-                        "eligibility": d["board"]["eligibility_counts"], "errors": res.errors, "alerts": alerts, "watches": watches, "credits_remaining": res.credits_remaining, "settlement": res.settlement}
+                        "eligibility": d["board"]["eligibility_counts"], "errors": res.errors, "alerts": alerts, "watches": watches, "credits_remaining": res.credits_remaining, "settlement": res.settlement,
+                        "maker_guards": guards}
             finally:
                 state["running"] = False
 
