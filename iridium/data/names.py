@@ -83,7 +83,7 @@ def partial(name: str, candidates: Iterable[str]) -> Optional[str]:
 
 def best_match(name: str, candidates: Iterable[str], cutoff: float = 0.6) -> Optional[str]:
     """A GUESS: exact normalised name, then token overlap, then fuzzy ratio. Team lookups use match() and show this only as
-    the suggestion a person reviews. Player names (stats/windows.py) still accept it."""
+    the suggestion a person reviews. Player names have their own rule (data/players.py) and never use it."""
     cands = list(candidates)
     n = normalize(name)
     for c in cands:

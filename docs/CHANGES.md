@@ -22,6 +22,16 @@ A focused visual edit from the interface design brief of 30 November 2026: the d
 
 **Judge.** `python -m pytest -q`: 403 passed (383 before the rebase onto Fix 6 and Fix 7). `docs/qa/desk/verify.mjs` against a private demo copy: 37 checks, all passing (the served font and its weights, tabular figures and right alignment at 100% and at 200% zoom, a long event name, negative, zero and unavailable figures, a stale quote with an unknown fee, the empty filtered list and its reset, tab order and focus rings, the disclosure's expanded state, table semantics, contrast of at least 4.5:1, every outside request blocked, the phone card and receipt). Not run: the older browser suites (`docs/qa/signature`, `interaction_qa.py`, `improve`, `newuser`, `type/shots.mjs`); their selectors (`tr[data-key]`, `aria-selected`, `.lq .facts`, the EV figure's weight) were kept, and `type/shots.mjs` will now report IBM Plex Sans where it expects Geist.
 
+## Player names: the same name, or the one player it can mean (30 November 2026)
+
+**What was wrong.** The player page looked a name up with the similar-name matcher: a shared surname was enough, so "Seth Curry" opened Stephen Curry's numbers and "Jalen Williams" opened Jaylin Williams's when only one of them had a game log. A prop price was bound to the first quoted player whose words fitted, so with "Michael Carter" and "Michael Carter II" both quoted, the second could be shown the first one's price. An accented name ("Jokić") did not bind to its plain spelling at all.
+
+**What changed.** `iridium/data/players.py` holds one rule, `match_player`: the full name and suffix are equal (case, dots, apostrophes and accents aside), or exactly one player on the list fits as a subset (a surname, an initial, a dropped "Jr.") and the suffixes do not conflict. Two possible players match nobody. `_find_player` and `_prop_for` in `iridium/stats/windows.py` use it. The rule and those two functions are taken from the props line (`ui-props-trust`, commit `a56828a`) so the two lines agree; the crosswalk, its tables and its unmatched queue stay there.
+
+**Judge.** `iridium/tests/test_player_names.py`, 10 tests. Before the change 9 of them failed. Twelve deliberate breaks of the rule each make at least one test fail.
+
+**Still limited.** A short form of a first name ("Nic Claxton" for "Nicolas Claxton") used to match by similarity and now matches nobody: the price shows as not bound instead of risking the wrong player. There is no review list for players on this line. Opponent names in the head-to-head split still use the older subset check.
+
 ## Contract pricing pinned to hand-worked answers (30 November 2026)
 
 **What was missing.** The 21 money-math tests covered the formulas in `iridium/core`. The code that prices a real Kalshi or Polymarket order (`iridium/markets/bridge.py`: walk the order book, charge the fee once for the order, re-price EV and the stake at the all-in cost, carry a tie or push as its own cash flow) had no test with an answer worked out by hand.

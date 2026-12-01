@@ -385,16 +385,16 @@ def supporting_stats(logs, available, chips, prof: TeamProfile, props, name) -> 
 def _find_player(prof: TeamProfile, player: str) -> Optional[str]:
     if player in prof.player_logs:
         return player
-    return nm.best_match(player, prof.player_logs.keys(), cutoff=0.7)
+    from ..data.players import match_player
+    return match_player(player, prof.player_logs.keys())[0]      # exact, same name and suffix, or the one subset match on this team; never a near spelling
 
 
 def _prop_for(props: Dict[str, Any], player: str, stat: str) -> Optional[Dict[str, Any]]:
     """props = {market_key: [{player, line, over: [...], under: [...]}]} from the props fetch."""
-    for mk, rows in (props or {}).items():
-        for r in rows:
-            if r.get("stat") == stat and _same(r.get("player"), player):
-                return r
-    return None
+    from ..data.players import match_player
+    rows = [r for rs in (props or {}).values() for r in rs if r.get("stat") == stat and r.get("player")]
+    name, _how = match_player(player, [r["player"] for r in rows])     # the game's quoted players are the roster; an ambiguous name binds nothing
+    return next((r for r in rows if r["player"] == name), None) if name else None
 
 
 def _player_notes(win: Dict[str, Any], name: str, stat: str, sport: str, opponent: Optional[str], price: Optional[Dict[str, Any]]) -> List[str]:
