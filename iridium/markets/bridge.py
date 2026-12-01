@@ -144,6 +144,8 @@ def _ev_and_plan(ov: OutcomeView, v: VenuePrice, settings: Settings, p_tie: floa
     decided-probability formulation is unchanged. A venue CONTRACT settles its tie / push state by its declared rule (a YES share
     loses on an NFL tie; an integer-line contract may pay nothing on a push), so that state is a third cash flow with the
     contract's own payout: with P(win | decided) = .55, push mass .10, all-in cost .52 and a zero push payout the EV is -4.81%."""
+    if ov.fair is None:
+        raise ValueError("a side with no reference probability cannot be priced")
     p = float(ov.fair)                                  # the reference: P(win | decided)
     p_kelly = p
     if v.raw_price is not None:                         # binary share: payout 1 on a win, all-in cost per share
@@ -331,7 +333,7 @@ def quote_at_size(v: VenuePrice, budget: float, settings: Settings, fair: float,
         return {"venue": v.venue, "kind": "contract", "quantity": 0.0, "avg_price": asks[0][0], "fee": fee, "fee_known": fee is not None, "total_debit": 0.0, "budget": round(budget, 2), "fits_budget": True,
                 "partial": True, "available": available, "ev": None, "edge": None, "decimal": None, "min_qty_ok": False, "note": "fee unknown" if fee is None else "the budget does not buy one contract"}
     fl = fill_cost(asks, qty)
-    avg = fl.avg_price
+    avg = fl.avg_price if fl else asks[0][0]
     debit = qty * avg + fee
     cost = debit / qty                                   # all-in cost per share at THIS size
     tie_pay_eff = cost if tie_pay is None else tie_pay
@@ -340,4 +342,4 @@ def quote_at_size(v: VenuePrice, budget: float, settings: Settings, fair: float,
     min_qty = float(getattr(settings, f"{v.venue}_min_qty", 0) or 0)
     return {"venue": v.venue, "kind": "contract", "quantity": qty, "avg_price": round(avg, 4), "fee": round(fee, 4), "fee_known": True, "total_debit": round(debit, 2), "budget": round(budget, 2),
             "fits_budget": debit <= budget + 1e-9, "partial": available + 1e-9 < budget / avg, "available": available, "ev": round(ev, 6), "edge": round(fair - cost, 6), "decimal": round(1.0 / cost, 6),
-            "cost_per_share": round(cost, 6), "levels": [list(x) for x in fl.levels_used], "min_qty_ok": qty >= min_qty}
+            "cost_per_share": round(cost, 6), "levels": [list(x) for x in (fl.levels_used if fl else [])], "min_qty_ok": qty >= min_qty}

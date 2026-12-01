@@ -10,7 +10,7 @@ Market-family signals: how the rest of the market disagrees with Pinnacle.
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, cast
 
 from ..config import Settings
 from ..core import arbitrage
@@ -71,7 +71,7 @@ def evaluate(spec: SportSpec, snapshot: Snapshot, devig_method: str = "power", n
                 ))
             # ---- better number available ----
             if ov.better_numbers and ov.point is not None:
-                bn = max(ov.better_numbers, key=lambda q: (q.point if market == "spreads" or name.lower() != "over" else -q.point, q.decimal))
+                bn = max(ov.better_numbers, key=lambda q: (cast(float, q.point) if market == "spreads" or name.lower() != "over" else -cast(float, q.point), q.decimal))      # an alternative line always carries its number
                 # only worth flagging if the price is not much worse (within ~12 cents of American)
                 if bn.decimal >= ov.best.decimal * 0.94:
                     key_txt = " (through a key number!)" if spec.crosses_key_number(market, ov.point, bn.point) else ""

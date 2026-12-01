@@ -113,7 +113,7 @@ def equivalent(a: Contract, b: Contract) -> Tuple[bool, List[str]]:
         diffs.append("different or unbound event")
     if a.market != b.market or a.side != b.side:
         diffs.append("different proposition")
-    if (a.point is None) != (b.point is None) or (a.point is not None and abs(float(a.point) - float(b.point)) > 1e-9):
+    if (a.point is None) != (b.point is None) or (a.point is not None and b.point is not None and abs(float(a.point) - float(b.point)) > 1e-9):
         diffs.append("different line")
     if a.period != b.period:
         diffs.append("different period")

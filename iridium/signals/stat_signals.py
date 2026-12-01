@@ -157,9 +157,10 @@ def evaluate_matchups(spec: SportSpec, event: Event, home: TeamProfile, away: Te
             continue
         rep = mu.pitcher_vs_opponent(prof.starter, opp.team, prof.starter_logs, prof.asof, max(spec.half_life_days, 45), prof.season_start, spec.season_penalty)
         info[f"starter_{'home' if prof is home else 'away'}"] = {"summary": rep.summary(), **{k: v for k, v in rep.__dict__.items() if k != "notes"}, "notes": rep.notes}
-        if rep.form == "HOT" and (rep.team_win_pct_in_starts or 0) >= 0.55:
+        won = rep.team_win_pct_in_starts
+        if rep.form == "HOT" and won is not None and won >= 0.55:
             score = 58.0
-            steps = [f"{prof.starter} is HOT: ERA {rep.era_l5:.2f} over his last 5 starts (season {rep.era_season:.2f}); {prof.team} win {100*rep.team_win_pct_in_starts:.0f}% of his starts."]
+            steps = [f"{prof.starter} is HOT: ERA {rep.era_l5:.2f} over his last 5 starts (season {rep.era_season:.2f}); {prof.team} win {100*won:.0f}% of his starts."]
             out.append(Signal("matchup", "pitcher_form", spec.key, event.id, "h2h", prof.team, None, 0.6, score, tier_for(score), {"era_l5": rep.era_l5, "team_win_pct": rep.team_win_pct_in_starts}, steps, now, 0.9))
             out.append(Signal("matchup", "pitcher_form_total", spec.key, event.id, "totals", "Under", None, 0.4, 45.0, "WEAK", {"era_l5": rep.era_l5}, [f"{prof.starter} in hot form leans the total under."], now, 0.9))
         elif rep.form == "COLD":
@@ -168,9 +169,10 @@ def evaluate_matchups(spec: SportSpec, event: Event, home: TeamProfile, away: Te
             out.append(Signal("matchup", "pitcher_cold", spec.key, event.id, "h2h", opp.team, None, 0.5, score, tier_for(score), {"era_l5": rep.era_l5}, steps, now, 0.9))
             out.append(Signal("matchup", "pitcher_cold_total", spec.key, event.id, "totals", "Over", None, 0.4, 45.0, "WEAK", {"era_l5": rep.era_l5}, [f"{prof.starter} in cold form leans the total over."], now, 0.9))
         if rep.usable_vs_opp and rep.era_vs_opp_decayed is not None:
-            if rep.era_vs_opp_decayed <= 3.0 and (rep.team_win_pct_vs_opp_decayed or 0) >= 0.6:
+            won_vs = rep.team_win_pct_vs_opp_decayed
+            if rep.era_vs_opp_decayed <= 3.0 and won_vs is not None and won_vs >= 0.6:
                 score = 55.0 * (0.6 + 0.4 * rep.freshness_vs_opp)
-                steps = [f"{prof.starter} vs {opp.team}: {rep.starts_vs_opp} starts, decay-weighted ERA {rep.era_vs_opp_decayed:.2f}, team won {100*rep.team_win_pct_vs_opp_decayed:.0f}% ({rep.freshness_label}).",
+                steps = [f"{prof.starter} vs {opp.team}: {rep.starts_vs_opp} starts, decay-weighted ERA {rep.era_vs_opp_decayed:.2f}, team won {100*won_vs:.0f}% ({rep.freshness_label}).",
                          "This is your 'pitcher vs opponent' step, with old starts down-weighted so it can't fool you."]
                 out.append(Signal("matchup", "pitcher_vs_opp", spec.key, event.id, "h2h", prof.team, None, 0.55, score, tier_for(score), {"era_vs_opp": rep.era_vs_opp_decayed, "starts": rep.starts_vs_opp, "freshness": rep.freshness_vs_opp}, steps, now, rep.freshness_vs_opp))
             elif rep.era_vs_opp_decayed >= 5.5:

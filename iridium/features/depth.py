@@ -47,7 +47,7 @@ def ladder(pick: Dict[str, Any], v: Dict[str, Any], settings: Any, levels: int =
         fl = fill_cost(asks, cum)
         fee_fill = contract_fee(venue, fl.avg_price, settings, cum, rate) if fl else None
         row: Dict[str, Any] = {"price": round(price, 4), "size": size, "cum_size": cum, "ev": None, "ev_fill": None, "cost": None, "debit_fill": None}
-        if fee is None or fee_fill is None:
+        if fee is None or fee_fill is None or fl is None:
             fee_known = False
         else:
             cost = price + fee / size

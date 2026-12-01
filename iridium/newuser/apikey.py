@@ -106,7 +106,7 @@ def register(app: Any) -> None:
             raise HTTPError(400, "That does not look like an Odds API key. It is 32 letters and digits, with no spaces.")
         res = ASK(key)
         if not res.get("ok"):
-            raise HTTPError(502 if res.get("why") in ("unreachable", "busy", "error") else 400, WHY.get(res.get("why"), WHY["error"]))
+            raise HTTPError(502 if res.get("why") in ("unreachable", "busy", "error") else 400, WHY.get(res.get("why") or "error", WHY["error"]))
         try:
             write_env(env_path(), key)
         except OSError as e:

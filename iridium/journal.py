@@ -162,7 +162,8 @@ class Journal:
                     continue
                 v = min(max(0.0, v), SETTING_MAX[k])
             if k == "my_books":
-                v = [x for x in (x.strip().lower() for x in (v or []) if isinstance(x, str)) if re.fullmatch(r"[a-z0-9_]{1,40}", x)][:80]      # book keys, never free text
+                listed: Any = v or []
+                v = [x for x in (x.strip().lower() for x in listed if isinstance(x, str)) if re.fullmatch(r"[a-z0-9_]{1,40}", x)][:80]      # book keys, never free text
             if k in ("beginner_mode", "setup_done", "notify_watches"):
                 v = bool(v)
             if k == "display_name":

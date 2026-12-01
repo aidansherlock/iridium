@@ -62,7 +62,7 @@ def aggregate_batter(rows: Iterable[Dict[str, Any]]) -> Dict[str, Any]:
             if ev in HIT_EVENTS:
                 cell["h"] += 1
     if sides:
-        out["hand"] = "S" if len(sides) == 2 and min(sides.values()) > 0.25 * sum(sides.values()) else max(sides, key=sides.get)
+        out["hand"] = "S" if len(sides) == 2 and min(sides.values()) > 0.25 * sum(sides.values()) else max(sides, key=lambda s: sides[s])
     return finish(out)
 
 
@@ -88,7 +88,7 @@ def aggregate_pitcher(rows: Iterable[Dict[str, Any]]) -> Dict[str, Any]:
             cell["swing"] += 1 if swing else 0
             cell["whiff"] += 1 if whiff else 0
     if hands:
-        out["hand"] = max(hands, key=hands.get)
+        out["hand"] = max(hands, key=lambda h: hands[h])
     return finish(out)
 
 

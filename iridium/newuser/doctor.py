@@ -13,7 +13,7 @@ A check that fails never stops Iridium from starting: this reports, it does not 
 import os
 import sys
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, cast
 
 STATS_URL = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard"
 LICENSED_STATS_URL = "https://raw.githubusercontent.com/nflverse/nflverse-data/main/README.md"      # small public file; commercial mode
@@ -84,7 +84,7 @@ def run(settings: Any, store: Any, net: bool = False, ask_key: Optional[Callable
     elif net and ask_key is None and _provider_check() is None:
         checks.append(_item("odds_key", "Odds Feed", True, "An API key is saved."))        # the key check (fix 4) is not installed: nothing to ask with
     elif net:
-        res = (ask_key or _provider_check())(key)
+        res = cast(Callable[[str], Dict[str, Any]], ask_key or _provider_check())(key)      # one of the two exists: the branch above took the case where neither does
         if res.get("ok"):
             left = res.get("remaining")
             checks.append(_item("odds_key", "Odds Feed", True, "The Odds API accepts your key" + (f"; {left} credits are left this month." if left is not None else ".")))
@@ -99,9 +99,10 @@ def run(settings: Any, store: Any, net: bool = False, ask_key: Optional[Callable
         # the stats source this build may use: ESPN on the owner's machine (personal mode), else nflverse's public files
         src, stats_url = ("ESPN", STATS_URL) if _sources.allowed("espn", settings) else ("nflverse", LICENSED_STATS_URL)
         if reach is None:
-            def reach(url: str) -> int:
+            def over_http(url: str) -> int:
                 from ..data.http import Http
                 return int(Http(timeout=8, retries=0).request(url)[0])
+            reach = over_http
         try:
             st = reach(stats_url)
             ok = st < 400

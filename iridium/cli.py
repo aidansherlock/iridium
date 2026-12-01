@@ -22,7 +22,7 @@ import json
 import logging
 import sys
 import webbrowser
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 
 from . import __product__, __version__
 from .config import ALL_SPORTS, Settings, settings as default_settings
@@ -345,7 +345,7 @@ def cmd_close_capture(args, s: Settings) -> int:
     elif env == "live" and not args.dry_run:
         from .data.odds_api import OddsAPI
         api = OddsAPI(s.odds_api_key, s.odds_regions, s.odds_markets, store=store)
-    kw = dict(window_min=args.window_min, dry_run=args.dry_run, max_credits=args.max_credits, environment=env)
+    kw: Dict[str, Any] = dict(window_min=args.window_min, dry_run=args.dry_run, max_credits=args.max_credits, environment=env)
     if args.every and not args.dry_run:
         try:
             cc.loop(store, s, api, args.every, **kw)
@@ -570,7 +570,7 @@ def _utf8_when_piped() -> None:
     for stream in (sys.stdout, sys.stderr):
         try:
             if not stream.isatty() and hasattr(stream, "reconfigure"):
-                stream.reconfigure(encoding="utf-8", errors="replace")
+                getattr(stream, "reconfigure")(encoding="utf-8", errors="replace")
         except Exception:
             pass
 

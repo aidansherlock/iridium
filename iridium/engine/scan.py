@@ -102,6 +102,15 @@ class ScanResult:
         }
 
 
+from typing import Literal, overload     # noqa: E402  (here, not in the import block, so the annotation commit before this one still reverts alone)
+
+
+@overload
+def make_provider(mode: Literal["demo"], store: Store, settings: Settings, seed: int = 7) -> DemoProvider: ...
+@overload
+def make_provider(mode: str, store: Store, settings: Settings, seed: int = 7) -> Provider: ...
+
+
 def make_provider(mode: str, store: Store, settings: Settings, seed: int = 7) -> Provider:
     if mode == "demo":
         return DemoProvider(store, settings, seed=seed)

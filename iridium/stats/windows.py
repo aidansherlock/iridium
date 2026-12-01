@@ -367,7 +367,7 @@ def supporting_stats(logs, available, chips, prof: TeamProfile, props, name) -> 
             continue
         prop = _prop_for(props, name, k) if props else None
         has_market = bool(prop and prop.get("line") is not None)
-        line = float(prop["line"]) if has_market else default_line(vals, k)
+        line = float(prop["line"]) if prop and prop.get("line") is not None else default_line(vals, k)
         l10 = vals[-10:]
         dec = [v for v in l10 if line is None or v != line]
         hits = sum(1 for v in dec if line is not None and v > line)

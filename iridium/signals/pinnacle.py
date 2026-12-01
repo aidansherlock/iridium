@@ -368,7 +368,7 @@ class PinnacleSignalEngine:
             bits.append(f"Pinnacle shows {side} moving from {path_text}.")
             if held is True:
                 bits.append("It holds there instead of snapping back.")
-            elif held is False:
+            elif held is False and big_i is not None:
                 bits.append(f"It gave a chunk of the move back afterwards ({gave_back:.1f} of {units[big_i]:.1f} big-move units).")
             elif big_i is not None and units[big_i] > 0.3:
                 bits.append("The move is fresh; whether it holds or snaps back shows up on the next scan.")

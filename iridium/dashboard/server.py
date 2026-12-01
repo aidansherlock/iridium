@@ -166,7 +166,7 @@ class App:
         if not self.state["last"]:
             raise HTTPError(404, "No scan yet. Press Scan to load today's games.")
         from ..fixtures import merge_into
-        return merge_into(self.state["last"], self.store)      # loaded fixture games join the slate, labelled; the scan record is unchanged
+        return merge_into(self.state["last"], self.store) or self.state["last"]      # loaded fixture games join the slate, labelled; the scan record is unchanged
 
     def environment(self, query: Dict[str, Any]) -> str:
         env = (query.get("environment") or "").lower()
@@ -261,8 +261,8 @@ class App:
         class H(BaseHTTPRequestHandler):
             server_version = f"{__product__}/{__version__}"
 
-            def log_message(self, fmt, *args):   # quiet
-                log.debug(fmt, *args)
+            def log_message(self, format, *args):   # quiet
+                log.debug(format, *args)
 
             def _send(self, resp: Response) -> None:
                 body = resp.body()
@@ -734,7 +734,7 @@ def register_routes(app: App) -> None:
                     m["hand"] = meta["bats" if kind == "batter" else "throws"]
                 return m
             mid = (info.meta or {}).get("mlbam_id") if info else None
-            if not mid:
+            if not mid or sav is None:
                 return None
             try:
                 return sav.zone_map(int(mid), _date.today().year, kind)
@@ -1125,7 +1125,8 @@ def register_routes(app: App) -> None:
             if params["event_id"] == "example":
                 return pp.example(str(q.get("case") or "fixed51"), s)
             e = next((x for x in (state.get("last") or {}).get("events", []) if x["event"]["id"] == params["event_id"]), None)
-            label = (e or {}).get("data_label") or ("demo" if store.get_event(params["event_id"]) and store.get_event(params["event_id"]).environment == "demo" else "live")
+            stored = store.get_event(params["event_id"])
+            label = (e or {}).get("data_label") or ("demo" if stored and stored.environment == "demo" else "live")
             return pp.load(store, s, params["event_id"], str(q.get("market") or "h2h"), str(q.get("side") or ""), label)
         except KeyError:
             raise HTTPError(404, "Unknown game or example.")

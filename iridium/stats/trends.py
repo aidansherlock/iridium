@@ -102,7 +102,7 @@ def _mean(xs: Sequence[float]) -> Optional[float]:
 def _sd(xs: Sequence[float]) -> Optional[float]:
     if len(xs) < 2:
         return None
-    m = _mean(xs)
+    m = sum(xs) / len(xs)
     return math.sqrt(sum((x - m) ** 2 for x in xs) / (len(xs) - 1))
 
 
@@ -136,14 +136,14 @@ def analyze(
     dates = [x.when for x in o]
     w = decay.weights_for(dates, asof, half_life_days, season_start, season_penalty)
     fr = decay.freshness(dates, asof, half_life_days, season_start, season_penalty)
-    season_mean = _mean(vals)
+    season_mean = sum(vals) / n                          # n > 0 here
     wmean = decay.weighted_mean(vals, w)
     sd = _sd(vals)
     last = lambda k: _mean(vals[-k:]) if n >= 1 else None
     l3, l5, l10, l20 = last(3), last(5), last(10), last(20)
     slope = _slope(vals[-min(n, 15):])
     z = None
-    if sd and sd > 0 and n >= 6:
+    if sd and sd > 0 and n >= 6 and l5 is not None:
         k = min(5, n)
         z = (l5 - season_mean) / (sd / math.sqrt(k))
     # streak relative to season mean

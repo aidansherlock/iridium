@@ -57,7 +57,7 @@ class Reliability:
     environment: str = "live"
 
     def describe(self) -> str:
-        if self.n_graded_close == 0:
+        if self.n_graded_close == 0 or self.beat_rate is None or self.avg_clv_points is None:
             return f"{self.type}: {self.n_fired} fired, none graded yet (multiplier 1.00)"
         return (f"{self.type}: {self.n_fired} fired, beat the close {100*self.beat_rate:.0f}% of {self.n_graded_close} "
                 f"(avg CLV {100*self.avg_clv_points:+.2f} pts), win rate {('%.0f%%' % (100*self.win_rate)) if self.win_rate is not None else 'n/a'} "
