@@ -23,3 +23,6 @@ import "./licence.js";
 
 // -- 2..8 player props: credits, clocks, history, grading, feed presence
 import "./props.js";
+
+// -- maker desk: the limit plan and cancel guards in Price Details, the guards panel, its settings
+import "./makerdesk.js";

@@ -1419,3 +1419,56 @@ table[aria-label="Opportunities"].desk td.num.pos[data-cell]>b,table[aria-label=
 .opp-controls{display:flex;flex-direction:column;gap:var(--s3);margin:var(--s6) 0 var(--s4)} .opp-controls>.toolbar{margin-bottom:0}
 .pstrip .pc.lead .v{font-size:var(--fs-20)}   /* one number leads the strip: the headroom left */
 @media (pointer:coarse){ .filters-m{min-height:44px;display:inline-flex;align-items:center} }   /* the Filters button under a finger, like the switches beside it */
+/* ==== Maker desk and execution autopsy (1 December 2026) =====================================================================
+   The Maker Limit Plan and Settlement Rules Check inside the price receipt, the Active Cancel Guards panel, and the Execution
+   Autopsy page (js/features/makerdesk.js, js/pages/autopsy.js). New rules only: nothing above is edited. */
+.mk-h{margin:var(--s5) 0 var(--s2);font-size:var(--fs-13);font-weight:600;color:var(--t1);letter-spacing:0}
+.mk-h .muted{font-weight:400;font-size:var(--fs-12);margin-left:6px}
+.facts.receipt .mk-l{display:block}
+.facts.receipt .mk-l small{display:inline}
+.mk-arm>summary{display:inline-flex;align-items:center;min-height:32px;padding:6px 12px;border:1px solid var(--line2);border-radius:var(--r1);background:var(--bg2);color:var(--t1);font-size:var(--fs-12);font-weight:600;cursor:pointer;list-style:none}
+.mk-arm>summary::-webkit-details-marker{display:none}
+.mk-arm>summary:hover{border-color:var(--t3)}
+.mk-arm>summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.mk-arm[open]>summary{margin-bottom:var(--s3)}
+.mk-form{grid-template-columns:repeat(auto-fit,minmax(130px,1fr));padding:var(--s3);border:1px solid var(--line);border-radius:var(--r1);background:var(--bg0)}
+.mk-formfoot{grid-column:1/-1;display:flex;gap:var(--s3);align-items:center;justify-content:space-between;flex-wrap:wrap}
+.mk-formfoot span{flex:1 1 220px}
+.mk-mine{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;font-size:var(--fs-13)}
+.mk-acts{display:inline-flex;gap:6px;flex-wrap:wrap}
+.mk-rules{margin-top:var(--s4);padding:var(--s3) var(--s4);border:1px solid var(--line);border-left:2px solid var(--line2);border-radius:var(--r1);background:var(--bg0)}
+.mk-rules.has-warn{border-left-color:var(--warn)}
+.mk-rules .mk-h{margin-top:0}
+.mk-rules ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.mk-rules li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;font-size:var(--fs-13);line-height:1.45;color:var(--t2)}
+.mk-rules li b{color:var(--t1);font-weight:600}
+.mk-rules p{margin:var(--s3) 0 0}
+.mk-tax{margin:var(--s3) 0 0}
+.mk-set-h{font-size:var(--fs-12);color:var(--t3);text-transform:uppercase;letter-spacing:.5px;margin-top:var(--s2)}
+.mk-guards-h{display:flex;gap:var(--s3);align-items:baseline;flex-wrap:wrap;padding:var(--s4) var(--pad) var(--s3)}
+.mk-guards h2{margin:0}
+.mk-guards .tbl td{white-space:normal}
+.mk-guards .chip+.sub{margin-top:4px;max-width:36ch}
+.mk-guards td.num b,.mk-guards .mk-acts{white-space:nowrap;flex-wrap:nowrap}
+.mk-guards td.sel{min-width:220px}
+.mk-guards .miss,.xa-tiles .miss,.xa-grid .miss{color:var(--warn)}
+.xa-import h2,.xa-head h2,.xa-grid .card h2{margin:0}
+.xa-import p{margin:6px 0 var(--s4)}
+.xa-drop{display:flex;gap:var(--s4);align-items:center;justify-content:space-between;flex-wrap:wrap;padding:var(--s5);border:1px dashed var(--line2);border-radius:var(--r2);background:var(--bg0)}
+.xa-drop.over{border-color:var(--acc);background:var(--bg2)}
+.xa-or{display:inline-flex;gap:10px;flex-wrap:wrap;align-items:center}
+.xa-or input:focus-visible+label{outline:2px solid var(--acc);outline-offset:2px}
+.xa-pick{display:flex;flex-direction:column;gap:5px;margin-top:var(--s4);font-size:var(--fs-12);color:var(--t3);max-width:560px}
+.xa-head{display:flex;gap:var(--s3);align-items:baseline;flex-wrap:wrap;margin:var(--s5) 0 var(--s3)}
+.tile .v.xa-unk{font-size:var(--fs-16);white-space:normal;line-height:1.35;color:var(--warn)}
+.xa-grid .card{min-width:0}
+.xa-grid .card h2{margin-bottom:var(--s3)}
+.xa-grid .tblwrap+.tblwrap{margin-top:var(--s3)}
+.xa-grid .tbl td{white-space:normal}
+.xa-grid .card>p{margin:var(--s3) 0 0}
+.xa-tick{overflow-wrap:anywhere;min-width:150px;font-size:var(--fs-12)}
+.xa-pin{grid-column:1/-1}
+.xa-log{max-height:440px;overflow:auto;margin-top:var(--s3);border:1px solid var(--line);border-radius:var(--r1)}
+.xa-log .tblwrap{overflow:visible}
+.xa-unknown{margin-top:var(--s3)}
+@media (max-width:600px){ .xa-drop{flex-direction:column;align-items:flex-start;padding:var(--s4)} .mk-guards-h{padding:var(--s3) var(--s4)} .xa-grid{grid-template-columns:minmax(0,1fr)} .mk-form label.f input,.mk-form label.f select,.xa-pick select{font-size:16px} }

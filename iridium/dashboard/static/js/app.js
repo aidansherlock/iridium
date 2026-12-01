@@ -31,6 +31,7 @@ import {renderMarkets} from "./pages/markets.js";
 import {renderResearch, afterRenderResearch, warmGame} from "./pages/research.js";
 import {renderPerformance, P, loadPerformance} from "./pages/performance.js";
 import {renderJournal, J, loadJournal} from "./pages/journal.js";
+import {renderAutopsy} from "./pages/autopsy.js";
 import {renderSettings, openSetup, scanPrefs} from "./pages/settings.js";
 import "./logform.js";
 import {slot, run, each} from "./slots.js";
@@ -46,6 +47,7 @@ const ICON = {
   performance: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
   journal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>',
   settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+  autopsy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>',
   more: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>',
 };
 const SPORT_ICON = {mlb: "baseball", nfl: "football", ncaaf: "football", soccer: "soccer", wnba: "basketball", nba: "basketball", nhl: "hockey", ncaamb: "basketball", tennis: "tennis"};
@@ -58,13 +60,13 @@ const GENERIC = {
   tennis: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.5 6.5c4 1 7 5 6.5 11M18.5 17.5c-4-1-7-5-6.5-11"/></svg>',
   all: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
 };
-const GO_KEY = {home: "h", opportunities: "o", markets: "m", research: "r", performance: "p", journal: "j", settings: "s"};   // G, then the page's letter
-const PAGES = {home: "Home", opportunities: "Opportunities", markets: "Markets", research: "Research", performance: "Performance", journal: "Journal", settings: "Settings"};
+const GO_KEY = {home: "h", opportunities: "o", markets: "m", research: "r", performance: "p", journal: "j", settings: "s", autopsy: "a"};   // G, then the page's letter
+const PAGES = {home: "Home", opportunities: "Opportunities", markets: "Markets", research: "Research", performance: "Performance", journal: "Journal", settings: "Settings", autopsy: "Execution Autopsy"};
 const LEAGUE_PAGES = new Set(["opportunities", "markets", "research"]);
-const NAV = ["home", "opportunities", "markets", "research", "performance", "journal"];
+const NAV = ["home", "opportunities", "markets", "research", "performance", "journal", "autopsy"];
 const MOBILE = ["home", "opportunities", "record", "journal", "more"];   // five items, Record in the centre
-const MOBILE_LABEL = {opportunities: "Board"};
-const MORE = ["markets", "research", "performance", "settings"];
+const MOBILE_LABEL = {opportunities: "Board", autopsy: "Autopsy"};
+const MORE = ["markets", "research", "performance", "autopsy", "settings"];
 
 function renderNav() {
   const page = S.route.page in PAGES ? S.route.page : "home";
@@ -187,6 +189,7 @@ function renderPage() {
     else if (page === "performance") renderPerformance(root);
     else if (page === "journal") renderJournal(root);
     else if (page === "settings") renderSettings(root);
+    else if (page === "autopsy") renderAutopsy(root);
     else renderOpportunities(root);
   } catch (e) { console.error(e); root.innerHTML = `<div class="errbox" role="alert">This panel could not be drawn: ${esc(e.message)} <button class="btn ghost sm" ${act("reload")}>Reload</button>${slot("error.foot", e.message, "page")}</div>`; }
 }

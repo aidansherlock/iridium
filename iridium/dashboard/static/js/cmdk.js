@@ -13,9 +13,9 @@ const ICON = {page: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" 
 
 function sources() {
   const items = [];
-  const pages = {home: "Home", opportunities: "Opportunities", markets: "Markets", research: "Research", performance: "Performance", journal: "Journal", settings: "Settings"};
+  const pages = {home: "Home", opportunities: "Opportunities", markets: "Markets", research: "Research", performance: "Performance", journal: "Journal", settings: "Settings", autopsy: "Execution Autopsy"};
   // a row's tag (at its right) is only for what the group heading does not already say: a page row shows that page's own icon instead
-  const goKey = {home: "H", opportunities: "O", markets: "M", research: "R", performance: "P", journal: "J", settings: "S"};   // the same keys work without the menu: G, then the letter
+  const goKey = {home: "H", opportunities: "O", markets: "M", research: "R", performance: "P", journal: "J", settings: "S", autopsy: "A"};   // the same keys work without the menu: G, then the letter
   Object.entries(pages).forEach(([k, l]) => items.push({group: "Go To", iconHtml: document.querySelector(`nav.side a.item[href^="#/${k}"] svg`)?.outerHTML, icon: "page", label: l, keys: ["G", goKey[k]], run: () => go(k)}));
   ["all", ...SPORTS].forEach(s => items.push({group: "Leagues", icon: "page", label: s === "all" ? "All Leagues" : SPORT_NAMES[s], run: () => { S.league = s; const r = S.route; go(r.page === "opportunities" || r.page === "markets" || r.page === "research" ? r.page : "opportunities", [], {league: s === "all" ? null : s}); }}));
   const seen = new Set();

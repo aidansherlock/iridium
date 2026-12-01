@@ -263,7 +263,7 @@ export function receipt(p) {
     ${row("Event Status", `<span title="${esc("Start: " + stampFull(p.event.commence) + " · ages measured at " + stampFull(cur?.as_of))}">${cur && cur.minutes_to_start != null ? (cur.minutes_to_start <= 0 ? `<span class="expired">Started ${esc(ageText(-cur.minutes_to_start))} ago</span>` : "Scheduled · starts in " + esc(ageText(cur.minutes_to_start))) : esc(when(p.event.commence))}</span>`)}
     ${row("Minimum Price For +EV", p.min_price_american != null ? esc(minus(amerTxt(p.min_price_american))) : (p.min_price_decimal ? minus(amer(p.min_price_decimal)) : miss("unavailable")))}
     ${row("Status", `${degraded() && stateOf(p) !== "research_only" ? "Status unknown: the refresh failed" : esc(ELIG_LABEL[stateOf(p)] || stateOf(p))}${reasons.length ? `<small>${reasons.map(x => esc(REASON_TEXT[x] || x)).join(" ")}</small>` : (stateOf(p) === "research_only" ? `<small>${esc(REASON_TEXT.synthetic_data)}</small>` : "")}`)}
-  </dl></section>`;
+  </dl>${slot("lens.receipt", p)}</section>`;
 }
 function pricesTab(p, w, d = null) {
   const v = p.best_venue;
