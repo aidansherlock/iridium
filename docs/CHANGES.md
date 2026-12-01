@@ -6,6 +6,29 @@ This release works through the audit brief (`Iridium_Quant_Product_Audit_AI_Brie
 
 ---
 
+## The contracts list, tidied (1 December 2026, branch `contracts-tidy`)
+
+Aidan's note: the contracts section of Opportunities looked messy and needed room, clear rules between rows, and less in it. One commit for the three views of the list: the full table, the narrow list beside an open contract, and the phone cards. No figure, rule, threshold or payload changed; every value shown was already on the board.
+
+**The full table.** A row is two lines with 14 px of air above and below and a rule under it. What left the row, and where it still is:
+
+* The words "sportsbook" under every sportsbook's name. A second line under the venue now appears only when it says something: "prediction market", "yours", "not at your books".
+* The Size column, when no listed venue publishes a size (a sportsbook never does). It is back as soon as one listed row is a prediction-market quote. Price Details still says "size not published by sportsbooks".
+* "limit 30 min" under every quote age. The limit is named in the row only when the quote is past it, and always in Price Details.
+* The full team names in the event line, which wrapped to three lines. The line now uses the short codes the cards already use ("CAR @ BOS"), with the full names on hover and in the button's spoken name. The league, the start and the settlement scope stay, and the line wraps before it is ever cut short.
+
+What moved: the sentence that explains a missing stake ("No edge at this price: needs +154 or better") sits under the status it explains, not squeezed under "$0" in a number column. Record sits level with the status at the right edge, not stacked under it. The "No-Vig Reference" heading reads "No-Vig", as the cards and the panel already call it; each cell still names its source.
+
+**The narrow list beside an open contract.** One line for the name and one for the event, never wrapped. The Record button is gone from it, as a style rule had always meant it to be (the rule lost to a more specific one); the panel has its own Record Bet.
+
+**The phone cards.** Record sits inside the card's bottom right corner. A button rule that sets `position:relative` had been pushing it out past the card's bottom left edge.
+
+**What it does not do.** Between 1024 and about 1200 px wide the full table still scrolls sideways inside its frame, as before (it needs 1034 px, down from 1152). The phone cards are otherwise unchanged.
+
+**Judge.** `docs/qa/desk/verify.mjs` against a private demo copy: 37 checks, all passing (one check's wording followed the reason to its new cell). Measured in a headless browser on demo data: at 1440 and 1280 wide the table fits with no sideways scroll, rows are 71 to 95 px tall (78 to 96 before at 1440, 78 to 117 at 1100); beside an open contract every row is 62 px (73 to 94 before).
+
+---
+
 ## Round 17: the desk edit (30 November 2026, branch `ui-desk-receipt`)
 
 A focused visual edit from the interface design brief of 30 November 2026: the desk should read as a compact sports-market research desk, where a reader can name the exact contract, tell where its price came from and explain a row with no stake or no grade. Three visible edits and the overview's first screen, one commit each. No model, eligibility rule, exposure cap, grading formula, licence rule or database table changed; every value shown was already in the board payload.
