@@ -103,6 +103,11 @@ async function sweep(label, w, h) {
   } else check(label + ": a player opens from the Lineups tab", false);
   await p.goto(BASE + "/?c=st" + label + "#/settings"); await p.waitForSelector("#prop-budget", {timeout: 20000}); await sleep(1200);
   check(label + ": Settings shows the prop credit budget next to the scan estimate", /Automatic Sweeps Off|Credits Today/.test(await p.locator("#prop-budget").innerText()));
+  // Data Health: the prop feed's own section (Phase 8)
+  await p.waitForSelector('[data-part="prop-health"]', {timeout: 20000});
+  const hp = await p.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-part="prop-health"] [data-part]')].map(e => [e.dataset.part, e.textContent.replace(/\s+/g, " ").trim()])));
+  check(label + ": Data Health shows the prop feed: staleness, books and markets, what came and went, dropped rows, unmatched players, credits",
+    ["staleness", "presence", "feed-events", "dropped", "unmatched", "prop-credits-health"].every(k => hp[k]) && /NFL \(DEMO\): \d+ books, \d+ markets across \d+ game/.test(hp.presence) && /\d+ waiting for a link/.test(hp.unmatched), JSON.stringify(hp));
   check(label + ": no script errors", !p.errors.length, p.errors.join(" | "));
   await ctx.close();
 }

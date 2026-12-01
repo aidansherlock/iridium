@@ -23,6 +23,8 @@ prop_quotes     every player-prop price captured, sweep after sweep, with the sa
                 the market key and the sweep it came from (engine/proppipe.py). Kept apart from `quotes`. v6.
 prop_results    the official stat per player per game, versioned like results_history (a correction is a new version). v6.
 prop_grades     one grade per proposition per venue, with the value graded, its version, the rule and a note. v6.
+feed_presence   which books and prop markets each game's sweeps carried (first seen, last seen); feed_events = what
+                disappeared and which markets opened (engine/feedpresence.py). v6.
 journal         the user's actual bets (see journal.py)   journal_corrections   append-only audit trail
 meta            small key/value settings
 
@@ -147,6 +149,15 @@ CREATE TABLE IF NOT EXISTS prop_grades (
   UNIQUE(prop_key, venue, contract_id)
 );
 CREATE INDEX IF NOT EXISTS ix_prop_grades_event ON prop_grades(event_id);
+CREATE TABLE IF NOT EXISTS feed_presence (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, league TEXT, event_id TEXT NOT NULL, book TEXT NOT NULL, market_key TEXT NOT NULL, n_outcomes INTEGER,
+  first_seen TEXT, last_seen TEXT, sweep_id TEXT, UNIQUE(event_id, book, market_key)
+);
+CREATE INDEX IF NOT EXISTS ix_feed_presence_league ON feed_presence(league, market_key);
+CREATE TABLE IF NOT EXISTS feed_events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, league TEXT, event_id TEXT, book TEXT, market_key TEXT, last_seen TEXT, at TEXT, note TEXT,
+  UNIQUE(kind, event_id, book, market_key, at)
+);
 CREATE TABLE IF NOT EXISTS player_unmatched (
   alias_norm TEXT NOT NULL, raw TEXT, league TEXT NOT NULL, source TEXT NOT NULL, event_id TEXT, teams TEXT, reason TEXT, first_seen TEXT, last_seen TEXT,
   UNIQUE(alias_norm, league, source)

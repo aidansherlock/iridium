@@ -190,6 +190,8 @@ def ingest(store: Store, settings: Any, event: Event, data: Dict[str, Any], capt
     out = {"event_id": event.id, "sweep_id": sweep_id, "captured": captured.isoformat(), "rows": len(rows), "dropped": dropped, "unbound": unbound,
            "books": sorted({r["book"] for r in rows}), "markets": sorted({r["market_key"] for r in rows})}
     _count_dropped(store, dropped)
+    from . import feedpresence
+    out["presence"] = feedpresence.observe(store, event, rows, captured, sweep_id)      # which books and markets came and went since this game's last sweep
     return out
 
 

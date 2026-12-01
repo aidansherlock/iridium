@@ -28,8 +28,9 @@ def health(store: Any, settings: Any) -> Dict[str, Any]:
         dropped = json.loads(store.meta_get("prop_dropped") or "{}")
     except json.JSONDecodeError:
         dropped = {}
+    from ..engine import feedpresence
     return {"staleness": proppipe.staleness(store), "credits": pc.summary(store, settings), "dropped": dropped, "crosswalk": Crosswalk(store).stats(),
-            "pricing": proppipe.pricing_mode(settings)}
+            "pricing": proppipe.pricing_mode(settings), "presence": feedpresence.summary(store)}
 
 
 def register(app: Any) -> None:
