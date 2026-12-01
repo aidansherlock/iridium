@@ -135,3 +135,121 @@ def test_clv_points_percent_and_summary():
     assert (s.n, s.beat_rate) == (2, 0.5)
     assert s.avg_points == A(-0.005873, abs=1e-6) and s.avg_pct == A(-0.007)
     assert clv.summarize([]).n == 0
+
+
+# ---- Kalshi maker fee, the limit plan and the cancel trigger (worked by hand) ---------------------------------------
+def test_kalshi_maker_fee():
+    assert ev.kalshi_maker_fee(0.50, 100.0, multiplier=0.0) == 0.00    # most series charge a resting order nothing
+    assert ev.kalshi_maker_fee(0.50, 100.0) == 0.00                    # and that is the default
+    assert ev.kalshi_maker_fee(0.50, 100.0, multiplier=1.0) == A(0.44, abs=1e-9)   # 0.0175 x 100 x 0.25 = 0.4375, up to 0.44
+    assert ev.kalshi_maker_fee(0.58, 100.0, multiplier=1.0) == A(0.43, abs=1e-9)   # 0.0175 x 100 x 0.2436 = 0.4263, up to 0.43
+    assert ev.kalshi_maker_fee(0.50, 100.0, multiplier=0.5) == A(0.22, abs=1e-9)   # 0.21875, up to 0.22
+    for price, contracts in ((0.0, 1.0), (1.0, 1.0), (0.5, 0.0), (0.5, -3.0)):
+        with pytest.raises(ValueError):
+            ev.kalshi_maker_fee(price, contracts, multiplier=1.0)
+
+
+def test_taker_at_59c_loses_what_a_resting_bid_keeps():
+    assert ev.kalshi_fee(0.59, 100.0) == A(1.70, abs=1e-9)             # 0.07 x 100 x 0.59 x 0.41 = 1.6933, up to 1.70
+    assert ev.contract_ev(0.60, 0.59, 1.70 / 100.0).ev_per_unit == A(-0.011532, abs=1e-6)   # (0.60 - 0.607) / 0.607
+
+
+@pytest.mark.parametrize("fee, role", [
+    (None, "unknown"),     # no fee recorded: unknown, never zero
+    (-0.10, "unknown"),
+    (0.0, "maker_zero"),
+    (1.75, "taker"),       # 100 at 50c: the taker fee exactly
+    (0.88, "taker"),       # the half-multiplier taker fee
+    (1.40, "taker"),       # near nothing published, but at least three quarters of the taker fee
+    (0.44, "maker_fee"),   # the maker fee at multiplier 1
+    (0.22, "maker_fee"),   # and at multiplier one half
+    (1.00, "unknown"),     # between the schedules: not guessed
+])
+def test_classify_fill_fee_at_100_contracts(fee, role):
+    assert ev.classify_kalshi_fill_fee(0.50, 100.0, fee) == role
+
+
+def test_classify_fill_fee_never_guesses():
+    assert ev.classify_kalshi_fill_fee(0.50, 1.0, 0.02) == "taker"     # one contract: 2c is the taker fee, 1c would be the maker fee
+    assert ev.classify_kalshi_fill_fee(0.50, 1.0, 0.01) == "unknown"   # 1c is both the maker fee and the half-rate taker fee
+    assert ev.classify_kalshi_fill_fee(0.0, 100.0, 1.75) == "unknown"
+    assert ev.classify_kalshi_fill_fee(1.2, 100.0, 1.75) == "unknown"
+    assert ev.classify_kalshi_fill_fee(0.50, 0.0, 1.75) == "unknown"
+
+
+def test_maker_limit_plan_zero_fee_series():
+    p = ev.maker_limit_plan(0.60, contracts=100.0, min_ev=0.015, maker_mult=0.0)
+    assert p.target_maker_bid_cents == 59                              # 60c is 0% EV; 59c is 0.60 / 0.59 - 1 = +1.69%
+    assert p.maker_fee_total == 0.00 and p.maker_all_in_cost == A(0.5900)
+    assert p.maker_ev == A(0.016949, abs=1e-6)
+    assert p.taker_fee_at_same_price == A(1.70, abs=1e-9) and p.fee_saved_total == A(1.70, abs=1e-9)
+    assert p.taker_ev_at_same_price == A(-0.011532, abs=1e-6)
+    assert p.taker_max_ask_cents == 57                                 # 58c + 1.71 fee = 0.5971 is +0.49%; 57c + 1.72 = 0.5872 is +2.18%
+    assert p.cancel_trigger_prob == A(0.5900) and p.cancel_trigger_american == -144   # 1 / 0.59 = 1.6949 -> -100 / 0.6949
+    assert (p.p_fair_decided, p.contracts, p.min_ev, p.p_tie, p.p_push, p.tie_rule) == (0.60, 100.0, 0.015, 0.0, 0.0, None)
+
+
+def test_maker_limit_plan_fee_tier_series():
+    p = ev.maker_limit_plan(0.60, contracts=100.0, min_ev=0.015, maker_mult=1.0)
+    assert p.target_maker_bid_cents == 58                              # 59c + 0.43 fee = 0.5943 is only +0.96%
+    assert p.maker_fee_total == A(0.43, abs=1e-9) and p.maker_all_in_cost == A(0.5843)
+    assert p.maker_ev == A(0.026870, abs=1e-6)                         # 0.60 / 0.5843 - 1
+    assert p.fee_saved_total == A(1.71 - 0.43, abs=1e-9)               # the taker fee at 58c is 1.7052, up to 1.71
+    assert p.cancel_trigger_prob == A(0.5843) and p.cancel_trigger_american == -141
+
+
+def test_maker_limit_plan_with_no_cent_that_clears_the_bar():
+    p = ev.maker_limit_plan(0.011, contracts=100.0, min_ev=0.15)        # 1c would be +10%: under the bar asked for
+    assert p.target_maker_bid_cents is None and p.maker_ev is None and p.cancel_trigger_prob is None and p.fee_saved_total is None
+    for bad in (0.0, 1.0):
+        with pytest.raises(ValueError):
+            ev.maker_limit_plan(bad)
+    with pytest.raises(ValueError):
+        ev.maker_limit_plan(0.6, contracts=0.0)
+
+
+@pytest.mark.parametrize("rule, ev_at_58, trigger", [
+    ("loss", -0.017241, 0.610526),     # (0.57 - 0.58) / 0.58;            0.58 / 0.95
+    ("split", 0.025862, 0.584211),     # (0.57 + 0.025 - 0.58) / 0.58;    (0.58 - 0.025) / 0.95
+    ("50-50", 0.025862, 0.584211),
+    ("refund", 0.032759, 0.580000),    # (0.57 + 0.05 x 0.58 - 0.58) / 0.58;  the cost itself
+    ("push", 0.032759, 0.580000),
+])
+def test_tie_rule_moves_the_ev_and_the_cancel_trigger(rule, ev_at_58, trigger):
+    """P(win | decided) 0.60, a 5% tie, a resting bid of 58c on a series with no maker fee (all-in cost 0.58)."""
+    pay = {"loss": 0.0, "split": 0.5, "50-50": 0.5}.get(rule, 0.58)
+    assert ev.contract_cashflow_ev(0.60 * 0.95, 0.58, 0.05, pay) == A(ev_at_58, abs=1e-6)
+    assert ev.cancel_trigger_for_bid(58, 100.0, tie_rule=rule, p_tie=0.05) == A(trigger, abs=1e-6)
+
+
+def test_unknown_tie_rule_gives_no_plan_and_no_trigger():
+    p = ev.maker_limit_plan(0.60, contracts=100.0, p_tie=0.05, tie_rule=None)
+    assert (p.taker_max_ask_cents, p.target_maker_bid_cents, p.maker_fee_total, p.maker_all_in_cost, p.maker_ev) == (None,) * 5
+    assert (p.taker_fee_at_same_price, p.taker_ev_at_same_price, p.fee_saved_total, p.cancel_trigger_prob, p.cancel_trigger_american) == (None,) * 5
+    assert p.p_tie == 0.05                                             # the inputs are kept; only the answers are withheld
+    assert ev.maker_limit_plan(0.60, p_push=0.07, tie_rule="coin toss").target_maker_bid_cents is None   # a rule nobody declared
+    assert ev.cancel_trigger_for_bid(58, 100.0, tie_rule=None, p_tie=0.05) is None
+    assert ev.cancel_trigger_for_bid(58, 100.0, tie_rule=None) == A(0.58)   # no tie is possible: the rule does not matter
+    assert ev.cancel_trigger_for_bid(99, 100.0, tie_rule="loss", p_tie=0.05) is None    # 0.99 / 0.95 is above 1: no such price
+    with pytest.raises(ValueError):
+        ev.cancel_trigger_for_bid(100, 100.0)
+
+
+def test_maker_plan_carries_the_tie_into_the_bid():
+    p = ev.maker_limit_plan(0.60, contracts=100.0, min_ev=0.015, p_tie=0.05, tie_rule="loss")
+    assert p.target_maker_bid_cents == 56                              # 0.57 / 0.57 is 0%; 0.57 / 0.56 - 1 = +1.79%
+    assert p.cancel_trigger_prob == A(0.56 / 0.95, abs=1e-9)
+
+
+# ---- the 90% loss-deduction cap, as arithmetic only (general information, not tax advice) --------------------------
+def test_sportsbook_after_tax_breakeven():
+    r = ev.sportsbook_after_tax_breakeven(1.9090909091, 0.24, 0.90)    # -110 at a 24% marginal rate
+    assert r["pre_tax_be"] == A(0.5238, abs=1e-4)                      # 110 / 210
+    assert r["post_tax_be"] == A(0.5316, abs=1e-4)                     # 0.784 / (1.90909 x 0.76 + 0.024)
+    assert r["required_pre_tax_ev"] == A(0.0148, abs=1e-4)
+    r = ev.sportsbook_after_tax_breakeven(1.9090909091, 0.32, 0.90)
+    assert r["post_tax_be"] == A(0.5353, abs=1e-4) and r["required_pre_tax_ev"] == A(0.0219, abs=1e-4)   # 0.712 / 1.330182
+    assert ev.sportsbook_after_tax_breakeven(2.0, 0.0)["post_tax_be"] == A(0.5)    # no tax, no change
+    for args in ((1.0, 0.24), (2.0, 1.0), (2.0, -0.1), (2.0, 0.24, 1.5)):
+        with pytest.raises(ValueError):
+            ev.sportsbook_after_tax_breakeven(*args)
