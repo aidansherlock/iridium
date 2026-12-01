@@ -108,14 +108,28 @@ class Polymarket:
             return []
         if commence is None and event is not None:
             commence = event.commence
+        # one game lists a moneyline, spreads and totals that all name both teams: the EVENT is bound through its
+        # moneyline market (exactly one inside the window); its spread and total markets are then their own contracts
+        by_type: Dict[str, List[Dict[str, Any]]] = {}
+        for c in cands:
+            by_type.setdefault(str(c["market"].get("sportsMarketType") or "moneyline").lower(), []).append(c)
+        ml = by_type.get("moneyline", [])
         if commence is not None:
-            chosen, why = bind(cands, Event("tmp", "", "", home, away, commence), sibling_events)
+            chosen, why = bind(ml, Event("tmp", "", "", home, away, commence), sibling_events)
         else:
-            chosen, why = (cands[0], "bound_without_start_time") if len(cands) == 1 and sibling_events <= 1 else (None, "ambiguous")
+            chosen, why = (ml[0], "bound_without_start_time") if len(ml) == 1 and sibling_events <= 1 else (None, "ambiguous" if ml else "unbound")
         if chosen is None:
             log.info("polymarket: %s @ %s not bound (%s)", away, home, why)
             return []
-        m = chosen["market"]
+        from ..markets.contracts import BIND_WINDOW
+        others = [c["market"] for t in ("spreads", "totals") for c in by_type.get(t, [])
+                  if commence is not None and (c["start"] is None or abs(c["start"] - commence) <= BIND_WINDOW)]
+        quotes: List[Quote] = []
+        for m in [chosen["market"]] + others:
+            quotes.extend(self._quotes(m, home, away, read_book))
+        return quotes
+
+    def _quotes(self, m: Dict[str, Any], home: str, away: str, read_book: bool) -> List[Quote]:
         outcomes = self._list(m.get("outcomes"))
         prices = self._list(m.get("outcomePrices"))
         tokens = self._list(m.get("clobTokenIds"))

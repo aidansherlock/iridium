@@ -256,3 +256,14 @@ def comparable(prop_a: Any, rule_a: Dict[str, Any], prop_b: Any, rule_b: Dict[st
         elif a != b:
             diffs.append(f"{label[field]}: {rule_a['venue']}: {a}; {rule_b['venue']}: {b}")
     return (same and not diffs), diffs
+
+
+def protected_check(yes_protected: Optional[float], yes_standard: Optional[float], tick: float = 0.01) -> Optional[str]:
+    """A Protected Yes pays at least what the standard Yes pays in every outcome, so it should trade at or above it.
+    Returns a data-quality warning when it trades more than one tick below; None when fine or when a price is missing."""
+    if yes_protected is None or yes_standard is None:
+        return None
+    if yes_protected >= yes_standard - tick - 1e-12:
+        return None
+    return (f"Protected Yes {yes_protected:.2f} is below the standard Yes {yes_standard:.2f} for the same player and strike: a data-quality warning "
+            "(a Protected contract should trade at or above the standard one); one of the two prices is probably out of date")

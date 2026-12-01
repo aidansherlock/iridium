@@ -120,7 +120,7 @@ def flag_rows(rows: List[Dict[str, Any]]) -> None:
     for r in rows:
         legs.setdefault((r["book"], r["market_key"], r["participant"], r["outcome"], r["point"]), []).append(r)
         sides.setdefault((r["book"], r["market_key"], r["participant"], r["point"]), set()).add(r["outcome"])
-    flags: Dict[int, List[str]] = {}
+    flags: Dict[int, List[str]] = {id(r): [f for f in str(r.get("flags") or "").split(",") if f] for r in rows if r.get("flags")}
     for group in legs.values():
         if len(group) > 1:
             if book_class(str(group[0]["book"])) == "exchange":
@@ -297,20 +297,33 @@ def yesno_markets(store: Store, event_id: str, as_of: Optional[datetime] = None)
     """{market key: [one row per player (or team entity)]} for Yes/No props, each with one entry per book holding its
     Yes quote, its No quote or the note that no No side is offered. A "No Touchdown" outcome is not a row: it is the
     field's complement and is listed under `field`."""
+    from ..markets.registry import ENTRIES, kalshi_series
     rows = [r for r in latest_rows(store, event_id, as_of) if r["outcome"] in ("yes", "no") and "depth_level" not in (r["flags"] or "")]
     names = _names(store, event_id)
-    out: Dict[str, Dict[str, Dict[str, Any]]] = {}
+    ev = store.get_event(event_id)
+    out: Dict[str, Dict[Any, Dict[str, Any]]] = {}
     field: Dict[str, List[Dict[str, Any]]] = {}
     for r in rows:
-        base, period, _alt = split_key(r["market_key"])
-        mk = base if period == "full_game" else f"{base}_{period}"
+        if r["market_key"].startswith("kalshi:"):
+            # a contract read from Kalshi itself (personal mode): it sits with the feed market its registry family maps to
+            fam = (kalshi_series(r["market_key"].split(":", 1)[1]) or {}).get("family")
+            keys = next((e["odds_api_keys"] for e in ENTRIES if e["venue"] == "kalshi" and e["family"] == fam), [])
+            mk, period = (keys[0] if keys else r["market_key"]), r["period"]
+        else:
+            base, period, _alt = split_key(r["market_key"])
+            mk = base if period == "full_game" else f"{base}_{period}"
         if r["entity"] == "no_scorer":
             field.setdefault(mk, []).append({"book": r["book"], "name": r["participant"], "decimal": r["decimal"], "outcome": r["outcome"]})
             continue
         who = r["player_id"] or r["participant"]
-        row = out.setdefault(mk, {}).setdefault(who, {"player": names.get(r["player_id"]) or r["participant"], "player_id": r["player_id"], "entity": r["entity"], "stat": r["stat"],
-                                                      "market": mk, "prop_key": None, "books": {}})
-        b = row["books"].setdefault(r["book"], {"book": r["book"], "name": book_name(r["book"]), "class": book_class(r["book"]), "yes": None, "no": None, "no_note": None, "flags": []})
+        threshold = 1 if r["point"] is None else math.ceil(float(r["point"]))
+        row = out.setdefault(mk, {}).setdefault((who, threshold), {"player": names.get(r["player_id"]) or r["participant"], "player_id": r["player_id"], "entity": r["entity"],
+                                                                   "stat": r["stat"], "market": mk, "period": period or "full_game", "threshold": threshold,
+                                                                   "sport": ev.sport if ev else None, "event_id": event_id, "prop_key": None, "books": {}})
+        protected = "protected" in (r["flags"] or "")
+        b = row["books"].setdefault((r["book"], protected, bool(r["contract_id"])),
+                                    {"book": r["book"], "name": book_name(r["book"]) + (" (Protected)" if protected else ""), "class": book_class(r["book"]), "yes": None, "no": None,
+                                     "no_note": None, "flags": [], "protected": protected, "contract_id": r["contract_id"]})
         q = dict(quote_dict(r), price=1.0 / r["decimal"], flags=r["flags"])
         if r["outcome"] == "yes":
             row["prop_key"] = row["prop_key"] or r["prop_key"]
@@ -323,13 +336,13 @@ def yesno_markets(store: Store, event_id: str, as_of: Optional[datetime] = None)
     for mk, by in out.items():
         lst = []
         for row in by.values():
-            row["books"] = sorted(row["books"].values(), key=lambda b: b["name"])
+            row["books"] = sorted(row["books"].values(), key=lambda b: (b["name"], bool(b["contract_id"])))
             for b in row["books"]:
                 if b["yes"] and not b["no"]:
                     b["no_note"] = f"No side not offered at {b['name']} (as of {b['yes']['source_ts'] or 'an unknown book time'})"
             row["field"] = field.get(mk, [])
             lst.append(row)
-        result[mk] = sorted(lst, key=lambda r: (r["entity"] != "player", r["player"]))
+        result[mk] = sorted(lst, key=lambda r: (r["entity"] != "player", r["player"], r["threshold"]))
     return result
 
 
@@ -351,10 +364,24 @@ def annotate_yesno(view: Dict[str, List[Dict[str, Any]]], now: datetime, setting
     FRESH price per side, and, with PROP_PRICING=display, a vig-free probability with its source. Nothing here sizes a bet."""
     from ..stats import props as props_mod
     from ..stats.windows import FIELD_STATS
+    from ..markets import registry as reg
+    from ..markets.propositions import Proposition
     show_fair = pricing_mode(settings) == "display"
     method = getattr(settings, "devig_method", "power")
     for mk, rows in (view or {}).items():
         for row in rows:
+            prop = Proposition(row.get("event_id") or "", row["player_id"] or row["player"], row["stat"], row.get("period") or "full_game", ">=", row.get("threshold") or 1)
+            for b in row["books"]:
+                rule = reg.rule_for(b["book"], row.get("sport") or "", row["stat"], market_key=mk, protected=bool(b.get("protected")))
+                b["rule_id"], b["rule_known"] = reg.rule_id(rule), reg.rule_known(rule)
+                if b["class"] == "prediction":
+                    # the same proposition, compared with a sportsbook's rules: what settles differently (the difference that breaks a "sure" cross-venue bet)
+                    b["vs_sportsbook"] = reg.comparable(prop, rule, prop, reg.SPORTSBOOK)[1]
+            std = next((b for b in row["books"] if b["book"] == "kalshi" and not b.get("protected") and b["yes"] and b.get("contract_id")), None) or \
+                next((b for b in row["books"] if b["book"] == "kalshi" and not b.get("protected") and b["yes"]), None)
+            for b in row["books"]:
+                if b.get("protected") and b["yes"] and std:
+                    b["warning"] = reg.protected_check(b["yes"]["price"], std["yes"]["price"])
             for b in row["books"]:
                 for side in ("yes", "no"):
                     q = b[side]
@@ -590,6 +617,69 @@ def staleness(store: Store, now: Optional[datetime] = None, hours: float = 24.0)
         return {"n": len(v), "p50_s": round(_pct(v, 0.5)), "p90_s": round(_pct(v, 0.9))} if v else {"n": 0, "p50_s": None, "p90_s": None}
     no_clock = store.query("SELECT COUNT(*) FROM prop_quotes WHERE source_ts IS NULL AND environment='live' AND ts>=? AND ts<=?", ((now - timedelta(hours=hours)).isoformat(), now.isoformat()))[0][0]
     return {**summ(lags), "hours": hours, "without_book_clock": int(no_clock), "by_book": {b: summ(v) for b, v in sorted(by_book.items())}, "by_family": {f: summ(v) for f, v in sorted(by_family.items())}}
+
+
+# ----------------------------------------------------------------------------- Kalshi's own prop contracts (personal mode)
+def ingest_kalshi_props(store: Store, settings: Any, event: Event, markets: List[Dict[str, Any]], captured: datetime, sweep_id: str) -> Dict[str, Any]:
+    """Kalshi player-stat markets for one game -> prop_quotes, each as ITS OWN contract (the ticker), on the same canonical
+    proposition as the sportsbook rows ("2+" = Over 1.5). A Protected market is a separate contract and is flagged so.
+    D/ST and team entries are left out and counted. List prices carry no size and no book clock: indicative."""
+    from ..data.kalshi import _fee_rate, _price
+    from ..markets.propositions import kalshi_market
+    rows: List[Dict[str, Any]] = []
+    out = {"rows": 0, "skipped_team_entities": 0, "unbound": [], "unknown_series": 0}
+    other = 0
+    for m in markets:
+        k = kalshi_market(m)
+        if not k["known_series"] or k["stat"] in (None, "unknown"):
+            out["unknown_series"] += 1
+            continue
+        if k["entity"] == "team":
+            out["skipped_team_entities"] += 1
+            continue
+        if k["op"] != ">=" or k["k"] is None:
+            other += 1                                   # a scalar, band or head-to-head contract: never mapped to an over/under
+            continue
+        for side in ("yes", "no"):
+            ask = _price(m, f"{side}_ask")
+            if not ask or not (0 < ask < 1):
+                continue
+            rows.append({"participant": k["participant"], "market_key": f"kalshi:{k['series']}", "stat": k["stat"], "period": "full_game", "outcome": side, "point": float(k["k"]) - 0.5,
+                         "book": "kalshi", "decimal": 1.0 / ask, "source_ts": None, "captured_ts": captured.isoformat(), "verification": "indicative", "status": "open",
+                         "contract_id": k["ticker"], "fee_rate": _fee_rate(m), "flags": "protected" if k["protected"] else None})
+    out["unbound"] = bind(store, event, rows, "kalshi")
+    rows = [r for r in rows if r["player_id"]]             # an unbound name is in the unmatched queue; it is never stored against a guess
+    flag_rows(rows)
+    add_prop_keys(event, rows)
+    _insert(store, event, f"{sweep_id}:kalshi", rows, event.environment or "live")
+    out["rows"] = len(rows)
+    if other:
+        out["skipped_scalar_or_band"] = other
+    return out
+
+
+def fetch_kalshi_props(store: Store, settings: Any, event: Event, captured: datetime, sweep_id: str, adapter: Any = None) -> Dict[str, Any]:
+    """Personal mode only: read Kalshi's own prop markets for a game. In commercial mode this returns at once, and the HTTP
+    client would refuse the request anyway. The game is located through its bound game-winner EVENT (same date-and-teams code)."""
+    from ..data.sources import direct_venue_allowed
+    if not direct_venue_allowed(settings):
+        return {"ran": False, "reason": "direct venue APIs are off in this licence mode"}
+    from ..markets.registry import CONFIRMED, INFERRED, series_for
+    if adapter is None:
+        from ..data.http import Http
+        from ..data.kalshi import Kalshi
+        adapter = Kalshi(getattr(settings, "kalshi_base_url", "https://api.elections.kalshi.com/trade-api/v2"), store=store, http=Http(store, source="kalshi", settings=settings))
+    games: List[Dict[str, Any]] = []
+    for series in [s for s in series_for(event.sport, (CONFIRMED, INFERRED)) if s.endswith("GAME")]:
+        try:
+            games.extend(adapter.markets(series).get("markets", []))
+        except Exception:                               # noqa: BLE001  best effort: the feed rows are already stored
+            continue
+    key, _bound, why = adapter.bind_event(event.home, event.away, games, event.commence, event=event)
+    if key is None:
+        return {"ran": False, "reason": f"the game is not bound at Kalshi ({why})"}
+    props = adapter.props_for_game(key, adapter.prop_markets(event.sport))
+    return {"ran": True, "event_ticker": key, **ingest_kalshi_props(store, settings, event, props, captured, sweep_id)}
 
 
 # ----------------------------------------------------------------------------- licensed IDs and the automatic sweep

@@ -835,6 +835,10 @@ def register_routes(app: App) -> None:
             got = out["payloads"][0]
             proppipe.seed_licensed(store, settings, ev.sport)
             ing = proppipe.ingest(store, settings, ev, got["data"] or {}, got["captured"], out["sweep_id"])
+            try:      # the owner's machine only (LICENSE_MODE=personal): Kalshi's own prop contracts for this game
+                ing["kalshi"] = proppipe.fetch_kalshi_props(store, settings, ev, got["captured"], out["sweep_id"])
+            except Exception as e:
+                log.info("kalshi props not read for %s: %s", ev.label(), e)
             payload = proppipe.payload(store, event_id) or props_mod.props_payload({}, "live", 0, fetched=got["captured"])
             payload["cost"] = got["actual"]
             payload["credits_remaining"] = api.remaining
