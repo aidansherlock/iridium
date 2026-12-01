@@ -22,6 +22,18 @@ A focused visual edit from the interface design brief of 30 November 2026: the d
 
 **Judge.** `python -m pytest -q`: 403 passed (383 before the rebase onto Fix 6 and Fix 7). `docs/qa/desk/verify.mjs` against a private demo copy: 37 checks, all passing (the served font and its weights, tabular figures and right alignment at 100% and at 200% zoom, a long event name, negative, zero and unavailable figures, a stale quote with an unknown fee, the empty filtered list and its reset, tab order and focus rings, the disclosure's expanded state, table semantics, contrast of at least 4.5:1, every outside request blocked, the phone card and receipt). Not run: the older browser suites (`docs/qa/signature`, `interaction_qa.py`, `improve`, `newuser`, `type/shots.mjs`); their selectors (`tr[data-key]`, `aria-selected`, `.lq .facts`, the EV figure's weight) were kept, and `type/shots.mjs` will now report IBM Plex Sans where it expects Geist.
 
+## The props line, replayed onto master: Phase 2 and Phase 3 (1 December 2026, branch `props-on-master`)
+
+**Phase 2.** The credit planner for every prop call (`iridium/engine/propcredits.py`): the estimate is shown before a click spends anything, a request below the credits reserve is refused, and automated sweeps stay off unless a daily budget is set.
+
+**Phase 3.** Prop prices in their own table, `prop_quotes`, with the same clocks as `quotes`; the stale gate, the price history, the close and the bet CLV at the same line (`iridium/engine/proppipe.py`); `GET /api/props/{event_id}/history`.
+
+**What starts by itself.** Nothing by default. The sweep thread starts only when both a sweep interval and a daily credit budget are set. The nflverse player table is fetched on a prop request for an NFL game or inside a sweep, at most once a day, and never when the app starts (Aidan's decision of 1 December 2026).
+
+**Judge.** `python -m pytest -q`: 520 passed, 3 expected failures; no test reached outside this machine. Pyright reports no errors in the app. The upgrade from schema 5 to 6 was run again on a copy of a real database with all four new tables: row counts unchanged, the integrity check passes, and the ledger seal still refuses a change in each of its four tables.
+
+**Still limited.** `prop_quotes` is outside the ledger seal: a replayed sweep deletes and rewrites its own rows. Thirteen commits of the props line are not replayed yet, and the interface for props is among them. One test that came with Phase 3 failed by chance about half the time (it compared a clock written to the second with one that was not); it now uses a whole second.
+
 ## The props line, replayed onto master: Phase 0 and Phase 1 (1 December 2026, branch `props-on-master`)
 
 **Why a replay.** The props line (`ui-props-trust`, 22 commits from 20 to 25 November) and `master` had moved apart: a trial merge left 20 files in conflict, and resolving them all one way or the other left 35 or 49 tests failing. So the line is brought over one phase at a time, with the suite passing at each step.
