@@ -926,14 +926,20 @@ def register_routes(app: App) -> None:
     def board(params, q, body):
         """The latest board with a read-time overlay: the stored decisions are untouched, `current` says what each one
         looks like now (ages on both clocks, kickoff, whether a stake is still actionable)."""
-        from ..engine.board import project_status, venue_now
+        from ..engine.board import project_board_scope, project_status, venue_now
         from ..models import utcnow
         now = utcnow()
-        b = dict(app.need_last()["board"])
         picks = []
         counts: Dict[str, int] = {}
         from ..engine.scan import apply_user_settings
         mine_now = apply_user_settings(settings, store)             # the user's choices as they are now (a book marked limited since the scan)
+        # ?scope= re-reads the stored prices for a venue set (US markets, US all, the reader's own list, every venue): the best
+        # venue in scope, the stake at that price, the plan under the caps. No request is made and no credit is spent.
+        from ..markets import SCOPES
+        scope = str(q.get("scope") or "auto")
+        if scope != "auto" and scope not in SCOPES:
+            raise HTTPError(400, "unknown venue scope (one of " + ", ".join(SCOPES) + ")")
+        b = project_board_scope(app.need_last()["board"], mine_now, store, now, scope)
         for p in b.get("picks", []):
             d = dict(p)
             d["current"] = project_status(d, mine_now, now)

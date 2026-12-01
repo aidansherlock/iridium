@@ -26,7 +26,7 @@ same snapshot looks like NOW (ages, kickoff) whenever it is read.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional
 
 from ..config import Settings
@@ -102,23 +102,9 @@ def build_picks(event: Event, spec: SportSpec, views: Dict[str, MarketView], con
         three_way = spec.three_way and c.market == "h2h"
         pricing = bridge.best_for(ov, settings, now, event.commence, event.sport, three_way)
         best = pricing["best"]
-        ev = pricing["ev"] if pricing["ev"] is not None else 0.0
         side_sigs = [s for s in signals if s.market == c.market and s.side == c.side and (s.point is None or ov.point is None or abs(float(s.point) - float(ov.point)) < 1e-9)]
         psr = max([s.score for s in side_sigs if s.family == "pinnacle"], default=0.0)
-        reasons: List[str] = list(pricing["reasons"])
-        started = event.commence <= now
-        if started:
-            reasons.append("event_started")
-        if environment != "live":
-            reasons.append("synthetic_data")
-        stake = pricing["stake"] if best is not None else 0.0
-        elig = eligibility_from(reasons, started, best is not None, stake, ev)
-        if best is not None and elig == "watch_price" and ev <= 0 and "nonpositive_net_ev" not in reasons:
-            reasons.append("nonpositive_net_ev")
-        if elig != "eligible":
-            stake = 0.0                                   # a non-actionable state never carries a suggested stake
-        if environment != "live" and elig == "eligible":
-            elig = "research_only"
+        ev, reasons, stake, elig = _decide(pricing, event.commence <= now, environment)
         tier = _tier(c.score, psr, ev, elig, settings)
         if tier is None:
             continue
@@ -155,6 +141,27 @@ def build_picks(event: Event, spec: SportSpec, views: Dict[str, MarketView], con
             p.explanation.insert(-1, "Price: " + pricing["price_note"])
         picks.append(p)
     return picks
+
+
+def _decide(pricing: Dict[str, Any], started: bool, environment: str) -> tuple:
+    """From one priced side to its state: (net EV, reason codes, stake, eligibility). The scan and the read-time scope
+    projection both go through here, so a contract is judged by one rule whichever venue set priced it."""
+    best = pricing["best"]
+    ev = pricing["ev"] if pricing["ev"] is not None else 0.0
+    reasons: List[str] = list(pricing["reasons"])
+    if started:
+        reasons.append("event_started")
+    if environment != "live":
+        reasons.append("synthetic_data")
+    stake = pricing["stake"] if best is not None else 0.0
+    elig = eligibility_from(reasons, started, best is not None, stake, ev)
+    if best is not None and elig == "watch_price" and ev <= 0 and "nonpositive_net_ev" not in reasons:
+        reasons.append("nonpositive_net_ev")
+    if elig != "eligible":
+        stake = 0.0                                   # a non-actionable state never carries a suggested stake
+    if environment != "live" and elig == "eligible":
+        elig = "research_only"
+    return ev, reasons, stake, elig
 
 
 def decided_prob(model_out, market: str, side: str, home: str, away: str) -> Optional[float]:
@@ -352,12 +359,108 @@ def project_status(d: Dict[str, Any], settings: Settings, now: Optional[datetime
             reasons.append("reference_clock_unknown")
         out["reference"] = {"status": rst, "age_min": (round(age, 1) if age is not None else None), "stale_after_min": round(stale, 1), "expire_after_min": round(expire, 1)}
     for code in d.get("reason_codes") or []:
-        if code in PRICE_CODES or code in ("missing_inputs", "market_suspended"):
-            reasons.append(code)
+        if code in PRICE_CODES or code in ("missing_inputs", "market_suspended", "settlement_unknown", "contract_mismatch"):
+            reasons.append(code)                          # the last two are facts about the contract: time does not settle them
     elig = eligibility_from(reasons, started, bool(v), float(d.get("stake") or 0), float(d.get("ev") or 0))
     if elig == "eligible" and d.get("eligibility") == "research_only":
         elig = "research_only"
     out["eligibility"], out["reasons"] = elig, sorted(set(reasons))
     out["actionable"] = elig == "eligible"
     out["changed"] = elig != d.get("eligibility")
+    return out
+
+
+# ---------------------------------------------------------------- read-time venue scope
+# The scan stores each contract with every venue's price. Which venues count toward the plan is the reader's choice and can
+# change after the scan, so the board is re-read for that choice from the stored prices: the best venue in scope, the stake
+# at that price, the plan under the caps. Nothing is fetched and nothing stored is changed: the sealed decision is the scan's.
+PROJECTED = ("best_venue", "ev", "edge", "kelly_pct", "stake", "tier", "eligibility", "reason_codes", "reasons", "price_note", "portfolio", "contract", "explanation")
+
+
+def resolve_scope(scope: Optional[str], my_books: List[str]) -> str:
+    from ..markets import SCOPES
+    if scope in (None, "", "auto"):
+        return "my_books" if my_books else "us_all"      # with no list of your own, the US venues: the cap is not spent on a book you cannot use
+    if scope not in SCOPES:
+        raise ValueError(f"unknown venue scope: {scope!r} (one of {', '.join(SCOPES)})")
+    return str(scope)
+
+
+def _stored_pick(d: Dict[str, Any], settings: Settings, now: datetime) -> Pick:
+    """A stored contract priced again from its own stored quotes, for the venues `settings` allows."""
+    from .. import sports
+    from ..markets.view import OutcomeView
+    from ..models import Quote
+    e = d["event"]
+    commence = parse_iso(e["commence"]) if e.get("commence") else parse_iso(d["commence"])
+    event = Event(e["id"], e["sport"], e.get("league") or "", e["home"], e["away"], commence, e.get("environment") or "live")
+    quotes = []
+    for v in d.get("all_venues") or []:
+        raw = v.get("raw_price")
+        quotes.append(Quote(v["venue"], d["market"], d["side"], (1.0 / raw) if raw else float(v["decimal"]), v.get("point"),
+                            parse_iso(v["source_ts"]) if v.get("source_ts") else None, parse_iso(v["captured_ts"]) if v.get("captured_ts") else None,
+                            "suspended" if (v.get("scan_status") or v.get("quote_status")) == "suspended" else "open", v.get("verification") or "feed",
+                            v.get("size"), v.get("contract"), v.get("tie_rule"), v.get("fee_rate"), v.get("depth")))
+    ref = (d.get("freshness") or {}).get("reference") or {}
+    age = ref.get("age_min")
+    scan_at = parse_iso(d["scan_at"]) if d.get("scan_at") else now       # the reference is as old as the scan found it, plus the time since
+    ov = OutcomeView(d["side"], d.get("point"), fair=d["fair_prob"], fair_source=d.get("fair_source") or "none", quotes=quotes,
+                     ref_ts=(scan_at - timedelta(minutes=float(age))) if age is not None else None, ref_clock_known=age is not None)
+    try:
+        three_way = bool(sports.get(event.sport).three_way) and d["market"] == "h2h"
+    except Exception:
+        three_way = False
+    pricing = bridge.best_for(ov, settings, now, commence, event.sport, three_way)
+    best = pricing["best"]
+    ev, reasons, stake, elig = _decide(pricing, commence <= now, event.environment)
+    contract = dict(d.get("contract") or {})
+    contract["push_probability"] = pricing.get("push_probability", contract.get("push_probability", 0.0))
+    contract["settlement"] = pricing.get("settlement") or {"status": "sportsbook"}
+    if best is not None and best.raw_price is not None:
+        contract["venue_contract"] = {"venue": best.venue, "contract_id": best.contract, "tie_rule": best.tie_rule, "tie_payout": TIE_PAYOUT.get(best.tie_rule or "loss"),
+                                      "rules_verified": bool(best.tie_rule), "comparable": "settlement_unknown" not in reasons}
+    else:
+        contract.pop("venue_contract", None)
+    notes = [x for x in (d.get("explanation") or []) if not str(x).startswith(("Note: ", "Price: "))]      # the scan's own stake and price notes belong to its venue
+    for label, key in (("Note: ", "stake_note"), ("Price: ", "price_note")):
+        if pricing.get(key):
+            notes.insert(max(0, len(notes) - 1), label + pricing[key])
+    return Pick(event=event, market=d["market"], side=d["side"], point=d.get("point"), fair_prob=d["fair_prob"], fair_source=d.get("fair_source") or "none",
+                best_venue=best, ev=ev if best is not None else 0.0, edge=(pricing["edge"] or 0.0), kelly_pct=pricing["kelly_pct"] if elig in ("eligible", "research_only") else 0.0,
+                stake=stake, tier=_tier(float(d.get("confluence") or 0.0), float(d.get("psr") or 0.0), ev, elig, settings) or "C", confluence=float(d.get("confluence") or 0.0),
+                psr=float(d.get("psr") or 0.0), families=list(d.get("families") or []), signals=[], explanation=notes, all_venues=pricing["all"],
+                best_anywhere=pricing.get("best_anywhere"), price_note=pricing.get("price_note") or "", eligibility=elig, reason_codes=sorted(set(reasons)),
+                min_price_decimal=d.get("min_price_decimal"), decision_id=d.get("decision_id"), freshness=pricing.get("freshness") or {}, contract=contract,
+                portfolio={"full_kelly": pricing.get("full_kelly", 0.0), "unconstrained_stake": stake, "approved_stake": stake, "quantity": pricing.get("quantity"), "binding": None})
+
+
+def project_board_scope(board_dict: Dict[str, Any], settings_now: Settings, store: Any, now: datetime, scope: Optional[str] = "auto") -> Dict[str, Any]:
+    """The stored board as it reads for one venue scope: each contract's best venue among the venues in scope, its stake at
+    that price, and the plan those stakes make under the risk caps. A new dict; `board_dict` and the database are not
+    touched and no request is made. "all" is the board as the scan left it."""
+    import copy
+    from ..markets import SCOPE_LABELS, SCOPES, books_for_scope
+    from . import portfolio as portfolio_mod
+    mine = [str(b).lower() for b in (getattr(settings_now, "my_books", None) or [])]
+    eff = resolve_scope(scope, mine)
+    out = dict(board_dict)
+    out["scope"] = eff
+    out["available_scopes"] = [{"key": k, "label": SCOPE_LABELS[k]} for k in SCOPES]
+    allowed = books_for_scope(eff, mine)
+    if allowed is None:
+        return out
+    scoped = copy.copy(settings_now)
+    scoped.my_books = sorted(allowed)                    # type: ignore[attr-defined]
+    stored = list(board_dict.get("picks") or [])
+    picks = [_stored_pick(d, scoped, now) for d in stored]
+    order = {"A": 0, "B": 1, "C": 2}
+    ranked = sorted(picks, key=lambda p: (0 if p.eligibility in ("eligible", "research_only") else 1, order[p.tier], -p.ev, -p.confluence))     # the order the scan plans in
+    env = picks[0].event.environment if picks else "live"
+    summary = portfolio_mod.allocate(ranked, scoped, portfolio_mod.open_exposure(store, env) if store is not None else {})
+    rows = []
+    for d, p in zip(stored, picks):
+        pd = p.to_dict()
+        offer = {k: v for k, v in (pd.get("freshness") or {}).items() if k == "offer"}        # the reference keeps the scan's own age: project_status ages it from there
+        rows.append({**d, **{k: pd[k] for k in PROJECTED}, "freshness": {**{k: v for k, v in (d.get("freshness") or {}).items() if k != "offer"}, **offer}})
+    out["picks"], out["portfolio"] = rows, summary
     return out

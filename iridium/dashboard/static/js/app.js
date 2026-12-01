@@ -26,6 +26,7 @@ import {renderDock} from "./compare.js";
 import "./cmdk.js";
 import {renderHome, H, loadHome} from "./pages/home.js";
 import {renderOpportunities} from "./pages/opportunities.js";
+import {boardUrl} from "./core.js";
 import {renderMarkets} from "./pages/markets.js";
 import {renderResearch, afterRenderResearch, warmGame} from "./pages/research.js";
 import {renderPerformance, P, loadPerformance} from "./pages/performance.js";
@@ -229,7 +230,7 @@ async function revalidate(page) {
   const d = PAGE_DATA[page];
   if (d) { const [st, load] = d; if (!st.data || st.loading) return; const before = JSON.stringify(st.data); await load(); if (S.route.page === page && JSON.stringify(st.data) !== before) { emit(); each("page.changed", page); } return; }
   if (S.board && Date.now() - (S.lastOk.board || 0) > 5000 && !document.querySelector("#drawer-root [role=dialog], #modal-root [role=dialog]")) {
-    try { const before = JSON.stringify(S.board); S.board = await api("/api/board"); S.lastOk.board = Date.now(); delete S.errors.board; if (S.route.page === page && JSON.stringify(S.board) !== before) { emit(); each("page.changed", page); } } catch (e) {}
+    try { const before = JSON.stringify(S.board); S.board = await api(boardUrl()); S.lastOk.board = Date.now(); delete S.errors.board; if (S.route.page === page && JSON.stringify(S.board) !== before) { emit(); each("page.changed", page); } } catch (e) {}
   }
 }
 /** Read a page's data ahead of the click, once the pointer or keyboard focus has settled on its link. Only this machine's own
@@ -264,7 +265,7 @@ async function refresh() {
   const before = S.status?.last_scan; await loadStatus();
   if (S.status?.last_scan !== before) { await loadScan(); emit(); renderSynced(); return; }
   renderStatus();
-  if (S.board && !document.querySelector("#drawer-root [role=dialog], #modal-root [role=dialog]")) { try { S.board = await api("/api/board"); S.lastOk.board = Date.now(); if (S.route.page === "opportunities" || S.route.page === "home") emit(); } catch (e) {} }
+  if (S.board && !document.querySelector("#drawer-root [role=dialog], #modal-root [role=dialog]")) { try { S.board = await api(boardUrl()); S.lastOk.board = Date.now(); if (S.route.page === "opportunities" || S.route.page === "home") emit(); } catch (e) {} }
   // the games list re-reads its own clock (which games have started) when nobody is typing in it; no request is made
   if (S.route.page === "research" && !S.route.parts.length && !(document.activeElement && document.activeElement.matches("input, select, textarea"))) emit();
   renderSynced();

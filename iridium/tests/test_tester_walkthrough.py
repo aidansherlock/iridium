@@ -42,7 +42,7 @@ def test_install_asks_for_no_second_banner_and_no_second_done():
 def test_first_run_dialog_label_and_first_save_toast():
     js = SETTINGS_JS.read_text(encoding="utf-8")
     assert "Unit: One Normal Bet ($)<input name=\"unit_size\"" in js and ">1u ($)<input" not in js
-    assert 'was && was.setup_done ? "Saved. Scan again to reprice the board." : "Saved. Now press Scan (top right) to see the demo board."' in js
+    assert 'was && was.setup_done ? "Saved. The board is re-read for your venues and limits; no credits used." : "Saved. Now press Scan (top right) to see the demo board."' in js
 
 
 def test_readme_points_at_the_shortcut_and_makes_no_all_day_promise():

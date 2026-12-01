@@ -2,6 +2,7 @@
 // Settings: leagues to scan, mode, alerts, your numbers (first-run setup), data health, help, quit.
 // ============================================================================
 import {S, SPORTS, SPORT_NAMES, esc, act, money, when, ageText, api, post, toast, optimistic, on, emit, modal, closeBtn, closeDialogs, loadStatus, bookName, T, skeleton, errorBox, prefs, setPref, applyAppearance, copyBtn, ago, settingsChanged, motionPref, copyText} from "../core.js";
+import {boardUrl} from "../core.js";
 import {slot, each} from "../slots.js";
 import {invalidateRecords} from "../logform.js";
 
@@ -148,7 +149,8 @@ on("st.saveSetup", async d => {
   each("setup.save", d, body);                                  // a feature adds the fields it put in the dialog (js/slots.js)
   // the new bankroll, unit and name are on screen at once; if the server refuses, they go back and the dialog reopens
   const was = S.status ? S.status.user : null, wasBeginner = S.beginner;
-  const ok = await optimistic(() => { if (S.status) S.status.user = {...was, ...body}; S.beginner = body.beginner_mode; closeDialogs("modal"); toast(was && was.setup_done ? "Saved. Scan again to reprice the board." : "Saved. Now press Scan (top right) to see the demo board."); emit(); },
+  const ok = await optimistic(() => { if (S.status) S.status.user = {...was, ...body}; S.beginner = body.beginner_mode; closeDialogs("modal"); toast(was && was.setup_done ? "Saved. The board is re-read for your venues and limits; no credits used." : "Saved. Now press Scan (top right) to see the demo board."); emit(); },
     () => post("/api/settings", body), () => { if (S.status) S.status.user = was; S.beginner = wasBeginner; emit(); openSetup(); }, "Your settings");
+  if (ok && S.board) { try { S.board = await api(boardUrl()); S.lastOk.board = Date.now(); } catch (e) {} }   // the stored prices, read again for the new venues, bankroll and limits: no scan, no credits
   if (ok) { await invalidateRecords(); emit(); }   // Home, Journal and Performance re-read the new name, goal and bankroll
 });

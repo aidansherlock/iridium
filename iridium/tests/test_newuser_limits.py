@@ -52,8 +52,11 @@ def test_marking_a_book_takes_the_stake_off_its_rows_at_once_and_the_next_scan_p
     assert priced, "the demo board should have priced rows"
     book = priced[0]["best_venue"]["venue"].lower()
     c.post("/api/settings", json={"limited_books": [book]})
-    # at once, with no new scan: every stored row whose best price was at that book is no longer actionable
-    after = c.get("/api/board").json()
+    # at once, with no new scan, in the reader's own venue scope: no row is priced at that book any more
+    scoped = c.get("/api/board").json()
+    assert all((p.get("best_venue") or {}).get("venue", "").lower() != book for p in scoped["picks"])
+    # and on the board as the scan left it (All Global): every stored row whose best price was at that book is no longer actionable
+    after = c.get("/api/board?scope=all").json()
     hit = [p for p in after["picks"] if p.get("best_venue") and p["best_venue"]["venue"].lower() == book]
     assert hit
     for p in hit:

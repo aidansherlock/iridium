@@ -452,7 +452,7 @@ export async function loadStatus() {
   catch (e) { S.errors.status = e.message; }       // the last good status stays on screen, marked degraded
 }
 export async function loadScan() {
-  const parts = [["board", "/api/board"], ["pinnacle", "/api/pinnacle"], ["events", "/api/events"], ["arbs", "/api/arbs"]];
+  const parts = [["board", boardUrl()], ["pinnacle", "/api/pinnacle"], ["events", "/api/events"], ["arbs", "/api/arbs"]];
   await Promise.all(parts.map(async ([k, url]) => {
     try { S[k] = await api(url); S.ages[k] = Date.now(); S.lastOk[k] = Date.now(); delete S.errors[k]; }
     catch (e) { if (e.status === 404) { S[k] = null; delete S.errors[k]; } else S.errors[k] = e.message; }   // keep the retained data; the failure is shown beside it
@@ -465,7 +465,8 @@ export async function loadLedger(env) {
   try { S.ledger = await api("/api/ledger" + (env ? `?environment=${env}` : "")); delete S.errors.ledger; } catch (e) { S.errors.ledger = e.message; }
 }
 export async function loadAll() { await loadStatus(); await loadScan(); emit(); }
-export const settingsChanged = () => { const a = JSON.stringify((S.status?.user?.my_books || []).slice().sort()), b = JSON.stringify(scanBooks().slice().sort()); return S.board && S.status?.last_user && (a !== b || Math.abs((S.status.user.bankroll || 0) - (S.status.last_user.bankroll || 0)) > 0.5); };
+export const settingsChanged = () => { if (S.board?.scope && S.board.scope !== "all") return false;   // a scoped board is re-read with today's venues, bankroll and limits: nothing waits for a scan
+  const a = JSON.stringify((S.status?.user?.my_books || []).slice().sort()), b = JSON.stringify(scanBooks().slice().sort()); return S.board && S.status?.last_user && (a !== b || Math.abs((S.status.user.bankroll || 0) - (S.status.last_user.bankroll || 0)) > 0.5); };
 export const rescanBanner = () => settingsChanged() ? `<div class="warnbox">Settings changed since the last scan; stakes still use the old ones. <button class="btn link" style="padding:0" ${act("scan.run")}>Scan Now</button></div>` : "";
 
 // ------------------------------------------------------------------ workspace preferences (remembered in this browser)
@@ -473,6 +474,8 @@ const PREFS_KEY = "iridium.prefs";
 let _prefs = null;
 export function prefs() { if (!_prefs) { try { _prefs = JSON.parse(localStorage.getItem(PREFS_KEY) || "{}"); } catch (e) { _prefs = {}; } } return _prefs; }
 export function setPref(key, value) { const p = prefs(); p[key] = value; try { localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } catch (e) {} }
+/** The board, read for the venue scope the reader last chose (none chosen: the server picks, their own venues or the US set). Reading a scope spends no API credit. */
+export const boardUrl = () => { const s = prefs().boardScope; return "/api/board" + (s ? "?scope=" + encodeURIComponent(s) : ""); };
 /** Appearance: glow Standard / Subtle / Off, motion Full / System (follow the system) / Reduced, density comfortable / compact.
  *  Applied as data attributes the stylesheet reads; data-motion is the EFFECTIVE value, so System becomes "reduced" when the system asks for it.
  *  Motion is Full until someone chooses otherwise: the reveal and the page motion are part of the product, and a machine with
