@@ -136,7 +136,14 @@ class Kalshi:
         m = chosen["market"]
         ticker = str(m.get("ticker") or "")
         yes_side = m.get("yes_sub_title") or ""
-        side = home if nm.contains_team(yes_side, home) else (away if nm.contains_team(yes_side, away) else None)
+        is_home, is_away = nm.contains_team(yes_side, home), nm.contains_team(yes_side, away)
+        if is_home and is_away:
+            log.info("kalshi: %s @ %s: ambiguous side (%r names both teams)", away, home, yes_side)
+            return []
+        side = home if is_home else (away if is_away else None)
+        if side is None and str(yes_side).strip():
+            log.info("kalshi: %s @ %s: ambiguous side (%r names neither team)", away, home, yes_side)
+            return []
         if side is None:
             t = str(m.get("title") or "")
             side = home if nm.contains_team(t, home) and not nm.contains_team(t, away) else None

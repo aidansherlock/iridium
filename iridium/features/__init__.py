@@ -22,6 +22,10 @@ def status_extra(app: Any) -> Dict[str, Any]:
 
 
 def register_routes(app: Any) -> None:
+    # -- 1 the player crosswalk: the unmatched queue and the manual link
+    from . import crosswalk
+    crosswalk.register(app)
+
     # -- 3 why testers stop
     from . import away
     away.register(app)

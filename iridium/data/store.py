@@ -17,6 +17,8 @@ signal_ledger   every signal fired, later graded (see signals/ledger.py); scoped
 decisions       every priced recommendation, immutable once written (the decision snapshot)
 scans           one row per completed scan (published atomically at the end)
 stats_cache     raw stat payloads by key, with the original observation time
+players         one row per player with one ID across feeds; player_aliases = each spelling seen and how it was bound;
+                player_unmatched = names that could not be bound (data/players.py). v6.
 journal         the user's actual bets (see journal.py)   journal_corrections   append-only audit trail
 meta            small key/value settings
 
@@ -37,7 +39,7 @@ from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 from ..models import Event, Quote, Snapshot, parse_iso, utcnow
 
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS events (
@@ -112,6 +114,19 @@ CREATE TABLE IF NOT EXISTS model_forecasts (
   basis TEXT, status TEXT, confidence REAL, version TEXT
 );
 CREATE INDEX IF NOT EXISTS ix_model_forecasts_sel ON model_forecasts(event_id, market, side);
+CREATE TABLE IF NOT EXISTS players (
+  id TEXT PRIMARY KEY, league TEXT NOT NULL, display_name TEXT, name_norm TEXT, suffix TEXT NOT NULL DEFAULT '', team TEXT, position TEXT, ids TEXT,
+  first_seen TEXT, last_seen TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_players_name ON players(league, name_norm, suffix);
+CREATE TABLE IF NOT EXISTS player_aliases (
+  alias_norm TEXT NOT NULL, league TEXT NOT NULL, source TEXT NOT NULL, player_id TEXT NOT NULL, team_at_time TEXT NOT NULL DEFAULT '', confidence TEXT, first_seen TEXT,
+  UNIQUE(alias_norm, league, source, team_at_time)
+);
+CREATE TABLE IF NOT EXISTS player_unmatched (
+  alias_norm TEXT NOT NULL, raw TEXT, league TEXT NOT NULL, source TEXT NOT NULL, event_id TEXT, teams TEXT, reason TEXT, first_seen TEXT, last_seen TEXT,
+  UNIQUE(alias_norm, league, source)
+);
 """
 
 # columns added after the first release: (table, column, ddl)
