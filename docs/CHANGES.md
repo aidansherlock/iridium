@@ -22,6 +22,22 @@ A focused visual edit from the interface design brief of 30 November 2026: the d
 
 **Judge.** `python -m pytest -q`: 403 passed (383 before the rebase onto Fix 6 and Fix 7). `docs/qa/desk/verify.mjs` against a private demo copy: 37 checks, all passing (the served font and its weights, tabular figures and right alignment at 100% and at 200% zoom, a long event name, negative, zero and unavailable figures, a stale quote with an unknown fee, the empty filtered list and its reset, tab order and focus rings, the disclosure's expanded state, table semantics, contrast of at least 4.5:1, every outside request blocked, the phone card and receipt). Not run: the older browser suites (`docs/qa/signature`, `interaction_qa.py`, `improve`, `newuser`, `type/shots.mjs`); their selectors (`tr[data-key]`, `aria-selected`, `.lq .facts`, the EV figure's weight) were kept, and `type/shots.mjs` will now report IBM Plex Sans where it expects Geist.
 
+## Type errors: the whole app at zero outside the tests (30 November 2026)
+
+**What changed.** The last 46 type errors outside the tests are cleared. One was a real defect and has its own entry below (the empty Kalshi order book). The other 45 are places where the code already guards a value and the checker could not follow it: the demo provider is now declared as what `make_provider("demo", ...)` returns (8 of them), and the rest name a value once, state an existing guard in the condition itself, or correct an annotation. No result changes.
+
+**Judge.** `pyright --pythonversion 3.10 iridium` reports 92 errors, all of them in `iridium/tests`. The suite passes (464). A private demo run on the code before and after gives identical numbers: all 6,119 numbers in a nine-sport scan, 72 team and player reports, the demo seed, the backtest, the execution and calibration reports, 25 what-if tables and 10 price paths.
+
+**Still limited.** The 92 errors in the tests are not done. Two things were seen and left alone: a single piece of text sent as the list of sportsbooks is read letter by letter (`iridium/journal.py`), and pricing a side with no reference probability now stops with a sentence where it used to stop with a type error (`_ev_and_plan` in `iridium/markets/bridge.py`); neither state is reached by the app today.
+
+## An empty Kalshi order book reads as no asks (30 November 2026)
+
+**What was wrong.** `kalshi_asks` in `iridium/markets/contracts.py` reads a Kalshi order book. When Kalshi's reply held an empty book in its newer shape and nothing in the older one, the reader raised an error where its own description promises no asks. The type checker pointed at the line.
+
+**What changed.** One line: an empty book is read as an empty book. Nothing else in the reader changed.
+
+**Judge.** `iridium/tests/test_order_book_reading.py`, 8 tests: the price to buy YES is a dollar minus the NO bid in both payload shapes, a level that is not a price and a size is dropped, and six kinds of empty book yield no asks. One of the eight failed before the change. The reader had no tests before.
+
 ## The ledger merge names a damaged row and stops (30 November 2026)
 
 **What was wrong.** The ledger merge combines testers' export files for the pre-registered test. A row with no open time, or no export time, stopped it with a Python `TypeError` that named nothing. A time that could not be read gave "Invalid isoformat string" with no row. An older copy with no export time was treated as the oldest and dropped without a word.
