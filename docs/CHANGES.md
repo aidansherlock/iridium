@@ -6,6 +6,36 @@ This release works through the audit brief (`Iridium_Quant_Product_Audit_AI_Brie
 
 ---
 
+## The intro wordmark (1 December 2026, branch `feat/intro-wordmark-reveal`)
+
+One thing changes: the word IRIDIUM in the opening reveal. Aidan chose the uppercase option (Option B of the brief) after seeing both rendered.
+
+| | Before | After |
+|---|---|---|
+| Face | Geist 800 | Outfit 520 |
+| Size | 40 px (30 px on a phone) | 38 px (29 px under 1024 px wide) |
+| Tracking | .27em | .13em |
+| How it arrives | one mask opening from the centre at 2.12 s | letter by letter from 1.52 s, 32 ms apart, each 520 ms: 10 px up, out of a 5 px blur |
+| Lighting at 2.9 s | `irWordLit` | the same keyframe, untouched |
+
+**What did not change.** The mark, the point of light, the glow, the cue, the two lines under the word, the controls, the word in the top bar (Geist 800), the SVG logos, every interface font and every colour. The mark sits where it sat, within a quarter of a pixel (the word's box is 39.5 px tall where it was 40).
+
+**The font.** `outfit-variable.woff2`, 45,064 bytes, as its authors publish it (SIL OFL 1.1, `LICENSE-outfit.txt` beside it), served from this machine and preloaded. No request goes to another host.
+
+**The guard.** `test_brand_colors_and_fonts_unchanged.py` lets through exactly two stylesheet lines, word for word (the face and the word's rule), pins the font file by its SHA-256, and fails if any other rule, script or page line names the face.
+
+**Where the build differs from the brief, and why.**
+- The letters fade to full inside a word box held at .82, where the brief had each letter stop at .88. This lets the existing lighting keyframe run unchanged, so no colour value was written anew.
+- A landed letter keeps no transform and no filter (the animation fills backwards only), so the finished word is plain text.
+- No pair-by-pair spacing was added around the I stems. Measured at 38 px, the gaps between letters are 9.2 px after a straight stem, 8.1 px after the D and 6.9 px after the R: the tighter gaps are the round and the open letters, which is the font's own spacing. Giving each letter its own box turns off the font's pair adjustments, which for this word come to about half a pixel in all.
+- `font-kerning` and `font-feature-settings` were left out: with one letter per box they do nothing.
+
+**Judge.** `python -m pytest -q`: 751 passed. On a private demo copy (port 18765, Edge): 29 checks, all passing, covering the stagger, the six frames the brief names at 1440 x 900 and 390 x 844, the font and its source, the screen-reader name, the top bar word, the mark's place against `master`, the Reduced motion still, and the reveal ending by itself.
+
+**What it does not do.** The checks ran in Edge only. Sound was off in every run.
+
+---
+
 ## The maker desk and the execution autopsy (1 December 2026, branch `maker-desk`)
 
 Two tools for someone who rests limit orders on Kalshi, built from the brief of 1 December 2026 in six commits, one per layer. Iridium still places no order. Nothing here calls Kalshi, Polymarket, ESPN or a league API: live prices are the Pinnacle quotes Iridium already holds, and fill history is a file the user exports from Kalshi and drops on the page.
