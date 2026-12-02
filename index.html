@@ -33,8 +33,9 @@
 *{box-sizing:border-box;margin:0}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;color-scheme:dark;background:var(--bg)}
 body{font:400 1rem/1.5 "Iridium Sans","Segoe UI",-apple-system,Arial,sans-serif;font-synthesis:none;color:var(--t2);background:
-  radial-gradient(60vw 50vh at 85% 0%,rgba(178,154,255,.13),transparent 70%),
-  radial-gradient(55vw 55vh at 5% 30%,rgba(56,221,248,.09),transparent 70%),var(--bg);
+  radial-gradient(78vw 70vh at 92% -8%,rgba(167,139,250,.34),transparent 78%),
+  radial-gradient(70vw 62vh at 48% -6%,rgba(96,165,250,.24),transparent 76%),
+  radial-gradient(78vw 72vh at -4% 18%,rgba(34,211,238,.28),transparent 78%),var(--bg);
   -webkit-font-smoothing:antialiased}
 main,footer{position:relative;z-index:1}
 /* copying is switched off at the owner's request: text cannot be selected, and copy and cut do nothing. Links and buttons still work. */
@@ -684,19 +685,7 @@ void main(){
   vec2 q=p+flow*1.8+vec2(t*0.034,-t*0.022);
   float turn=3.9+t*0.008;
   float o=0.5+(field(p*0.85+flow*0.9+vec2(21.0+t*0.010,4.0-t*0.008))-0.5)*0.5+dot(uv-0.5,vec2(cos(turn),sin(turn)))*0.8;
-  float ownV=smoothstep(0.45,0.57,o),ownI=smoothstep(0.51,0.39,o);
-  float bodyV=field(q*2.0+vec2(t*0.030,3.1))+0.11*ownV;
-  float bodyI=field(q*2.1+vec2(8.7-t*0.036,t*0.026))+0.11*ownI;
-  float violet=smoothstep(0.50,0.72,bodyV)*ownV, ice=smoothstep(0.52,0.74,bodyI)*ownI;
-  float coreV=smoothstep(0.64,0.82,bodyV)*ownV*ownV, coreI=smoothstep(0.66,0.84,bodyI)*ownI*ownI;
-  vec2 d=vec2((uv.x-uOrigin.x)*aspect,uv.y-uOrigin.y); float dist=length(d);
-  float reach=max(uIntro*2.6,0.001); float open=1.0-smoothstep(reach*0.35,reach,dist);
-  float core=exp(-dist*dist/(0.012+uIntro*0.5))*(1.0-uIntro);
-  vec3 base=vec3(0.024,0.031,0.051); vec3 cViolet=vec3(0.60,0.42,0.98),cIce=vec3(0.40,0.76,1.0);
-  float gain=(1.0+uLift*0.25)*open;
-  vec3 col=base+(cViolet*(violet*0.23+coreV*0.12)+cIce*(ice*0.16+coreI*0.10))*gain;
-  col+=mix(cIce,cViolet,smoothstep(-0.12,0.12,d.x))*core*0.55;
-  col+=(hash(gl_FragCoord.xy)-0.5)/160.0;
+  float hueT=smoothstep(0.08,0.92,o);float bodyA=field(q*1.15+vec2(t*0.030,3.1));float bodyB=field(q*1.20+vec2(8.7-t*0.036,t*0.026));float body=max(bodyA,bodyB);float lit=smoothstep(0.08,0.88,body);float hot=smoothstep(0.46,0.96,body);vec3 cCyan=vec3(34.0,211.0,238.0)/255.0;vec3 cBlue=vec3(96.0,165.0,250.0)/255.0;vec3 cViolet=vec3(167.0,139.0,250.0)/255.0;vec3 hue=hueT<0.5?mix(cCyan,cBlue,hueT*2.0):mix(cBlue,cViolet,(hueT-0.5)*2.0);float cap=mix(0.28,0.34,hueT);float cover=min(cap,lit*0.20+hot*0.12);vec2 d=vec2((uv.x-uOrigin.x)*aspect,uv.y-uOrigin.y);float dist=length(d);float reach=max(uIntro*2.6,0.001);float open=1.0-smoothstep(reach*0.35,reach,dist);float bloom=exp(-dist*dist/(0.012+uIntro*0.5))*(1.0-uIntro);vec3 base=vec3(0.024,0.031,0.051);float gain=(1.0+uLift*0.25)*open;vec3 col=mix(base,hue,clamp(cover*gain,0.0,cap));col=mix(col,hue,min(bloom,cap));
   gl_FragColor=vec4(col,1.0);
 }`;
   const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
@@ -712,9 +701,9 @@ void main(){
   const U = {}; for (const n of ["uRes", "uT", "uIntro", "uOrigin", "uLift"]) U[n] = gl.getUniformLocation(prog, n);
   const weak = (navigator.hardwareConcurrency || 4) <= 4;
   // Drawn close to the window's own resolution, within a pixel budget. It used to be drawn at a fifth to a seventh of the size and stretched, which showed as blocks along the edges of the light.
-  const budget = weak ? 6e5 : 1.2e6;
+  const budget = 1600000;
   let q = 1, raf = 0, running = false, wanted = false, clock = 40, last = 0, slow = 0, lift = 0, liftTo = 0, intro = 1, introFrom = 0, introMs = 0, origin = [.5, .5];
-  function resize() { const s = Math.min(1, Math.sqrt(budget / (innerWidth * innerHeight))) * q, w = Math.max(48, Math.round(innerWidth * s)), h = Math.max(48, Math.round(innerHeight * s)); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; gl.viewport(0, 0, w, h); } }
+  function resize() { const s = Math.min(1, Math.sqrt(budget / (innerWidth * innerHeight))) * q, w = Math.max(48, Math.round(innerWidth * s)), h = Math.max(48, Math.round(innerHeight * s)); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; gl.viewport(0, 0, w, h); } canvas.style.filter = s < 0.98 ? "blur(" + ((1 / s - 1) * 8).toFixed(1) + "px)" : "none"; }
   function draw() { gl.uniform2f(U.uRes, canvas.width, canvas.height); gl.uniform1f(U.uT, clock); gl.uniform1f(U.uIntro, intro); gl.uniform2f(U.uOrigin, origin[0], origin[1]); gl.uniform1f(U.uLift, lift); gl.drawArrays(gl.TRIANGLES, 0, 3); }
   function frame(now) {
     raf = requestAnimationFrame(frame);
@@ -723,7 +712,7 @@ void main(){
     clock += (dt / 1000) * (1 + lift * 11);                                                      // up to twelve times its pace, as on a tab change in the app
     if (introMs < 0) { introMs = -introMs; introFrom = now; }
     if (introMs) { const u = Math.min(1, (now - introFrom) / introMs); intro = 1 - Math.pow(1 - u, 3); if (u >= 1) introMs = 0; }
-    if (dt > 45) { if (++slow > 40 && q > .4) { q *= .8; slow = 0; resize(); } } else if (slow > 0) slow--;
+    if (dt > 45) { if (++slow > 40 && q > .75) { q = .75; slow = 0; resize(); } } else if (slow > 0) slow--;
     draw();
   }
   const start = () => { if (running) return; running = true; last = performance.now(); raf = requestAnimationFrame(frame); };
