@@ -341,7 +341,12 @@ class App:
 
             do_GET = do_POST = do_PATCH = do_DELETE = do_PUT = do_HEAD = _handle
 
-        srv = ThreadingHTTPServer((host, port), H)
+        class Server(ThreadingHTTPServer):
+            # The standard library waits on 5 connections at most and Windows refuses the next one. A browser opens 6 at a
+            # time, one per script, so a busy machine could refuse a script and the page never started.
+            request_queue_size = 128
+
+        srv = Server((host, port), H)
         srv.daemon_threads = True
         return srv
 
