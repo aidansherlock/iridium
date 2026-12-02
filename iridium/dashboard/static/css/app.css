@@ -1451,6 +1451,7 @@ table[aria-label="Opportunities"].desk td.num.pos[data-cell]>b,table[aria-label=
 .mk-set-h{font-size:var(--fs-12);color:var(--t3);text-transform:uppercase;letter-spacing:.5px;margin-top:var(--s2)}
 .mk-guards-h{display:flex;gap:var(--s3);align-items:baseline;flex-wrap:wrap;padding:var(--s4) var(--pad) var(--s3)}
 .mk-guards h2{margin:0}
+.home>[data-mk-panel]{grid-column:1/-1} .home>[data-mk-panel]:empty{display:none}   /* Home is a grid: the holder spans it, and takes no cell while no guard is armed */
 .mk-guards .tbl td{white-space:normal}
 .mk-guards .chip+.sub{margin-top:4px;max-width:36ch}
 .mk-guards td.num b,.mk-guards .mk-acts{white-space:nowrap;flex-wrap:nowrap}

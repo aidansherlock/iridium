@@ -54,3 +54,13 @@ def test_the_disclaimers_are_on_screen():
     assert "disclaimer" in text(MAKER)                                                    # each settlement warning shows the one the server sent
     assert "tax_breakeven" in text(MAKER) and ".note" in text(MAKER)                      # the tax line prints the server's own wording
     assert "Read on this computer" in text(PAGE)
+
+
+def test_the_guard_holder_takes_no_cell_on_home_while_no_guard_is_armed():
+    # Home is a four-column grid and the holder is its first child. Empty, it took the first cell and pushed the four cards
+    # along by one, the last onto a row of its own. It spans the grid when it has guards and takes no cell when it has none.
+    css = text(STATIC / "css" / "app.css")
+    assert ".home>[data-mk-panel]{grid-column:1/-1}" in css and ".home>[data-mk-panel]:empty{display:none}" in css
+    maker = text(MAKER)
+    assert 'addSlot("home.top", () => guardsSlot());' in maker                             # the holder this rule is for
+    assert '<div data-mk-panel="${empty ? "empty" : ""}">${guardsPanel({empty})}</div>' in maker   # nothing between the tags, so :empty can match
