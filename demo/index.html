@@ -9,7 +9,7 @@
 <meta name="iridium-token" content="">
 
 
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cdefs%3E%3ClinearGradient id='g' gradientUnits='userSpaceOnUse' x1='62' y1='0' x2='156' y2='0'%3E%3Cstop offset='0' stop-color='%2338DDF8'/%3E%3Cstop offset='.5' stop-color='%235C9DFF'/%3E%3Cstop offset='1' stop-color='%23B29AFF'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='256' height='256' rx='52' fill='%230A0D13'/%3E%3Cline x1='91.2' y1='210.6' x2='127.4' y2='58.7' stroke='url(%23g)' stroke-width='58.4' stroke-linecap='round'/%3E%3Ccircle cx='181.5' cy='69.5' r='24.5' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cdefs%3E%3ClinearGradient id='g' gradientUnits='userSpaceOnUse' x1='62' y1='0' x2='156' y2='0'%3E%3Cstop offset='0' stop-color='%2338DDF8'/%3E%3Cstop offset='.5' stop-color='%235C9DFF'/%3E%3Cstop offset='1' stop-color='%23B29AFF'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cline x1='91.2' y1='210.6' x2='127.4' y2='58.7' stroke='url(%23g)' stroke-width='58.4' stroke-linecap='round'/%3E%3Ccircle cx='181.5' cy='69.5' r='24.5' fill='%23fff'/%3E%3C/svg%3E">
 <style>/* ============================================================================
    Iridium design system
    Surfaces #0A0D13 / #11161F / #182030 / #212B3D (the original dark canvas), text #F5F9FF / #BBCADD / #8FA7C4 (all >= 4.5:1 on their surfaces),
@@ -453,7 +453,7 @@ svg.chart text{fill:var(--t3);font-size:var(--fs-11);font-family:var(--num)}   /
 /* The aura builds with the climb: faint when the point sets off (0.4 s), at its held strength when the point reaches the head of the slash (1.5 s), on the point's own curve. The flash after it is unchanged. */
 @keyframes irGlow{0%{opacity:0;transform:translate(-50%,-56%) scale(.86)}10.4%{opacity:.1;transform:translate(-50%,-56%) scale(.88);animation-timing-function:cubic-bezier(.45,0,.2,1)}39%{opacity:.5;transform:translate(-50%,-56%) scale(1)}75.3%{opacity:.5;transform:translate(-50%,-56%) scale(1)}81.2%{opacity:1;transform:translate(-50%,-56%) scale(1.12)}87%{opacity:.66;transform:translate(-50%,-56%) scale(1.04)}100%{opacity:.66;transform:translate(-50%,-56%) scale(1.04)}}
 #intro .stage{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px}   /* a vertical composition: the mark, and IRIDIUM close beneath it; the word's final space is reserved from the start, so the mark never moves */
-#intro .mark{width:152px;height:152px;overflow:visible}
+#intro .mark{width:152px;height:152px;overflow:visible;background:transparent;color-scheme:normal}
 @keyframes irIn{to{opacity:1}}   /* the mark stands directly on the dark, with no plate behind it */
 /* Until the final bloom the completed mark and the lettering are held a step below full brightness (--held); the moving point keeps its own light. */
 #intro .bar{stroke-dasharray:100;stroke-dashoffset:100;opacity:.78} #intro.run .bar{animation:irTrace 1.1s cubic-bezier(.45,0,.2,1) .4s forwards,irLit .45s cubic-bezier(.3,0,.3,1) 2.9s forwards}
