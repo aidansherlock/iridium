@@ -465,19 +465,23 @@ svg.chart text{fill:var(--t3);font-size:var(--fs-11);font-family:var(--mono)}   
 #intro .dot{opacity:0} #intro.run .dot{animation:irDot .01s linear 2.06s forwards,irLit .45s cubic-bezier(.3,0,.3,1) 2.9s forwards}
 @keyframes irDot{to{opacity:.8}}
 /* The wordmark. Its box is in its final place, centred under the mark, from the first frame, and the word is only ever read there.
-   A mask opens from the box's centre, which is the mark's centreline: the right edge leads, the left half follows (irWrite). The word
-   itself starts 10 px right and eases home on a decelerating curve with no overshoot (irSettle); nothing else about it moves. */
-#intro .word{--ls:.27em;font-family:Geist,var(--font);font-weight:800;font-size:40px;line-height:1;color:var(--t1);letter-spacing:var(--ls);padding-left:var(--ls);opacity:0;
-  transform:translateX(10px);clip-path:inset(-60% 50% -60% 50%);text-shadow:0 0 18px rgba(120,200,255,.22)}
-#intro.run .word{animation:irWrite .73s cubic-bezier(.3,0,.25,1) 2.12s forwards,irSettle .73s cubic-bezier(.16,.84,.3,1) 2.12s forwards,irWordLit .45s cubic-bezier(.3,0,.3,1) 2.9s forwards}
-@keyframes irWrite{0%{opacity:0;clip-path:inset(-60% 50% -60% 50%)}12%{opacity:.82}60%{clip-path:inset(-60% -8% -60% 30%)}100%{opacity:.82;clip-path:inset(-60% -8% -60% -8%)}}
-@keyframes irSettle{0%{transform:translateX(10px)}100%{transform:translateX(0)}}
+   It is set in Outfit, one unmodified variable file kept for this word alone (fonts/LICENSE-outfit.txt). Each letter is its own box
+   (.ch, numbered --i in the markup): it rises 10 px out of a soft blur, 32 ms after the letter before it, while the light crosses the
+   mark (irGlyphIn). The word's box holds at .82 until everything lights together (irWordLit, unchanged). */
+@font-face{font-family:Outfit;font-weight:100 900;font-display:block;src:url(/static/fonts/outfit-variable.woff2) format("woff2")}
+#intro .word{--ls:.13em;font-family:Outfit,var(--font);font-weight:520;font-size:38px;line-height:1.04;color:var(--t1);letter-spacing:var(--ls);padding-left:var(--ls);opacity:.82;text-shadow:0 0 18px rgba(120,200,255,.22)}
+@media (max-width:1023px){ #intro .word{font-size:29px} }
+#intro .word .ch{display:inline-block;opacity:0}
+#intro.run .word{animation:irWordLit .45s cubic-bezier(.3,0,.3,1) 2.9s forwards}
+#intro.run .word .ch{opacity:1;animation:irGlyphIn .52s cubic-bezier(.22,1,.36,1) calc(1.52s + var(--i) * 32ms) backwards}   /* backwards only: a landed letter keeps no transform and no filter, so it is plain text again */
+@keyframes irGlyphIn{0%{opacity:0;transform:translate3d(calc(-3px + (var(--i) - 3) * 2px),10px,0) scale(.985);filter:blur(5px)}55%{opacity:.98;filter:blur(.8px)}100%{opacity:1;transform:none;filter:none}}
 /* the letters gain light, not blur: a close, modest shadow, so the letterforms stay sharp at the brightest moment */
 @keyframes irWordLit{0%{opacity:.82;text-shadow:0 0 18px rgba(120,200,255,.22)}45%{opacity:1;text-shadow:0 0 12px rgba(190,222,255,.6),0 0 34px rgba(178,154,255,.26)}100%{opacity:1;text-shadow:0 0 16px rgba(140,205,255,.3)}}
 #intro.paused *{animation-play-state:paused !important}
 /* Motion set to Reduced (Display): the finished composition, with a gentle fade in, held briefly */
 #intro.still .glow{opacity:.5;transform:translate(-50%,-56%) scale(1)} #intro.still .bar{stroke-dashoffset:0} #intro.still .dot{opacity:1} #intro.still .light{display:none} #intro.still .sweep{display:none}
 #intro.still .word{opacity:1;transform:none;clip-path:none} #intro.still .bar{opacity:1}
+#intro.still .word .ch{opacity:1;animation:none}
 #intro.still .stage{opacity:0;animation:irIn .6s ease-out forwards}
 /* ---------- mobile ---------- */
 .bottom{display:none}
@@ -509,7 +513,7 @@ svg.chart text{fill:var(--t3);font-size:var(--fs-11);font-family:var(--mono)}   
   .card{padding:var(--s4)}
   .drawer,.drawer.wide{width:100%;padding:var(--s4) var(--s4) calc(100px + env(safe-area-inset-bottom,0px))}
   .modal{padding:var(--s4)}
-  #intro .word{font-size:30px} #intro .mark{width:128px;height:128px}
+  #intro .mark{width:128px;height:128px}
   .cal{gap:4px} .day{padding:4px 5px;border-radius:8px} .day b{font-size:var(--fs-11)} .day .n{display:none}
   .pnlbig{font-size:var(--fs-24)}
   .tbl th,.tbl td{padding:8px 8px}

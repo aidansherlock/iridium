@@ -9,6 +9,10 @@ is what the app looked like, not what this branch made of it. The tests say:
     core.js (C) is the same object;
   * a line that is new in app.css, in a script or in the page shell brings no font family, no font face and no colour written
     as a number (#hex, rgb(), hsl()): a new rule is styled with the tokens and classes that already exist.
+
+One exception, at Aidan's word (1 December 2026, the intro wordmark brief): the IRIDIUM word in the opening reveal is set in
+Outfit. Exactly two stylesheet lines are let through, word for word (`OUTFIT_FACE`, `OUTFIT_WORD`), and the font file is pinned
+by its hash. Nothing else may name the face: not another rule, not a script, not the page beyond its one preload line.
 """
 import hashlib
 import json
@@ -24,6 +28,14 @@ ROOT_BLOCK = re.compile(r"(?m)^:root\{.*?^\}|^:root\{[^\n]*\}$", re.S)
 # a colour written as a number: #abc / #aabbcc / #aabbccdd, or a functional notation
 RAW_COLOUR = re.compile(r"#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(")
 FONT_RULE = re.compile(r"@font-face|font-family\s*:|\bfont\s*:\s*[^;}]*[\"']")
+
+# The exception. The word's rule carries the same shadow colour its old rule had; it is listed whole so no other line can borrow it.
+OUTFIT_FACE = '@font-face{font-family:Outfit;font-weight:100 900;font-display:block;src:url(/static/fonts/outfit-variable.woff2) format("woff2")}'
+OUTFIT_WORD = ("#intro .word{--ls:.13em;font-family:Outfit,var(--font);font-weight:520;font-size:38px;line-height:1.04;color:var(--t1);"
+               "letter-spacing:var(--ls);padding-left:var(--ls);opacity:.82;text-shadow:0 0 18px rgba(120,200,255,.22)}")
+OUTFIT_PRELOAD = '<link rel="preload" href="/static/fonts/outfit-variable.woff2" as="font" type="font/woff2" crossorigin>'
+OUTFIT_SHA256 = "d7340c446921781adfcf7c8fbffab32867904caa14cf6170533f5a58e2051e1b"   # Outfit[wght].woff2 as its authors publish it, 45,064 bytes
+ALLOWED = {OUTFIT_FACE, OUTFIT_WORD}
 
 
 def text(path: Path) -> str:
@@ -45,8 +57,27 @@ def offences(lines: list) -> list:
 
 def test_every_font_face_and_root_block_is_word_for_word_what_it_was():
     css = text(STATIC / "css" / "app.css")
-    assert FONT_FACE.findall(css) == SNAP["font_faces"]
+    faces = FONT_FACE.findall(css)
+    assert faces.count(OUTFIT_FACE) == 1
+    assert [f for f in faces if f != OUTFIT_FACE] == SNAP["font_faces"]
     assert ROOT_BLOCK.findall(css) == SNAP["roots"]
+
+
+def test_the_one_exception_is_the_intro_word_in_outfit_and_nothing_else():
+    css = text(STATIC / "css" / "app.css")
+    naming = [l.strip() for l in css.split("\n") if "Outfit" in l and FONT_RULE.search(l)]
+    assert sorted(naming) == sorted(ALLOWED), naming                     # the face, and the one rule that uses it
+    font = STATIC / "fonts" / "outfit-variable.woff2"
+    assert hashlib.sha256(font.read_bytes()).hexdigest() == OUTFIT_SHA256   # the published file, not a subset or a rebuild
+    assert text(STATIC / "fonts" / "LICENSE-outfit.txt").startswith("Copyright 2021 The Outfit Project Authors")
+    page = text(STATIC / "index.html")
+    assert [l.strip() for l in page.split("\n") if "outfit" in l.lower()] == [OUTFIT_PRELOAD]
+    assert not [p.name for p in STATIC.rglob("*.js") if "outfit" in text(p).lower()]
+    # the word itself: one name for a screen reader, seven letters numbered for the reveal
+    letters = "".join('<span class="ch" style="--i:%d" aria-hidden="true">%s</span>' % (i, c) for i, c in enumerate("IRIDIUM"))
+    assert '<div class="word" role="img" aria-label="Iridium">%s</div>' % letters in page
+    # the top bar's word keeps the face it had
+    assert ".brand .wordmark{font-family:Geist,var(--font-ui)}" in css
 
 
 def test_the_tokens_the_brief_names_are_in_the_locked_blocks():
@@ -77,7 +108,7 @@ def test_the_colour_map_the_charts_read_is_what_it_was():
 
 
 def test_a_new_style_rule_brings_no_colour_and_no_font():
-    added = new_lines(text(STATIC / "css" / "app.css"), SNAP["css_lines"])
+    added = [(n, l) for n, l in new_lines(text(STATIC / "css" / "app.css"), SNAP["css_lines"]) if l.strip() not in ALLOWED]
     assert not offences(added), offences(added)[:8]
 
 
@@ -95,5 +126,8 @@ def test_the_checks_do_catch_what_they_are_for():
     seen = offences([(1, ".x{color:#12AB9f}"), (2, ".x{background:rgba(0,0,0,.2)}"), (3, ".x{font-family:Arial}"), (4, "@font-face{src:url(a)}"),
                      (5, '.x{font:600 12px "Inter"}'), (6, "el.style.color = 'hsl(10 20% 30%)';")])
     assert [n for n, _ in seen] == [1, 2, 3, 4, 5, 6]
+    # the exception is two whole lines: the same face on any other rule is still an offence, and is not on the list
+    near = ".brand .wordmark{font-family:Outfit,var(--font)}"
+    assert offences([(1, near)]) and near not in ALLOWED and all(offences([(1, l)]) for l in ALLOWED)
     assert not offences([(1, ".x{color:var(--t2);font:var(--fs-12)/1.4 var(--font);border:1px solid var(--line)}"),
                          (2, 'location.hash = "#/opportunities"; document.querySelector("#intro-sound")')])
