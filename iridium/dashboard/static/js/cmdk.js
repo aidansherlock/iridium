@@ -15,8 +15,7 @@ function sources() {
   const items = [];
   const pages = {home: "Home", opportunities: "Opportunities", markets: "Markets", research: "Research", performance: "Performance", journal: "Journal", settings: "Settings", autopsy: "Execution Autopsy"};
   // a row's tag (at its right) is only for what the group heading does not already say: a page row shows that page's own icon instead
-  const goKey = {home: "H", opportunities: "O", markets: "M", research: "R", performance: "P", journal: "J", settings: "S", autopsy: "A"};   // the same keys work without the menu: G, then the letter
-  Object.entries(pages).forEach(([k, l]) => items.push({group: "Go To", iconHtml: document.querySelector(`nav.side a.item[href^="#/${k}"] svg`)?.outerHTML, icon: "page", label: l, keys: ["G", goKey[k]], run: () => go(k)}));
+  Object.entries(pages).forEach(([k, l]) => items.push({group: "Go To", iconHtml: document.querySelector(`nav.side a.item[href^="#/${k}"] svg`)?.outerHTML, icon: "page", label: l, run: () => go(k)}));
   ["all", ...SPORTS].forEach(s => items.push({group: "Leagues", icon: "page", label: s === "all" ? "All Leagues" : SPORT_NAMES[s], run: () => { S.league = s; const r = S.route; go(r.page === "opportunities" || r.page === "markets" || r.page === "research" ? r.page : "opportunities", [], {league: s === "all" ? null : s}); }}));
   const seen = new Set();
   (S.events || []).forEach(e => { [e.event.home, e.event.away].forEach(t => { if (seen.has(t)) return; seen.add(t); items.push({group: "Teams And Games", icon: "team", label: t, hint: `${SPORT_NAMES[e.event.sport]} · ${e.event.away} @ ${e.event.home}`, run: () => go("research", ["game", e.event.id])}); }); });
@@ -26,11 +25,7 @@ function sources() {
   let views = []; try { views = JSON.parse(localStorage.getItem("iridium.opp") || "{}").views || []; } catch (e) {}
   views.forEach(v => items.push({group: "Saved Views", icon: "view", label: v.name, run: async () => { const m = await import("./pages/opportunities.js"); m.applyView(v); }}));
   recentResearch().forEach(r => items.push({group: "Recent Research", icon: "recent", label: r.label, hint: r.hint || "", run: () => nav(r.href)}));
-  const glow = prefs().glow || "standard";
-  ["standard", "subtle", "off"].forEach(g => items.push({group: "Appearance", icon: "appearance", label: `Glow: ${g[0].toUpperCase() + g.slice(1)}${glow === g ? " (Current)" : ""}`, run: () => { setPref("glow", g); applyAppearance(); toast(`Glow set to ${g}`); }}));
-  items.push({group: "Appearance", icon: "appearance", label: `Density: ${prefs().density === "compact" ? "Compact (Current)" : "Compact"}`, run: () => { setPref("density", prefs().density === "compact" ? "comfortable" : "compact"); applyAppearance(); }});
-  items.push({group: "Appearance", icon: "appearance", label: "Replay Intro", run: async () => { const m = await import("./intro.js"); m.replayIntro(); }});
-  items.push({group: "Help", icon: "view", label: "Keyboard Shortcuts", keys: ["?"], run: () => document.body.dispatchEvent(new KeyboardEvent("keydown", {key: "?", bubbles: true}))});   // the same key press the list answers to (js/features/tips.js)
+  items.push({group: "Help", icon: "view", label: "Keyboard Shortcuts", run: () => document.body.dispatchEvent(new KeyboardEvent("keydown", {key: "?", bubbles: true}))});   // the same key press the list answers to (js/features/tips.js)
   return items;
 }
 const wordStart = (text, q) => text.split(/[^a-z0-9]+/).some(w => w.startsWith(q));
@@ -41,10 +36,10 @@ function render() {
   if (!K.open) { leave(root.firstElementChild); root.innerHTML = ""; if (!document.getElementById("intro")) document.getElementById("app").removeAttribute("inert"); return; }
   const res = results(); K.sel = Math.min(K.sel, Math.max(0, res.length - 1));
   let last = null;
-  const list = res.map((it, i) => { const g = it.group !== last ? `<div class="grp">${esc(it.group)}</div>` : ""; last = it.group; return g + `<button type="button" class="ci" role="option" aria-selected="${i === K.sel}" ${act("cmdk.run", i)} >${it.iconHtml || ICON[it.icon] || ""}<span>${esc(it.label)}</span>${it.hint ? `<span class="k">${esc(it.hint)}</span>` : ""}${it.keys ? `<span class="k keys">${it.keys.map(k => `<kbd>${esc(k)}</kbd>`).join(" ")}</span>` : ""}</button>`; }).join("");
+  const list = res.map((it, i) => { const g = it.group !== last ? `<div class="grp">${esc(it.group)}</div>` : ""; last = it.group; return g + `<button type="button" class="ci" role="option" aria-selected="${i === K.sel}" ${act("cmdk.run", i)} >${it.iconHtml || ICON[it.icon] || ""}<span>${esc(it.label)}</span>${it.hint ? `<span class="k">${esc(it.hint)}</span>` : ""}</button>`; }).join("");
   const existing = root.querySelector(".cmdk");
   if (existing) { existing.querySelector(".res").innerHTML = list || `<div class="grp">No match</div>`; return; }
-  root.innerHTML = `<div class="cmdk" role="dialog" aria-modal="true" aria-label="Command menu"><div class="box"><input type="search" placeholder="Go to a page, find a team or player, open a saved view…" aria-label="Search commands" data-input="cmdk.q" autocomplete="off"><div class="res" role="listbox">${list || `<div class="grp">No match</div>`}</div><div class="hint"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span><span class="grow"></span><span><kbd>${esc(IS_MAC ? MOD + "K" : MOD + " K")}</kbd> or <kbd>/</kbd> opens this</span></div></div></div>`;
+  root.innerHTML = `<div class="cmdk" role="dialog" aria-modal="true" aria-label="Command menu"><div class="box"><input type="search" placeholder="Go to a page, find a team or player, open a saved view…" aria-label="Search commands" data-input="cmdk.q" autocomplete="off"><div class="res" role="listbox">${list || `<div class="grp">No match</div>`}</div></div></div>`;
   document.getElementById("app").setAttribute("inert", "");
   trap(root.querySelector(".cmdk"));
   if (document.documentElement.dataset.motion === "full") {      // it grows out of the Search button, which is where it lives, and goes back to it (sheets.js)

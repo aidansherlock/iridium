@@ -8,13 +8,14 @@
 import {addSlot} from "../slots.js";
 import {S, on, act, post, toast, announce, loadStatus, emit} from "../core.js";
 
-const field = where => `<span class="keybox"><input type="password" data-nukey="${where}" aria-label="Odds API key" placeholder="Paste your Odds API key" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="80"><button type="button" class="btn ghost sm" ${act("nu.keySave", where)}>Check And Save</button></span>`;
+const field = where => `<span class="keybox"><input type="password" data-nukey="${where}" aria-label="Odds API key" placeholder="Paste your Odds API key" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="80"><button type="button" class="btn ghost sm" aria-pressed="false" ${act("nu.keyShow", where)}>Show</button><button type="button" class="btn ghost sm" ${act("nu.keySave", where)}>Check And Save</button></span>`;
 const NOTE = "Saved only in the .env file on this computer. Sent only to The Odds API, to check it.";
 
 addSlot("setup.feed", u => u.setup_done || S.status?.live_possible ? "" : `<div class="nunote" style="grid-column:1/-1"><b>Have an Odds API key?</b> Optional: paste it to go live now, or do it later in Settings. A free key is at the-odds-api.com.<div style="margin-top:8px">${field("setup")}</div><small class="keynote">${NOTE}</small></div>`);
 addSlot("settings.data", st => `<div><span>Odds API Key</span><b>${field("settings")}<small class="keynote">${st.live_possible ? "A key is saved. Paste another to replace it. " : "Free at the-odds-api.com. "}${NOTE}</small></b></div>`);
 
 let busy = false;
+on("nu.keyShow", (where, btn) => { const i = document.querySelector(`input[data-nukey="${where}"]`); if (!i) return; const show = i.type === "password"; i.type = show ? "text" : "password"; btn.textContent = show ? "Hide" : "Show"; btn.setAttribute("aria-pressed", String(show)); });   // what was pasted, shown only on request; a saved key is never sent back to the page
 on("nu.keySave", async (where, btn) => {
   const input = document.querySelector(`input[data-nukey="${where}"]`);
   const key = (input?.value || "").trim();
