@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Sign in · Iridium</title>
+<link rel="stylesheet" href="/static/css/app.css">
+<style>
+.gate{min-height:100vh;min-height:100svh;display:flex;align-items:center;justify-content:center;padding:24px 16px 48px}
+.gate .card{width:min(420px,100%);padding:28px 24px}
+.gate h1{margin:0 0 8px}
+.gate p{margin:0 0 12px}
+.gate .links{display:flex;flex-wrap:wrap;gap:12px 16px;margin-top:8px}
+.gate img{width:28px;height:28px;vertical-align:middle}
+.gate .mark{display:inline-flex;align-items:center;gap:10px;font-size:1.15rem;line-height:1;color:var(--t1);text-decoration:none}
+@media (max-height:640px){.gate{align-items:flex-start}}
+</style>
+</head>
+<body>
+<main class="gate">
+  <section class="card">
+    <p><a class="mark" href="/" aria-label="Iridium home"><img src="/static/iridium.ico" alt=""> <b>IRIDIUM</b></a></p>
+    <h1>Sign in to Iridium.</h1>
+    <p>This copy is the local research desk. It has no account provider.</p>
+    <p class="errbox" role="status">Public sign-in is not configured. No password is accepted and no session is started.</p>
+    <!-- REMOTE -->
+    <p>The records on this computer belong to the person running it. They are not a shared account.</p>
+    <!-- CONTINUE -->
+    <div class="links">
+      <a class="btn ghost sm" href="/">Open the local desk</a>
+      <a class="btn ghost sm" href="/privacy">Privacy</a>
+      <a class="btn ghost sm" href="/terms">Terms</a>
+      <a class="btn ghost sm" href="/risk">Risk</a>
+      <a class="btn ghost sm" href="/security">Security</a>
+    </div>
+  </section>
+</main>
+</body>
+</html>

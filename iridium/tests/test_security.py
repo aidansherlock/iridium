@@ -183,3 +183,31 @@ def test_a_refusal_always_reaches_the_caller(site):
     for _ in range(20):
         s, _h, b = call(port, "POST", "/api/journal", {"Content-Type": "application/json", "Content-Length": str(len(body))}, body)
         assert s == 403 and b"session token" in b
+
+
+def test_only_the_local_desk_is_a_return_destination():
+    from iridium.dashboard.server import internal_destination
+    assert internal_destination("/") == "/"
+    assert internal_destination("/desk") == "/desk"
+    assert internal_destination("/desk/") == "/desk"
+    for bad in ("", None, "https://evil.example", "//evil.example", "/\\evil", "/%2e%2e/desk", "/sign-in",
+                "/desk?next=/", "/desk#x", "javascript:alert(1)", "http://127.0.0.1:8765/", "/desk/extra", " /desk", 0):
+        assert internal_destination(bad) is None, bad
+
+
+def test_sign_in_fails_closed_and_drops_external_destinations(site):
+    _app, port = site
+    status, headers, body = call(port, "GET", "/sign-in")
+    assert status == 200 and b"Public sign-in is not configured" in body
+    assert b"iridium-token" not in body and "set-cookie" not in headers
+    allowed = call(port, "GET", "/sign-in?next=/desk")[2]
+    assert b'href="/desk"' in allowed
+    for nxt in ("https://evil.example/phish", "//evil.example", "/%2f%2fevil.example", "/sign-in", "javascript:alert(1)", "/desk/../../etc/passwd"):
+        _s, _h, blocked = call(port, "GET", "/sign-in?next=" + nxt)
+        assert b"evil.example" not in blocked and b"passwd" not in blocked and b"alert(1)" not in blocked, nxt
+        assert b'href="/desk"' not in blocked, nxt
+    desk_status, _h, desk = call(port, "GET", "/desk")
+    assert desk_status == 200 and b'name="iridium-token" content="' in desk and b'content=""' not in desk
+    for path in ("/privacy", "/terms", "/risk", "/security"):
+        s, h, b = call(port, "GET", path)
+        assert s == 200 and b"Draft for review" in b and h.get("cache-control") == "no-store", path

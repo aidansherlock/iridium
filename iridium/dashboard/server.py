@@ -3,7 +3,9 @@ The local dashboard server. Runs on your machine only (127.0.0.1), on the
 Python standard library (no web framework, no compiled dependencies).
 
 Endpoints (all JSON unless noted):
-  GET  /                      the app          GET /static/...   assets
+  GET  / and /desk             the local desk    GET /static/...   assets
+  GET  /sign-in                no account provider: the page does not start a session
+  GET  /privacy /terms /risk /security    draft notices for the local desk
   GET  /api/status            mode, last scan, credits, ledger summary, user settings
   GET  /api/health            provider coverage, data ages, last settlement, request stats
   POST /api/scan              run a scan now (?sports=mlb,nfl&mode=demo|live&alert=1). Live without a key is a 400, never a silent demo.
@@ -288,7 +290,8 @@ class App:
                 self.send_response(resp.status)
                 self.send_header("Content-Type", resp.content_type)
                 self.send_header("Content-Length", str(len(body)))
-                self.send_header("Cache-Control", "no-cache")
+                private = resp.content_type.startswith(("text/html", "application/json", "text/csv"))
+                self.send_header("Cache-Control", "no-store" if private else "no-cache")
                 headers = {**HARDENING, **resp.headers}
                 if resp.content_type.startswith("text/html"):
                     headers.setdefault("Content-Security-Policy", CSP)
@@ -371,9 +374,16 @@ class App:
     def handle(self, method: str, path: str, query: Dict[str, Any], body: Any, idem: Optional[str] = None) -> Response:
         if method == "POST" and idem and path.startswith("/api/"):
             return self.once(f"{path}|{idem[:200]}", lambda: self.dispatch(method, path, query, body))
-        if method in ("GET", "HEAD") and (path == "/" or path == "/index.html"):
+        if method in ("GET", "HEAD") and path in ("/", "/index.html", "/desk", "/desk/"):
             page = (STATIC / "index.html").read_text(encoding="utf-8").replace('<meta name="iridium-token" content="">', f'<meta name="iridium-token" content="{self.token}">', 1)
             return Response(raw=page.encode("utf-8"), content_type=MIME[".html"], headers={"X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer"})
+        if method in ("GET", "HEAD") and path in ("/sign-in", "/sign-in/"):
+            page = sign_in_page(self.settings, str(query.get("next") or ""))
+            return Response(raw=page.encode("utf-8"), content_type=MIME[".html"], headers={"X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer"})
+        notice = path[:-1] if path.endswith("/") and len(path) > 1 else path
+        if method in ("GET", "HEAD") and notice in _NOTICES:
+            title, paragraphs = _NOTICES[notice]
+            return Response(raw=notice_document(title, paragraphs).encode("utf-8"), content_type=MIME[".html"], headers={"X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer"})
         if method in ("GET", "HEAD") and path in ("/overview", "/overview/"):
             return Response(raw=overview_page(self.settings).encode("utf-8"), content_type=MIME[".html"], headers={"X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer"})
         if method in ("GET", "HEAD") and path.startswith("/static/"):
@@ -409,6 +419,74 @@ HARDENING = {"X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Re
 # (templates carry style attributes) and images may come from https hosts (team crests) or data: (the tab icon).
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; media-src 'self'; "
        "connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
+
+
+# A return path is one of these, or it is dropped. Nothing with a scheme, a host, or an encoding is a destination.
+_NEXT = {"/": "/", "/desk": "/desk", "/desk/": "/desk"}
+
+
+def internal_destination(raw: object) -> Optional[str]:
+    """A same-app path the sign-in page may link to, or None. Query strings are not trusted."""
+    if not isinstance(raw, str) or not raw or len(raw) > 64:
+        return None
+    if raw.startswith("//") or "%" in raw or "\\" in raw or any(ord(c) < 32 or c in " @" for c in raw):
+        return None
+    parts = urllib.parse.urlsplit(raw)
+    if parts.scheme or parts.netloc or parts.query or parts.fragment:
+        return None
+    return _NEXT.get(parts.path)
+
+
+def sign_in_page(settings: Settings, nxt: str) -> str:
+    """The local sign-in document. It never starts a session and never echoes an untrusted destination."""
+    import html
+    page = (STATIC / "sign-in.html").read_text(encoding="utf-8")
+    dest = internal_destination(nxt)
+    cont = f'<p><a class="btn sm" href="{html.escape(dest, quote=True)}">Continue</a></p>' if dest else ""
+    remote = ('<p class="errbox" role="alert">Remote access is switched on for this process, and there is still no account check. '
+              'Do not put this process on a network.</p>' if getattr(settings, "allow_remote", False) else "")
+    return page.replace("<!-- CONTINUE -->", cont, 1).replace("<!-- REMOTE -->", remote, 1)
+
+
+_NOTICES = {
+    "/privacy": ("Privacy", (
+        "This notice describes the local Iridium desk. It is a draft for the owner and for counsel. It is not a legal opinion, and it does not name a legal entity or a governing law.",
+        "The desk stores the operator's research records in a SQLite file in the data directory configured for this process. There is one store. There are no accounts, so this process cannot export or delete another person's data.",
+        "Provider credentials stay on this machine. Reads of the desk are checked so those credentials are not included in a response. This page does not repeat them.",
+        "The desk does not collect a date of birth, an identity document, a precise location, or a payment card.",
+        "Deleting the data directory removes the live file. A backup the operator already made is not erased by that. This desk has no hosted account whose backups could be promised gone.",
+        "The public website, when it is served separately, is a different surface. Its own notice covers the beta form. This process does not receive that form.",
+    )),
+    "/terms": ("Terms", (
+        "These terms are a draft. They are not in force. They do not choose a legal entity, a governing law, or a new eligibility rule.",
+        "Iridium compares sports prices and keeps a record. It does not place a bet, hold funds, or connect to a brokerage.",
+        "Demo mode is labeled demo. Its prices are sample data. A paper record is the operator's note, not a brokerage statement.",
+        "There is no subscription in this build, so this draft adds no price, refund, or cancellation term.",
+    )),
+    "/risk": ("Risk", (
+        "A price can be stale. The desk marks that. A fee or a size that is unknown stays unknown and is not treated as zero.",
+        "A calculation against a no-vig reference is not a promise that the price can be traded, and a past record is not a forecast.",
+        "This draft does not say the desk is outside regulation, and it does not add a helpline of its own.",
+    )),
+    "/security": ("Security", (
+        "This desk listens on the local machine, checks the Host and Origin headers, and requires the per-process token on every change. That token is not an account password.",
+        "Public sign-in is not configured. Opening this page does not authenticate anyone.",
+        "Report a problem through the contact already published on the public site. There is no separate security mailbox and no bug bounty in this build.",
+        "This page does not claim a certification or that the desk is safe against every attack.",
+    )),
+}
+
+
+def notice_document(title: str, paragraphs: tuple) -> str:
+    import html
+    body = "".join(f"<p>{html.escape(p)}</p>" for p in paragraphs)
+    nav = "".join(f'<a href="{html.escape(href)}">{html.escape(label)}</a> ' for href, label in (
+        ("/", "Desk"), ("/sign-in", "Sign in"), ("/privacy", "Privacy"), ("/terms", "Terms"), ("/risk", "Risk"), ("/security", "Security")))
+    return f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{html.escape(title)} · Iridium</title><link rel="stylesheet" href="/static/css/app.css">
+<style>.gate{{min-height:100vh;display:flex;justify-content:center;padding:32px 16px 64px}}.gate .card{{width:min(680px,100%);padding:28px 24px}}.gate h1{{margin:0 0 12px}}.gate p{{margin:0 0 12px}}.gate nav{{display:flex;flex-wrap:wrap;gap:12px 16px;margin:0 0 16px}}</style>
+</head><body><main class="gate"><article class="card"><p class="chip">Draft for review</p><nav aria-label="Documents">{nav}</nav><h1>{html.escape(title)}</h1>{body}</article></main></body></html>"""
 
 
 def static_target(root: Path, rel: str) -> Optional[Path]:
