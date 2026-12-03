@@ -77,8 +77,9 @@ def test_the_page_brings_no_colour_of_its_own_uses_three_shipped_faces_and_follo
     assert sorted(set(re.findall(r"font-family:([^;}]+)", CSS))) == ['"Geist Mono",var(--font)', "Outfit,var(--font)"]
     for token in ("var(--acc3)", "var(--acc2)", "var(--volt)", "var(--volt-ink)", "var(--bg0)"):
         assert token in CSS, token
-    assert "lpDriftB 18s" in CSS and "lpDriftP 15s" in CSS and "lpDriftV 12s" in CSS and CSS.count("lpPulse") == 4
+    # the three lights stay in place and pulse; none of them travels
+    assert "lpDrift" not in CSS and CSS.count("lpPulse") == 4
     # motion follows the app's own Motion setting; when it is reduced the light is still and nothing rises
-    assert "html.lp-still .lp-g,html.lp-still .lp-g i{animation:none !important}" in CSS and "html.lp-still body,html.lp-still .lp-rv{transition:none}" in CSS
+    assert "html.lp-still .lp-g i{animation:none !important}" in CSS and "html.lp-still body,html.lp-still .lp-rv{transition:none}" in CSS
     assert 'prefs.motion === "reduced" || (prefs.motion === "auto" && window.matchMedia("(prefers-reduced-motion: reduce)").matches)' in JS
     assert "<script src=\"/static/js/landing.js\" defer></script>" in HTML and HTML.count("<script") == 1     # no inline script: the CSP would refuse it

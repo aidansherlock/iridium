@@ -97,6 +97,11 @@
     show(0);
   }
 
+  // ---- The top bar is clear while the page is at its very top and turns to dark glass once it has scrolled.
+  function atTop() { root.classList.toggle("lp-attop", window.scrollY < 8); }
+  window.addEventListener("scroll", atTop, { passive: true });
+  atTop();
+
   // ---- Mobile menu
   var menu = $("lp-menu"), drawer = $("lp-drawer");
   function setMenu(open) { drawer.hidden = !open; menu.setAttribute("aria-expanded", open ? "true" : "false"); }
