@@ -13,7 +13,7 @@
 // is capped at MAX_PX. A machine that cannot keep up lengthens the frame gap before it drops toward LOW, and a buffer that is
 // smaller than the window is blurred on the way up so the stretch cannot become a mesh.
 // ============================================================================
-const SPEED = 0.5;             // pace of the current, as a fraction of the first prototype's (1.0). Lower is slower.
+const SPEED = 0.62;            // pace of the current, as a fraction of the first prototype's (1.0). Lower is slower.
 const CYAN_MAX = [0.152, 0.086]; // kept so the uniform call stays put. The fragment shader bakes its own caps:
 const VIOLET_MAX = [0.198, 0.09]; // the dimmest label stays at or above 4.5:1, and these two arrays are no longer the light.
 // A surge: when a page is chosen in the sidebar the current runs ahead for a moment, then eases back to its own pace. The light
@@ -93,7 +93,7 @@ void main() {
   float side = smoothstep(0.40, 0.64, o);                                // 0 on the blue side, 1 on the violet side
   vec3 moveHue = mix(mix(cCyan, cBlue, smoothstep(0.0, 0.30, o)), cViolet, side);
   float cap = mix(0.26, 0.32, side);                                     // dimmest label stays at least 4.5:1 on the page canvas
-  float raw = (lit * 0.20 + hot * 0.12) * high;
+  float raw = (lit * 0.25 + hot * 0.15) * high;
   float moveA = -smax(-raw, -cap, 0.04);      // the smaller of the two, rounded where they meet: a hard clamp left an edge where the cap was reached
   float a = mix(restA, moveA, uMove);
   vec3 hue = mix(restHue, moveHue, uMove);

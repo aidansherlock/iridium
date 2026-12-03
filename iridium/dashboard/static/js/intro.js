@@ -23,7 +23,7 @@ const SESSION = "iridium.intro.session";   // set once the reveal has been offer
 const soundOn = () => prefs().introSound === true;   // the cue is a choice, off until the reader turns it on (WCAG 1.4.2: no sound that starts by itself without a control)
 let telemetry = "";               // the readiness line under the wordmark, once the desk's state is known
 /** One line under the wordmark that says the desk is ready (app.js calls it when status and board have loaded). */
-export function updateIntroTelemetry(text) { telemetry = String(text || ""); const t = document.getElementById("intro-telemetry"); if (t && telemetry) t.textContent = telemetry; }
+export function updateIntroTelemetry(text) { telemetry = String(text || ""); }      // the status line under the tagline was taken out on 2 December 2026 (owner); the load guard alone writes there now
 const FADE = 300;                 // the dissolve into the application (matches #intro's opacity transition)
 const RECOVERY = 6800;            // failure only: if the end-of-animation event never arrives (an unusual browser), the overlay still leaves
 const CUE = "/static/audio/intro-cue.m4a", CUE_LEAD = 0.23;   // the cue as recorded opens with 0.23 s of silence; starting past it keeps the sound on the picture's clock
@@ -81,7 +81,6 @@ function play(el) {
   let skip = el.querySelector("#intro-skip") || el.querySelector(".skip:not(#intro-sound)");
   if (!skip) { skip = document.createElement("button"); skip.type = "button"; skip.className = "skip"; skip.textContent = "Skip"; skip.setAttribute("aria-label", "Skip the intro"); el.appendChild(skip); }
   skip.onclick = () => end(el);
-  const tl = el.querySelector("#intro-telemetry"); if (tl && telemetry) tl.textContent = telemetry;
   const snd = el.querySelector("#intro-sound");
   const paint = () => { if (snd) { snd.setAttribute("aria-pressed", String(soundOn())); snd.textContent = soundOn() ? "Sound On" : "Sound Off"; } };
   paint();

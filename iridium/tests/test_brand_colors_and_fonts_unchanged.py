@@ -39,7 +39,7 @@ OUTFIT_MARK = ".brand .wordmark,.gate .mark{font-family:Outfit,var(--font-ui);fo
 OUTFIT_PRELOAD = '<link rel="preload" href="/static/fonts/outfit-variable.woff2" as="font" type="font/woff2" crossorigin>'
 OUTFIT_SHA256 = "d7340c446921781adfcf7c8fbffab32867904caa14cf6170533f5a58e2051e1b"   # Outfit[wght].woff2 as its authors publish it, 45,064 bytes
 # A second exception at Aidan's word (2 December 2026): navigation, page titles and section headings are set in Outfit too, so they sit with the wordmark.
-OUTFIT_HEAD = "nav.side a.item,.bottom a,h1,h2,.cmdk .grp{font-family:Outfit,var(--font-ui);letter-spacing:.01em}"
+OUTFIT_HEAD = "nav.side a.item,.bottom a,h1,h2,.cmdk .grp,.cohort label{font-family:Outfit,var(--font-ui);letter-spacing:.01em}"
 ALLOWED = {OUTFIT_FACE, OUTFIT_WORD, OUTFIT_MARK, OUTFIT_HEAD}
 
 

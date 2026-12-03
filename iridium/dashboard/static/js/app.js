@@ -306,7 +306,7 @@ document.addEventListener("visibilitychange", cameBack); addEventListener("focus
     const where = lg.length > 2 ? `${lg.slice(0, 2).join(", ")} and ${lg.length - 2} more` : lg.join(" and ");
     updateIntroTelemetry(ps.length ? `Ready · ${ps.length} contract${ps.length === 1 ? "" : "s"} across ${where} · Press Enter` : "Ready · no scan yet · Press Enter"); }
   // a desk with nothing in its journal opens on the contracts, where the first steps are; Home stays one click away
-  if (landed && S.status && !(S.status.journal?.n > 0) && !location.hash.replace(/^#\/?/, "")) go("opportunities");
+  if (landed && S.status && !(S.status.journal?.n > 0) && !location.hash.replace(/^#\/?/, "")) go("opportunities", [], {}, true);
   if (S.status && !S.status.user?.setup_done) introDone().then(() => setTimeout(openSetup, 300));   // the first-run dialog waits for the reveal to leave
   renderSynced();
   each("app.ready", S.status);                                  // a feature may act once the desk's state is known (js/slots.js)

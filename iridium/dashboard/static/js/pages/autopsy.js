@@ -41,7 +41,7 @@ function importCard() {
   const many = (X.batches || []).length > 1;
   const pick = many ? `<label class="xa-pick">Import<select data-change="xa.pick" aria-label="Choose an import to read">${X.batches.map(b => `<option value="${b.id}" ${b.id === X.id ? "selected" : ""}>${b.is_demo ? "DEMO DATA · " : ""}${esc(b.filename || "Import " + b.id)} · ${b.row_count} fills · ${esc(stamp(b.imported_at))}</option>`).join("")}</select></label>` : "";
   return `<section class="card xa-import" aria-labelledby="xa-h"><h2 id="xa-h">Read A Kalshi Export</h2>
-    <p class="muted small">Your own trade history: the Activity CSV, the Documents positions CSV, or a saved fills JSON. Read on this computer. Nothing is sent to Kalshi or anyone else, and no API key is needed.</p>
+    <p class="muted small">Your own trade history: the Activity CSV, the Documents positions CSV or a saved fills JSON. Read on this computer. Nothing is sent to Kalshi or anyone else, and no API key is needed.</p>
     <div class="xa-drop" data-xa-drop aria-busy="${X.busy ? "true" : "false"}"><b>${X.busy ? esc(X.busy) : "Drop A File Here"}</b>
       <span class="xa-or"><input id="xa-file" class="sr-only" type="file" accept=".csv,.json,.txt,text/csv,application/json" data-change="xa.file" ${X.busy ? "disabled" : ""}><label class="btn ghost sm" for="xa-file">Choose File</label>
       <button type="button" class="btn ghost sm" ${act("xa.demo")} ${X.busy ? "disabled" : ""}>Load Demo Autopsy (Sample Data)</button></span></div>${pick}</section>`;
@@ -59,7 +59,7 @@ async function importFile(file) {
   if (!file) return;
   if (file.size > MAX_FILE) { toast(`That file is ${(file.size / 1e6).toFixed(1)} MB; the limit is 9 MB. Export a shorter date range.`, true); return; }
   const r = await send(async () => post("/api/autopsy/import", {filename: file.name, content: await file.text()}), "Reading…");
-  if (r) toast(`${plural(r.summary.row_count, "fill")} read from ${file.name}${r.summary.skipped_count ? `, ${plural(r.summary.skipped_count, "cash row")} skipped` : ""}${r.summary.unknown_unit_rows ? `, ${r.summary.unknown_unit_rows} prices left unknown` : ""}.`);
+  if (r) toast(`${plural(r.summary.row_count, "fill")} read from ${file.name}${r.summary.skipped_count ? `, ${plural(r.summary.skipped_count, "cash row")} skipped` : ""}${r.summary.unknown_unit_rows ? `, ${r.summary.unknown_unit_rows} price${r.summary.unknown_unit_rows === 1 ? "" : "s"} left unknown` : ""}.`);
 }
 on("xa.file", (a, el) => importFile(el.files && el.files[0]));
 on("xa.demo", () => send(() => post("/api/autopsy/demo"), "Loading the sample…"));
@@ -92,7 +92,7 @@ function feeCard(f) {
   const row = (k, v, sub = "") => `<tr><td>${k}${sub ? `<span class="sub">${sub}</span>` : ""}</td><td class="num"><b>${v}</b></td></tr>`;
   return `<section class="card" aria-labelledby="xa-fee"><h2 id="xa-fee">Fee Tax & Early Exits</h2>
     ${tbl("Fees", th("Fill Role") + th("Fills", true), row("Taker", f.taker_fills, "crossed the spread and paid the taker fee") + row("Maker, No Fee", f.maker_zero_fills, "rested and paid nothing") + row("Maker, Fee Tier", f.maker_fee_fills, "rested on a series that charges makers") + row("Unknown", f.unknown_fee_fills, "the fee does not match the published schedule, or is missing"))}
-    ${tbl("Fee totals", th("Fees") + th("Amount", true), row("Total Fees Paid", usd(f.total_fees_paid), f.fee_missing_fills ? `${f.fee_missing_fills} fills carry no fee in the export` : "") + row("Taker Fees Paid", usd(f.taker_fees_paid)) + row("Saved If Rested, No-Fee Series", usd(f.counterfactual_maker_zero_savings), "the same fills as resting orders") + row("Saved If Rested, Fee-Tier Series", usd(f.counterfactual_maker_fee_savings)) + row("Double-Fee Early Exits", f.early_exit_round_trips, "positions bought and sold before settling") + row("Exit Fees Paid", usd(f.early_exit_fees), f.early_exit_fee_missing ? `${f.early_exit_fee_missing} exit fees not in the export` : "a second fee on the same position"))}
+    ${tbl("Fee totals", th("Fees") + th("Amount", true), row("Total Fees Paid", usd(f.total_fees_paid), f.fee_missing_fills ? `${f.fee_missing_fills} fill${f.fee_missing_fills === 1 ? " carries" : "s carry"} no fee in the export` : "") + row("Taker Fees Paid", usd(f.taker_fees_paid)) + row("Saved If Rested, No-Fee Series", usd(f.counterfactual_maker_zero_savings), "the same fills as resting orders") + row("Saved If Rested, Fee-Tier Series", usd(f.counterfactual_maker_fee_savings)) + row("Double-Fee Early Exits", f.early_exit_round_trips, "positions bought and sold before settling") + row("Exit Fees Paid", usd(f.early_exit_fees), f.early_exit_fee_missing ? `${f.early_exit_fee_missing} exit fees not in the export` : "a second fee on the same position"))}
     <p class="muted xs">${esc(f.note)}</p></section>`;
 }
 function comboCard(c) {
@@ -112,7 +112,7 @@ function anomalyCard(a) {
 function pinnacleCard(p) {
   const grp = (name, g) => `<tr><td>${name}</td><td class="num"><b>${g.count}</b></td><td class="num">${clv(g.avg_clv)}${nOf(g.clv_n)}</td><td class="num">${usd(g.realized_pnl)}${nOf(g.pnl_n, "settled")}</td></tr>`;
   const reasons = Object.entries(p.unmatched_reasons || {}).map(([k, n]) => `${n} ${esc(WHY[k] || k)}`).join(" · ");
-  const unknown = p.unmatched_count ? `<div class="nunote xa-unknown"><b>Unknown: ${p.unmatched_count} of ${p.graded_fills} entries have no recorded Pinnacle path.</b> ${reasons}. ${esc(p.note)}</div>` : "";
+  const unknown = p.unmatched_count ? `<div class="nunote xa-unknown"><b>Unknown: ${p.unmatched_count} of ${p.graded_fills} ${p.graded_fills === 1 ? "entry has" : "entries have"} no recorded Pinnacle path.</b> ${reasons}. ${esc(p.note)}</div>` : "";
   const flags = r => r.picked_off ? r.reasons.map(x => `<span class="chip bad">${FLAG[x] || esc(x)}</span>`).join(" ") : `<span class="chip outline">Clean</span>`;
   const log = p.log.map(r => `<tr><td>${esc(stamp(r.fill_ts))}</td><td class="xa-tick">${esc(r.ticker)}<span class="sub">${esc(String(r.side || "").toUpperCase())} · ${Math.round(r.contracts || 0)} contracts</span></td><td class="num">${cents(r.price_dollars)}<span class="sub">${r.all_in == null ? "all-in unknown" : (100 * r.all_in).toFixed(2) + "¢ all-in"}</span></td><td class="num">${prob(r.entry_fair)}</td><td class="num">${prob(r.post_fair)}</td><td class="num">${prob(r.close_fair)}</td><td class="num">${clv(r.clv)}</td><td>${flags(r)}</td></tr>`).join("");
   const matched = p.matched_count ? tbl("Clean and picked-off fills", th("Matched Fills") + th("Fills", true) + th("Avg. CLV", true) + th("Realized P&L", true), grp("Clean", p.clean) + grp("Picked Off", p.picked_off))

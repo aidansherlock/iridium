@@ -37,7 +37,7 @@ export const LESSONS = [
   {id: "kelly", title: "Kelly Sizing", sub: "How much an edge justifies",
     body: () => ["Kelly sizing answers one question: how much of the bankroll does this edge justify? A bigger edge gives a bigger stake. No edge gives no stake.",
       "Full Kelly is the chance of winning times the net odds, minus the chance of losing, all divided by the net odds. At even money with a 55% chance: (0.55 × 1 minus 0.45) ÷ 1 = 10% of bankroll.",
-      `Full Kelly assumes the 55% is exactly right, and it never is. So Iridium stakes a fraction of it (this desk uses ${kellyX()}), caps any one bet, and fits it under your exposure limits. At or below the no-vig price the stake is zero.`],
+      `Full Kelly assumes the 55% is exactly right, and it never is. So Iridium stakes a fraction of it (this desk uses ${kellyX()}), caps any one bet and fits it under your exposure limits. At or below the no-vig price the stake is zero.`],
     quiz: [
       ["Even money, and a 55% chance of winning. What is the full Kelly stake?", ["55% of bankroll", "5% of bankroll", "10% of bankroll"], 2, "(0.55 × 1 minus 0.45) ÷ 1 = 0.10. The edge is 10 points on an even-money price, so full Kelly is 10%."],
       ["Full Kelly says 10% of bankroll. What does quarter Kelly stake?", ["2.5%", "40%", "7.5%"], 0, "A quarter of 10% is 2.5%. A fraction gives up some growth for much smaller swings, and forgives an estimate that is a little off."],

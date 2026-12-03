@@ -1510,6 +1510,45 @@ table[aria-label="Opportunities"].desk td.num.pos[data-cell]>b,table[aria-label=
 
 /* Type, by job (owner, 2 December 2026): Outfit, the wordmark's face, for navigation, page titles and section headings;
    IBM Plex Sans for reading text and controls; Geist Mono for prices, odds and every other figure. */
-nav.side a.item,.bottom a,h1,h2,.cmdk .grp{font-family:Outfit,var(--font-ui);letter-spacing:.01em}
+nav.side a.item,.bottom a,h1,h2,.cmdk .grp,.cohort label{font-family:Outfit,var(--font-ui);letter-spacing:.01em}
 /* Settings form on a touch screen: every field is a full 44px target. */
 @media (pointer:coarse){ #setform input:not([type=checkbox]):not([type=radio]),#setform select{min-height:44px} }
+/* Sentences inside the Settings form stay sentences: the card's title case is for its labels. */
+#setform .nunote,#setform label.switch{text-transform:none}
+
+/* ---- 2 December 2026, owner's late round ---- */
+/* The sidebar mark is a link back to the landing page. */
+a.brand{color:inherit;text-decoration:none;cursor:pointer} a.brand .bw{display:none}      /* the rail shows the mark alone, as before */
+#intro .intro-telemetry:empty{display:none}
+/* Performance filters: rounded fields with their labels in the heading face. Where the browser lets a page style the list
+   itself, the list is rounded too and unrolls from the field; elsewhere the system list opens as before. */
+.cohort{gap:var(--s3)} .cohort label{gap:8px;font-size:var(--fs-12);font-weight:500;color:var(--t2)}
+.cohort label select,.cohort label input,.cohort label input[type]{border-radius:999px;padding:6px 14px;background:color-mix(in srgb,var(--bg0) 72%,transparent);border-color:color-mix(in srgb,var(--t1) 16%,transparent);transition:border-color .16s ease,box-shadow .16s ease}
+.cohort select:hover,.cohort input:hover{border-color:color-mix(in srgb,var(--t1) 34%,transparent)}
+@supports (appearance:base-select){
+  .cohort select,.cohort select::picker(select){appearance:base-select}
+  .cohort select{display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+  .cohort select::picker-icon{transition:transform .2s ease;color:var(--t3)} .cohort select:open::picker-icon{transform:rotate(180deg)}
+  .cohort select::picker(select){margin-top:6px;padding:6px;border-radius:14px;border:1px solid color-mix(in srgb,var(--t1) 16%,transparent);background:var(--bg1);box-shadow:var(--card-shadow);opacity:0;transform:translateY(-8px) scaleY(.9);transform-origin:top;transition:opacity .18s ease,transform .22s cubic-bezier(.22,1,.36,1),overlay .22s allow-discrete,display .22s allow-discrete}
+  .cohort select:open::picker(select){opacity:1;transform:none}
+  @starting-style{ .cohort select:open::picker(select){opacity:0;transform:translateY(-8px) scaleY(.9)} }
+  .cohort select option{padding:7px 12px;border-radius:9px;color:var(--t2);font-size:var(--fs-12);cursor:pointer}
+  .cohort select option:hover,.cohort select option:focus-visible{background:color-mix(in srgb,var(--t1) 8%,transparent);color:var(--t1)}
+  .cohort select option:checked{color:var(--t1);font-weight:600}
+}
+/* The status boxes in the top bar: the same quiet glass as the cards, fully rounded. */
+header.top .pill{padding:6px 12px;border-radius:999px;font-variant-numeric:tabular-nums;border-color:color-mix(in srgb,var(--t1) 13%,transparent);border-top-color:color-mix(in srgb,var(--t1) 26%,transparent);background:linear-gradient(160deg,color-mix(in srgb,var(--t1) 7%,transparent),color-mix(in srgb,var(--t1) 1%,transparent) 60%),color-mix(in srgb,var(--bg0) 70%,transparent);box-shadow:inset 0 1px 0 color-mix(in srgb,var(--t1) 10%,transparent)}
+/* Markets: each ranked move is a small two-line card (code over market, score at the end), and the score filter sits at the
+   end of the signal filters' row instead of under the strip. */
+.bs{display:inline-grid;grid-template-columns:auto auto minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:10px;row-gap:1px;align-items:center;padding:8px 10px 8px 8px;border-radius:14px;min-width:164px;text-align:left;border-color:color-mix(in srgb,var(--t1) 12%,transparent);background:linear-gradient(160deg,color-mix(in srgb,var(--t1) 6%,transparent),color-mix(in srgb,var(--t1) 1%,transparent) 60%),color-mix(in srgb,var(--bg0) 72%,transparent);transition:border-color .16s ease,transform .16s ease}
+.bs:hover{border-color:color-mix(in srgb,var(--t1) 34%,transparent);transform:translateY(-1px)}
+.bs .rk,.bs>:nth-child(2),.bs .sc{grid-row:1/3} .bs .cd{grid-column:3;grid-row:1;font-size:var(--fs-13)} .bs .mk{grid-column:3;grid-row:2;font-weight:500}
+.bs .sc{grid-column:4;min-width:34px;padding:6px 8px;border-radius:9px;font-size:var(--fs-13)}
+.mkbar{align-items:flex-start;gap:var(--s3)} .mkbar .chips{flex:1 1 320px} .mkbar .seg{margin-left:auto;flex:none}
+.mkbar button.chip{padding:6px 8px 6px 12px;border-radius:999px;gap:8px;color:var(--t1);cursor:pointer;border-color:color-mix(in srgb,var(--t1) 15%,transparent);background:linear-gradient(160deg,color-mix(in srgb,var(--t1) 7%,transparent),color-mix(in srgb,var(--t1) 1.5%,transparent) 60%),color-mix(in srgb,var(--bg0) 66%,transparent);box-shadow:inset 0 1px 0 color-mix(in srgb,var(--t1) 9%,transparent);transition:border-color .16s ease,background-color .16s ease,transform .1s ease-out}
+.mkbar button.chip:hover{border-color:color-mix(in srgb,var(--t1) 36%,transparent)}
+.mkbar button.chip .n{min-width:22px;padding:1px 7px;border-radius:999px;text-align:center;font-size:var(--fs-11);font-variant-numeric:tabular-nums;color:var(--t2);background:color-mix(in srgb,var(--t1) 9%,transparent)}
+.mkbar button.chip.acc{color:var(--acc-ink);border-color:color-mix(in srgb,var(--acc) 55%,transparent);background:var(--acc-bg)} .mkbar button.chip.acc .n{color:var(--acc-ink);background:color-mix(in srgb,var(--acc) 22%,transparent)}
+/* Every control eases between its states. :where() adds no weight, so any control with a transition of its own keeps it. */
+:where(button,a,summary,select,input,textarea){transition:color .16s ease,background-color .16s ease,border-color .16s ease,box-shadow .16s ease,opacity .16s ease}
+a.brand svg{transition:transform .2s cubic-bezier(.22,1,.36,1)} a.brand:hover svg{transform:scale(1.06)}

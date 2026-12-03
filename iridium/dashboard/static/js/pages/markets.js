@@ -17,7 +17,7 @@ const rec = r => r ? `${r.wins}-${r.losses}${r.pushes ? "-" + r.pushes : ""}` : 
 function boardStrip(rows) {
   const top = rows.slice().sort((a, b) => b.score - a.score).slice(0, 12);
   if (!top.length) return "";
-  return `<div class="strip" role="list" aria-label="Today's ranked moves">${top.map((s, i) => `<button class="bs ${tierCls(s)}" role="listitem" ${act("mk.jump", s.selection_key)}><span class="rk">${i + 1}</span>${crest(s.sport, s.market === "totals" ? (evOf(s.event_id)?.event.home || "") : s.side, "sm")}<span>${esc(sideCode(s))}</span><span class="mk">${mktShort(s.sport, s.market, s.side)}</span><span class="sc">${Math.round(s.score)}</span></button>`).join("")}</div>`;
+  return `<div class="strip" role="list" aria-label="Today's ranked moves">${top.map((s, i) => `<button class="bs ${tierCls(s)}" role="listitem" ${act("mk.jump", s.selection_key)}><span class="rk">${i + 1}</span>${crest(s.sport, s.market === "totals" ? (evOf(s.event_id)?.event.home || "") : s.side, "sm")}<span class="cd">${esc(sideCode(s))}</span><span class="mk">${esc(mktLabel(s.sport, s.market))}</span><span class="sc">${Math.round(s.score)}</span></button>`).join("")}</div>`;
 }
 
 function valueCell(ev) {
@@ -49,8 +49,8 @@ export function renderMarkets(root) {
   if (M.tier !== "all") rows = rows.filter(s => s.score >= Number(M.tier));
   if (M.flag) rows = rows.filter(s => (s.evidence?.flags || []).includes(M.flag));
   const flagsSeen = {}; all.forEach(s => (s.evidence?.flags || []).forEach(f => flagsSeen[f] = (flagsSeen[f] || 0) + 1));
-  const filters = `<div class="toolbar"><div class="seg" role="group" aria-label="Score filter">${[["all", "All"], ["85", "85+ Bucket"], ["80", "80+"], ["65", "65+"]].map(([k, l]) => `<button type="button" aria-pressed="${M.tier === k}" ${act("mk.tier", k)}>${l}</button>`).join("")}</div>
-    <div class="chips">${Object.entries(flagsSeen).sort((a, b) => b[1] - a[1]).map(([f, n]) => `<button class="chip ${M.flag === f ? "acc" : "outline"}" ${act("mk.flag", f)}>${esc(FLAG_LABEL[f] || f)} · ${n}</button>`).join("")}</div></div>`;
+  const filters = `<div class="toolbar mkbar"><div class="chips">${Object.entries(flagsSeen).sort((a, b) => b[1] - a[1]).map(([f, n]) => `<button class="chip ${M.flag === f ? "acc" : "outline"}" aria-pressed="${M.flag === f}" ${act("mk.flag", f)}>${esc(FLAG_LABEL[f] || f)}<span class="n">${n}</span></button>`).join("")}</div>
+    <div class="seg" role="group" aria-label="Score filter">${[["all", "All"], ["85", "85+ Bucket"], ["80", "80+"], ["65", "65+"]].map(([k, l]) => `<button type="button" aria-pressed="${M.tier === k}" ${act("mk.tier", k)}>${l}</button>`).join("")}</div></div>`;
   const cards = `<div class="opp-cards show-m" role="list" aria-label="Pinnacle moves">${rows.map(s => { const e = evOf(s.event_id); const ev = s.evidence || {}; const st = ev.story || {}; const open = M.open === s.selection_key;
       return `<div class="ocard ${open ? "sel" : ""}" role="listitem" id="mrow-${esc(s.selection_key)}"><div class="clickable" tabindex="0" ${act("mk.open", s.selection_key)} aria-expanded="${open}">
         <div class="flex between" style="gap:8px"><span class="ocard-h">${esc(SPORT_NAMES[s.sport])} · ${e ? esc(when(e.event.commence)) : ""}</span><span class="score sm ${s.tier}">${s.score.toFixed(0)}</span></div>

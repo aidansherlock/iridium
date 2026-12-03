@@ -112,7 +112,7 @@ function accuracyCard(d) {
   const order = ["86+", "84-85", "80-83", "70-79", "under 70", "no signal"];
   const byPsr = b.by_psr.slice().sort((x, y) => order.indexOf(x.key) - order.indexOf(y.key));
   const cum = (b.by_rating || []).filter(r => r.n > 0).map(r => ({key: r.label, n: r.n, wins: r.wins, losses: r.losses, win_rate: r.win_rate, win_interval: r.win_interval, profit: r.profit}));
-  return `<div class="card"><div class="flex between" style="margin-bottom:14px"><h2 style="margin:0">Accuracy</h2><span class="muted small">Settled bets · rating as at placement</span></div>
+  return `<div class="card"><div class="flex between" style="margin-bottom:14px"><h2 style="margin:0">Accuracy</h2><span class="muted small">Settled bets · rating at placement</span></div>
     <div class="breakdown">${block(T("cumulative", "By Rating, Cumulative"), cum)}${block(T("bands", "By Rating Band"), byPsr)}${block("By Tier", b.by_tier.slice().sort((x, y) => String(x.key).localeCompare(String(y.key))))}${block("By Sport", b.by_sport.map(r => ({...r, key: SPORT_NAMES[r.key] || r.key})))}${block("By Market", b.by_market.map(r => ({...r, key: MARKET_LABEL[r.key] || r.key})))}${block("By Book", b.by_book.map(r => ({...r, key: bookName(r.key)})))}</div></div>`;
 }
 function betsTable(d) {

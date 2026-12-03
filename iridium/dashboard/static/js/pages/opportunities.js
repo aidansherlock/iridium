@@ -120,10 +120,8 @@ function mobileStrip() {
 const SCOPE_TIP = {us_markets: "Prediction markets and exchanges open to US customers", us_all: "US sportsbooks, prediction markets and exchanges", my_books: "The venues you chose in Settings", all: "Every venue the scan saw"};
 function scopeBar() {
   const list = S.board?.available_scopes || []; if (!list.length) return "";
-  const n = (S.board.picks || []).filter(p => actionable(p) && p.stake > 0).length;
   return `<div class="toolbar" role="group" aria-label="Venue scope"><span class="small muted hide-m">Venue Scope</span>
-    <div class="seg" role="group" aria-label="Venues counted toward the plan">${list.map(s => `<button type="button" aria-pressed="${S.board.scope === s.key}" title="${esc(SCOPE_TIP[s.key] || s.label)}. Re-read from the last scan (0 API credits)." ${act("opp.scope", s.key)}>${esc(s.label)}</button>`).join("")}</div>
-    <span class="small muted hide-m">${n} contract${n === 1 ? "" : "s"} in the plan · no credits used</span></div>`;
+    <div class="seg" role="group" aria-label="Venues counted toward the plan">${list.map(s => `<button type="button" aria-pressed="${S.board.scope === s.key}" title="${esc(SCOPE_TIP[s.key] || s.label)}. Re-read from the last scan (0 API credits)." ${act("opp.scope", s.key)}>${esc(s.label)}</button>`).join("")}</div></div>`;
 }
 function capNotice(all) {
   const n = all.filter(p => (p.current?.reasons || p.reason_codes || []).includes("exposure_limit")).length;
@@ -131,12 +129,7 @@ function capNotice(all) {
   const cap = S.board?.portfolio?.caps?.total;
   return `<div class="warnbox" role="status">${n ? `${n} contract${n === 1 ? " is" : "s are"} paused by the ${money(cap ?? 0)} simulated risk cap. Switch the venue scope, or ` : "Showing only the rows the simulated plan is spent on. "}<button type="button" class="btn link" style="padding:0" aria-pressed="${O.capRows}" ${act("opp.capRows")}>${O.capRows ? "show every row" : "show the rows using the cap"}</button>.</div>`;
 }
-function tourStrip() {
-  if (prefs().oppTourDismissed || (S.status?.journal?.n ?? S.status?.journal?.bets ?? 0) > 0) return "";
-  // one quiet line, not a card: it explains the page once and gets out of the way
-  return `<div class="small muted" role="note" aria-label="How to read this page" style="display:flex;gap:var(--s3);align-items:center;margin-bottom:var(--s3)">
-    <span>Compare a venue with the Pinnacle no-vig price, open a row for its fee receipt, and switch the venue scope to your own venues.</span><button type="button" class="btn link" style="padding:0;flex:none" ${act("opp.tourOff")}>Dismiss</button></div>`;
-}
+function tourStrip() { return ""; }      // the one-line tour was taken out on 2 December 2026 (owner)
 
 function toolbar(all) {
   const venues = [...new Set(all.flatMap(p => (p.all_venues || []).map(v => v.venue)))].sort();
