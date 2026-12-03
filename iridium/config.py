@@ -165,7 +165,7 @@ class Settings:
     # Unset: display in personal licence mode, off in commercial mode (engine/proppipe.pricing_mode).
     prop_pricing: str = field(default_factory=lambda: _env("PROP_PRICING", "").strip().lower())
     anthropic_api_key: str = field(default_factory=lambda: _env("ANTHROPIC_API_KEY", ""))
-    contact_email: str = field(default_factory=lambda: _env("CONTACT_EMAIL", ""))                   # where the investor page and feedback point; empty = no contact action      # optional: the AI analyst writes from the evidence packet
+    contact_email: str = field(default_factory=lambda: _env("CONTACT_EMAIL", "support.iridiumbusiness@gmail.com"))                   # where the investor page and feedback point; empty = no contact action      # optional: the AI analyst writes from the evidence packet
 
     # --- dashboard ---
     host: str = field(default_factory=lambda: _env("IRIDIUM_HOST", "127.0.0.1"))

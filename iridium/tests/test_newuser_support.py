@@ -17,7 +17,7 @@ def test_status_carries_the_beta_discord_and_an_honest_note(client):
     s = client.get("/api/status").json()["support"]
     assert s["discord"] == "https://discord.gg/vU9kkAEnsh"
     assert s["note"] == "A real person reads every message. Replies are not instant."
-    assert s["email"] is False
+    assert s["email"] is True      # the support address is the default since 2 December 2026 (Aidan); CONTACT_EMAIL still overrides it
 
 
 def test_the_note_promises_no_reply_time(client):
@@ -30,7 +30,7 @@ def test_the_link_and_the_note_can_be_changed_in_the_env_file(client, monkeypatc
     monkeypatch.setenv("DISCORD_URL", "https://discord.gg/another")
     monkeypatch.setenv("SUPPORT_NOTE", "Replies usually come the same evening.")
     s = client.get("/api/status").json()["support"]
-    assert s == {"discord": "https://discord.gg/another", "note": "Replies usually come the same evening.", "email": False}
+    assert s == {"discord": "https://discord.gg/another", "note": "Replies usually come the same evening.", "email": True}
 
 
 @pytest.mark.parametrize("off", ["off", "OFF", "none", "0", "false", "no"])
