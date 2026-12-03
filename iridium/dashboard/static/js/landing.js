@@ -3,7 +3,11 @@
 (function () {
   "use strict";
   var root = document.documentElement;
-  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+  // Motion follows the app's own Motion setting, as the desk does: on unless it is set to reduced, or to auto on a device that asks for less.
+  var prefs = {};
+  try { prefs = JSON.parse(localStorage.getItem("iridium.prefs") || "{}") || {}; } catch (e) {}
+  var still = prefs.motion === "reduced" || (prefs.motion === "auto" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  root.classList.toggle("lp-still", still);
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
 
@@ -11,7 +15,7 @@
   var PLANS = [
     { name: "Trace", price: "$0", per: "", tag: "Beta", note: "Free while the beta runs.",
       points: ["The desk in demo mode, on synthetic data", "The worked pricing walkthrough", "Your own sealed record of calls"] },
-    { name: "Alloy", price: "$25", per: "/mo", tag: "Core Desk", note: "Planned price.", lead: true,
+    { name: "Alloy", price: "$25", per: "/mo", tag: "Core Desk", note: "Planned price.",
       points: ["The cross-venue board on live prices, under your own feed key", "Fee-adjusted cost and price receipts", "Closing-line value and calibration reports"] },
     { name: "Core", price: "$50", per: "/mo", tag: "Full Desk", note: "First 50 seats $35/mo for 12 months.",
       points: ["Everything in Alloy", "Execution analytics on your imported fills", "The maker limit plan and its guards"] }
@@ -19,7 +23,6 @@
   var plans = $("lp-plans");
   if (plans) PLANS.forEach(function (p) {
     var card = el("article", "lp-plan");
-    if (p.lead) card.setAttribute("data-lead", "");
     card.appendChild(el("h3", "", p.name));
     card.appendChild(el("p", "tag", p.tag));
     var price = el("p", "amt", p.price);
@@ -29,7 +32,7 @@
     var ul = el("ul");
     p.points.forEach(function (t) { ul.appendChild(el("li", "", t)); });
     card.appendChild(ul);
-    var a = el("a", p.lead ? "btn lp-big" : "btn ghost lp-big", "Get Beta Access");
+    var a = el("a", "btn lp-big", "Get Beta Access");
     a.href = "#beta";
     a.setAttribute("aria-label", "Get beta access: " + p.name);
     card.appendChild(a);
@@ -118,13 +121,13 @@
     });
   }
 
-  // ---- Sign in lights up as the pointer comes near. One read and one write per frame; off for touch and for reduced motion.
+  // ---- Sign in lights up as the pointer comes near. One read and one write per frame; off for touch and when motion is reduced.
   var sign = document.querySelector(".lp-signin"), RANGE = 165;
   if (sign && window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
     var px = 0, py = 0, queued = false, last = 0;
     window.addEventListener("pointermove", function (e) {
       px = e.clientX; py = e.clientY;
-      if (queued || reduce.matches) return;
+      if (queued || still) return;
       queued = true;
       requestAnimationFrame(function () {
         queued = false;
@@ -141,10 +144,27 @@
     }, { passive: true });
   }
 
+  // ---- Sections rise into place once, as they come into view. Skipped when motion is reduced or the browser cannot watch for it.
+  if (!still && "IntersectionObserver" in window) {
+    // once an element has risen it drops both classes, so its own hover motion is not slowed by the reveal's timing
+    function settle(e) { if (e.target === this && e.propertyName === "opacity") { this.classList.remove("lp-rv", "in"); this.style.removeProperty("--d"); this.removeEventListener("transitionend", settle); } }
+    var seen = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add("in"); seen.unobserve(en.target); en.target.addEventListener("transitionend", settle); } });
+    }, { rootMargin: "0px 0px -8% 0px" });
+    var groups = [".lp-hero > *", ".lp-sec > .lp-kicker, .lp-sec > h2, .lp-sec > .lp-lede, .lp-demo, .lp-faq, .lp-beta .lp-cta", ".lp-steps > li", ".lp-feats > li", ".lp-plan"];
+    groups.forEach(function (sel) {
+      Array.prototype.forEach.call(document.querySelectorAll(sel), function (n, i) {
+        n.classList.add("lp-rv");
+        n.style.setProperty("--d", Math.min(i, 7) * 70 + "ms");
+        seen.observe(n);
+      });
+    });
+  }
+
   // ---- Leaving for the sign-in page: the page fades for 140 ms on the same dark base, so nothing flashes.
   document.addEventListener("click", function (e) {
     var a = e.target.closest && e.target.closest("a[data-leave]");
-    if (!a || reduce.matches || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (!a || still || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
     root.classList.add("lp-leave");
     setTimeout(function () { location.href = a.href; }, 140);

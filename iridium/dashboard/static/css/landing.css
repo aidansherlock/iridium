@@ -1,5 +1,5 @@
-/* The landing page (/landing). It is styled only with the tokens in app.css: no colour is written as a number here and no
-   font is named. The page's own light replaces the desk's ambient field. */
+/* The landing page (/landing). It is styled only with the tokens in app.css: no colour is written as a number here, and the
+   three typefaces are ones the app already ships: Outfit for headings, IBM Plex Sans for reading, Geist Mono for figures. The page's own light replaces the desk's ambient field. */
 html.lp{scroll-behavior:smooth;scroll-padding-top:84px}
 html.lp,html.lp body{height:auto;min-height:100%}
 html.lp::before,html.lp body::before{content:none}
@@ -26,7 +26,29 @@ html.lp-leave body{opacity:0}
 @keyframes lpDriftV{0%,100%{transform:translate3d(0,0,0)}40%{transform:translate3d(-22%,-12%,0)}75%{transform:translate3d(14%,10%,0)}}
 @keyframes lpPulse{from{transform:scale(1);opacity:.84}to{transform:scale(1.05);opacity:1}}
 html.lp-paused .lp-g,html.lp-paused .lp-g i{animation-play-state:paused}
-@media (prefers-reduced-motion:reduce){ .lp-g,.lp-g i{animation:none !important} .lp-pause{display:none} html.lp{scroll-behavior:auto} html.lp body{transition:none} }
+/* Motion follows the app's own Motion setting (Settings in the desk), as the desk does: on unless it is set to reduced, or to
+   auto on a device that asks for less. landing.js puts lp-still on <html> in those two cases. app.css stops every animation when
+   the device asks for less, with two ids' worth of weight; the :not(#_) run below is only there to outweigh that rule. */
+html.lp-still .lp-g,html.lp-still .lp-g i{animation:none !important}
+html.lp-still .lp-pause{display:none}
+html.lp-still{scroll-behavior:auto}
+html.lp-still body,html.lp-still .lp-rv{transition:none}
+@media (prefers-reduced-motion:reduce){
+  html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-g,html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-g i{animation-iteration-count:infinite !important}
+  html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-g.b{animation-duration:38s !important}
+  html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-g.p{animation-duration:31s !important}
+  html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-g.v{animation-duration:25s !important}
+  html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-g.b i{animation-duration:11s !important}
+  html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-g.p i{animation-duration:13s !important}
+  html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-g.v i{animation-duration:9s !important}
+  html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-rv{transition-duration:.55s !important}
+  html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-signin::before,html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-signin::after{transition-duration:.12s !important}
+  html.lp:not(.lp-still):not(#_):not(#_):not(#_) body{transition-duration:.14s !important}
+  html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-plan:not(.lp-rv){transition-duration:.2s !important}
+}
+/* Sections rise into place once, as they come into view. The class is added by the script, so without it nothing is hidden. */
+.lp-rv{opacity:0;transform:translate3d(0,16px,0);transition:opacity .55s ease,transform .55s cubic-bezier(.22,1,.36,1);transition-delay:var(--d,0ms)}
+.lp-rv.in{opacity:1;transform:none}
 
 /* Top bar */
 .lp-top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg0) 68%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);border-bottom:1px solid color-mix(in srgb,var(--line) 38%,transparent)}
@@ -45,9 +67,10 @@ html.lp-paused .lp-g,html.lp-paused .lp-g i{animation-play-state:paused}
 .lp-drawer a{display:flex;align-items:center;min-height:48px;padding:0 8px;color:var(--t1);text-decoration:none;font-weight:500;border-bottom:1px solid color-mix(in srgb,var(--line) 30%,transparent)}
 
 /* Sign in: the one lime control. --near (0 to 1) is set by landing.js from the pointer's distance; hover and focus are plain CSS. */
-.lp-signin{--near:0;position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border-radius:12px;background:var(--volt);color:var(--volt-ink);font-weight:600;font-size:var(--fs-14);text-decoration:none;white-space:nowrap}
+.lp-signin{--near:0;position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:0 14px;border-radius:9px;background:var(--volt);color:var(--volt-ink);font-weight:600;font-size:var(--fs-13);text-decoration:none;white-space:nowrap}
+@media (pointer:coarse),(max-width:899px){ .lp-signin{min-height:44px;border:5px solid transparent;background-clip:padding-box;border-radius:14px} }   /* the tap area stays 44 px; the lime does not grow */
 .lp-signin span{position:relative;z-index:1}
-.lp-signin::before{content:"";position:absolute;inset:-8px;border-radius:20px;background:var(--volt);filter:blur(16px);opacity:calc(.6*var(--near));z-index:-1;transition:opacity .12s linear;pointer-events:none}
+.lp-signin::before{content:"";position:absolute;inset:-6px;border-radius:16px;background:var(--volt);filter:blur(13px);opacity:calc(.6*var(--near));z-index:-1;transition:opacity .12s linear;pointer-events:none}
 .lp-signin::after{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(90px circle at var(--mx,50%) var(--my,0%),color-mix(in srgb,var(--t1) 62%,transparent),transparent 72%);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--t1) 70%,transparent);opacity:var(--near);transition:opacity .12s linear;pointer-events:none}
 .lp-signin:hover::before{opacity:.78}
 .lp-signin:hover::after{opacity:1}
@@ -74,6 +97,12 @@ main{position:relative;z-index:1}
 .lp-sec h2{font-size:clamp(1.625rem,3.6vw,2.375rem);line-height:1.15;font-weight:600;margin:0 0 14px;max-width:24ch;text-transform:none}
 html.lp h3{display:block;color:var(--t1);letter-spacing:0;font-feature-settings:normal}
 html.lp h3::before{content:none}
+/* Type: three faces, all already in static/fonts. Headings in Outfit, the brand's own face; reading text stays IBM Plex Sans;
+   prices, percentages and the small labels over each section are set in Geist Mono, the way a trading screen sets its figures. */
+html.lp h1,html.lp h2,html.lp h3,.lp-plan .amt,.lp-faq summary{font-family:Outfit,var(--font)}
+html.lp h1{letter-spacing:-.015em}
+html.lp h2{letter-spacing:-.01em}
+.lp-eyebrow,.lp-kicker,.lp-n,.lp-row .p,.lp-receipt dd,.lp-out b,.lp-game,.lp-plan .amt small{font-family:"Geist Mono",var(--font);font-variant-numeric:tabular-nums}
 .lp-beta .lp-cta{flex-direction:column}
 .lp-sec h3{font-size:var(--fs-20);font-weight:600;line-height:1.25;margin:0 0 8px;text-transform:none}
 .lp-lede{max-width:62ch;margin:0 0 28px;color:var(--t2);font-size:1.0625rem}
@@ -126,7 +155,11 @@ html.lp h3::before{content:none}
 /* Plans */
 .lp-plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:28px}
 .lp-plan{display:flex;flex-direction:column;border:1px solid var(--line);border-top-color:var(--line2);border-radius:28px;background:var(--panel);padding:28px}
-.lp-plan[data-lead]{border-color:var(--acc3);box-shadow:var(--shadow)}
+/* The three plans look the same at rest. The one under the pointer (or holding keyboard focus) lifts a little and its border lights. */
+.lp-plan:not(.lp-rv){transition:transform .2s cubic-bezier(.22,1,.36,1),border-color .2s ease,box-shadow .2s ease}
+.lp-plan:hover,.lp-plan:focus-within{transform:translate3d(0,-6px,0) scale(1.015);border-color:var(--acc3);box-shadow:var(--shadow),0 0 0 1px var(--acc3),0 0 34px color-mix(in srgb,var(--acc3) 30%,transparent)}
+html.lp-still .lp-plan{transition:none}
+html.lp-still .lp-plan:hover,html.lp-still .lp-plan:focus-within{transform:none}
 .lp-plan h3{margin:0 0 4px}
 .lp-plan .tag{margin:0 0 18px;color:var(--text-context);font-size:var(--fs-14)}
 .lp-plan .amt{margin:0 0 4px;font-size:2.5rem;line-height:1;font-weight:600;font-variant-numeric:tabular-nums}
@@ -163,4 +196,4 @@ html.lp h3::before{content:none}
   .lp-feats{grid-template-columns:minmax(0,1fr)} .lp-cta .btn{width:100%} .lp-demo{padding:14px} .lp-plan{padding:22px}
   .lp-trust li+li::before{content:none} .lp-trust{flex-direction:column;gap:4px}
 }
-@media (max-width:359px){ .lp-bar{padding:8px 12px;gap:8px} .lp-brand{gap:7px} .lp-brand .mark{font-size:.9375rem} .lp-signin{padding:0 14px} .lp-logo{width:26px;height:26px} }
+@media (max-width:359px){ .lp-bar{padding:8px 12px;gap:8px} .lp-brand{gap:7px} .lp-brand .mark{font-size:.9375rem} .lp-signin{padding:0 11px} .lp-logo{width:26px;height:26px} }
