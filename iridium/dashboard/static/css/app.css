@@ -59,18 +59,20 @@ button,.seg,.chipbtn,.linectl,.league,.check,.switch,.brand,.bottom,.tier,.score
 ::selection{background:rgba(56,221,248,.38);color:#fff}
 input,textarea,select,[contenteditable="true"]{-webkit-user-select:text;user-select:text}
 img,svg{-webkit-user-drag:none;user-drag:none}
-/* Ambient light: the brand gradient's two ends as light sources over graphite, in their original places. Cyan upper left (body::before),
-   violet upper right (html::before). Each is bright at its core and gone by mid-page, so the space between them stays dark and the
-   two hues read separately. Two layers so each can drift on its own path (js/motion.js); without motion they rest in those places. */
+/* Ambient light: the mark's glow over graphite. Cyan from the upper left, blue through the middle, violet from the upper right.
+   The three grade into each other and fall off slowly, so a trough stays dark without a hard edge. Two layers so each can drift
+   on its own path (js/motion.js); without motion they rest in those places. */
 /* Each layer is larger than the window (30% spare on every side) so it can drift without showing an edge; positions below are
    therefore the window position plus 30vw / 30vh. */
 body::before,html::before{content:"";position:fixed;inset:-30%;z-index:-1;pointer-events:none;opacity:var(--glow);transition:opacity var(--glowfade)}
 /* With Motion on, js/flow.js draws these same two sources on #flow and moves them; the still layers then stand down. Change a gradient here and change it there. */
-#flow{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;display:none;opacity:var(--glow);transition:opacity var(--glowfade)}
-html.flowing #flow{display:block} html.flowing::before,html.flowing body::before{display:none}
-body::before{transform-origin:45vw 30vh;background:radial-gradient(min(900px,62vw) 620px at 45vw 20vh,rgba(56,221,248,.5) 0%,rgba(56,221,248,.26) 30%,rgba(56,221,248,.09) 55%,transparent 72%),radial-gradient(64vw 150px at 30vw 30vh,rgba(56,221,248,.07),transparent)}   /* the second layer is the original cyan wash along the top edge, kept to the cyan side so the violet corner stays violet */
-html::before{transform-origin:120vw 30vh;background:radial-gradient(min(820px,57vw) 580px at 120vw 18vh,rgba(178,154,255,.54) 0%,rgba(178,154,255,.28) 30%,rgba(178,154,255,.1) 55%,transparent 72%)}
-body::after{content:"";position:fixed;left:0;right:0;top:0;height:1px;z-index:21;pointer-events:none;opacity:var(--glow);background:linear-gradient(90deg,transparent,rgba(56,221,248,.6) 30%,rgba(178,154,255,.6) 70%,transparent)}
+/* The canvas is in the page as soon as it exists, at opacity 0, and fades in over the still layers. display:none until the first frame made that first frame a black box, then a jump when the field started. */
+#flow{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;opacity:0;transition:opacity .45s linear}
+html.flowing #flow{opacity:var(--glow)}
+html.flowing::before,html.flowing body::before{opacity:0;transition:opacity .35s linear .5s}   /* the canvas covers them first, so taking them down cannot flash the bare page */
+body::before{transform-origin:45vw 30vh;background:radial-gradient(min(1400px,96vw) 980px at 22vw 8vh,rgba(34,211,238,.26) 0%,rgba(34,211,238,.12) 46%,rgba(34,211,238,0) 100%),radial-gradient(min(1200px,88vw) 900px at 50vw 16vh,rgba(96,165,250,.22) 0%,rgba(96,165,250,.10) 50%,rgba(96,165,250,0) 100%)}
+html::before{transform-origin:120vw 30vh;background:radial-gradient(min(1400px,96vw) 980px at 92vw 6vh,rgba(167,139,250,.32) 0%,rgba(167,139,250,.14) 46%,rgba(167,139,250,0) 100%)}
+body::after{content:"";position:fixed;left:0;right:0;top:0;height:1px;z-index:21;pointer-events:none;opacity:var(--glow);background:linear-gradient(90deg,transparent,rgba(34,211,238,.55) 18%,rgba(96,165,250,.55) 50%,rgba(167,139,250,.55) 82%,transparent)}
 a{color:var(--acc)}
 button{font:inherit;color:inherit}
 h1{font-size:var(--fs-24);font-weight:600;letter-spacing:0;line-height:1.2;margin:0}
@@ -102,12 +104,12 @@ html[data-glow="subtle"]{--glow:.45} html[data-glow="off"]{--glow:0}
 @property --ey{syntax:"<length>";inherits:false;initial-value:0px}   /* the ring's ::before asks for them explicitly (--ex:inherit) */
 .card,.hcard,.hact,.hlist,.game{position:relative}
 .card::before,.hcard::before,.hact::before,.hlist::before,.game::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;opacity:var(--glow);--ex:inherit;--ey:inherit;
-  background:radial-gradient(min(680px,48vw) 460px at 13% 0%,rgba(56,221,248,.9),rgba(56,221,248,.28) 45%,transparent 72%),radial-gradient(min(640px,46vw) 430px at 91% 0%,rgba(178,154,255,.95),rgba(178,154,255,.3) 45%,transparent 72%);background-size:100vw 100vh;background-repeat:no-repeat;background-position:var(--ex,-200vw) var(--ey,0);
+  background:radial-gradient(min(900px,70vw) 640px at 8% 0%,rgba(34,211,238,.85),rgba(96,165,250,.35) 42%,transparent 78%),radial-gradient(min(900px,70vw) 640px at 92% 0%,rgba(167,139,250,.9),rgba(96,165,250,.3) 42%,transparent 78%);background-size:100vw 100vh;background-repeat:no-repeat;background-position:var(--ex,-200vw) var(--ey,0);
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}
 /* ------------------------------------------------------------------ motion (js/motion.js): cards waiting to lift, press and acknowledgement */
 html[data-motion="full"] .rv-wait{opacity:0}                    /* below the fold: lifts in when its leading edge enters the viewport */
 html[data-motion="full"] .btn:not(.link){position:relative;overflow:hidden}
-html[data-motion="full"] .btn:not(.link)::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(110px circle at var(--bx,50%) var(--by,50%),rgba(191,228,255,.34),rgba(178,154,255,.12) 50%,transparent 72%)}
+html[data-motion="full"] .btn:not(.link)::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(110px circle at var(--bx,50%) var(--by,50%),rgba(34,211,238,.30),rgba(167,139,250,.14) 50%,transparent 72%)}
 @media (hover:hover){html[data-motion="full"] .btn:not(.link):hover::after{opacity:1}}
 html[data-motion="full"] .btn:not(.link):active,html[data-motion="full"] .btn.pressed{transform:scale(.97)}
 html[data-motion="full"] a.game.pressed{transform:scale(.985)}
@@ -429,24 +431,30 @@ svg.chart text{fill:var(--t3);font-size:var(--fs-11);font-family:var(--mono)}   
    2.90-3.35  the one light-up, after everything is still: slash, dot and wordmark together, brightest along the slash's edge
    3.35-3.85  the finished logo holds
    3.85-4.15  it dissolves into the application, already painted underneath */
+/* The reveal plays on black. The page's light stays behind this plate and is already moving when the plate dissolves, so a slow open never shows the field, or a rectangle of it, during the mark. The desk stays hidden until the dissolve. */
 #intro{position:fixed;inset:0;z-index:100;background:var(--bg0);display:flex;align-items:center;justify-content:center;transition:opacity .3s ease;overflow:hidden}
 #intro.out{opacity:0;pointer-events:none}
+body:has(#intro:not(.out)) .app,body:has(#intro:not(.out)) .bottom,body:has(#intro:not(.out)) #dock{opacity:0}
+body:has(#intro.out) .app,body:has(#intro.out) .bottom,body:has(#intro.out) #dock{opacity:1;transition:opacity .3s ease}
 /* Every element rests in its pre-animation state; the keyframes start when .run is applied
    (the overlay is visible and painted); the point of light is one of them, so there is one clock. .paused freezes a hidden tab. */
-#intro .glow{position:absolute;left:50%;top:50%;width:460px;height:460px;transform:translate(-50%,-56%) scale(.86);border-radius:50%;pointer-events:none;opacity:0;filter:blur(14px);
-  background:radial-gradient(circle at 50% 48%,rgba(34,211,238,.26) 0%,rgba(96,165,250,.16) 30%,rgba(167,139,250,.12) 48%,transparent 68%)}
+/* No blur filter: on a slow first paint Windows draws that filtered layer as a black box, then the glow pops in a frame later. The falloff is in the gradient. */
+#intro .glow{position:absolute;left:50%;top:50%;width:460px;height:460px;transform:translate(-50%,-56%) scale(.86);border-radius:50%;pointer-events:none;opacity:0;
+  background:radial-gradient(circle at 50% 48%,rgba(34,211,238,.30) 0%,rgba(96,165,250,.16) 26%,rgba(167,139,250,.09) 48%,rgba(167,139,250,.03) 64%,transparent 80%)}
 #intro.run .glow{animation:irGlow 3.85s linear forwards}   /* the longest keyframe: its end (after the hold) dismisses the intro */
 /* The aura builds with the climb: faint when the point sets off (0.4 s), at its held strength when the point reaches the head of the slash (1.5 s), on the point's own curve. The flash after it is unchanged. */
 @keyframes irGlow{0%{opacity:0;transform:translate(-50%,-56%) scale(.86)}10.4%{opacity:.1;transform:translate(-50%,-56%) scale(.88);animation-timing-function:cubic-bezier(.45,0,.2,1)}39%{opacity:.5;transform:translate(-50%,-56%) scale(1)}75.3%{opacity:.5;transform:translate(-50%,-56%) scale(1)}81.2%{opacity:1;transform:translate(-50%,-56%) scale(1.12)}87%{opacity:.66;transform:translate(-50%,-56%) scale(1.04)}100%{opacity:.66;transform:translate(-50%,-56%) scale(1.04)}}
 #intro .stage{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px}   /* a vertical composition: the mark, and IRIDIUM close beneath it; the word's final space is reserved from the start, so the mark never moves */
-#intro .mark{width:152px;height:152px;overflow:visible}
+/* color-scheme: light keeps the page's dark scheme from painting an opaque black canvas behind the slant. The stroke is the only thing drawn; the intro's own black shows around it. */
+#intro .mark{width:152px;height:152px;overflow:visible;background:transparent;color-scheme:light}
 @keyframes irIn{to{opacity:1}}   /* the mark stands directly on the dark, with no plate behind it */
 /* Until the final bloom the completed mark and the lettering are held a step below full brightness (--held); the moving point keeps its own light. */
 #intro .bar{stroke-dasharray:100;stroke-dashoffset:100;opacity:.78} #intro.run .bar{animation:irTrace 1.1s cubic-bezier(.45,0,.2,1) .4s forwards,irLit .45s cubic-bezier(.3,0,.3,1) 2.9s forwards}
 @keyframes irTrace{to{stroke-dashoffset:0}}
 /* the one light-up, on the slash and the dot themselves, at the same moment as the wordmark (irWordLit) and the
    glow (irGlow). The light is tight to the shape, so the brightness reads along the slash's edge instead of as a cloud around it. */
-@keyframes irLit{0%{filter:none}45%{opacity:1;filter:brightness(1.32) drop-shadow(0 0 5px rgba(205,232,255,.9)) drop-shadow(0 0 22px rgba(178,154,255,.34))}100%{opacity:1;filter:brightness(1.06) drop-shadow(0 0 7px rgba(160,205,255,.32))}}
+/* No CSS filter on the slant: Windows paints that filtered layer as a black box behind the stroke. The glow behind the mark is the light. */
+@keyframes irLit{45%{opacity:1}100%{opacity:1}}
 /* The point of light and what follows it. Each part rests at the foot of the slash and is moved from there by the same keyframe
    clock that draws the slash, with the slash's own curve, so the point is always at the end of the line it is drawing. */
 #intro .light circle{transform-box:fill-box;transform-origin:center}
@@ -466,15 +474,15 @@ svg.chart text{fill:var(--t3);font-size:var(--fs-11);font-family:var(--mono)}   
 @keyframes irDot{to{opacity:.8}}
 /* The wordmark. Its box is in its final place, centred under the mark, from the first frame, and the word is only ever read there.
    It is set in Outfit, one unmodified variable file kept for this word alone (fonts/LICENSE-outfit.txt). Each letter is its own box
-   (.ch, numbered --i in the markup): it rises 10 px out of a soft blur, 32 ms after the letter before it, while the light crosses the
+   (.ch, numbered --i in the markup): it rises 10 px, 32 ms after the letter before it, while the light crosses the
    mark (irGlyphIn). The word's box holds at .82 until everything lights together (irWordLit, unchanged). */
 @font-face{font-family:Outfit;font-weight:100 900;font-display:block;src:url(/static/fonts/outfit-variable.woff2) format("woff2")}
 #intro .word{--ls:.13em;font-family:Outfit,var(--font);font-weight:520;font-size:38px;line-height:1.04;color:var(--t1);letter-spacing:var(--ls);padding-left:var(--ls);opacity:.82;text-shadow:0 0 18px rgba(120,200,255,.22)}
 @media (max-width:1023px){ #intro .word{font-size:29px} }
 #intro .word .ch{display:inline-block;opacity:0}
 #intro.run .word{animation:irWordLit .45s cubic-bezier(.3,0,.3,1) 2.9s forwards}
-#intro.run .word .ch{opacity:1;animation:irGlyphIn .52s cubic-bezier(.22,1,.36,1) calc(1.52s + var(--i) * 32ms) backwards}   /* backwards only: a landed letter keeps no transform and no filter, so it is plain text again */
-@keyframes irGlyphIn{0%{opacity:0;transform:translate3d(calc(-3px + (var(--i) - 3) * 2px),10px,0) scale(.985);filter:blur(5px)}55%{opacity:.98;filter:blur(.8px)}100%{opacity:1;transform:none;filter:none}}
+#intro.run .word .ch{opacity:1;animation:irGlyphIn .52s cubic-bezier(.22,1,.36,1) calc(1.52s + var(--i) * 32ms) backwards}   /* backwards only: a landed letter keeps no transform, so it is plain text again */
+@keyframes irGlyphIn{0%{opacity:0;transform:translate3d(calc(-3px + (var(--i) - 3) * 2px),10px,0) scale(.985)}55%{opacity:.98}100%{opacity:1;transform:none}}
 /* the letters gain light, not blur: a close, modest shadow, so the letterforms stay sharp at the brightest moment */
 @keyframes irWordLit{0%{opacity:.82;text-shadow:0 0 18px rgba(120,200,255,.22)}45%{opacity:1;text-shadow:0 0 12px rgba(190,222,255,.6),0 0 34px rgba(178,154,255,.26)}100%{opacity:1;text-shadow:0 0 16px rgba(140,205,255,.3)}}
 #intro.paused *{animation-play-state:paused !important}
@@ -1345,7 +1353,7 @@ table[aria-label="Opportunities"] td.num:not([data-cell])>b{font-weight:600;colo
    table, D3 the price receipt. Earlier rules are overridden here, not edited in place. */
 
 /* ---- D1: one family. IBM Plex Sans 400 / 500 / 600, the official files unmodified (fonts/LICENSE-ibm-plex-sans.txt), served from
-   this machine only. Figures are the same face with lining tabular figures; nothing is monospaced. Geist keeps one job, the IRIDIUM wordmark. */
+   this machine only. Figures are the same face with lining tabular figures; nothing is monospaced. The IRIDIUM wordmark is Outfit, the same face as the intro. */
 @font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:400;font-display:swap;src:url(/static/fonts/IBMPlexSans-Regular.woff2) format("woff2")}
 @font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:500;font-display:swap;src:url(/static/fonts/IBMPlexSans-Medium.woff2) format("woff2")}
 @font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:600;font-display:swap;src:url(/static/fonts/IBMPlexSans-SemiBold.woff2) format("woff2")}
@@ -1361,7 +1369,7 @@ body{line-height:1.43}   /* 14 / 20: data and controls */
 .numeric,.num,.tnum,.price,.pricepill,.cell,.book .odds,.hnum,svg text{font-variant-numeric:lining-nums tabular-nums}
 td.numeric,th.numeric{text-align:end}
 .num{font-size:inherit}   /* it was a step smaller to balance a monospace; it is the same face now, so the same size as the text beside it */
-.brand .wordmark{font-family:Geist,var(--font-ui)}
+.brand .wordmark,.gate .mark{font-family:Outfit,var(--font-ui);font-weight:520;letter-spacing:.13em}
 @media (min-width:1024px){ header.top h1{font-size:1.75rem;line-height:2.125rem;font-weight:600} }   /* 28 / 34: the desk page title */
 /* weights: 400 for text and values, 500 for controls and column heads, 600 for titles */
 .btn,.btn.link,.chip,.chipbtn,.pill,.seg button,.league,.check,.switch,.elig,.tier,.copybtn,.topbtn,.ltabs [role=tab],nav.side a.item,.selchip .fl,.selchip a,.selchip button{font-weight:500}
@@ -1495,3 +1503,13 @@ table[aria-label="Opportunities"].desk td.num.pos[data-cell]>b,table[aria-label=
 @media (prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
   .card,.tile,.lens,details.psum,.hcard,.hact,.hlist{background:var(--panel);border-color:var(--line);border-top-color:var(--line2);box-shadow:var(--card-shadow)}
 }
+
+/* Scrollbars: thin, no track, and a thumb in the interface's lime, muted so it sits with the dark surfaces. Bars that are
+   hidden on purpose (the league strip and the like) stay hidden: their own rules outweigh this one. */
+*{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--volt) 62%,var(--bg2)) transparent}
+
+/* Type, by job (owner, 2 December 2026): Outfit, the wordmark's face, for navigation, page titles and section headings;
+   IBM Plex Sans for reading text and controls; Geist Mono for prices, odds and every other figure. */
+nav.side a.item,.bottom a,h1,h2,.cmdk .grp{font-family:Outfit,var(--font-ui);letter-spacing:.01em}
+/* Settings form on a touch screen: every field is a full 44px target. */
+@media (pointer:coarse){ #setform input:not([type=checkbox]):not([type=radio]),#setform select{min-height:44px} }
