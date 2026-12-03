@@ -17,7 +17,7 @@ html.lp-leave body{opacity:0}
 .lp-g i{display:block;width:100%;height:100%;border-radius:50%;will-change:transform,opacity}
 .lp-g.b{width:min(820px,110vw);height:min(1180px,170vh);left:0;top:-300px;transform:translateX(-50%)}
 .lp-g.p{width:min(820px,110vw);height:min(1180px,170vh);right:0;top:-300px;transform:translateX(50%)}
-.lp-g.v{width:min(460px,80vw);aspect-ratio:1;left:50%;top:-40px;transform:translateX(-50%)}
+.lp-g.v{width:min(460px,80vw);aspect-ratio:1;left:calc(50% + 8px);top:-40px;transform:translateX(-50%)}
 .lp-g.b i{background:radial-gradient(closest-side,color-mix(in srgb,var(--acc3) 54%,transparent) 0%,color-mix(in srgb,var(--acc3) 30%,transparent) 36%,color-mix(in srgb,var(--acc3) 10%,transparent) 68%,transparent 100%);animation:lpPulse 4.6s ease-in-out infinite alternate}
 .lp-g.p i{background:radial-gradient(closest-side,color-mix(in srgb,var(--acc2) 50%,transparent) 0%,color-mix(in srgb,var(--acc2) 27%,transparent) 38%,color-mix(in srgb,var(--acc2) 8%,transparent) 70%,transparent 100%);animation:lpPulse 5.4s ease-in-out -2s infinite alternate}
 .lp-g.v i{background:radial-gradient(closest-side,color-mix(in srgb,var(--volt) 32%,transparent) 0%,color-mix(in srgb,var(--volt) 16%,transparent) 40%,color-mix(in srgb,var(--volt) 5%,transparent) 72%,transparent 100%);animation:lpPulse 3.8s ease-in-out -1s infinite alternate}
@@ -36,6 +36,7 @@ html.lp-still body,html.lp-still .lp-rv{transition:none}
   html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-rv{transition-duration:.55s !important}
   html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-signin::before,html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-signin::after,html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-near::after{transition-duration:.12s !important}
   html.lp:not(.lp-still):not(#_):not(#_):not(#_) body{transition-duration:.14s !important}
+  html.lp:not(.lp-still):not(#_):not(#_):not(#_) :where(a,summary,button){transition-duration:.16s !important}
   html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-top{transition-duration:.2s !important}
   html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-receipt.swap > *{animation-duration:.36s !important}
   html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-row{transition-duration:.22s !important}
@@ -94,7 +95,8 @@ main{position:relative;z-index:1}
 .lp-near:hover,.lp-near:focus-visible{filter:brightness(1.14)}
 .lp-near:hover::after,.lp-near:focus-visible::after{opacity:.85}
 .lp-trust{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:6px 22px;margin:34px 0 0;padding:0;color:var(--t2);font-size:var(--fs-14)}
-.lp-trust li+li::before{content:"·";margin-right:22px;color:var(--t3)}
+.lp-trust{position:relative;flex-wrap:nowrap;align-self:stretch} .lp-trust li{flex:1 1 0;text-align:right} .lp-trust li+li{text-align:left}      /* the two labels meet at the centre line, with the dot on it */
+.lp-trust li+li::before{content:"·";position:absolute;left:50%;transform:translateX(-50%);color:var(--t3)}
 
 /* Sections */
 .lp-sec{max-width:1200px;margin:0 auto;padding:72px 24px 24px}
@@ -215,6 +217,8 @@ html.lp-still .lp-faq details::details-content,html.lp-still .lp-faq summary::af
 }
 @media (max-width:559px){
   .lp-feats{grid-template-columns:minmax(0,1fr)} .lp-cta .btn{width:100%} .lp-demo{padding:14px} .lp-plan{padding:22px}
-  .lp-trust li+li::before{content:none} .lp-trust{flex-direction:column;gap:4px}
+  .lp-trust li+li::before{content:none} .lp-trust{flex-direction:column;gap:4px} .lp-trust li,.lp-trust li+li{flex:none;text-align:center}
 }
 @media (max-width:359px){ .lp-bar{padding:8px 12px;gap:8px} .lp-brand{gap:7px} .lp-brand .mark{font-size:.9375rem} .lp-signin{padding:0 11px} .lp-logo{width:26px;height:26px} }
+/* Links, questions and buttons ease between their states. */
+html.lp :where(a,summary,button){transition:color .16s ease,background-color .16s ease,border-color .16s ease,opacity .16s ease}

@@ -195,3 +195,8 @@
   });
   window.addEventListener("pageshow", function () { root.classList.remove("lp-leave"); });
 })();
+
+// Coming back to this page, by the Back button or any other way, makes the next visit to the desk a first visit again: the
+// desk plays its opening mark once per tab, and this forgets that it has. pageshow also fires when the browser restores the
+// page from its back-forward cache, where no script would otherwise run again.
+addEventListener("pageshow", () => { try { sessionStorage.removeItem("iridium.intro.session"); } catch (e) {} });
