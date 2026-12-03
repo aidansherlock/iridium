@@ -97,7 +97,7 @@ function feeCard(f) {
 }
 function comboCard(c) {
   const side = (name, x) => `<tr><td>${name}</td><td class="num">${x.fills}</td><td class="num">${usd(x.volume)}</td><td class="num">${usd(x.fees)}</td><td class="num">${usd(x.realized_pnl)}${nOf(x.pnl_n, "settled")}</td></tr>`;
-  const cal = c.calibration.map(b => `<tr><td>${b.bucket}</td><td class="num">${b.n}</td><td class="num">${b.avg_entry_all_in == null ? "N/A" : pct(b.avg_entry_all_in)}${b.fee_drag_pts != null ? `<span class="sub">fee ${minus(pts(b.fee_drag_pts))}</span>` : ""}</td><td class="num">${b.actual_win_rate == null ? "N/A" : `<b>${pct(b.actual_win_rate)}</b>`}</td><td class="num">${b.win_interval ? `${pct(b.win_interval.lo)} to ${pct(b.win_interval.hi)}` : "N/A"}</td></tr>`).join("");
+  const cal = c.calibration.map(b => `<tr><td>${esc(b.bucket)}</td><td class="num">${b.n}</td><td class="num">${b.avg_entry_all_in == null ? "N/A" : pct(b.avg_entry_all_in)}${b.fee_drag_pts != null ? `<span class="sub">fee ${minus(pts(b.fee_drag_pts))}</span>` : ""}</td><td class="num">${b.actual_win_rate == null ? "N/A" : `<b>${pct(b.actual_win_rate)}</b>`}</td><td class="num">${b.win_interval ? `${pct(b.win_interval.lo)} to ${pct(b.win_interval.hi)}` : "N/A"}</td></tr>`).join("");
   return `<section class="card" aria-labelledby="xa-combo"><h2 id="xa-combo">Combos vs Straight & Price-Bucket Calibration</h2>
     ${tbl("Combo and straight markets", th("Market") + th("Fills", true) + th("Volume", true) + th("Fees", true) + th("Realized P&L", true), side("Combo (KXMVE)", c.combo) + side("Straight", c.straight))}
     ${tbl("Calibration by entry price", th("Bucket") + th("n", true) + th("Fee-Adj Breakeven", true) + th("Actual Win %", true) + th("95% CI", true), cal)}

@@ -30,7 +30,7 @@ const sameSel = (g, p) => g.event_id === p.event.id && g.market === p.market && 
 // ---------------------------------------------------------------- status pills (a word every time, never colour alone)
 const PILL = {safe: ["good", "SAFE"], cancel_now: ["bad", "CANCEL NOW"], warning_stale_ref: ["warn", "STALE REF"], tipoff_soon: ["warn", "TIPOFF SOON"]};
 const stateOfGuard = g => g.display_status || (g.status === "triggered" ? (/Pinnacle/.test(g.trigger_reason || "") ? "cancel_now" : "tipoff_soon") : g.status);
-const pill = g => { const [cls, word] = PILL[stateOfGuard(g)] || ["outline", String(g.status || "").toUpperCase()]; return `<span class="chip ${cls}">${word}</span>`; };
+const pill = g => { const [cls, word] = PILL[stateOfGuard(g)] || ["outline", esc(String(g.status || "").toUpperCase())]; return `<span class="chip ${cls}">${word}</span>`; };
 const closeBtns = g => `<span class="mk-acts"><button type="button" class="btn ghost sm" ${act("mk.dismiss", {id: g.id, as: "filled"})} title="The bid was filled; stop watching it">Filled</button><button type="button" class="btn ghost sm" ${act("mk.dismiss", {id: g.id, as: "cancelled"})} title="You took the bid down; stop watching it">Cancelled</button></span>`;
 
 /** Active Cancel Guards: every armed resting bid, the fired ones first. `empty` draws the panel even with none armed. */

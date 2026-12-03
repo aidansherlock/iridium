@@ -204,7 +204,7 @@ const priceTxt = v => v ? (v.raw_price != null ? "$" + Number(v.raw_price).toFix
 export function basisLine(p) {
   const v = p.best_venue; const cur = p.current; const st = S.status || {};
   const feed = v ? (v.raw_price != null ? `${v.name || bookName(v.venue)} order book (${v.verification === "book_read" ? "book read" : "displayed price"})` : `${v.name || bookName(v.venue)} via ${st.provider || "the odds feed"} (displayed price, no size)`) : "no venue quote";
-  return `${feed} · ${p.fair_source === "pinnacle" ? "Pinnacle" : titleCase(String(p.fair_source || "").replace("_", " "))} reference, ${st.devig_method || "power"} devig · as of ${cur ? stamp(cur.as_of) : stamp(p.scan_at)} · ${(st.last_mode || st.mode) === "demo" ? "demo data" : (st.environment || "")}`;
+  return `${feed} · ${p.fair_source === "pinnacle" ? "Pinnacle" : titleCase(String(p.fair_source || "").replace("_", " "))} reference, margin removed by the ${st.devig_method || "power"} method · as of ${cur ? stamp(cur.as_of) : stamp(p.scan_at)} · ${(st.last_mode || st.mode) === "demo" ? "demo data" : (st.environment || "")}`;
 }
 export function lensHead(p, opts = {}) {
   const c = p.contract || {};

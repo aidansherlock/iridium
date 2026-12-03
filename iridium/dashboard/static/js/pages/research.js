@@ -221,7 +221,7 @@ async function fillLineups(e) {
 }
 function playersList(r, e) {
   if (!r.players?.length) return "";
-  return `<div class="plist">${r.players.map(p => `<button class="pl" ${act("rs.player", {team: r.team, player: p.name})}><b>${esc(p.name)}</b><small>${esc(p.position || "")} · ${esc(p.role)} · ${p.games} games</small><div class="avg">${Object.entries(p.l10).slice(0, 4).map(([k, v]) => `<span>${esc(k)} <b>${v}</b></span>`).join("")}</div></button>`).join("")}</div>`;
+  return `<div class="plist">${r.players.map(p => `<button class="pl" ${act("rs.player", {team: r.team, player: p.name})}><b>${esc(p.name)}</b><small>${esc(p.position || "")} · ${esc(p.role)} · ${esc(p.games)} games</small><div class="avg">${Object.entries(p.l10).slice(0, 4).map(([k, v]) => `<span>${esc(k)} <b>${esc(v)}</b></span>`).join("")}</div></button>`).join("")}</div>`;
 }
 on("rs.player", a => { const id = S.route.parts[1]; go("research", ["game", id], {tab: "stats", team: a.team, player: a.player}); });
 

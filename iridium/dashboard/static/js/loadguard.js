@@ -12,18 +12,27 @@
     try {
       if (!sessionStorage.getItem(KEY)) { sessionStorage.setItem(KEY, "1"); location.reload(); return; }
     } catch (e) {}                                        // no session storage: no automatic reload, so it can never loop
+    var manual = function () { location.reload(); };   // the person's own retry, from either place the message can appear
     var intro = document.getElementById("intro");
     var line = document.getElementById("intro-telemetry");
     var button = document.getElementById("intro-skip");
     var sound = document.getElementById("intro-sound");
-    if (!intro || !line || !button) return;
+    if (!intro || !line || !button) {                     // the opening mark is already gone (seen this session, switched off, reduced motion): say it on the page itself
+      var page = document.getElementById("page");
+      if (!page) return;
+      page.innerHTML = '<div class="errbox" role="alert">The desk did not finish loading. Reload to try again. <button type="button" class="btn ghost sm" id="loadguard-reload">Reload</button></div>';
+      var again = document.getElementById("loadguard-reload");
+      again.onclick = manual;
+      again.focus();
+      return;
+    }
     intro.removeAttribute("aria-hidden");
     intro.classList.add("still");                         // the finished mark and its two lines, no motion
     line.textContent = "The desk did not finish loading. Reload to try again.";
     if (sound) sound.hidden = true;
     button.textContent = "Reload";
     button.setAttribute("aria-label", "Reload the page");
-    button.onclick = function () { location.reload(); };
+    button.onclick = manual;
     button.focus();
   });
   window.addEventListener("load", function () {

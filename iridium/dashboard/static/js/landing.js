@@ -168,6 +168,8 @@
 
   // ---- A link to a section glides there. The glide is drawn here, frame by frame, because the browser's own smooth scroll is
   // switched off on a device that asks for less motion, and this page follows the app's Motion setting instead.
+  var glide = 0;
+  ["wheel", "touchstart", "keydown"].forEach(function (n) { window.addEventListener(n, function () { glide++; }, { passive: true }); });
   document.addEventListener("click", function (e) {
     var a = e.target.closest && e.target.closest('a[href^="#"]');
     var goal = a && document.getElementById(a.getAttribute("href").slice(1));
@@ -176,7 +178,9 @@
     var from = window.scrollY, max = document.documentElement.scrollHeight - window.innerHeight;
     var to = Math.max(0, Math.min(max, goal.getBoundingClientRect().top + from - 84)), t0 = performance.now(), ms = Math.min(900, 350 + Math.abs(to - from) / 4);
     root.style.scrollBehavior = "auto";
+    var mine = ++glide;                                    // a second link, a wheel or a touch ends this glide: two loops used to fight over the scroll position
     (function step(now) {
+      if (mine !== glide) { root.style.scrollBehavior = ""; return; }
       var k = Math.min(1, (now - t0) / ms);
       k = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
       window.scrollTo(0, from + (to - from) * k);

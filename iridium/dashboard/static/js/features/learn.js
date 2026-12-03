@@ -19,7 +19,7 @@ export const LESSONS = [
       ["The two sides of a market imply 53% and 51%. What is the 4% above 100?", ["The book's margin", "The chance of a push", "A pricing error you can bet"], 0, "Implied chances always add to more than 100% at a sportsbook. The extra is the margin the book keeps."],
       ["What does the no-vig probability tell you?", ["Which side will win", "Iridium's own prediction", "The market's estimate of the chance, with the margin removed"], 2, "It comes from Pinnacle's prices, not from Iridium, and it is an estimate. It says how likely, never what will happen."]]},
   {id: "ev", title: "EV After Fees", sub: "What a price is worth on average",
-    body: () => ["Expected value (EV) is what a bet returns on average if it could be placed many times: the chance of winning times the profit, minus the chance of losing times the stake.",
+    body: () => ["Expected value (EV) is what a bet returns on average if it could be placed many times: the chance the bet wins times the profit, minus the chance of losing times the stake.",
       "Example: the no-vig chance is 50% and the price is +110. Per $100 staked: 0.50 × $110 minus 0.50 × $100 = +$5, which is +5% EV. At +100 the same bet is worth exactly $0.",
       "Fees come out first. A prediction-market contract that pays $1 and costs $0.50 with a $0.02 fee really costs $0.52. Iridium works out EV after fees, and shows no stake when a fee is unknown."],
     quiz: [
@@ -36,10 +36,10 @@ export const LESSONS = [
       ["You beat the close on a bet and it lost. What should you conclude?", ["The method is broken", "The closing line was wrong", "Nothing from one bet: CLV is judged over many"], 2, "A bet with a 43% chance loses 57% of the time. One result says almost nothing; a few hundred start to."]]},
   {id: "kelly", title: "Kelly Sizing", sub: "How much an edge justifies",
     body: () => ["Kelly sizing answers one question: how much of the bankroll does this edge justify? A bigger edge gives a bigger stake. No edge gives no stake.",
-      "Full Kelly is the chance of winning times the net odds, minus the chance of losing, all divided by the net odds. At even money with a 55% chance: (0.55 × 1 minus 0.45) ÷ 1 = 10% of bankroll.",
+      "Full Kelly is the chance the bet wins times the net odds, minus the chance of losing, all divided by the net odds. At even money with a 55% chance: (0.55 × 1 minus 0.45) ÷ 1 = 10% of bankroll.",
       `Full Kelly assumes the 55% is exactly right, and it never is. So Iridium stakes a fraction of it (this desk uses ${kellyX()}), caps any one bet and fits it under your exposure limits. At or below the no-vig price the stake is zero.`],
     quiz: [
-      ["Even money, and a 55% chance of winning. What is the full Kelly stake?", ["55% of bankroll", "5% of bankroll", "10% of bankroll"], 2, "(0.55 × 1 minus 0.45) ÷ 1 = 0.10. The edge is 10 points on an even-money price, so full Kelly is 10%."],
+      ["Even money, and a 55% chance the bet wins. What is the full Kelly stake?", ["55% of bankroll", "5% of bankroll", "10% of bankroll"], 2, "(0.55 × 1 minus 0.45) ÷ 1 = 0.10. The edge is 10 points on an even-money price, so full Kelly is 10%."],
       ["Full Kelly says 10% of bankroll. What does quarter Kelly stake?", ["2.5%", "40%", "7.5%"], 0, "A quarter of 10% is 2.5%. A fraction gives up some growth for much smaller swings, and forgives an estimate that is a little off."],
       ["The best price you can get is exactly the no-vig price. What stake does Kelly give?", ["One unit", "Zero", "The max bet"], 1, "With no edge the formula gives zero. That is why Iridium shows no stake at or below the no-vig price."]]},
 ];

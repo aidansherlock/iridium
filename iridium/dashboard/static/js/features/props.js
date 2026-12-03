@@ -75,7 +75,7 @@ const ruleChip = b => `<button type="button" class="chip rulechip${b.rule_known 
 
 function hitLine(r) {
   if (!r.hit) return `<div class="pbhit muted small" data-part="hit-note">Hit rate not shown: ${esc(r.hit_note || "no game log")}</div>`;
-  const strip = (r.hit.strip || []).map(g => `<i class="${g.hit === true ? "h" : (g.hit === false ? "m" : "p")}" title="${esc(g.date)}: ${g.value}"></i>`).join("");
+  const strip = (r.hit.strip || []).map(g => `<i class="${g.hit === true ? "h" : (g.hit === false ? "m" : "p")}" title="${esc(g.date)}: ${esc(g.value)}"></i>`).join("");
   return `<div class="pbhit small"><span class="muted">${r.line != null ? `Over ${r.line}` : `${r.threshold || 1}+`}</span> L5 ${hitRate(r.hit.L5)} · L10 ${hitRate(r.hit.L10)} · L20 ${hitRate(r.hit.L20)}${r.hit.season ? ` · Season ${hitRate(r.hit.season)}` : ""}
     <span class="strip" aria-label="Game by game against the line, oldest first">${strip}</span></div>`;
 }
@@ -119,7 +119,7 @@ function gradesHtml(b) {
   return `<div class="tblwrap"><table class="tbl compact pbt"><thead><tr><th>Player</th><th>Proposition</th><th>Venue</th><th>Result</th><th>Value</th><th>Rule</th><th>Note</th></tr></thead><tbody>
     ${b.grades.map(g => `<tr data-grade="${esc(g.grade)}"><td>${esc(g.player)}</td><td>${esc(g.stat)} ${esc(g.op)} ${g.k}</td><td>${esc(g.venue)}${g.contract_id ? ` <span class="muted small">${esc(g.contract_id)}</span>` : ""}</td>
       <td><span class="chip ${GRADE_CLS[g.grade] || ""}">${esc(g.grade === "fair_price" ? "fair price" : g.grade)}</span></td>
-      <td>${g.graded_value == null ? "N/A" : g.graded_value}${g.source ? ` <span class="muted small">${esc(g.source)} v${g.value_version ?? "?"}${g.versions > 1 ? ` of ${g.versions}` : ""}</span>` : ""}</td>
+      <td>${g.graded_value == null ? "N/A" : esc(g.graded_value)}${g.source ? ` <span class="muted small">${esc(g.source)} v${esc(g.value_version ?? "?")}${g.versions > 1 ? ` of ${g.versions}` : ""}</span>` : ""}</td>
       <td>${ruleChip({rule_id: g.rule_id, rule_known: !/sportsbook|exchange|:any$/.test(g.rule_id || "")})}</td><td class="small">${esc(g.note || "")}</td></tr>`).join("")}</tbody></table></div>`;
 }
 function betsHtml(b) {

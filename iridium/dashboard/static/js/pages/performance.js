@@ -37,10 +37,12 @@ export function renderPerformance(root) {
   roveTabs(root);
 }
 const EXTRA_URL = {model: "/api/calibration", execution: "/api/execution", portfolio: "/api/portfolio"};
+const asking = new Set();
 function extraScope(scope, d) {
   const key = `${scope}:${d.environment}:${P.sport}`;
   const x = P.extra[key];
-  if (!x) { api(`${EXTRA_URL[scope]}?environment=${esc(d.environment)}${P.sport ? "&sport=" + P.sport : ""}`).then(r => { P.extra[key] = r; emit(); }).catch(e => { P.extra[key] = {error: e.message}; emit(); }); return skel.page(skel.tiles(4, "") + skel.rows(5)); }
+  if (!x) { if (!asking.has(key)) { asking.add(key); api(`${EXTRA_URL[scope]}?environment=${encodeURIComponent(d.environment)}${P.sport ? "&sport=" + P.sport : ""}`).then(r => { P.extra[key] = r; }).catch(e => { P.extra[key] = {error: e.message}; }).finally(() => { asking.delete(key); emit(); }); }   // one request per scope: a redraw while it is on the way does not send another
+    return skel.page(skel.tiles(4, "") + skel.rows(5)); }
   if (x.error) return errorBox(x.error, "pf.reload");
   if (scope === "model") return modelScope(x);
   if (scope === "execution") return executionScope(x);

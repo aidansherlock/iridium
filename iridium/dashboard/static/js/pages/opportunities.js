@@ -6,6 +6,7 @@
 // phones) with the same structure for every selection: summary, then Prices / Evidence / Risk / History.
 // Filters, the selection, the open section and the list's scroll position survive every selection change and re-render.
 // ============================================================================
+import {ELIG_WHY} from "../core.js";
 import {S, esc, act, pct, signed, pts, money, amer, fmtPt, mktLabel, when, clock, stamp, ageText, units, titleCase, crest, abbr, SPORT_NAMES, ELIG_LABEL, FAM, sigType, T, drawer, modal, closeBtn, closeDialogs, inLeague, evOf, noScan, leagueEmpty, demoBanner, degradedBanner, rescanBanner, on, emit, bookName, bookShort, myBooks, hrefTo, go, stateOf, degraded, toast, announce, prefs, setPref, copyBtn, ago, kellyX, maxBetPct, REASON_SHORT, setFocus as setFocusCore, ptsH, scopeOf, lastObserved} from "../core.js";
 import {minus, tzName} from "../core.js";
 import {api, boardUrl} from "../core.js";
@@ -86,7 +87,7 @@ const ageCellFull = p => { const o = p.current?.offer, v = p.best_venue; if (!v)
 const ageCell = (p, compact = false) => { const o = p.current?.offer; const v = p.best_venue; if (!v) return `<span class="muted">N/A</span>`; const st = o ? o.status : v.quote_status;
   const chip = `<span class="age ${esc(st)}"><i></i>${o && o.verified_age_min != null ? esc(ageText(o.verified_age_min)) : (v.verified_age_min != null ? esc(ageText(v.verified_age_min)) : "N/A")}${compact ? " · " + esc(st) : ""}</span>`;
   return compact ? chip : chip + `<span class="sub">${esc(st)}${o ? " · limit " + Math.round(o.stale_after_min) + " min" : ""}</span>`; };
-const eligChip = p => { if (degraded() && stateOf(p) !== "research_only") return `<span class="elig unverified">Status Unknown</span><span class="sub">refresh failed</span>`; const now = stateOf(p); const was = p.current && p.current.changed ? `<span class="sub">was ${esc(ELIG_LABEL[p.eligibility] || p.eligibility)}</span>` : ""; return `<span class="elig ${esc(now)}">${esc(ELIG_LABEL[now] || now)}</span>${was}`; };
+const eligChip = p => { if (degraded() && stateOf(p) !== "research_only") return `<span class="elig unverified">Status Unknown</span><span class="sub">refresh failed</span>`; const now = stateOf(p); const was = p.current && p.current.changed ? `<span class="sub">was ${esc(ELIG_LABEL[p.eligibility] || p.eligibility)}</span>` : ""; return `<span class="elig ${esc(now)}" title="${esc(ELIG_WHY[now] || "")}">${esc(ELIG_LABEL[now] || now)}</span>${was}`; };
 const srcName = p => p.fair_source === "pinnacle" ? "Pinnacle" : titleCase(String(p.fair_source || "").replace("_", " ")) + " Books";
 
 // ---- status, portfolio, warnings: the full strip on desktop; a concise strip plus an expandable summary on phones
@@ -167,7 +168,7 @@ function table(ps, compact) {
     const evc = `<td class="num ${evCls}" data-cell><b>${p.best_venue ? minus(evPct(p.ev)) : "Unavailable"}</b><span class="sub">${p.best_venue ? "edge " + minus(ptsH(p.edge)) : needs}</span></td>`;
     const cells = compact
       ? `${contractCell(p, true)}<td data-cell>${priceCell(p, true)}</td><td class="num ${evCls}" data-cell><b>${p.best_venue ? minus(evPct(p.ev)) : "Unavailable"}</b><span class="sub" style="color:var(--t2)">${noStake(p) ? "no stake" : "stake " + stakeTxt(p.stake)}</span></td><td>${eligChip(p)}</td>`
-      : `${O.cols.tier ? `<td><span class="tier ${p.tier}">${p.tier}</span></td>` : ""}${contractCell(p, false)}${venueCell(p)}${quoteCell(p)}${showSize ? sizeCell(p) : ""}<td class="num"><b>${pct(p.fair_prob)}</b><span class="sub">${esc(srcName(p))}</span></td>${evc}${stakeCellFull(p)}${ageCellFull(p)}${O.cols.move ? `<td class="num"><span class="score sm ${p.psr >= 85 ? "EXCEPTIONAL" : (p.psr >= 80 ? "ELITE" : (p.psr >= 65 ? "STRONG" : ""))}">${p.psr.toFixed(0)}</span></td>` : ""}<td class="st">${slot("opp.row", p)}${eligChip(p)}${noStake(p) && p.best_venue && needs && (p.current?.reasons || p.reason_codes || []).includes("nonpositive_net_ev") ? `<span class="sub why">${needs}</span>` : ""}</td>`;
+      : `${O.cols.tier ? `<td><span class="tier ${esc(p.tier)}">${esc(p.tier)}</span></td>` : ""}${contractCell(p, false)}${venueCell(p)}${quoteCell(p)}${showSize ? sizeCell(p) : ""}<td class="num"><b>${pct(p.fair_prob)}</b><span class="sub">${esc(srcName(p))}</span></td>${evc}${stakeCellFull(p)}${ageCellFull(p)}${O.cols.move ? `<td class="num"><span class="score sm ${p.psr >= 85 ? "EXCEPTIONAL" : (p.psr >= 80 ? "ELITE" : (p.psr >= 65 ? "STRONG" : ""))}">${p.psr.toFixed(0)}</span></td>` : ""}<td class="st">${slot("opp.row", p)}${eligChip(p)}${noStake(p) && p.best_venue && needs && (p.current?.reasons || p.reason_codes || []).includes("nonpositive_net_ev") ? `<span class="sub why">${needs}</span>` : ""}</td>`;
     // the row stays a click target and keeps programmatic focus (tabindex -1); the keyboard's stop is the disclosure button in its first cell
     return `<tr class="clickable ${sel ? "sel" : ""}" tabindex="-1" data-key="${esc(p.selection_key)}" aria-selected="${sel}" ${act("opp.open", p.selection_key)}>${cells}</tr>`;
   };

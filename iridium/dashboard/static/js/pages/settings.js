@@ -159,9 +159,10 @@ function estimateHtml(saved) {
 }
 async function loadEstimate(saved) {
   const key = saved.sports.join(",") + "|" + saved.mode;
-  if (ST.estimate && ST.estimateKey === key) return;
+  if ((ST.estimate && ST.estimateKey === key) || ST.estimateAsking === key) return;      // one request per choice of leagues, even when the page is redrawn before the answer
+  ST.estimateAsking = key;
   try { ST.estimate = await api(`/api/scan/estimate?sports=${encodeURIComponent(saved.sports.join(","))}${saved.mode ? "&mode=" + saved.mode : ""}`); } catch (e) { ST.estimate = {error: e.message}; }
-  ST.estimateKey = key; const el = document.getElementById("scan-estimate"); if (el) el.innerHTML = estimateHtml(saved);
+  ST.estimateKey = key; ST.estimateAsking = null; const el = document.getElementById("scan-estimate"); if (el) el.innerHTML = estimateHtml(saved);
 }
 on("st.notifyWatches", async (a, el) => { const v = el.checked; if (await optimistic(() => {}, () => post("/api/settings", {notify_watches: v}), () => { el.checked = !v; }, "The alert setting")) { await loadStatus(); toast(v ? "Watch alerts on." : "Watch alerts off."); } });
 on("st.backup", async () => { const r = await post("/api/backup"); toast(`Backup written: ${r.path} (schema v${r.schema_version})`); });
@@ -256,7 +257,7 @@ export function openSetup() {
         <label class="switch" style="grid-column:1/-1"><input type="checkbox" name="beginner_mode" ${u.beginner_mode !== false ? "checked" : ""}>Show "?" definitions next to metric names</label>
       </div></details>
       <div class="setup-actions" style="grid-column:1/-1">${firstRun ? `<button type="button" class="btn ghost" ${act("st.exploreDefaults")}>Explore Desk With US Defaults</button>` : `<button type="button" class="btn ghost" ${act("modal.close")}>Cancel</button>`}<button class="btn">${firstRun ? "Save &amp; Open Opportunities" : "Save"}</button></div>
-    </form>`, "narrow", "Settings");
+    </form>`, "narrow", firstRun ? "Welcome To Iridium" : "Settings");
 }
 const customPreset = () => { const r = document.querySelector('input[name="venue_preset"][value="custom"]'); if (r) r.checked = true; const d = document.querySelector(".setup-advanced"); if (d) d.open = true; };
 on("st.preset", (a, el) => { if (el.value === "custom") customPreset(); });

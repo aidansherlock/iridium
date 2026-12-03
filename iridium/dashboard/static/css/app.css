@@ -1556,3 +1556,14 @@ a.brand svg{transition:transform .2s cubic-bezier(.22,1,.36,1)} a.brand:hover sv
    3.85 s). Its first paint used to land on the dissolve's first frame and hold it for about a quarter of a second. */
 @keyframes irPre{to{opacity:.01}}
 body:has(#intro.run:not(.out)) .app{animation:irPre .01s linear 3.4s forwards}
+/* ---- 3 December 2026, rollout audit: on a touch screen every control is at least 44px to press (WCAG 2.5.8 asks for 24).
+   The small "?" definition buttons keep their size and get a wider press area instead, so no label moves. */
+@media (pointer:coarse){
+  .btn,.topbtn,button.league,select,input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not(.sr-only),.seg button,a.mbrand{min-height:44px}
+  .topbtn,a.mbrand,.btn.link,.seg button{min-width:44px}
+  a.mbrand{display:inline-flex;align-items:center;justify-content:center}
+  summary{padding-block:13px}
+  button.def{position:relative} button.def::after{content:"";position:absolute;inset:-10px}
+}
+/* Dimmed is still readable: a league with no games and a quiet calendar day keep 4.5:1 against the page. */
+.league.off{opacity:.72} .day.quiet{opacity:.78}
