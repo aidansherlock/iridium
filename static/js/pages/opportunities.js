@@ -17,7 +17,7 @@ import {oddsChart} from "../charts.js";
 import {mountLens, selText, playable, actionable, priceRow, copyPriceText} from "../lens.js";
 import {sincePanel, flashChanged} from "../since.js";
 
-const O = {filter: "eligible", sort: "ev", dir: -1, open: null, pendingRefresh: false, q: "", market: "", venue: "", cols: {tier: false, move: false}, views: [], lensW: Number(prefs().lensW) || 40, rendered: false, capRows: false};
+const O = {filter: "watch", sort: "ev", dir: -1, open: null, pendingRefresh: false, q: "", market: "", venue: "", cols: {tier: false, move: false}, views: [], lensW: Number(prefs().lensW) || 40, rendered: false, capRows: false};
 try { const saved = JSON.parse(localStorage.getItem("iridium.opp") || "{}"); Object.assign(O, {cols: saved.cols || O.cols, views: saved.views || []}); } catch (e) {}
 const persist = () => { try { localStorage.setItem("iridium.opp", JSON.stringify({cols: O.cols, views: O.views})); } catch (e) {} };
 const isMobile = () => window.matchMedia("(max-width: 1023px)").matches;
