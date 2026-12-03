@@ -170,3 +170,15 @@ def test_it_needs_the_session_token_like_every_other_change(desk):
         assert asked == [GOOD] and env.exists()
     finally:
         srv.shutdown()
+
+
+def test_clear_key_removes_it_from_the_file_and_the_running_app_and_nothing_else(desk):
+    _app, c, s, env, asked = desk
+    env.write_text("BANKROLL=2500\n", encoding="utf-8")
+    assert c.post("/api/key", json={"key": GOOD}).status_code == 200 and s.live_possible
+    r = c.post("/api/key/clear", json={})
+    assert r.status_code == 200 and r.json()["live_possible"] is False and r.json()["mode"] == "demo"
+    assert env.read_text(encoding="utf-8") == "BANKROLL=2500\nODDS_API_KEY=\n"       # the other line stays; the key is gone
+    assert not s.live_possible and c.get("/api/status").json()["live_possible"] is False
+    assert asked == [GOOD]                                      # clearing never contacts the provider
+    assert GOOD not in r.text

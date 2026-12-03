@@ -118,3 +118,16 @@ def register(app: Any) -> None:
                 app.store.meta_set(name, str(val))
         return {"ok": True, "live_possible": True, "mode": app.settings.mode(), "credits_remaining": res.get("remaining"), "saved_to": env_path().name,
                 "note": "Checked with The Odds API and saved on this computer. The next scan can be live."}
+
+    @app.route("POST", "/api/key/clear")
+    def clear_key(params, q, body):
+        """Remove the saved Odds API key from .env on this computer and from this running app. The desk goes back to demo
+        data. Nothing recorded is touched, and the provider is not contacted."""
+        try:
+            write_env(env_path(), "")
+        except OSError as e:
+            raise HTTPError(500, f"The settings file could not be written ({e.__class__.__name__}). The key is still saved.")
+        os.environ["ODDS_API_KEY"] = ""
+        app.settings.odds_api_key = ""
+        return {"ok": True, "live_possible": app.settings.live_possible, "mode": app.settings.mode(),
+                "note": "The key was removed from this computer. Scans use demo data until a key is saved again."}
