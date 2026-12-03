@@ -72,7 +72,11 @@ function play(el) {
   cleanup();
   const reduced = reducedMotion();                   // Settings > Motion: Full (the default) plays it; Reduced, or System on a reduced-motion machine, shows the still
   const glow = el.querySelector(".glow"), stage = el.querySelector(".stage");
-  el.classList.remove("run", "out", "paused", "still"); el.removeAttribute("aria-hidden");
+  // The mark is already running from the inline start (first paint, before this module arrives). Taking .run off and putting it back restarts the clock, which is the hitch on a slow open. Replay does not set the flag, so it still starts clean.
+  const live = window.__irIntroGo === true;
+  window.__irIntroGo = false;
+  if (!live) el.classList.remove("run", "out", "paused", "still");
+  el.removeAttribute("aria-hidden");
   for (const id of ["app", "bottom-nav"]) document.getElementById(id)?.setAttribute("inert", "");
   let skip = el.querySelector("#intro-skip") || el.querySelector(".skip:not(#intro-sound)");
   if (!skip) { skip = document.createElement("button"); skip.type = "button"; skip.className = "skip"; skip.textContent = "Skip"; skip.setAttribute("aria-label", "Skip the intro"); el.appendChild(skip); }
@@ -105,14 +109,16 @@ function play(el) {
       skip.focus({preventScroll: true});
       return;
     }
-    // reset: every keyframe, the point of light's included, restarts when .run is applied
-    void el.offsetWidth;
-    el.classList.add("run");
+    // reset: every keyframe, the point of light's included, restarts when .run is applied. A reveal that began at first paint keeps the clock it already has.
+    if (!live) { void el.offsetWidth; el.classList.add("run"); }
     if (cue) { try { cue.currentTime = CUE_LEAD; } catch (e) {} cuePlay(); }                 // the cue and the keyframes start together
-    glow.addEventListener("animationend", () => end(el, true), {once: true});   // the glow is the last keyframe to finish: it includes the hold
+    const finish = () => end(el, true);
+    glow.addEventListener("animationend", finish, {once: true});   // the glow is the last keyframe to finish: it includes the hold
+    if (live && typeof glow.getAnimations === "function") { const anims = glow.getAnimations(); if (anims.length && anims.every(a => a.playState === "finished")) finish(); }   // the modules arrived after the reveal had already ended
     state.recoveryLeft = RECOVERY; armRecovery(el);
     skip.focus({preventScroll: true});
   };
+  if (live && !reduced) { start(); return; }   // the clock is already running; attaching the end must not wait out the font timeout
   const ready = document.fonts && document.fonts.ready ? Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 300))]) : Promise.resolve();
   ready.then(() => { if (!state) return; state.raf = requestAnimationFrame(() => { state.raf = requestAnimationFrame(start); }); });
 }

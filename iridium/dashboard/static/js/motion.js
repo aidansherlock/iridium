@@ -9,6 +9,7 @@
 // ============================================================================
 
 import {createFlow} from "./flow.js";
+import {prefs, setPref} from "./core.js";
 
 const root = document.documentElement;
 const motionOn = () => root.dataset.motion === "full";
@@ -25,12 +26,29 @@ const visible = el => !!el && el.getClientRects().length > 0;
 // middle, so the hues stay apart. With Motion on, flow.js draws that same light on a canvas and lets a slow current carry its shape
 // (html.flowing hides the still layers while it does); where WebGL is missing, the sources drift as rigid layers instead.
 let ambient = [], flow, flowTried = false;
+const lightHeld = () => prefs().ambient === "off";      // Settings > Display > Background Light (the top bar button was taken out on 2 December 2026, owner)
+function paintLightButton() {
+  const b = document.getElementById("ambient-pause");
+  if (!b) return;
+  const off = lightHeld();
+  b.setAttribute("aria-pressed", off ? "true" : "false");
+  b.textContent = off ? "Play light" : "Pause light";
+}
+paintLightButton();
+document.getElementById("ambient-pause")?.addEventListener("click", () => { setPref("ambient", lightHeld() ? "on" : "off"); paintLightButton(); syncAmbient(); });
 function syncAmbient() {
   for (const a of ambient) a.cancel();
   ambient = [];
-  if (!flowTried) { flowTried = true; try { flow = createFlow(); } catch (e) { flow = null; } }
-  if (flow) { if (motionOn()) flow.play(); else flow.pause(); root.classList.toggle("flowing", motionOn()); return; }
-  if (!motionOn()) return;
+  if (!flowTried) { flowTried = true; try { flow = createFlow(); } catch (e) { flow = null; } if (flow) flow.ready.then(ok => { if (!ok) flow = null; syncAmbient(); }); }
+  if (flow) {
+    if (motionOn() && !lightHeld()) {
+      if (!document.querySelector("#intro:not(.out)")) flow.play();      // the opening mark covers the whole page: the light holds its first frame under it and moves as the mark dissolves, so the two never share a frame
+      // two frames of the still picture, drawn while the canvas is invisible, then the fade. Showing it on the same turn as the context was created flashed an empty black buffer and the field appeared to hitch as it started.
+      flow.ready.then(ok => ok && requestAnimationFrame(() => requestAnimationFrame(() => { if (flow && motionOn() && !lightHeld()) root.classList.add("flowing"); })));
+    } else { flow.pause(); root.classList.remove("flowing"); }
+    return;
+  }
+  if (!motionOn() || lightHeld()) return;
   const drift = (el, path, ms) => el.animate(path.map(([at, x, y, s]) => ({offset: at, transform: `translate(${x}vw,${y}vh) scale(${s})`, easing: "ease-in-out"})), {pseudoElement: "::before", duration: ms, iterations: Infinity});
   try {
     ambient = [
@@ -51,12 +69,14 @@ document.addEventListener("click", e => {
 }, true);
 /** Where the light's current is, in seconds at its own pace (null without the canvas). For the checks in docs/qa/motion. */
 export const lightClock = () => (flow ? flow.clock : null);
-/** `ready` resolves when the reveal has left. The light starts moving only then: the reveal covers it until that moment, and creating
- *  the canvas's graphics context can take a moment on some machines, which must never sit in front of the first paint. */
+/** `ready` defaults to already settled. The still light is CSS, so it is on screen before any script. The canvas is built on the
+ *  next frame: creating the graphics context can take a moment, and that must not sit in front of the first paint. It then fades
+ *  in over the still picture, already moving, including during the reveal. Waiting until the reveal had left left a black plate up
+ *  for the whole load and a hitch when the field finally started. */
 export function initMotion(ready = Promise.resolve()) {
   let lit = false;
-  new MutationObserver(() => { if (lit) syncAmbient(); if (!motionOn()) settle(); }).observe(root, {attributes: true, attributeFilter: ["data-motion"]});   // Settings > Motion
-  ready.then(() => setTimeout(() => { lit = true; syncAmbient(); }, 0));
+  new MutationObserver(() => { if (lit) syncAmbient(); if (!motionOn()) settle(); }).observe(root, {attributes: true, attributeFilter: ["data-motion", "data-light"]});   // Settings > Motion
+  ready.then(() => requestAnimationFrame(() => { lit = true; syncAmbient(); const intro = document.getElementById("intro"); if (intro) new MutationObserver(syncAmbient).observe(intro, {attributes: true, attributeFilter: ["class"]}); }));
   const page = document.getElementById("page");
   new MutationObserver(queueEdges).observe(page, {childList: true, subtree: true});
   new ResizeObserver(queueEdges).observe(page);
@@ -163,7 +183,31 @@ function units(el, out = []) {
   for (const c of el.children) { if (c.matches(".home, .hgrid, .grid")) units(c, out); else if (c.offsetParent !== null) out.push(c); }
   return out;
 }
-function lift(el, delay) { el.classList.remove("rv-wait"); el.animate(LIFT, {duration: 320, delay, easing: OUT, fill: "backwards"}); }
+// Inside a surface, every row and box rises too, one after another just behind the surface itself (owner, 2 December 2026:
+// every element arrives in motion). Only the outermost of nested pieces moves, so nothing fades twice, and a long table stops
+// after ROWS rows: the rest are there with the card.
+const RISE = [{opacity: 0, transform: "translateY(9px)"}, {opacity: 1, transform: "none"}];
+const PIECES = "tbody tr, .hrow, .tile, .erow, .lrow, .book, .cell, .tier, a.game, li, dl > div, h2, .btn, .chip, .seg, label.f";
+const ROWS = 28;
+function rise(el, delay) { el.animate(RISE, {duration: 300, delay, easing: OUT, fill: "backwards"}); }
+function riseInside(u, base) {
+  let k = 0;
+  for (const r of u.querySelectorAll(PIECES)) {
+    if (k >= ROWS) break;
+    const outer = r.parentElement && r.parentElement.closest(PIECES);
+    if ((outer && u.contains(outer) && outer !== u) || r.offsetParent === null) continue;
+    rise(r, base + 80 + k++ * 20);
+  }
+}
+/** The frame around the page: on the first arrival the navigation and the top bar's controls rise in; the league strip does on every arrival. */
+let framed = false;
+function riseFrame() {
+  const sel = framed ? "#league-bar > *" : "nav.side a.item, .bottom a, header.top > *:not(#page-title), #league-bar > *";
+  framed = true;
+  let k = 0;
+  for (const r of document.querySelectorAll(sel)) if (r.offsetParent !== null) rise(r, Math.min(k++, 16) * 24);
+}
+function lift(el, delay) { el.classList.remove("rv-wait"); el.animate(LIFT, {duration: 320, delay, easing: OUT, fill: "backwards"}); riseInside(el, delay); }
 /** The page title sweeps in left to right. `delay` holds it back until the destination lands. */
 export function sweepTitle(delay = 0) {
   const h = document.getElementById("page-title");
@@ -189,6 +233,7 @@ export function arrive(page) {
       else lift(e.target, 0);
     }
   }, {rootMargin: "0px 0px -8% 0px"});
+  riseFrame();
   let n = 0;
   for (const u of units(page)) {
     if (u.getBoundingClientRect().top < window.innerHeight * 0.92) lift(u, Math.min(n++, 7) * 30);          // the first card starts with the page; the last waits 210 ms, not 550

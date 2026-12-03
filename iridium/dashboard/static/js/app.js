@@ -212,7 +212,7 @@ onRoute(r => { if (lastPage !== null) scrollMemo[lastPage] = window.scrollY;
   if (lead && !detail) sweepTitle(lead);
 });
 const parseRoute = () => S.route;
-function land(r, moved, detail) { holding = false;
+function land(r, moved, detail) { holding = false; const first = lastPage === null;      // the first paint arrives in motion too
   closeDialogs(); renderPage(); renderDock();
   const key = routeKey(r); const back = scrollMemo[key] != null && !r.params.open && !r.params.sel && key !== lastPage;
   if (back) { pendingScroll = {y: scrollMemo[key], tries: 0}; restoreScroll(); } else if (key !== lastPage) { pendingScroll = null; window.scrollTo({top: 0}); }   // a tab or filter change on the same page keeps its place
@@ -222,7 +222,7 @@ function land(r, moved, detail) { holding = false;
   lastPage = key;
   const page = document.getElementById("page");
   returnFocus(page);
-  if (moved && !detail) arrive(page); }
+  if (moved && !detail) arrive(page); else if (first) introDone().then(() => arrive(page)); }      // the first rise waits for the opening mark to leave: the two playing together made the mark stutter
 onChange(restoreScroll);
 
 // ------------------------------------------------------------------ shown at once, re-read behind the page
@@ -295,7 +295,7 @@ document.addEventListener("visibilitychange", cameBack); addEventListener("focus
 })();
 
 (async function boot() {
-  initMotion(introDone());
+  initMotion();   /* the light starts with the page, behind the reveal; waiting for the reveal left it black, then late, then a hitch when it moved */
   quietUnavailable();
   maybeIntro();
   route();

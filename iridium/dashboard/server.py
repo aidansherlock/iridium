@@ -429,12 +429,13 @@ def max_body(path: str) -> int:
     """The largest body, in bytes, a request to `path` may carry."""
     return AUTOPSY_MAX_BODY if path == "/api/autopsy/import" else MAX_BODY
 # Sent with every response. The API is for this page only: nothing else may embed it, sniff it into another type, or frame it.
-HARDENING = {"X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer", "Cross-Origin-Resource-Policy": "same-origin"}
-# The pages run only their own module scripts; no inline script, no eval, no plugin, no outside connection. Styles may be inline
-# (templates carry style attributes) and images may come from https hosts (team crests) or data: (the tab icon).
-CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; media-src 'self'; "
+HARDENING = {"X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer", "Cross-Origin-Resource-Policy": "same-origin",
+             "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()"}
+# The pages run only their own module scripts, plus one hashed boot script in the desk shell. No unsafe-inline script, no eval,
+# no plugin, no outside connection. Styles may be inline (templates carry style attributes) and images may come from https hosts
+# (team crests) or data: (the tab icon). The hash is the boot script in static/index.html; the security test recomputes it.
+CSP = ("default-src 'self'; script-src 'self' 'sha256-y6K2X7AYmNOzq+pW95mjBTOngsfq6Tab1TiMURbENgc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; media-src 'self'; "
        "connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
-
 
 # A return path is one of these, or it is dropped. Nothing with a scheme, a host, or an encoding is a destination.
 _NEXT = {"/": "/", "/desk": "/desk", "/desk/": "/desk"}

@@ -89,11 +89,19 @@ def test_responses_carry_the_hardening_headers(site):
         assert h.get("x-content-type-options") == "nosniff", path
         assert h.get("cross-origin-resource-policy") == "same-origin", path
         assert h.get("x-frame-options") == "DENY" and h.get("referrer-policy") == "no-referrer", path
-    for path in ("/", "/overview"):
+        assert "camera=()" in h.get("permissions-policy", "") and "geolocation=()" in h.get("permissions-policy", ""), path
+    status_headers = call(port, "GET", "/api/status")[1]
+    assert status_headers.get("cache-control") == "no-store"
+    assert call(port, "GET", "/")[1].get("cache-control") == "no-store"
+    for path in ("/", "/overview", "/sign-in"):
         csp = call(port, "GET", path)[1].get("content-security-policy", "")
         directives = dict((d.strip().split(" ", 1) + [""])[:2] for d in csp.split(";") if d.strip())
-        assert directives.get("script-src") == "'self'" and directives.get("object-src") == "'none'" and directives.get("frame-ancestors") == "'none'", csp
+        script = directives.get("script-src", "")
+        assert script.startswith("'self'") and "unsafe-inline" not in script and "unsafe-eval" not in script, csp
+        assert directives.get("object-src") == "'none'" and directives.get("frame-ancestors") == "'none'", csp
         assert directives.get("default-src") == "'self'" and directives.get("base-uri") == "'none'" and directives.get("connect-src") == "'self'", csp
+        if path == "/":
+            assert "'sha256-" in script, csp
 
 
 def test_static_files_stay_inside_the_static_folder(site, tmp_path):
