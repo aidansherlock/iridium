@@ -1,0 +1,78 @@
+"""The landing page (/landing): every link leads somewhere, the worked example is the app's own arithmetic, and the copy
+keeps the house rules (no tout words, no em dash, no checkout, no colour or font of its own)."""
+import re
+from pathlib import Path
+
+from iridium.config import Settings
+from iridium.core import devig, ev, odds
+from iridium.dashboard.server import create_app
+
+STATIC = Path(__file__).resolve().parents[1] / "dashboard" / "static"
+HTML = (STATIC / "landing.html").read_text(encoding="utf-8")
+CSS = (STATIC / "css" / "landing.css").read_text(encoding="utf-8")
+JS = (STATIC / "js" / "landing.js").read_text(encoding="utf-8")
+TOUT = re.compile(r"guaranteed|sharp money|verified picks|winning|\blocks?\b|risk-free|make money", re.I)
+
+
+def get(app, path):
+    return app.handle("GET", path, {}, None)
+
+
+def body(app, path):
+    raw = get(app, path).raw
+    assert raw is not None, path
+    return raw.decode("utf-8")
+
+
+def test_the_route_serves_the_page_and_every_link_on_it_leads_somewhere(tmp_path):
+    app = create_app(Settings(db_path=tmp_path / "iridium.sqlite", contact_email=""))
+    page = body(app, "/landing")
+    assert "{{" not in page and "Beta contact: not configured" in page and "mailto:" not in page
+    ids = set(re.findall(r'\bid="([^"]+)"', page))
+    for href in set(re.findall(r'<a\b[^>]*\bhref="([^"]+)"', page)):
+        if href.startswith("#"):
+            assert href[1:] in ids, href
+        else:
+            assert get(app, href).status == 200, href
+    # the five tabs, in the bar and again in the phone menu; Investors is in the footer only
+    for label in ("How It Works", "Features", "Live Demo", "Plans", "FAQ"):
+        assert page.count(">%s</a>" % label) == 2, label
+    assert page.count(">Investors</a>") == 1 and 'href="/sign-in"' in page
+    with_contact = create_app(Settings(db_path=tmp_path / "b.sqlite", contact_email="beta@example.test"))
+    assert 'href="mailto:beta@example.test?subject=' in body(with_contact, "/landing")
+
+
+def test_the_worked_example_is_the_apps_own_arithmetic():
+    a, b = devig.devig([odds.american_to_implied(-120), odds.american_to_implied(102)])
+    assert (round(a * 100, 2), round(b * 100, 2)) == (52.57, 47.43)
+    fee = ev.kalshi_fee(0.49, 100)
+    assert fee == 1.75 == ev.kalshi_fee(0.51, 100)
+    assert round(52.57 - (49 + 1.75), 2) == 1.82 and round(52.57 - (51 + 1.75), 2) == -0.18 and round(53.40 - 50.75, 2) == 2.65
+    for figure in ("54.55%", "49.50%", "104.05%", "<b>52.57%</b>", "<b>47.43%</b>", "$1.75", "50.75¢", "<b>+1.82¢</b>", "<b>−0.18¢</b>", "+2.65 points"):
+        assert figure in HTML, figure
+    # the script's demo uses the same reference and the same fee rule
+    assert "REF = 52.57" in JS and "Math.ceil(0.07 * n * p * (1 - p) * 100 - 1e-9) / 100" in JS
+
+
+def test_the_copy_keeps_the_house_rules():
+    for name, text in (("landing.html", HTML), ("landing.js", JS), ("landing.css", CSS)):
+        assert not TOUT.findall(text), (name, TOUT.findall(text))
+        assert "—" not in text, name
+    # an exclamation point in anything a person reads: the page text, and the strings the script writes
+    assert "!" not in re.sub(r"<!--|<!doctype", "", HTML) and not [s for s in re.findall(r'"[^"\n]*"', JS) if "!" in s]
+    assert "Synthetic Demo Data" in HTML
+    assert "Iridium is an informational market-analytics tool. It does not place trades and does not provide financial, investment, or legal advice." in HTML
+    assert "<form" not in HTML and "checkout" not in JS.lower() and 'type="password"' not in HTML
+    # plan data lives in one object, and every plan button goes to the beta invite
+    assert JS.count("var PLANS = [") == 1 and all(p in JS for p in ('"Trace"', '"$0"', '"Alloy"', '"$25"', '"Core"', '"$50"', "First 50 seats $35/mo for 12 months."))
+    assert 'a.href = "#beta"' in JS
+
+
+def test_the_page_brings_no_colour_or_font_of_its_own_and_respects_reduced_motion():
+    raw = re.compile(r"#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(|@font-face|font-family\s*:")
+    assert not raw.findall(CSS), raw.findall(CSS)
+    for token in ("var(--acc3)", "var(--acc2)", "var(--volt)", "var(--volt-ink)", "var(--bg0)"):
+        assert token in CSS, token
+    assert "38s" in CSS and "31s" in CSS and "25s" in CSS
+    assert "@media (prefers-reduced-motion:reduce){ .lp-g,.lp-g i{animation:none !important}" in CSS
+    assert "<script src=\"/static/js/landing.js\" defer></script>" in HTML and HTML.count("<script") == 1     # no inline script: the CSP would refuse it

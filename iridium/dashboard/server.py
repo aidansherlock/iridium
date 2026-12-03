@@ -4,6 +4,7 @@ Python standard library (no web framework, no compiled dependencies).
 
 Endpoints (all JSON unless noted):
   GET  / and /desk             the local desk    GET /static/...   assets
+  GET  /landing                the landing page: synthetic demo, planned prices, no checkout
   GET  /sign-in                no account provider: the page does not start a session
   GET  /privacy /terms /risk /security    draft notices for the local desk
   GET  /api/status            mode, last scan, credits, ledger summary, user settings
@@ -384,6 +385,8 @@ class App:
         if method in ("GET", "HEAD") and notice in _NOTICES:
             title, paragraphs = _NOTICES[notice]
             return Response(raw=notice_document(title, paragraphs).encode("utf-8"), content_type=MIME[".html"], headers={"X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer"})
+        if method in ("GET", "HEAD") and path in ("/landing", "/landing/"):
+            return Response(raw=landing_page(self.settings).encode("utf-8"), content_type=MIME[".html"], headers={"X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer"})
         if method in ("GET", "HEAD") and path in ("/overview", "/overview/"):
             return Response(raw=overview_page(self.settings).encode("utf-8"), content_type=MIME[".html"], headers={"X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer"})
         if method in ("GET", "HEAD") and path.startswith("/static/"):
@@ -404,6 +407,18 @@ def overview_page(settings: Settings) -> str:
               if contact else '<p class="fine">Contact: not configured for this build (CONTACT_EMAIL is empty). Ask the person who gave you this link.</p>')
     page = (STATIC / "overview.html").read_text(encoding="utf-8")
     return page.replace("{{VERSION}}", html.escape(__version__)).replace("{{CONTACT_ACTION}}", action)
+
+
+def landing_page(settings: Settings) -> str:
+    """The landing page. Like the overview, its one contact action is a mailto built from CONTACT_EMAIL, or a sentence saying
+    there is none. It starts no session and takes no payment."""
+    import html
+    contact = (settings.contact_email or "").strip()
+    subject = urllib.parse.quote(f"Iridium {__version__}: beta invite")
+    action = (f'<a class="btn lp-big" href="mailto:{html.escape(contact)}?subject={subject}">Request a beta invite</a><p class="lp-fine">Opens your mail app addressed to {html.escape(contact)}. Nothing is sent until you send it.</p>'
+              if contact else '<p class="lp-fine">Beta contact: not configured for this build (CONTACT_EMAIL is empty). Ask the person who gave you this link.</p>')
+    page = (STATIC / "landing.html").read_text(encoding="utf-8")
+    return page.replace("{{VERSION}}", html.escape(__version__)).replace("{{BETA_ACTION}}", action)
 
 
 MAX_BODY = 1_000_000      # bytes; every request body is a small JSON document

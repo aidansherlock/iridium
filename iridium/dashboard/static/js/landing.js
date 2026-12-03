@@ -1,0 +1,153 @@
+// The landing page (/landing): a plain script, no module, no dependency. Everything on the page reads without it except the
+// two parts drawn from data below (the demo receipts and the plan cards). All figures here are synthetic.
+(function () {
+  "use strict";
+  var root = document.documentElement;
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+
+  // ---- Plans: the one place plan data lives. Prices are planned, nothing is charged, every button goes to the beta invite.
+  var PLANS = [
+    { name: "Trace", price: "$0", per: "", tag: "Beta", note: "Free while the beta runs.",
+      points: ["The desk in demo mode, on synthetic data", "The worked pricing walkthrough", "Your own sealed record of calls"] },
+    { name: "Alloy", price: "$25", per: "/mo", tag: "Core Desk", note: "Planned price.", lead: true,
+      points: ["The cross-venue board on live prices, under your own feed key", "Fee-adjusted cost and price receipts", "Closing-line value and calibration reports"] },
+    { name: "Core", price: "$50", per: "/mo", tag: "Full Desk", note: "First 50 seats $35/mo for 12 months.",
+      points: ["Everything in Alloy", "Execution analytics on your imported fills", "The maker limit plan and its guards"] }
+  ];
+  var plans = $("lp-plans");
+  if (plans) PLANS.forEach(function (p) {
+    var card = el("article", "lp-plan");
+    if (p.lead) card.setAttribute("data-lead", "");
+    card.appendChild(el("h3", "", p.name));
+    card.appendChild(el("p", "tag", p.tag));
+    var price = el("p", "amt", p.price);
+    if (p.per) price.appendChild(el("small", "", p.per));
+    card.appendChild(price);
+    card.appendChild(el("p", "note", p.note));
+    var ul = el("ul");
+    p.points.forEach(function (t) { ul.appendChild(el("li", "", t)); });
+    card.appendChild(ul);
+    var a = el("a", p.lead ? "btn lp-big" : "btn ghost lp-big", "Get Beta Access");
+    a.href = "#beta";
+    a.setAttribute("aria-label", "Get beta access: " + p.name);
+    card.appendChild(a);
+    plans.appendChild(card);
+  });
+
+  // ---- Demo: three synthetic contracts on one game. The reference is Pinnacle -120 / +102 with the margin removed (52.57%).
+  // The Kalshi fee is the venue's rule: 7% x contracts x price x (1 - price), rounded up to the cent, once per order.
+  var REF = 52.57, SIZE = 100;
+  function kalshiFee(cents, n) { var p = cents / 100; return Math.ceil(0.07 * n * p * (1 - p) * 100 - 1e-9) / 100; }
+  var CONTRACTS = [
+    { venue: "Kalshi", side: "Harbor City to win", ask: 49, depth: 240, fee: "kalshi" },
+    { venue: "Kalshi", side: "Harbor City to win, two cents later", ask: 51, depth: 410, fee: "kalshi" },
+    { venue: "Polymarket", side: "Harbor City to win", ask: 50, depth: 180, fee: null }
+  ];
+  function cents(x) { return x.toFixed(2) + "¢"; }
+  function signed(x) { return (x < 0 ? "−" : "+") + Math.abs(x).toFixed(2) + "¢"; }
+  var board = $("lp-board"), receipt = $("lp-receipt");
+  function show(i) {
+    var c = CONTRACTS[i];
+    Array.prototype.forEach.call(board.children, function (b, j) { b.setAttribute("aria-pressed", j === i ? "true" : "false"); });
+    receipt.textContent = "";
+    receipt.appendChild(el("h3", "", c.side));
+    receipt.appendChild(el("p", "v", c.venue + " · Yes · " + SIZE + " contracts · synthetic"));
+    var dl = el("dl");
+    function line(k, v, tot) { var w = el("div", tot ? "tot" : ""); w.style.display = "contents"; w.appendChild(el("dt", "", k)); w.appendChild(el("dd", "", v)); dl.appendChild(w); }
+    line("Venue price", cents(c.ask));
+    line("Pinnacle no-vig reference", REF.toFixed(2) + "%");
+    line("Depth at this price", c.depth + " contracts");
+    var status = el("p", "lp-status"), chip = el("span", "chip");
+    if (c.fee === "kalshi") {
+      var fee = kalshiFee(c.ask, SIZE), each = fee / SIZE * 100, cost = c.ask + each, gap = REF - cost;
+      line("Fee on the order", "$" + fee.toFixed(2) + " (" + cents(each) + " each)");
+      line("All-in cost", cents(cost), true);
+      line("Gap to reference after fees", signed(gap), true);
+      chip.setAttribute("data-s", gap > 0 ? "pass" : "fail");
+      chip.textContent = gap > 0 ? "Above cost after fees" : "Below cost after fees";
+      status.appendChild(chip);
+      status.appendChild(document.createTextNode(gap > 0 ? "The reference is above the all-in cost. This is a comparison, not a forecast." : "Before the fee the gap was " + signed(REF - c.ask) + ". The fee takes it below zero."));
+    } else {
+      line("Fee on the order", "Unknown");
+      line("All-in cost", "Unknown", true);
+      line("Gap to reference after fees", "Not computed", true);
+      chip.setAttribute("data-s", "unknown");
+      chip.textContent = "Not sized: fee unknown";
+      status.appendChild(chip);
+      status.appendChild(document.createTextNode("No fee rate is on record for this market. An unknown fee is never treated as zero."));
+    }
+    receipt.appendChild(dl);
+    receipt.appendChild(status);
+  }
+  if (board && receipt) {
+    CONTRACTS.forEach(function (c, i) {
+      var b = el("button", "lp-row");
+      b.type = "button";
+      b.appendChild(el("b", "", c.side));
+      b.appendChild(el("span", "p", c.ask + "¢"));
+      b.appendChild(el("span", "v", c.venue + " · reference " + REF.toFixed(2) + "%"));
+      b.addEventListener("click", function () { show(i); });
+      board.appendChild(b);
+    });
+    show(0);
+  }
+
+  // ---- Mobile menu
+  var menu = $("lp-menu"), drawer = $("lp-drawer");
+  function setMenu(open) { drawer.hidden = !open; menu.setAttribute("aria-expanded", open ? "true" : "false"); }
+  if (menu && drawer) {
+    menu.addEventListener("click", function () { setMenu(drawer.hidden); });
+    drawer.addEventListener("click", function (e) { if (e.target.closest("a")) setMenu(false); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !drawer.hidden) { setMenu(false); menu.focus(); } });
+    window.matchMedia("(min-width: 900px)").addEventListener("change", function (e) { if (e.matches) setMenu(false); });
+  }
+
+  // ---- Pause / resume the light. The choice is kept for the next visit.
+  var pause = $("lp-pause"), KEY = "iridium.landing.motion";
+  function setPaused(on) { root.classList.toggle("lp-paused", on); pause.setAttribute("aria-pressed", on ? "true" : "false"); pause.textContent = on ? "Resume motion" : "Pause motion"; }
+  if (pause) {
+    var saved = null;
+    try { saved = localStorage.getItem(KEY); } catch (e) {}
+    setPaused(saved === "paused");
+    pause.addEventListener("click", function () {
+      var on = !root.classList.contains("lp-paused");
+      setPaused(on);
+      try { localStorage.setItem(KEY, on ? "paused" : "running"); } catch (e) {}
+    });
+  }
+
+  // ---- Sign in lights up as the pointer comes near. One read and one write per frame; off for touch and for reduced motion.
+  var sign = document.querySelector(".lp-signin"), RANGE = 165;
+  if (sign && window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+    var px = 0, py = 0, queued = false, last = 0;
+    window.addEventListener("pointermove", function (e) {
+      px = e.clientX; py = e.clientY;
+      if (queued || reduce.matches) return;
+      queued = true;
+      requestAnimationFrame(function () {
+        queued = false;
+        var r = sign.getBoundingClientRect();
+        var dx = Math.max(r.left - px, 0, px - r.right), dy = Math.max(r.top - py, 0, py - r.bottom);
+        var n = Math.max(0, 1 - Math.hypot(dx, dy) / RANGE);
+        n = n * n * (3 - 2 * n);
+        if (n === 0 && last === 0) return;
+        last = n;
+        sign.style.setProperty("--near", n.toFixed(3));
+        sign.style.setProperty("--mx", ((px - r.left) / r.width * 100).toFixed(1) + "%");
+        sign.style.setProperty("--my", ((py - r.top) / r.height * 100).toFixed(1) + "%");
+      });
+    }, { passive: true });
+  }
+
+  // ---- Leaving for the sign-in page: the page fades for 140 ms on the same dark base, so nothing flashes.
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("a[data-leave]");
+    if (!a || reduce.matches || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    root.classList.add("lp-leave");
+    setTimeout(function () { location.href = a.href; }, 140);
+  });
+  window.addEventListener("pageshow", function () { root.classList.remove("lp-leave"); });
+})();
