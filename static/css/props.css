@@ -1,0 +1,31 @@
+/* The props board on a game's Lineups tab (js/features/props.js). Loaded with the board, so app.css stays untouched. */
+.pb h3{margin:16px 0 8px;font-size:var(--fs-14)}
+.pbsec{border-top:1px solid var(--line);padding:8px 0}
+.pbsec>summary{cursor:pointer;padding:4px 0}
+.pbrow{padding:10px 0;border-top:1px dashed var(--line);display:flex;flex-direction:column;gap:6px;min-width:0}
+.pbh{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.pbh .btn.link{margin-left:auto;padding:0}
+.pbt td{vertical-align:top}
+.pq{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.pq .clk{flex-basis:100%;color:var(--t3);font-size:var(--fs-11)}
+.age.unverified i{background:var(--t3)}
+.pbhit .strip{display:inline-flex;gap:2px;margin-left:8px;vertical-align:middle}
+.pbhit .strip i{width:6px;height:12px;border-radius:2px;background:var(--t3);display:inline-block}
+.pbhit .strip i.h{background:var(--good)} .pbhit .strip i.m{background:var(--bad)}
+.chip.rulechip{cursor:pointer}
+.chip.prot{border-color:var(--acc)}
+.pbmodel{padding:6px 8px;border:1px solid var(--line2);border-radius:var(--r1)}
+.pbhrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:4px 0}
+.pbhrow .spark{color:var(--acc);flex:none}
+.pbhrow .hstep{white-space:nowrap}
+.pbbet{padding:4px 0}
+.pbt .fee{display:block;margin-top:2px}
+/* a phone: each book is a block, each side a labelled line, so nothing is cut off and nothing scrolls sideways */
+@media (max-width:700px){
+  .pbt thead{display:none}
+  .pbt tr{display:block;padding:8px 0;border-top:1px solid var(--line)}
+  .pbt td{display:flex;gap:10px;align-items:flex-start;padding:3px 0;border:0;height:auto}
+  .pbt td::before{content:attr(data-label);flex:0 0 52px;color:var(--t3);font-size:var(--fs-11);text-transform:uppercase;letter-spacing:.04em;padding-top:2px}
+  .pbt td[data-label="Book"]{font-weight:600} .pbt td[data-label="Book"]::before{content:none}
+  .pq{gap:2px 6px}
+}

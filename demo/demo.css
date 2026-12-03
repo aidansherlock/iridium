@@ -1,0 +1,7 @@
+/* The banner that says this is the web demo. Site only: the app does not ship it. */
+.irdemo{position:fixed;z-index:9999;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:10px;background:color-mix(in srgb,var(--bg0) 92%,transparent);border:1px solid color-mix(in srgb,var(--t1) 22%,transparent);border-radius:999px;padding:6px 6px 6px 14px;font-size:var(--fs-13);font-weight:500;color:var(--t2);box-shadow:var(--card-shadow);backdrop-filter:blur(8px);max-width:calc(100vw - 32px);white-space:nowrap}
+.irdemo b{color:var(--t1);font-weight:600}
+.irdemo .dot{width:8px;height:8px;border-radius:50%;background:var(--warn);flex:none}
+.irdemo a{background:var(--t1);color:var(--bg0);text-decoration:none;font-weight:600;border-radius:999px;padding:8px 14px}
+.irdemo a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (max-width:760px){.irdemo{bottom:calc(76px + env(safe-area-inset-bottom,0px));font-size:var(--fs-12)} .irdemo .long{display:none}}
