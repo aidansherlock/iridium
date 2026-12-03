@@ -9,44 +9,44 @@ html.lp-leave body{opacity:0}
 .lp-skip{position:absolute;left:12px;top:-60px;z-index:30;padding:12px 16px;border-radius:var(--r1);background:var(--bg2);color:var(--t1)}
 .lp-skip:focus{top:12px}
 
-/* The light: three hues of unequal size, each fading through several stops into nothing. The outer box drifts, the inner one
-   breathes, so the two motions never fight over one transform. It is painted from the first frame; no script starts it. */
+/* The light: three hues of unequal size, each fading through several stops into nothing. Each one roams the top of the page
+   like a slow spotlight (the outer box) and pulses as it goes (the inner one), so the two motions never fight over one
+   transform. It is painted from the first frame; no script starts it. */
 .lp-light{position:absolute;inset:0 0 auto 0;height:min(1040px,150vh);overflow:hidden;pointer-events:none;z-index:0;
   -webkit-mask-image:linear-gradient(to bottom,black 58%,transparent);mask-image:linear-gradient(to bottom,black 58%,transparent)}
 .lp-g{position:absolute;will-change:transform}
 .lp-g i{display:block;width:100%;height:100%;border-radius:50%;will-change:transform,opacity}
-.lp-g.b{width:min(1240px,170vw);aspect-ratio:1.3;left:-22%;top:-430px;animation:lpDriftB 38s ease-in-out infinite}
-.lp-g.p{width:min(800px,120vw);aspect-ratio:1.15;right:-14%;top:-250px;animation:lpDriftP 31s ease-in-out infinite}
-.lp-g.v{width:min(440px,74vw);aspect-ratio:1;left:48%;top:150px;animation:lpDriftV 25s ease-in-out infinite}
-.lp-g.b i{background:radial-gradient(closest-side,color-mix(in srgb,var(--acc3) 44%,transparent) 0%,color-mix(in srgb,var(--acc3) 24%,transparent) 36%,color-mix(in srgb,var(--acc3) 8%,transparent) 68%,transparent 100%);animation:lpPulse 11s ease-in-out infinite alternate}
-.lp-g.p i{background:radial-gradient(closest-side,color-mix(in srgb,var(--acc2) 38%,transparent) 0%,color-mix(in srgb,var(--acc2) 20%,transparent) 38%,color-mix(in srgb,var(--acc2) 6%,transparent) 70%,transparent 100%);animation:lpPulse 13s ease-in-out -4s infinite alternate}
-.lp-g.v i{background:radial-gradient(closest-side,color-mix(in srgb,var(--volt) 22%,transparent) 0%,color-mix(in srgb,var(--volt) 11%,transparent) 40%,color-mix(in srgb,var(--volt) 3%,transparent) 72%,transparent 100%);animation:lpPulse 9s ease-in-out -2s infinite alternate}
-@keyframes lpDriftB{0%,100%{transform:translate3d(0,0,0)}33%{transform:translate3d(7%,5%,0)}66%{transform:translate3d(-3%,8%,0)}}
-@keyframes lpDriftP{0%,100%{transform:translate3d(0,0,0)}30%{transform:translate3d(-9%,6%,0)}70%{transform:translate3d(-2%,-5%,0)}}
-@keyframes lpDriftV{0%,100%{transform:translate3d(0,0,0)}40%{transform:translate3d(-22%,-12%,0)}75%{transform:translate3d(14%,10%,0)}}
-@keyframes lpPulse{from{transform:scale(1);opacity:.84}to{transform:scale(1.05);opacity:1}}
-html.lp-paused .lp-g,html.lp-paused .lp-g i{animation-play-state:paused}
+.lp-g.b{width:min(1240px,170vw);aspect-ratio:1.3;left:-22%;top:-430px;animation:lpDriftB 18s ease-in-out infinite}
+.lp-g.p{width:min(800px,120vw);aspect-ratio:1.15;right:-14%;top:-250px;animation:lpDriftP 15s ease-in-out infinite}
+.lp-g.v{width:min(440px,74vw);aspect-ratio:1;left:48%;top:150px;animation:lpDriftV 12s ease-in-out infinite}
+.lp-g.b i{background:radial-gradient(closest-side,color-mix(in srgb,var(--acc3) 54%,transparent) 0%,color-mix(in srgb,var(--acc3) 30%,transparent) 36%,color-mix(in srgb,var(--acc3) 10%,transparent) 68%,transparent 100%);animation:lpPulse 4.6s ease-in-out infinite alternate}
+.lp-g.p i{background:radial-gradient(closest-side,color-mix(in srgb,var(--acc2) 50%,transparent) 0%,color-mix(in srgb,var(--acc2) 27%,transparent) 38%,color-mix(in srgb,var(--acc2) 8%,transparent) 70%,transparent 100%);animation:lpPulse 5.4s ease-in-out -2s infinite alternate}
+.lp-g.v i{background:radial-gradient(closest-side,color-mix(in srgb,var(--volt) 32%,transparent) 0%,color-mix(in srgb,var(--volt) 16%,transparent) 40%,color-mix(in srgb,var(--volt) 5%,transparent) 72%,transparent 100%);animation:lpPulse 3.8s ease-in-out -1s infinite alternate}
+@keyframes lpDriftB{0%,100%{transform:translate3d(0,0,0)}25%{transform:translate3d(26%,10%,0)}50%{transform:translate3d(40%,24%,0)}75%{transform:translate3d(8%,30%,0)}}
+@keyframes lpDriftP{0%,100%{transform:translate3d(0,0,0)}25%{transform:translate3d(-38%,14%,0)}50%{transform:translate3d(-62%,34%,0)}75%{transform:translate3d(-18%,44%,0)}}
+@keyframes lpDriftV{0%,100%{transform:translate3d(0,0,0)}20%{transform:translate3d(-110%,-40%,0)}45%{transform:translate3d(-60%,50%,0)}70%{transform:translate3d(70%,20%,0)}85%{transform:translate3d(40%,-50%,0)}}
+@keyframes lpPulse{from{transform:scale(.9);opacity:.5}to{transform:scale(1.14);opacity:1}}
 /* Motion follows the app's own Motion setting (Settings in the desk), as the desk does: on unless it is set to reduced, or to
    auto on a device that asks for less. landing.js puts lp-still on <html> in those two cases. app.css stops every animation when
    the device asks for less, with two ids' worth of weight; the :not(#_) run below is only there to outweigh that rule. */
 html.lp-still .lp-g,html.lp-still .lp-g i{animation:none !important}
-html.lp-still .lp-pause{display:none}
 html.lp-still{scroll-behavior:auto}
 html.lp-still body,html.lp-still .lp-rv{transition:none}
 @media (prefers-reduced-motion:reduce){
   html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-g,html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-g i{animation-iteration-count:infinite !important}
-  html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-g.b{animation-duration:38s !important}
-  html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-g.p{animation-duration:31s !important}
-  html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-g.v{animation-duration:25s !important}
-  html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-g.b i{animation-duration:11s !important}
-  html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-g.p i{animation-duration:13s !important}
-  html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-g.v i{animation-duration:9s !important}
+  html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-g.b{animation-duration:18s !important}
+  html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-g.p{animation-duration:15s !important}
+  html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-g.v{animation-duration:12s !important}
+  html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-g.b i{animation-duration:4.6s !important}
+  html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-g.p i{animation-duration:5.4s !important}
+  html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-g.v i{animation-duration:3.8s !important}
   html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-rv{transition-duration:.55s !important}
-  html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-signin::before,html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-signin::after{transition-duration:.12s !important}
+  html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-signin::before,html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-signin::after,html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-near::after{transition-duration:.12s !important}
   html.lp:not(.lp-still):not(#_):not(#_):not(#_) body{transition-duration:.14s !important}
   html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-plan:not(.lp-rv){transition-duration:.2s !important}
 }
-/* Sections rise into place once, as they come into view. The class is added by the script, so without it nothing is hidden. */
+/* Sections rise into place as they come into view; from the FAQ down they also sink away again as they leave. The class is
+   added by the script, so without it nothing is hidden. */
 .lp-rv{opacity:0;transform:translate3d(0,16px,0);transition:opacity .55s ease,transform .55s cubic-bezier(.22,1,.36,1);transition-delay:var(--d,0ms)}
 .lp-rv.in{opacity:1;transform:none}
 
@@ -57,8 +57,8 @@ html.lp-still body,html.lp-still .lp-rv{transition:none}
 .lp-brand .mark{font-size:1.0625rem;line-height:1}
 .lp-logo{width:30px;height:30px;flex:none}
 .lp-tabs{display:flex;gap:4px;margin:0 auto}
-.lp-tabs a,.lp-invite,.lp-foot nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border-radius:var(--r1);color:var(--t2);text-decoration:none;font-weight:500;font-size:var(--fs-14);white-space:nowrap}
-.lp-tabs a:hover,.lp-invite:hover,.lp-foot nav a:hover{color:var(--t1);background:color-mix(in srgb,var(--t1) 7%,transparent)}
+.lp-tabs a,.lp-foot nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border-radius:var(--r1);color:var(--t2);text-decoration:none;font-weight:500;font-size:var(--fs-14);white-space:nowrap}
+.lp-tabs a:hover,.lp-foot nav a:hover{color:var(--t1);background:color-mix(in srgb,var(--t1) 7%,transparent)}
 .lp-acts{display:flex;align-items:center;gap:8px;margin-left:auto}
 .lp-tabs+.lp-acts{margin-left:0}
 .lp-menu{display:none;width:44px;height:44px;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:var(--r1);background:none;color:var(--t1);cursor:pointer}
@@ -86,11 +86,12 @@ main{position:relative;z-index:1}
 .lp-nw{white-space:nowrap}
 .lp-cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:center}
 .lp-big{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:12px;font-size:var(--fs-16);text-decoration:none}
-.lp-more{display:inline-flex;align-items:center;min-height:44px;padding:0 8px;color:var(--t1);font-weight:500}
+/* Get Beta Access: a blue border comes up as the pointer nears (--near, 0 to 1, set by landing.js); hover and focus are plain CSS. */
+.lp-near{--near:0;position:relative}
+.lp-near::after{content:"";position:absolute;inset:-4px;border-radius:16px;border:2px solid var(--acc3);box-shadow:0 0 22px color-mix(in srgb,var(--acc3) 55%,transparent),inset 0 0 10px color-mix(in srgb,var(--acc3) 35%,transparent);opacity:var(--near);transition:opacity .12s linear;pointer-events:none}
+.lp-near:hover::after,.lp-near:focus-visible::after{opacity:1}
 .lp-trust{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:6px 22px;margin:34px 0 0;padding:0;color:var(--t2);font-size:var(--fs-14)}
 .lp-trust li+li::before{content:"·";margin-right:22px;color:var(--t3)}
-.lp-pause{margin-top:18px;min-height:44px;padding:0 12px;border:0;border-radius:var(--r1);background:none;color:var(--t3);font-size:var(--fs-13);cursor:pointer}
-.lp-pause:hover{color:var(--t1)}
 
 /* Sections */
 .lp-sec{max-width:1200px;margin:0 auto;padding:72px 24px 24px}
@@ -188,7 +189,7 @@ html.lp-still .lp-plan:hover,html.lp-still .lp-plan:focus-within{transform:none}
 
 @media (max-width:1023px){ .lp-feats{grid-template-columns:repeat(2,minmax(0,1fr))} }
 @media (max-width:899px){
-  .lp-tabs,.lp-invite{display:none} .lp-menu{display:inline-flex}
+  .lp-tabs{display:none} .lp-menu{display:inline-flex}
   .lp-steps,.lp-plans,.lp-demogrid{grid-template-columns:minmax(0,1fr)}
   .lp-hero{padding:56px 20px 48px} .lp-sec{padding:56px 20px 16px} .lp-bar{padding:8px 16px}
 }

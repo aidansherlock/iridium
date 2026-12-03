@@ -34,12 +34,14 @@ def test_the_route_serves_the_page_and_every_link_on_it_leads_somewhere(tmp_path
             assert href[1:] in ids, href
         else:
             assert get(app, href).status == 200, href
-    # the five tabs, in the bar and again in the phone menu; Investors is in the footer only
-    for label in ("How It Works", "Features", "Live Demo", "Plans", "FAQ"):
+    # the four tabs, in the bar and again in the phone menu; Investors is in the footer only
+    for label in ("How It Works", "Features", "Plans", "FAQ"):
         assert page.count(">%s</a>" % label) == 2, label
+    assert ">Live Demo</a>" not in page and page.count(">Beta Invite</a>") == 1 and "See how it prices" not in page and "Pause motion" not in page
     assert page.count(">Investors</a>") == 1 and 'href="/sign-in"' in page
     with_contact = create_app(Settings(db_path=tmp_path / "b.sqlite", contact_email="beta@example.test"))
-    assert 'href="mailto:beta@example.test?subject=' in body(with_contact, "/landing")
+    mailed = body(with_contact, "/landing")
+    assert 'href="mailto:beta@example.test?subject=' in mailed and "Opens your mail app" not in mailed
 
 
 def test_the_worked_example_is_the_apps_own_arithmetic():
@@ -75,7 +77,7 @@ def test_the_page_brings_no_colour_of_its_own_uses_three_shipped_faces_and_follo
     assert sorted(set(re.findall(r"font-family:([^;}]+)", CSS))) == ['"Geist Mono",var(--font)', "Outfit,var(--font)"]
     for token in ("var(--acc3)", "var(--acc2)", "var(--volt)", "var(--volt-ink)", "var(--bg0)"):
         assert token in CSS, token
-    assert "38s" in CSS and "31s" in CSS and "25s" in CSS
+    assert "lpDriftB 18s" in CSS and "lpDriftP 15s" in CSS and "lpDriftV 12s" in CSS and CSS.count("lpPulse") == 4
     # motion follows the app's own Motion setting; when it is reduced the light is still and nothing rises
     assert "html.lp-still .lp-g,html.lp-still .lp-g i{animation:none !important}" in CSS and "html.lp-still body,html.lp-still .lp-rv{transition:none}" in CSS
     assert 'prefs.motion === "reduced" || (prefs.motion === "auto" && window.matchMedia("(prefers-reduced-motion: reduce)").matches)' in JS

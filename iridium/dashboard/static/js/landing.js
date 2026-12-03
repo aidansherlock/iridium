@@ -107,59 +107,76 @@
     window.matchMedia("(min-width: 900px)").addEventListener("change", function (e) { if (e.matches) setMenu(false); });
   }
 
-  // ---- Pause / resume the light. The choice is kept for the next visit.
-  var pause = $("lp-pause"), KEY = "iridium.landing.motion";
-  function setPaused(on) { root.classList.toggle("lp-paused", on); pause.setAttribute("aria-pressed", on ? "true" : "false"); pause.textContent = on ? "Resume motion" : "Pause motion"; }
-  if (pause) {
-    var saved = null;
-    try { saved = localStorage.getItem(KEY); } catch (e) {}
-    setPaused(saved === "paused");
-    pause.addEventListener("click", function () {
-      var on = !root.classList.contains("lp-paused");
-      setPaused(on);
-      try { localStorage.setItem(KEY, on ? "paused" : "running"); } catch (e) {}
-    });
-  }
-
-  // ---- Sign in lights up as the pointer comes near. One read and one write per frame; off for touch and when motion is reduced.
-  var sign = document.querySelector(".lp-signin"), RANGE = 165;
-  if (sign && window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
-    var px = 0, py = 0, queued = false, last = 0;
+  // ---- Sign In and Get Beta Access light up as the pointer comes near. One pass per frame; off for touch and when motion is reduced.
+  var near = Array.prototype.slice.call(document.querySelectorAll(".lp-signin, .lp-near")), RANGE = 165;
+  if (near.length && window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+    var px = 0, py = 0, queued = false, last = near.map(function () { return 0; });
     window.addEventListener("pointermove", function (e) {
       px = e.clientX; py = e.clientY;
       if (queued || still) return;
       queued = true;
       requestAnimationFrame(function () {
         queued = false;
-        var r = sign.getBoundingClientRect();
-        var dx = Math.max(r.left - px, 0, px - r.right), dy = Math.max(r.top - py, 0, py - r.bottom);
-        var n = Math.max(0, 1 - Math.hypot(dx, dy) / RANGE);
-        n = n * n * (3 - 2 * n);
-        if (n === 0 && last === 0) return;
-        last = n;
-        sign.style.setProperty("--near", n.toFixed(3));
-        sign.style.setProperty("--mx", ((px - r.left) / r.width * 100).toFixed(1) + "%");
-        sign.style.setProperty("--my", ((py - r.top) / r.height * 100).toFixed(1) + "%");
+        var boxes = near.map(function (n) { return n.getBoundingClientRect(); });      // every read, then every write
+        near.forEach(function (node, i) {
+          var r = boxes[i];
+          var dx = Math.max(r.left - px, 0, px - r.right), dy = Math.max(r.top - py, 0, py - r.bottom);
+          var n = Math.max(0, 1 - Math.hypot(dx, dy) / RANGE);
+          n = n * n * (3 - 2 * n);
+          if (n === 0 && last[i] === 0) return;
+          last[i] = n;
+          node.style.setProperty("--near", n.toFixed(3));
+          node.style.setProperty("--mx", ((px - r.left) / r.width * 100).toFixed(1) + "%");
+          node.style.setProperty("--my", ((py - r.top) / r.height * 100).toFixed(1) + "%");
+        });
       });
     }, { passive: true });
   }
 
-  // ---- Sections rise into place once, as they come into view. Skipped when motion is reduced or the browser cannot watch for it.
+  // ---- Sections rise into place as they come into view. From the FAQ down they also sink away as they leave and rise again
+  // on the way back. Skipped when motion is reduced or the browser cannot watch for it.
   if (!still && "IntersectionObserver" in window) {
     // once an element has risen it drops both classes, so its own hover motion is not slowed by the reveal's timing
     function settle(e) { if (e.target === this && e.propertyName === "opacity") { this.classList.remove("lp-rv", "in"); this.style.removeProperty("--d"); this.removeEventListener("transitionend", settle); } }
     var seen = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add("in"); seen.unobserve(en.target); en.target.addEventListener("transitionend", settle); } });
     }, { rootMargin: "0px 0px -8% 0px" });
-    var groups = [".lp-hero > *", ".lp-sec > .lp-kicker, .lp-sec > h2, .lp-sec > .lp-lede, .lp-demo, .lp-faq, .lp-beta .lp-cta", ".lp-steps > li", ".lp-feats > li", ".lp-plan"];
-    groups.forEach(function (sel) {
-      Array.prototype.forEach.call(document.querySelectorAll(sel), function (n, i) {
-        n.classList.add("lp-rv");
-        n.style.setProperty("--d", Math.min(i, 7) * 70 + "ms");
-        seen.observe(n);
-      });
+    var both = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) { en.target.classList.toggle("in", en.isIntersecting); });
     });
+    var groups = [".lp-hero > *", ".lp-sec:not(#faq):not(#beta) > .lp-kicker, .lp-sec:not(#faq):not(#beta) > h2, .lp-sec:not(#faq):not(#beta) > .lp-lede, .lp-demo", ".lp-steps > li", ".lp-feats > li", ".lp-plan"];
+    var out = ["#faq > .lp-kicker, #faq > h2, .lp-faq > details", "#beta > h2, #beta > .lp-lede, #beta .lp-cta", ".lp-foot > *"];
+    function arm(list, watcher) {
+      list.forEach(function (sel) {
+        Array.prototype.forEach.call(document.querySelectorAll(sel), function (n, i) {
+          n.classList.add("lp-rv");
+          n.style.setProperty("--d", Math.min(i, 7) * 70 + "ms");
+          watcher.observe(n);
+        });
+      });
+    }
+    arm(groups, seen);
+    arm(out, both);
   }
+
+  // ---- A link to a section glides there. The glide is drawn here, frame by frame, because the browser's own smooth scroll is
+  // switched off on a device that asks for less motion, and this page follows the app's Motion setting instead.
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="#"]');
+    var goal = a && document.getElementById(a.getAttribute("href").slice(1));
+    if (!goal || still || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    var from = window.scrollY, max = document.documentElement.scrollHeight - window.innerHeight;
+    var to = Math.max(0, Math.min(max, goal.getBoundingClientRect().top + from - 84)), t0 = performance.now(), ms = Math.min(900, 350 + Math.abs(to - from) / 4);
+    root.style.scrollBehavior = "auto";
+    (function step(now) {
+      var k = Math.min(1, (now - t0) / ms);
+      k = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+      window.scrollTo(0, from + (to - from) * k);
+      if (k < 1) requestAnimationFrame(step);
+      else { root.style.scrollBehavior = ""; history.pushState(null, "", a.getAttribute("href")); if (goal.tabIndex < 0) goal.tabIndex = -1; goal.focus({ preventScroll: true }); }
+    })(t0);
+  });
 
   // ---- Leaving for the sign-in page: the page fades for 140 ms on the same dark base, so nothing flashes.
   document.addEventListener("click", function (e) {
