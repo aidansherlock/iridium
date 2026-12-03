@@ -1162,6 +1162,12 @@ label.f input[aria-invalid="true"]{border-color:var(--bad)}
    the pulse and voltpulse keyframes above, now unused), and the goal bar and page dots no longer animate their width. */
 @keyframes busy{50%{opacity:.68}}
 .btn.scan[aria-busy="true"]{animation:busy 1.2s ease-in-out infinite}
+/* Scan while it works: its own ring, in the button's ink, turning beside the word. The pointer stays the plain arrow: the system's
+   wait cursor (the blue wheel on Windows) said "the computer is busy" when only this button is. */
+.btn.scan[aria-busy="true"],.btn.scan[aria-busy="true"]:disabled{cursor:default;display:inline-flex;align-items:center;gap:8px}
+.btn.scan[aria-busy="true"]::before{content:"";flex:none;width:14px;height:14px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:scanring .7s linear infinite}
+@keyframes scanring{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){ .btn.scan[aria-busy="true"]::before{animation:none} }   /* the ring stays, still: the word already says Scanning */
 .hcard .bar i{transition:none} .hdots i{transition:background var(--fast)}
 /* Reduce transparency (the device's own setting, followed directly): every glass surface becomes a solid one. No blur anywhere. */
 @media (prefers-reduced-transparency:reduce){
