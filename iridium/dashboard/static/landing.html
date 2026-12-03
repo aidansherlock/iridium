@@ -66,7 +66,7 @@
     <h1>See the price after the fees.</h1>
     <p class="lp-sub">Compare regulated US sportsbooks, Kalshi, and Polymarket against a <span class="lp-nw">no-vig</span> reference, after fees and depth.</p>
     <div class="lp-cta">
-      <a class="btn lp-big" href="#demo">Try Interactive Demo</a>
+      <a class="btn lp-big lp-near" href="#demo">Try Interactive Demo</a>
       <a class="btn lp-big lp-near" href="#beta">Get Beta Access</a>
     </div>
     <ul class="lp-trust" aria-label="What Iridium is">
@@ -77,81 +77,81 @@
   <section class="lp-sec" id="demo" aria-labelledby="demo-h">
     <p class="lp-kicker">Live Demo</p>
     <h2 id="demo-h">Pick a contract. Read the receipt.</h2>
-    <p class="lp-lede">Three sample contracts on one game. Each receipt shows the venue price, the Pinnacle no-vig reference, what the fee does to the cost, and where the call stands.</p>
+    <p class="lp-lede">Here are three sample contracts on one game. Click one and the receipt shows the venue price, the Pinnacle no-vig reference, what the fee adds to your cost, and where the call ends up.</p>
     <div class="lp-demo">
       <div class="lp-demohead"><span class="chip lp-synth">Synthetic Demo Data</span><span class="lp-game">Harbor City at Ridgefield · moneyline · order of 100 contracts</span></div>
       <div class="lp-demogrid">
         <div class="lp-board" id="lp-board" role="group" aria-label="Sample contracts"></div>
         <div class="lp-receipt" id="lp-receipt" aria-live="polite"></div>
       </div>
-      <noscript><p class="lp-fine">The preview needs scripts switched on. The same arithmetic is written out in How It Works below.</p></noscript>
+      <noscript><p class="lp-fine">This preview needs scripts turned on. The same math is written out under How It Works.</p></noscript>
     </div>
   </section>
 
   <section class="lp-sec" id="how" aria-labelledby="how-h">
     <p class="lp-kicker">How It Works</p>
-    <h2 id="how-h">Three steps, one worked example.</h2>
+    <h2 id="how-h">Three steps, worked through on one game.</h2>
     <ol class="lp-steps">
       <li>
         <span class="lp-n" aria-hidden="true">1</span>
         <h3>Benchmark the market</h3>
-        <p>Pinnacle lists −120 and +102 on a game. Those prices imply 54.55% and 49.50%, which add to 104.05%. The extra 4.05% is the book's margin.</p>
-        <p class="lp-out">With the margin removed, the reference is <b>52.57%</b> and <b>47.43%</b>.</p>
+        <p>Say Pinnacle lists −120 and +102 on a game. Those prices imply 54.55% and 49.50%, which add up to 104.05%. The extra 4.05% is the book's margin.</p>
+        <p class="lp-out">Take the margin out and the reference is <b>52.57%</b> and <b>47.43%</b>.</p>
       </li>
       <li>
         <span class="lp-n" aria-hidden="true">2</span>
         <h3>Price the real cost</h3>
-        <p>A venue asks 49¢ for the 52.57% side. The fee on an order of 100 contracts is $1.75, which is 1.75¢ each. The all-in cost is 50.75¢.</p>
-        <p class="lp-out">Gap to the reference after fees: <b>+1.82¢</b> per contract. At 51¢ the same fee turns the gap to <b>−0.18¢</b>.</p>
+        <p>A venue asks 49¢ for the 52.57% side. On an order of 100 contracts the fee is $1.75, or 1.75¢ each, so you really pay 50.75¢.</p>
+        <p class="lp-out">That leaves a gap of <b>+1.82¢</b> per contract after fees. At 51¢ the same fee pushes the gap to <b>−0.18¢</b>.</p>
       </li>
       <li>
         <span class="lp-n" aria-hidden="true">3</span>
         <h3>Grade your process</h3>
-        <p>Before the game starts, the reference closes at 53.40%. Against a 50.75¢ cost that is +2.65 points of closing-line value.</p>
-        <p class="lp-out">One call says little. Iridium records every call and reports the <b>whole sample</b>, with its size and dates.</p>
+        <p>By game time the reference has closed at 53.40%. Against your 50.75¢ cost, that's +2.65 points of closing-line value.</p>
+        <p class="lp-out">One call doesn't tell you much. Iridium records every call and reports the <b>whole sample</b>, with its size and dates.</p>
       </li>
     </ol>
   </section>
 
   <section class="lp-sec" id="features" aria-labelledby="feat-h">
     <p class="lp-kicker">Features</p>
-    <h2 id="feat-h">What the desk does today, and what it does not yet.</h2>
+    <h2 id="feat-h">What the desk does today, and what it doesn't do yet.</h2>
     <ul class="lp-feats">
-      <li><span class="chip lp-st" data-st="available">Available</span><h3>Cross-venue board</h3><p>Sportsbook, Kalshi and Polymarket prices on the same game, each beside the Pinnacle no-vig reference.</p></li>
-      <li><span class="chip lp-st" data-st="available">Available</span><h3>Fee-adjusted cost</h3><p>The Kalshi fee is charged per order and rounded up to the cent, the way the venue does it. An unknown fee stays unknown.</p></li>
-      <li><span class="chip lp-st" data-st="available">Available</span><h3>Price receipt</h3><p>Every call shows its source, its age and the arithmetic behind it. Stale prices dim and say stale.</p></li>
-      <li><span class="chip lp-st" data-st="available">Available</span><h3>Sealed decision record</h3><p>Each call is recorded when it is made. Its opening fields cannot be edited afterwards, only graded.</p></li>
-      <li><span class="chip lp-st" data-st="beta">Beta</span><h3>Fee and settlement guards</h3><p>Warnings where two venues may settle one game differently, and a maker limit plan with cancel guards you set. The wording is still under review.</p></li>
-      <li><span class="chip lp-st" data-st="beta">Beta</span><h3>Execution analytics</h3><p>Import your own fill history and compare what you paid with the reference at the time. Export layouts are still being checked against real files.</p></li>
-      <li><span class="chip lp-st" data-st="beta">Beta</span><h3>Player props</h3><p>Prop prices against a no-vig reference. Checked on demo data only so far.</p></li>
-      <li><span class="chip lp-st" data-st="planned">Planned</span><h3>Hosted accounts</h3><p>This build runs on your own computer and has no account provider. Sign in is a placeholder until one exists.</p></li>
+      <li><span class="chip lp-st" data-st="available">Available</span><h3>Cross-venue board</h3><p>Sportsbook, Kalshi and Polymarket prices for the same game, each one next to the Pinnacle no-vig reference.</p></li>
+      <li><span class="chip lp-st" data-st="available">Available</span><h3>Fee-adjusted cost</h3><p>The Kalshi fee is charged per order and rounded up to the cent, the same way the venue does it. If a fee isn't known, it stays unknown.</p></li>
+      <li><span class="chip lp-st" data-st="available">Available</span><h3>Price receipt</h3><p>Every call shows where the price came from, how old it is and the math behind it. Stale prices dim and are marked stale.</p></li>
+      <li><span class="chip lp-st" data-st="available">Available</span><h3>Sealed decision record</h3><p>Each call is recorded the moment it's made. After that its opening fields can't be edited. They can only be graded.</p></li>
+      <li><span class="chip lp-st" data-st="beta">Beta</span><h3>Fee and settlement guards</h3><p>You get a warning when two venues may settle the same game differently, plus a maker limit plan with cancel guards you set. The wording is still under review.</p></li>
+      <li><span class="chip lp-st" data-st="beta">Beta</span><h3>Execution analytics</h3><p>Import your own fill history and see what you paid against the reference at that moment. Export layouts are still being checked against real files.</p></li>
+      <li><span class="chip lp-st" data-st="beta">Beta</span><h3>Player props</h3><p>Prop prices against a no-vig reference. So far this has only been checked on demo data.</p></li>
+      <li><span class="chip lp-st" data-st="planned">Planned</span><h3>Hosted accounts</h3><p>This build runs on your own computer and has no account provider yet. Until it does, Sign In is a placeholder.</p></li>
     </ul>
   </section>
 
   <section class="lp-sec" id="plans" aria-labelledby="plans-h">
     <p class="lp-kicker">Plans</p>
-    <h2 id="plans-h">Planned pricing. Nothing is charged during the beta.</h2>
+    <h2 id="plans-h">Planned pricing. You pay nothing during the beta.</h2>
     <div class="lp-plans" id="lp-plans"></div>
     <noscript><p class="lp-fine">Trace is $0 in beta. Alloy is planned at $25 a month. Core is planned at $50 a month, with the first 50 seats at $35 a month for 12 months.</p></noscript>
-    <p class="lp-fine">There is no checkout on this page. Every plan button leads to the beta invite.</p>
+    <p class="lp-fine">There's no checkout on this page. Every plan button takes you to the beta invite.</p>
   </section>
 
   <section class="lp-sec" id="faq" aria-labelledby="faq-h">
     <p class="lp-kicker">FAQ</p>
-    <h2 id="faq-h">Plain answers.</h2>
+    <h2 id="faq-h">Common questions.</h2>
     <div class="lp-faq">
-      <details><summary>What is the no-vig reference?</summary><p>A sportsbook's two prices on a game add to more than 100%. The extra is its margin. Iridium takes Pinnacle's two-sided price, removes the margin, and uses what is left as the reference every other price is compared with. It is a benchmark, not a forecast.</p></details>
-      <details><summary>Does Iridium place bets or trades?</summary><p>No. It is an analytics tool. It never places an order, never holds funds and never connects to a brokerage or a sportsbook account.</p></details>
-      <details><summary>Which venues are covered?</summary><p>Regulated US sportsbooks, Kalshi and Polymarket, where the odds feed carries them. Coverage varies by sport and market. A venue with no price is shown as missing, never as zero.</p></details>
-      <details><summary>How are fees handled?</summary><p>The Kalshi taker fee is worked out per order and rounded up to the cent. A Polymarket fee is applied when its rate is known. When a fee or the depth at a price is unknown, the call is marked unknown and is not sized.</p></details>
-      <details><summary>Where does the data come from?</summary><p>Live prices come from a licensed odds feed under your own key. The demo and this page use synthetic data and say so. Every price in the desk shows its source and its age.</p></details>
-      <details><summary>How do I get beta access?</summary><p>Ask for an invite in the section below. The beta is free, there is no card form anywhere in this build, and results are reported as closing-line value and calibration with sample size and dates.</p></details>
+      <details><summary>What is the no-vig reference?</summary><p>A sportsbook's two prices on a game add up to more than 100%. The extra is its margin. Iridium takes Pinnacle's two-sided price, removes the margin, and uses what's left as the reference for every other price. Treat it as a benchmark. It doesn't predict the result.</p></details>
+      <details><summary>Does Iridium place bets or trades?</summary><p>No. Iridium is an analytics tool. It doesn't place orders, hold funds or connect to a brokerage or sportsbook account.</p></details>
+      <details><summary>Which venues are covered?</summary><p>Regulated US sportsbooks, Kalshi and Polymarket, wherever the odds feed carries them. Coverage varies by sport and market. If a venue has no price, it shows as missing. It never shows as zero.</p></details>
+      <details><summary>How are fees handled?</summary><p>The Kalshi taker fee is worked out per order and rounded up to the cent. A Polymarket fee is applied when its rate is known. If a fee or the depth at a price is unknown, the call is marked unknown and isn't sized.</p></details>
+      <details><summary>Where does the data come from?</summary><p>Live prices come from a licensed odds feed that runs under your own key. The demo and this page use synthetic data, and both say so. Every price in the desk shows its source and its age.</p></details>
+      <details><summary>How do I get beta access?</summary><p>Ask for an invite in the section below. The beta is free and there's no card form anywhere in this build. Results are reported as closing-line value and calibration, with the sample size and dates.</p></details>
     </div>
   </section>
 
   <section class="lp-sec lp-beta" id="beta" aria-labelledby="beta-h">
     <h2 id="beta-h">Ask for a beta invite.</h2>
-    <p class="lp-lede">The beta is a local research desk that runs on your own computer. You can also open the desk in demo mode right now.</p>
+    <p class="lp-lede">The beta is a research desk that runs on your own computer. You can open it in demo mode right now.</p>
     <div class="lp-cta">{{BETA_ACTION}}<a class="btn ghost lp-big" href="/desk">Open Desk</a></div>
   </section>
 </main>

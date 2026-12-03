@@ -37,6 +37,10 @@ html.lp-still body,html.lp-still .lp-rv{transition:none}
   html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-signin::before,html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-signin::after,html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-near::after{transition-duration:.12s !important}
   html.lp:not(.lp-still):not(#_):not(#_):not(#_) body{transition-duration:.14s !important}
   html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-top{transition-duration:.2s !important}
+  html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-receipt.swap > *{animation-duration:.36s !important}
+  html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-row{transition-duration:.22s !important}
+  html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-faq details::details-content{transition-duration:.36s,.3s,.36s !important}
+  html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-faq summary::after{transition-duration:.28s !important}
   html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-plan:not(.lp-rv){transition-duration:.2s !important}
 }
 /* Sections rise into place as they come into view; from the FAQ down they also sink away again as they leave. The class is
@@ -74,17 +78,21 @@ html.lp-attop .lp-top:not(:has(.lp-drawer:not([hidden]))){background:transparent
 /* Hero */
 main{position:relative;z-index:1}
 .lp-hero{max-width:920px;margin:0 auto;padding:88px 24px 72px;text-align:center;display:flex;flex-direction:column;align-items:center}
-.lp-heromark{width:84px;height:84px;margin-bottom:20px}
+.lp-heromark{width:84px;height:84px;margin-bottom:20px;position:relative;left:8px}      /* the mark's bar leans left of its own box; this puts the bar over the centre line the label and headline share */
 .lp-eyebrow,.lp-kicker{margin:0 0 14px;font-size:var(--fs-13);font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text-context)}
+.lp-eyebrow{text-align:center;padding-left:.08em;align-self:center}      /* the spacing after the last letter is matched on the left, so the words sit on the exact centre line */
 .lp-hero h1{font-size:clamp(2.25rem,6.2vw,4rem);line-height:1.06;font-weight:600;margin:0 0 18px;text-transform:none}
 .lp-sub{max-width:44ch;margin:0 0 28px;font-size:clamp(1.0625rem,2.2vw,1.3125rem);line-height:1.45;color:var(--t2);text-wrap:balance}
 .lp-nw{white-space:nowrap}
 .lp-cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:center}
 .lp-big{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:12px;font-size:var(--fs-16);text-decoration:none}
-/* Get Beta Access: a blue border comes up as the pointer nears (--near, 0 to 1, set by landing.js); hover and focus are plain CSS. */
-.lp-near{--near:0;position:relative}
-.lp-near::after{content:"";position:absolute;inset:-4px;border-radius:16px;border:2px solid var(--acc3);box-shadow:0 0 22px color-mix(in srgb,var(--acc3) 55%,transparent),inset 0 0 10px color-mix(in srgb,var(--acc3) 35%,transparent);opacity:var(--near);transition:opacity .12s linear;pointer-events:none}
-.lp-near:hover::after,.lp-near:focus-visible::after{opacity:1}
+/* The two hero buttons are the same width, and each lights up as the pointer nears it (--near, 0 to 1, set by landing.js):
+   a soft glow in the button's own colours spreads behind it and the face brightens a little. Hover and focus are plain CSS. */
+.lp-hero .lp-cta .btn{min-width:232px}
+.lp-near{--near:0;position:relative;isolation:isolate;filter:brightness(calc(1 + .14*var(--near)))}
+.lp-near::after{content:"";position:absolute;inset:-5px;border-radius:17px;background:inherit;filter:blur(15px);opacity:calc(.85*var(--near));z-index:-1;transition:opacity .12s linear;pointer-events:none}
+.lp-near:hover,.lp-near:focus-visible{filter:brightness(1.14)}
+.lp-near:hover::after,.lp-near:focus-visible::after{opacity:.85}
 .lp-trust{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:6px 22px;margin:34px 0 0;padding:0;color:var(--t2);font-size:var(--fs-14)}
 .lp-trust li+li::before{content:"·";margin-right:22px;color:var(--t3)}
 
@@ -130,6 +138,15 @@ html.lp h2{letter-spacing:-.01em}
 .lp-status .chip[data-s="fail"]{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,transparent)}
 .lp-status .chip[data-s="unknown"]{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 45%,transparent)}
 
+/* Choosing another contract: the chosen row's edge slides across, and the receipt's parts rise in one after another. */
+.lp-row{transition:border-color .22s ease,background-color .22s ease,box-shadow .22s ease}
+.lp-receipt.swap > *{animation:lpSwap .36s cubic-bezier(.22,1,.36,1) both}
+.lp-receipt.swap > :nth-child(2){animation-delay:.04s}
+.lp-receipt.swap > :nth-child(3){animation-delay:.09s}
+.lp-receipt.swap > :nth-child(4){animation-delay:.15s}
+@keyframes lpSwap{from{opacity:0;transform:translate3d(0,10px,0)}}
+html.lp-still .lp-receipt.swap > *{animation:none} html.lp-still .lp-row{transition:none}
+
 /* How it works */
 .lp-steps{list-style:none;margin:28px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .lp-steps li,.lp-feats li{border:1px solid var(--line);border-top-color:var(--line2);border-radius:20px;background:var(--panel);padding:24px}
@@ -172,7 +189,15 @@ html.lp-still .lp-plan:hover,html.lp-still .lp-plan:focus-within{transform:none}
 .lp-faq summary::-webkit-details-marker{display:none}
 .lp-faq summary::after{content:"+";flex:none;width:24px;text-align:center;color:var(--t3);font-size:1.375rem;font-weight:400}
 .lp-faq details[open] summary::after{content:"−"}
-.lp-faq p{margin:0 0 18px;max-width:68ch;color:var(--t2)}
+/* An answer unrolls when its question is opened and rolls back up when it is closed. Where the browser cannot animate to a
+   height it works out itself, the answer simply appears, as before. */
+html.lp{interpolate-size:allow-keywords}
+.lp-faq details::details-content{block-size:0;opacity:0;overflow:clip;transition:block-size .36s cubic-bezier(.4,0,.2,1),opacity .3s ease,content-visibility .36s allow-discrete}
+.lp-faq details[open]::details-content{block-size:auto;opacity:1}
+.lp-faq summary::after{transition:transform .28s cubic-bezier(.22,1,.36,1)}
+.lp-faq details[open] summary::after{transform:rotate(180deg)}
+html.lp-still .lp-faq details::details-content,html.lp-still .lp-faq summary::after{transition:none}
+.lp-faq p{margin:0;padding-bottom:18px;max-width:68ch;color:var(--t2)}      /* padding, not a margin: a margin fell outside the unrolling box and arrived as a jump at the end */
 
 /* Beta and footer */
 .lp-beta{text-align:center;padding-bottom:72px}

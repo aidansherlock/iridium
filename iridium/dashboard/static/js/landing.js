@@ -71,7 +71,7 @@
       chip.setAttribute("data-s", gap > 0 ? "pass" : "fail");
       chip.textContent = gap > 0 ? "Above cost after fees" : "Below cost after fees";
       status.appendChild(chip);
-      status.appendChild(document.createTextNode(gap > 0 ? "The reference is above the all-in cost. This is a comparison, not a forecast." : "Before the fee the gap was " + signed(REF - c.ask) + ". The fee takes it below zero."));
+      status.appendChild(document.createTextNode(gap > 0 ? "The reference sits above your all-in cost. That's a price comparison. It doesn't predict the game." : "Before the fee the gap was " + signed(REF - c.ask) + ". The fee takes it below zero."));
     } else {
       line("Fee on the order", "Unknown");
       line("All-in cost", "Unknown", true);
@@ -79,10 +79,12 @@
       chip.setAttribute("data-s", "unknown");
       chip.textContent = "Not sized: fee unknown";
       status.appendChild(chip);
-      status.appendChild(document.createTextNode("No fee rate is on record for this market. An unknown fee is never treated as zero."));
+      status.appendChild(document.createTextNode("There's no fee rate on record for this market, and an unknown fee is never treated as zero."));
     }
     receipt.appendChild(dl);
     receipt.appendChild(status);
+    // the new receipt rises in, part by part; reading the width between the two class changes restarts the animation
+    receipt.classList.remove("swap"); void receipt.offsetWidth; receipt.classList.add("swap");
   }
   if (board && receipt) {
     CONTRACTS.forEach(function (c, i) {
