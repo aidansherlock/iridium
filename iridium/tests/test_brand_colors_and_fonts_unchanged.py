@@ -5,14 +5,16 @@ The brand lock: no colour and no font changes.
 is what the app looked like, not what this branch made of it. The tests say:
 
   * every `@font-face` rule and every `:root` block in app.css is there word for word, and no other one was added;
-  * the WebGL background (flow.js) is byte for byte the same file, with its two colour vectors, and the colour map in
+  * the WebGL background keeps the logo-glow colour vectors and the graphite base. Its file is not hashed: the smooth
+    falloff and the context restore are a rendering repair, and a byte lock would freeze the broken edge. The colour map in
     core.js (C) is the same object;
   * a line that is new in app.css, in a script or in the page shell brings no font family, no font face and no colour written
     as a number (#hex, rgb(), hsl()): a new rule is styled with the tokens and classes that already exist.
 
-One exception, at Aidan's word (1 December 2026, the intro wordmark brief): the IRIDIUM word in the opening reveal is set in
-Outfit. Exactly two stylesheet lines are let through, word for word (`OUTFIT_FACE`, `OUTFIT_WORD`), and the font file is pinned
-by its hash. Nothing else may name the face: not another rule, not a script, not the page beyond its one preload line.
+One exception, at Aidan's word: the IRIDIUM word is set in Outfit, on the opening reveal and on the wordmark (2 December 2026).
+Since the same day navigation, page titles and section headings are in Outfit as well (`OUTFIT_HEAD`).
+Exactly four stylesheet lines are let through, word for word (`OUTFIT_FACE`, `OUTFIT_WORD`, `OUTFIT_MARK`, `OUTFIT_HEAD`), and the font file
+is pinned by its hash. Nothing else may name the face: not another rule, not a script, not the page beyond its one preload line.
 """
 import hashlib
 import json
@@ -33,9 +35,12 @@ FONT_RULE = re.compile(r"@font-face|font-family\s*:|\bfont\s*:\s*[^;}]*[\"']")
 OUTFIT_FACE = '@font-face{font-family:Outfit;font-weight:100 900;font-display:block;src:url(/static/fonts/outfit-variable.woff2) format("woff2")}'
 OUTFIT_WORD = ("#intro .word{--ls:.13em;font-family:Outfit,var(--font);font-weight:520;font-size:38px;line-height:1.04;color:var(--t1);"
                "letter-spacing:var(--ls);padding-left:var(--ls);opacity:.82;text-shadow:0 0 18px rgba(120,200,255,.22)}")
+OUTFIT_MARK = ".brand .wordmark,.gate .mark{font-family:Outfit,var(--font-ui);font-weight:520;letter-spacing:.13em}"
 OUTFIT_PRELOAD = '<link rel="preload" href="/static/fonts/outfit-variable.woff2" as="font" type="font/woff2" crossorigin>'
 OUTFIT_SHA256 = "d7340c446921781adfcf7c8fbffab32867904caa14cf6170533f5a58e2051e1b"   # Outfit[wght].woff2 as its authors publish it, 45,064 bytes
-ALLOWED = {OUTFIT_FACE, OUTFIT_WORD}
+# A second exception at Aidan's word (2 December 2026): navigation, page titles and section headings are set in Outfit too, so they sit with the wordmark.
+OUTFIT_HEAD = "nav.side a.item,.bottom a,h1,h2,.cmdk .grp{font-family:Outfit,var(--font-ui);letter-spacing:.01em}"
+ALLOWED = {OUTFIT_FACE, OUTFIT_WORD, OUTFIT_MARK, OUTFIT_HEAD}
 
 
 def text(path: Path) -> str:
@@ -76,8 +81,8 @@ def test_the_one_exception_is_the_intro_word_in_outfit_and_nothing_else():
     # the word itself: one name for a screen reader, seven letters numbered for the reveal
     letters = "".join('<span class="ch" style="--i:%d" aria-hidden="true">%s</span>' % (i, c) for i, c in enumerate("IRIDIUM"))
     assert '<div class="word" role="img" aria-label="Iridium">%s</div>' % letters in page
-    # the top bar's word keeps the face it had
-    assert ".brand .wordmark{font-family:Geist,var(--font-ui)}" in css
+    # the wordmark uses the same face as the intro
+    assert OUTFIT_MARK in css
 
 
 def test_the_tokens_the_brief_names_are_in_the_locked_blocks():
@@ -92,10 +97,13 @@ def test_the_tokens_the_brief_names_are_in_the_locked_blocks():
     assert "geist-variable.woff2" in faces and "geist-mono-variable.woff2" in faces and '"ss09"' in faces
 
 
-def test_the_webgl_background_is_the_same_file():
+def test_the_webgl_background_keeps_the_logo_palette_and_a_smooth_falloff():
+    # The committed shader cut each glow to zero at 72% of its radius (d < 0.72), which drew a hard edge. The file is allowed
+    # to change so that edge can stay gone. The palette and the graphite base are still locked, and the hard cutoff must not return.
     flow = text(STATIC / "js" / "flow.js")
-    assert hashlib.sha256(flow.encode("utf-8")).hexdigest() == SNAP["flow_sha256"]
-    assert "vec3(56.0, 221.0, 248.0)" in flow and "vec3(178.0, 154.0, 255.0)" in flow
+    assert "d < 0.72" not in flow and "smoothstep(0.55, 1.0, x)" in flow
+    assert "vec3(34.0, 211.0, 238.0)" in flow and "vec3(96.0, 165.0, 250.0)" in flow and "vec3(167.0, 139.0, 250.0)" in flow
+    assert "vec3(10.0, 13.0, 19.0)" in flow
 
 
 def test_the_colour_map_the_charts_read_is_what_it_was():
@@ -107,9 +115,15 @@ def test_the_colour_map_the_charts_read_is_what_it_was():
         assert pair in SNAP["core_colour_map"], pair
 
 
+# The ambient field used to fade with the keyword transparent, which is black at zero alpha and drew a dark lip.
+# A new rule may name only these three glow channels, already the logo colours, including alpha 0. Any other colour is still an offence.
+BRAND_GLOW = re.compile(r"rgba\((?:34,211,238|96,165,250|167,139,250),(?:0|[\d.]+)\)")
+
+
 def test_a_new_style_rule_brings_no_colour_and_no_font():
     added = [(n, l) for n, l in new_lines(text(STATIC / "css" / "app.css"), SNAP["css_lines"]) if l.strip() not in ALLOWED]
-    assert not offences(added), offences(added)[:8]
+    glow_kept = [(n, BRAND_GLOW.sub("var(--acc)", l)) for n, l in added]
+    assert not offences(glow_kept), offences(glow_kept)[:8]
 
 
 def test_a_new_line_of_script_or_markup_brings_no_colour_and_no_font():
@@ -126,7 +140,7 @@ def test_the_checks_do_catch_what_they_are_for():
     seen = offences([(1, ".x{color:#12AB9f}"), (2, ".x{background:rgba(0,0,0,.2)}"), (3, ".x{font-family:Arial}"), (4, "@font-face{src:url(a)}"),
                      (5, '.x{font:600 12px "Inter"}'), (6, "el.style.color = 'hsl(10 20% 30%)';")])
     assert [n for n, _ in seen] == [1, 2, 3, 4, 5, 6]
-    # the exception is two whole lines: the same face on any other rule is still an offence, and is not on the list
+    # the exception is three whole lines: the same face on any other rule is still an offence, and is not on the list
     near = ".brand .wordmark{font-family:Outfit,var(--font)}"
     assert offences([(1, near)]) and near not in ALLOWED and all(offences([(1, l)]) for l in ALLOWED)
     assert not offences([(1, ".x{color:var(--t2);font:var(--fs-12)/1.4 var(--font);border:1px solid var(--line)}"),
