@@ -95,7 +95,11 @@ def test_2_a_real_id_still_works(desk):
 def test_3_there_is_no_admin_page_and_no_file_is_served_by_guessing(desk, path):
     _app, c, _st = desk
     r = c.get(path)
-    assert r.status_code == 404 and r.json() == {"detail": "not found"}
+    assert r.status_code == 404
+    if path.startswith("/api/"):
+        assert r.json() == {"detail": "not found"}
+    else:                                                          # since 3 December 2026 a page that does not exist answers with the Page Not Found page, never a file
+        assert "<title>Page Not Found · Iridium</title>" in r.text and "ODDS_API_KEY" not in r.text and "sqlite" not in r.text.lower()
 
 
 # ---------------------------------------------------------------- 4. the API key reaching the browser

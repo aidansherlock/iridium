@@ -142,11 +142,11 @@ class App:
                     return Response({"detail": e.detail}, e.status)
                 except ValidationError as e:
                     return Response({"detail": str(e)}, 400)
-                except KeyError as e:
-                    return Response({"detail": f"not found: {e}"}, 404)
+                except KeyError:
+                    return Response({"detail": "not found"}, 404)
                 except Exception as e:  # keep stack traces out of the interface, log them here
                     log.exception("handler failed: %s %s", method, path)
-                    return Response({"detail": f"{e.__class__.__name__}: {e}"}, 500)
+                    return Response({"detail": "Something went wrong on this computer. The details are in the app's log, not in this answer."}, 500)
                 return out if isinstance(out, Response) else Response(out)
         if any(rx.match(path) for _m, rx, _f in self.routes):
             return Response({"detail": "method not allowed"}, 405)
@@ -197,9 +197,14 @@ class App:
             o = urllib.parse.urlsplit(origin)
             if (o.hostname or "").lower() not in {"127.0.0.1", "localhost", "::1"}:
                 return Response({"detail": "cross-origin requests are refused"}, 403)
+        site = (headers.get("sec-fetch-site") or "").strip().lower()
+        if path.startswith("/api/") and site not in ("", "same-origin", "none") and not allow_remote:
+            # A browser says where a request came from. Another site's page (an <img>, a hidden form) can make a GET that
+            # carries a loopback Host and no Origin; its answer stays unreadable, but the request itself would still run.
+            return Response({"detail": "cross-site requests are refused"}, 403)
         if method in ("POST", "PATCH", "DELETE", "PUT") and path.startswith("/api/"):
             tok = headers.get("x-iridium-token") or ""
-            if not secrets.compare_digest(tok, self.token):
+            if not secrets.compare_digest(tok.encode("utf-8", "replace"), self.token.encode("utf-8")):
                 return Response({"detail": "missing or invalid session token; reload the Iridium page"}, 403)
         return None
 
@@ -281,7 +286,21 @@ class App:
         self.start_prop_automation()
 
         class H(BaseHTTPRequestHandler):
-            server_version = f"{__product__}/{__version__}"
+            server_version = __product__
+            sys_version = ""                    # the Server header names the app, not its version or the Python under it
+            timeout = 30                        # a caller that announces a body and never sends it is dropped, not kept on a thread forever
+
+            def send_error(self, code, message=None, explain=None):
+                """The standard library's own refusals (a malformed request line, an unsupported method) carry the same headers as every other answer."""
+                self.close_connection = True
+                if not getattr(self, "command", None):
+                    self.command = "GET"
+                if not getattr(self, "request_version", None):
+                    self.request_version = "HTTP/1.0"
+                try:
+                    self._send(Response({"detail": str(message or "bad request")[:120]}, int(code)))
+                except OSError:
+                    pass
 
             def log_message(self, format, *args):   # quiet
                 log.debug(format, *args)
@@ -295,7 +314,7 @@ class App:
                 self.send_header("Cache-Control", "no-store" if private else "no-cache")
                 headers = {**HARDENING, **resp.headers}
                 if resp.content_type.startswith("text/html"):
-                    headers.setdefault("Content-Security-Policy", CSP)
+                    headers.setdefault("Content-Security-Policy", csp_for(app.settings))
                 for k, v in headers.items():
                     self.send_header(k, v)
                 self.end_headers()
@@ -333,7 +352,7 @@ class App:
                     raw = self.rfile.read(length)
                     try:
                         body = json.loads(raw.decode("utf-8")) if raw.strip() else None
-                    except (json.JSONDecodeError, UnicodeDecodeError):
+                    except (json.JSONDecodeError, UnicodeDecodeError, RecursionError):
                         self._send(Response({"detail": "body must be JSON"}, 400))
                         return
                 app.last_request = time.time()
@@ -373,6 +392,10 @@ class App:
             return resp
 
     def handle(self, method: str, path: str, query: Dict[str, Any], body: Any, idem: Optional[str] = None) -> Response:
+        if body is not None and not isinstance(body, dict):
+            return Response({"detail": "body must be a JSON object"}, 400)
+        if method in ("GET", "HEAD") and path == "/favicon.ico":
+            return static_file(STATIC / "iridium.ico")
         if method == "POST" and idem and path.startswith("/api/"):
             return self.once(f"{path}|{idem[:200]}", lambda: self.dispatch(method, path, query, body))
         if method in ("GET", "HEAD") and path in ("/", "/index.html", "/desk", "/desk/"):
@@ -394,7 +417,11 @@ class App:
             if target is None:
                 return Response({"detail": "not found"}, 404)
             return static_file(target)
-        return self.dispatch(method, path, query, body)
+        resp = self.dispatch(method, path, query, body)
+        if resp.status == 404 and method in ("GET", "HEAD") and not path.startswith("/api/"):
+            page = notice_document("Page Not Found", ("There is no page at this address.", "The links above lead back to the desk and the landing page."), draft=False)
+            return Response(raw=page.encode("utf-8"), status=404, content_type=MIME[".html"], headers={"X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer"})
+        return resp
 
 
 def overview_page(settings: Settings) -> str:
@@ -493,16 +520,23 @@ _NOTICES = {
 }
 
 
-def notice_document(title: str, paragraphs: tuple) -> str:
+def csp_for(settings: Any) -> str:
+    """The page policy for this build. Only the owner's personal mode shows team crests from https hosts; a commercial
+    build shows monograms, so its pages may load images from this app and nowhere else."""
+    return CSP if getattr(settings, "license_mode", "commercial") == "personal" else CSP.replace(" data: https:;", " data:;")
+
+
+def notice_document(title: str, paragraphs: tuple, draft: bool = True) -> str:
     import html
     body = "".join(f"<p>{html.escape(p)}</p>" for p in paragraphs)
     nav = "".join(f'<a href="{html.escape(href)}">{html.escape(label)}</a> ' for href, label in (
-        ("/", "Desk"), ("/sign-in", "Sign in"), ("/privacy", "Privacy"), ("/terms", "Terms"), ("/risk", "Risk"), ("/security", "Security")))
+        ("/landing", "Home"), ("/", "Desk"), ("/sign-in", "Sign In"), ("/privacy", "Privacy"), ("/terms", "Terms"), ("/risk", "Risk"), ("/security", "Security")))
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{html.escape(title)} · Iridium</title><link rel="stylesheet" href="/static/css/app.css">
-<style>.gate{{min-height:100vh;display:flex;justify-content:center;padding:32px 16px 64px}}.gate .card{{width:min(680px,100%);padding:28px 24px}}.gate h1{{margin:0 0 12px}}.gate p{{margin:0 0 12px}}.gate nav{{display:flex;flex-wrap:wrap;gap:12px 16px;margin:0 0 16px}}</style>
-</head><body><main class="gate"><article class="card"><p class="chip">Draft for review</p><nav aria-label="Documents">{nav}</nav><h1>{html.escape(title)}</h1>{body}</article></main></body></html>"""
+<meta name="color-scheme" content="dark"><meta name="description" content="Iridium: {html.escape(title)}. An informational market-analytics tool; it places no trades.">
+<title>{html.escape(title)} · Iridium</title><link rel="icon" href="/static/iridium.ico"><link rel="stylesheet" href="/static/css/app.css">
+<style>.gate{{min-height:100vh;display:flex;justify-content:center;padding:32px 16px 64px}}.gate .card{{width:min(680px,100%);padding:28px 24px}}.gate h1{{margin:0 0 12px}}.gate p{{margin:0 0 12px}}.gate nav{{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0 0 16px}}.gate nav a{{display:inline-flex;align-items:center;min-height:24px}}@media (pointer:coarse){{.gate nav a{{min-height:44px;min-width:44px}}}}</style>
+</head><body><main class="gate"><article class="card">{'<p class="chip">Draft for review</p>' if draft else ''}<nav aria-label="Documents">{nav}</nav><h1>{html.escape(title)}</h1>{body}</article></main></body></html>"""
 
 
 def static_target(root: Path, rel: str) -> Optional[Path]:

@@ -298,7 +298,9 @@ class Journal:
         row = self.get(rid)
         if not row:
             raise KeyError(rid)
-        p = float(profit) if profit is not None else _profit(result, row["stake"], row["odds_decimal"])
+        p = _f(profit) if profit is not None else _profit(result, row["stake"], row["odds_decimal"])
+        if profit is not None and p is None:
+            raise ValidationError("profit must be a number")
         with self.store.tx() as c:                                        # the audit rows and the change land together or not at all
             if row["result"] != result:
                 c.execute("INSERT INTO journal_corrections(journal_id,at,field,old_value,new_value,note) VALUES(?,?,?,?,?,?)", (rid, utcnow().isoformat(), "result", row["result"], result, note or f"settled by {by}"))

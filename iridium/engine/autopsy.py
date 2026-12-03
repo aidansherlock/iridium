@@ -222,10 +222,14 @@ def _activity(rows: List[Dict[str, str]], out: Dict[str, Any]) -> None:
         else:
             out["skipped_count"] += 1                       # a deposit, a withdrawal, a credit: money moving, not a fill
     orphans = 0
+    bought: Dict[str, List[Dict[str, Any]]] = {}
+    for f in out["fills"]:
+        if f["action"] == "buy":
+            bought.setdefault(f["ticker"], []).append(f)
     for s in settlements:
         cents, side = _num(s.get("price_in_cents")), s.get("direction", "").lower()
         payout = cents / 100.0 if cents is not None and 0.0 <= cents <= 100.0 else None
-        mine = [f for f in out["fills"] if f["ticker"] == _pick(s, "ticker", "market_ticker") and f["action"] == "buy" and (not side or f["side"] == side)]
+        mine = [f for f in bought.get(_pick(s, "ticker", "market_ticker"), []) if not side or f["side"] == side]
         orphans += 0 if mine else 1
         for f in mine:
             f["settled_payout"] = payout

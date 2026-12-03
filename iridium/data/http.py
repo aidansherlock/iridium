@@ -82,6 +82,9 @@ class Http:
         self.stats["requests"] += 1
         try:
             with urllib.request.urlopen(req, timeout=self.timeout, context=_ssl_context()) as r:
+                landed = r.geturl() if hasattr(r, "geturl") else url
+                if landed and urllib.parse.urlsplit(landed).hostname != urllib.parse.urlsplit(url).hostname:
+                    sources.check(landed, None, self.settings)      # ponytail: checked on arrival, so the redirected request was made but its answer is never read; a redirect handler would stop it earlier
                 body = r.read()
                 if r.headers.get("Content-Encoding", "").lower() == "gzip":
                     body = gzip.decompress(body)
