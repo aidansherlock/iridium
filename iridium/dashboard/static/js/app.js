@@ -182,6 +182,7 @@ function renderPage() {
   if (holding) { renderNav(); renderStatus(); return; }
   renderNav(); renderLeagueBar(); renderStatus();
   const page = S.route.page;
+  const waited = !!root.querySelector(".skpage");      // a placeholder is on screen: when the real page replaces it, it rises in like any arrival
   try {
     if (page === "home") renderHome(root);
     else if (page === "markets") renderMarkets(root);
@@ -192,6 +193,7 @@ function renderPage() {
     else if (page === "autopsy") renderAutopsy(root);
     else renderOpportunities(root);
   } catch (e) { console.error(e); root.innerHTML = `<div class="errbox" role="alert">This panel could not be drawn: ${esc(e.message)} <button class="btn ghost sm" ${act("reload")}>Reload</button>${slot("error.foot", e.message, "page")}</div>`; }
+  if (waited && lastPage !== null && !root.querySelector(".skpage")) arrive(root);
 }
 onChange(() => { renderPage(); renderDock(); if (!holding) returnFocus(document.getElementById("page")); });
 let lastPage = null;
