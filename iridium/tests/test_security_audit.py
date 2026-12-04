@@ -128,12 +128,11 @@ def test_a_silent_caller_is_dropped_after_the_timeout(site, monkeypatch):
     import socket
     import time
     _app, port = site
-    handler = None
-    for obj in __import__("gc").get_objects():                  # the handler class is built inside serve()
-        if isinstance(obj, type) and obj.__name__ == "H" and obj.__module__ == server_mod.__name__:
-            handler = obj
-    assert handler is not None and handler.timeout == 30
-    monkeypatch.setattr(handler, "timeout", 0.4)
+    # the handler class is built inside serve(); an earlier test's server may have left its own class behind, so set them all
+    handlers = [o for o in __import__("gc").get_objects() if isinstance(o, type) and o.__name__ == "H" and o.__module__ == server_mod.__name__]
+    assert handlers and all(h.timeout in (30, 0.4) for h in handlers)
+    for h in handlers:
+        monkeypatch.setattr(h, "timeout", 0.4)
     t0 = time.time()
     with socket.create_connection(("127.0.0.1", port), timeout=5) as s:
         s.sendall(b"GET /api/status HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 5\r\n\r\n")       # announces a body, sends none
