@@ -83,3 +83,11 @@ def test_the_page_brings_no_colour_of_its_own_uses_three_shipped_faces_and_follo
     assert "html.lp-still .lp-g i{animation:none !important}" in CSS and "html.lp-still body,html.lp-still .lp-rv{transition:none}" in CSS
     assert 'prefs.motion === "reduced" || (prefs.motion === "auto" && window.matchMedia("(prefers-reduced-motion: reduce)").matches)' in JS
     assert "<script src=\"/static/js/landing.js\" defer></script>" in HTML and HTML.count("<script") == 1     # no inline script: the CSP would refuse it
+
+
+def test_landing_text_is_not_selectable_but_the_contact_address_is(tmp_path):
+    css = (STATIC / "css" / "landing.css").read_text(encoding="utf-8")
+    assert "html.lp body{-webkit-user-select:none;user-select:none}" in css
+    assert "html.lp .lp-copy,html.lp .lp-foot .lp-fine{-webkit-user-select:text;user-select:text}" in css
+    app = create_app(Settings(db_path=tmp_path / "iridium.sqlite", contact_email="beta@example.test"))
+    assert '<p class="lp-fine lp-copy">Or write to beta@example.test</p>' in body(app, "/landing")

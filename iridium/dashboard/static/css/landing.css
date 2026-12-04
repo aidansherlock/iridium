@@ -222,3 +222,6 @@ html.lp-still .lp-faq details::details-content,html.lp-still .lp-faq summary::af
 @media (max-width:359px){ .lp-bar{padding:8px 12px;gap:8px} .lp-brand{gap:7px} .lp-brand .mark{font-size:.9375rem} .lp-signin{padding:0 11px} .lp-logo{width:26px;height:26px} }
 /* Links, questions and buttons ease between their states. */
 html.lp :where(a,summary,button){transition:color .16s ease,background-color .16s ease,border-color .16s ease,opacity .16s ease}
+/* Text on the landing page cannot be selected or copied. The contact address and the legal lines in the footer can. */
+html.lp body{-webkit-user-select:none;user-select:none} html.lp .lp-copy,html.lp .lp-foot .lp-fine{-webkit-user-select:text;user-select:text}
+.lp-beta .lp-copy{order:3;text-align:center}
