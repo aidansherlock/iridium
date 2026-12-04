@@ -160,9 +160,26 @@ export function handoff(els, detail, land) {
 // A tab, a league or a filter in the address swaps part of the page without leaving it. Where the browser has View Transitions the
 // old state and the new one cross-fade (the browser does the work from two snapshots: nothing on the page is animated by us). Without
 // them, or with Motion reduced, the new state is simply drawn. A second change made while one is fading is drawn at once.
-let vt = null;
+let vt = null, fresh = false;
+const HOLD = 350;
+/** A click on a tab, a filter or a row: what it changes on the page cross-fades. `run` is the click's own handler. */
+export function swapClick(run) {
+  if (!live() || typeof document.startViewTransition !== "function") { run(); return; }
+  if (vt) { const old = vt; vt = null; try { old.skipTransition(); } catch (e) {} run(); return; }      // a click during a fade: drawn at once
+  let ran = false, t;
+  // A handler that reads from the desk first (a venue scope, a reload) holds the old picture until its answer is drawn, for at most
+  // HOLD ms, so the fade is from the old state to the new one and never to a half-drawn page.
+  const go = () => { if (ran) return; ran = true; fresh = true; const done = () => setTimeout(() => { fresh = false; }, 200);
+    return Promise.race([Promise.resolve(run()), new Promise(r => setTimeout(r, HOLD))]).then(done, done); };
+  try { t = document.startViewTransition(go); } catch (e) { go(); return; }
+  vt = t;
+  for (const p of [t.ready, t.finished, t.updateCallbackDone]) p.catch(() => {});
+  t.finished.finally(() => { if (vt === t) vt = null; });
+  setTimeout(go, 120);                                                               // a hidden or stalled frame: the click still acts
+}
 export function swap(draw) {
   if (!live() || typeof document.startViewTransition !== "function") { draw(); return; }
+  if (vt && fresh) { draw(); return; }                                                // the same click also changed the address: one fade covers both
   if (vt) { const old = vt; vt = null; try { old.skipTransition(); } catch (e) {} draw(); return; }
   let drawn = false;
   const once = () => { if (!drawn) { drawn = true; draw(); } };

@@ -121,7 +121,7 @@ function mobileStrip() {
 const SCOPE_TIP = {us_markets: "Prediction markets and exchanges open to US customers", us_all: "US sportsbooks, prediction markets and exchanges", my_books: "The venues you chose in Settings", all: "Every venue the scan saw"};
 function scopeBar() {
   const list = S.board?.available_scopes || []; if (!list.length) return "";
-  return `<div class="toolbar" role="group" aria-label="Venue scope"><span class="small muted hide-m">Venue Scope</span>
+  return `<div class="toolbar" role="group" aria-label="Venue scope">
     <div class="seg" role="group" aria-label="Venues counted toward the plan">${list.map(s => `<button type="button" aria-pressed="${S.board.scope === s.key}" title="${esc(SCOPE_TIP[s.key] || s.label)}. Re-read from the last scan (0 API credits)." ${act("opp.scope", s.key)}>${esc(s.label)}</button>`).join("")}</div></div>`;
 }
 function capNotice(all) {

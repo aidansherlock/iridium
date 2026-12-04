@@ -20,13 +20,13 @@ function quietUnavailable() {
   roots.forEach(r => new MutationObserver(queue).observe(r, {childList: true, subtree: true, characterData: true}));
   queue();
 }
-import {initMotion, handoff, isDetail, arrive, sweepTitle, returnFocus, returning, swap} from "./motion.js";
+import {initMotion, handoff, isDetail, arrive, sweepTitle, returnFocus, returning, swap, swapClick} from "./motion.js";
 import {diffBoards} from "./since.js";
 import {renderDock} from "./compare.js";
 import "./cmdk.js";
 import {renderHome, H, loadHome} from "./pages/home.js";
 import {renderOpportunities, oppKeys} from "./pages/opportunities.js";
-import {boardUrl} from "./core.js";
+import {boardUrl, setShift} from "./core.js";
 import {renderMarkets} from "./pages/markets.js";
 import {renderResearch, afterRenderResearch, warmGame} from "./pages/research.js";
 import {renderPerformance, P, loadPerformance} from "./pages/performance.js";
@@ -109,7 +109,7 @@ function focusChip() {
   const f = S.focus; if (!f) return "";
   const onBoard = (S.board?.picks || []).some(p => p.selection_key === f.key);
   const page = S.route.page, gameOpen = page === "research" && S.route.parts[1] === f.eventId;
-  return `<span class="selchip hide-m" role="group" aria-label="Selection in focus"><span class="fl" title="${esc(f.label)} · ${esc(f.sub)}">${esc(f.label)}</span><span class="fs">${esc(f.sub)}</span>${onBoard ? `<a href="${hrefTo("opportunities", [], {open: f.key})}" ${page === "opportunities" ? 'aria-current="true"' : ""}>Board</a>` : ""}<a href="${hrefTo("markets", [], {sel: f.key})}" ${page === "markets" ? 'aria-current="true"' : ""}>Markets</a><a href="${hrefTo("research", ["game", f.eventId])}" ${gameOpen ? 'aria-current="true"' : ""}>Research</a><button type="button" ${act("log.pick", {id: f.eventId, market: f.market, side: f.side})} title="Record a bet you placed yourself; Iridium never places orders">Record</button><button type="button" class="x" ${act("focus.clear")} aria-label="Clear the selection in focus">✕</button></span>`;
+  return `<span class="selchip hide-m" role="group" aria-label="Selection in focus: ${esc(f.label)}, ${esc(f.sub)}" title="${esc(f.label)} · ${esc(f.sub)}">${onBoard ? `<a href="${hrefTo("opportunities", [], {open: f.key})}" ${page === "opportunities" ? 'aria-current="true"' : ""}>Board</a>` : ""}<a href="${hrefTo("markets", [], {sel: f.key})}" ${page === "markets" ? 'aria-current="true"' : ""}>Markets</a><a href="${hrefTo("research", ["game", f.eventId])}" ${gameOpen ? 'aria-current="true"' : ""}>Research</a><button type="button" ${act("log.pick", {id: f.eventId, market: f.market, side: f.side})} title="Record a bet you placed yourself; Iridium never places orders">Record</button><button type="button" class="x" ${act("focus.clear")} aria-label="Clear the selection in focus">✕</button></span>`;
 }
 on("focus.clear", () => { setFocus(null); renderStatus(); });
 document.addEventListener("iridium:focus", renderStatus);
@@ -297,7 +297,7 @@ document.addEventListener("visibilitychange", cameBack); addEventListener("focus
 })();
 
 (async function boot() {
-  initMotion();   /* the light starts with the page, behind the reveal; waiting for the reveal left it black, then late, then a hitch when it moved */
+  initMotion(); setShift(swapClick);   /* the light starts with the page, behind the reveal; waiting for the reveal left it black, then late, then a hitch when it moved */
   quietUnavailable();
   maybeIntro();
   route();

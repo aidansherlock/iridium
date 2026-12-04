@@ -1019,7 +1019,7 @@ html.syncing .synced i{background:var(--acc);opacity:1}
 
 /* ---- a change within a page cross-fades (js/motion.js swap, the browser's View Transitions); the page stays usable meanwhile */
 ::view-transition{pointer-events:none}
-::view-transition-old(root),::view-transition-new(root){animation-duration:140ms;animation-timing-function:ease-out}
+::view-transition-old(root),::view-transition-new(root){animation-duration:180ms;animation-timing-function:ease-out}
 
 /* ---- wrapping: headings break into lines of even length, running text avoids a last line of one word */
 h1,h2,h3,.htitle,.empty b,.hname,.pnlbig{text-wrap:balance}
@@ -1567,3 +1567,18 @@ body:has(#intro.run:not(.out)) .app{animation:irPre .01s linear 3.4s forwards}
 }
 /* Dimmed is still readable: a league with no games and a quiet calendar day keep 4.5:1 against the page. */
 .league.off{opacity:.72} .day.quiet{opacity:.78}
+/* ---- 3 December 2026, owner's desk notes ---- */
+/* The edge ring lies on the card's own border. It sat one pixel inside it on the same radius, so the two curves parted at the
+   corners and showed as a second arc when the card lifted under the pointer. */
+.hcard::before,.hact::before,.hlist::before,.game::before,.card:not(.flush)::before{inset:-1px}
+/* The light that follows the pointer along a card's edge is drawn on the card's own corner shape. It was a round ring on a
+   continuous corner, so an arc showed inside the corner as the pointer came near. On the contracts table, which clips its
+   edge, the light runs just inside the border. */
+@supports (corner-shape:squircle){ .lit::after{corner-shape:squircle} .card.flush.lit::after{inset:0;border-radius:19px} }
+/* Scan: a larger button with its word centred in every state. Phones keep the compact one, centred. */
+.btn.scan{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+@media (min-width:761px){ .btn.scan{min-width:108px;padding:11px 24px;font-size:var(--fs-14)} }
+/* The selection chip: four centred tabs and its close button, each at its own width, so nothing leaves the border. The
+   selection's name is in the chip's tooltip and its spoken label. */
+header.top .selchip{max-width:none;flex:none;justify-content:center;gap:4px;padding:4px 6px} .selchip a,.selchip button{flex:none}
+header.top:has(.selchip) .topbtn{min-width:0} .topbtn kbd{white-space:nowrap}                    /* with a selection in focus the search box is as wide as its words */
