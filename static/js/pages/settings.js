@@ -2,7 +2,7 @@
 // Settings: five sections (venues and scope, bankroll and caps, data feed, display, data and workspace), then data health,
 // help and quit. The first two are one form with Save Changes and Discard; the rest apply as they are changed.
 // ============================================================================
-import {S, SPORTS, SPORT_NAMES, esc, act, money, when, ageText, api, post, toast, optimistic, on, emit, modal, closeBtn, closeDialogs, loadStatus, bookName, T, skeleton, errorBox, prefs, setPref, applyAppearance, copyBtn, ago, settingsChanged, motionPref, copyText} from "../core.js";
+import {S, SPORTS, SPORT_NAMES, esc, act, money, when, ageText, api, post, toast, optimistic, on, emit, modal, closeBtn, closeDialogs, loadStatus, bookName, T, skeleton, errorBox, prefs, setPref, applyAppearance, copyBtn, ago, settingsChanged, motionPref, copyText, shiftRun} from "../core.js";
 import {boardUrl, go} from "../core.js";
 import {slot, each} from "../slots.js";
 import {invalidateRecords} from "../logform.js";
@@ -129,7 +129,9 @@ function wireForm(f) {
     if (t.name === "venue_preset") { if (t.value === "custom") f.querySelector("#set-venues").open = true; else { const want = new Set(presetBooks(t.value)); for (const b of f.querySelectorAll('input[name="book"]')) b.checked = want.has(b.value); } }
     if (t.name === "book") { const now = new Set([...f.querySelectorAll('input[name="book"]:checked')].map(b => b.value)); const r = f.querySelector(`input[name="venue_preset"][value="${presetOf(now) || "custom"}"]`); if (r) r.checked = true; }
     FORM.draft = entries(f); paint(f); };
-  f.addEventListener("input", edit); f.addEventListener("change", edit);
+  // a tick, a choice or a list pick redraws parts of the form: that cross-fades like a tab does; typing stays instant
+  const pick = ev => /^(checkbox|radio|select-one)$/.test(ev.target.type);
+  f.addEventListener("input", ev => pick(ev) ? shiftRun(() => edit(ev)) : edit(ev)); f.addEventListener("change", ev => { if (!pick(ev)) edit(ev); });
   paint(f);
 }
 on("st.pageBank", v => { const f = document.getElementById("setform"); if (!f) return; f.elements.bankroll.value = v; f.elements.bankroll.dispatchEvent(new Event("input", {bubbles: true})); });

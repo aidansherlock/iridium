@@ -6,6 +6,7 @@ import {S, SPORTS, SPORT_NAMES, MARKET_LABEL, ELIG_LABEL, REASON_TEXT, titleCase
 import {slot} from "../slots.js";
 import {pnlChart} from "../charts.js";
 import {openLogForm, invalidateRecords} from "../logform.js";
+import {popDays} from "../motion.js";
 
 export const J = {period: "all", range: "month", basis: "placed", year: null, month: null, sport: "", env: null, data: null, loading: false, error: null, selDay: null, selPeriod: null};
 /** The chart period a date belongs to (the same grouping the P&L chart uses). */
@@ -74,6 +75,7 @@ export function renderJournal(root) {
   const ctx = `<div class="jctx" role="status" aria-label="Active cohort"><b>${esc(rangeLabel)}</b><span class="sep">·</span><span>${esc(basisLabel)}</span><span class="sep">·</span><span>${esc(titleCase(env || ""))}</span><span class="sep">·</span><span>${J.sport ? esc(SPORT_NAMES[J.sport] || J.sport) : "All Sports"}</span><span class="sep">·</span><span>${s.settled} Settled · ${s.pending} Pending</span>${J.selDay ? `<span class="selchip">${esc(dlong(J.selDay))}<button type="button" ${act("jr.clearSel")} aria-label="Clear the selected day">✕</button></span>` : ""}${J.selPeriod ? `<span class="selchip">${esc(periodLabel(J.selPeriod))}<button type="button" ${act("jr.clearSel")} aria-label="Clear the selected period">✕</button></span>` : ""}</div>`;
   root.innerHTML = demoBanner() + slot("page.note", "journal") + `<div class="flex between" style="margin-bottom:12px"><div class="flex"><button class="btn sm" ${act("log.open", {environment: J.env || S.status?.environment || ""})}>Record Bet</button><button class="btn ghost sm" ${act("jr.settle")}>Settle From Scores</button></div><span class="muted small">${S.status?.last_settlement ? "last settlement " + esc(when(S.status.last_settlement.ran_at)) : "not settled yet"}</span></div>` +
     cohort + ctx + top + `<div class="jgrid"><div class="stack">${curveCard(d)}${goalCard(m, goal, prog)}</div>${calendarCard(d)}</div>` + accuracyCard(d) + betsTable(d);
+  popDays(root, `${J.range}|${J.year}|${J.month}`);
   // a link such as #/journal?open=12 (Research's "Saved · Open") reopens that entry once, with its saved quote
   const want = Number(S.route.params?.open || 0);
   if (want && J.openedFromLink !== want) {

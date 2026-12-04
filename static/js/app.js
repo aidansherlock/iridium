@@ -1,7 +1,7 @@
 // ============================================================================
 // app: shell (left nav, top bar, league bar, mobile bottom nav), routing, scan, boot
 // ============================================================================
-import {S, SPORTS, SPORT_NAMES, esc, act, when, clock, ageText, api, post, toast, on, onChange, emit, onRoute, route, go, hrefTo, loadAll, loadStatus, loadScan, loadLedger, closeDialogs, LOGO_MARK, announce, applyAppearance, noteRecent, setFocus, IS_MAC, MOD} from "./core.js";
+import {S, SPORTS, SPORT_NAMES, esc, act, when, clock, ageText, api, post, toast, on, onChange, emit, onRoute, route, go, hrefTo, loadAll, loadStatus, loadScan, loadLedger, closeDialogs, LOGO_MARK, announce, applyAppearance, noteRecent, IS_MAC, MOD} from "./core.js";
 applyAppearance();                       // before anything renders: glow, motion and density come from the remembered appearance
 import {maybeIntro, introDone, updateIntroTelemetry} from "./intro.js";
 
@@ -20,7 +20,7 @@ function quietUnavailable() {
   roots.forEach(r => new MutationObserver(queue).observe(r, {childList: true, subtree: true, characterData: true}));
   queue();
 }
-import {initMotion, handoff, isDetail, arrive, sweepTitle, returnFocus, returning, swap, swapClick} from "./motion.js";
+import {initMotion, handoff, isDetail, arrive, sweepTitle, returnFocus, returning, swap, swapClick, popDays} from "./motion.js";
 import {diffBoards} from "./since.js";
 import {renderDock} from "./compare.js";
 import "./cmdk.js";
@@ -109,9 +109,8 @@ function focusChip() {
   const f = S.focus; if (!f) return "";
   const onBoard = (S.board?.picks || []).some(p => p.selection_key === f.key);
   const page = S.route.page, gameOpen = page === "research" && S.route.parts[1] === f.eventId;
-  return `<span class="selchip hide-m" role="group" aria-label="Selection in focus: ${esc(f.label)}, ${esc(f.sub)}" title="${esc(f.label)} · ${esc(f.sub)}">${onBoard ? `<a href="${hrefTo("opportunities", [], {open: f.key})}" ${page === "opportunities" ? 'aria-current="true"' : ""}>Board</a>` : ""}<a href="${hrefTo("markets", [], {sel: f.key})}" ${page === "markets" ? 'aria-current="true"' : ""}>Markets</a><a href="${hrefTo("research", ["game", f.eventId])}" ${gameOpen ? 'aria-current="true"' : ""}>Research</a><button type="button" ${act("log.pick", {id: f.eventId, market: f.market, side: f.side})} title="Record a bet you placed yourself; Iridium never places orders">Record</button><button type="button" class="x" ${act("focus.clear")} aria-label="Clear the selection in focus">✕</button></span>`;
+  return `<span class="selchip hide-m" role="group" aria-label="Selection in focus: ${esc(f.label)}, ${esc(f.sub)}" title="${esc(f.label)} · ${esc(f.sub)}">${onBoard ? `<a href="${hrefTo("opportunities", [], {open: f.key})}" ${page === "opportunities" ? 'aria-current="true"' : ""}>Board</a>` : ""}<a href="${hrefTo("markets", [], {sel: f.key})}" ${page === "markets" ? 'aria-current="true"' : ""}>Markets</a><a href="${hrefTo("research", ["game", f.eventId])}" ${gameOpen ? 'aria-current="true"' : ""}>Research</a><button type="button" ${act("log.pick", {id: f.eventId, market: f.market, side: f.side})} title="Record a bet you placed yourself; Iridium never places orders">Record</button></span>`;
 }
-on("focus.clear", () => { setFocus(null); renderStatus(); });
 document.addEventListener("iridium:focus", renderStatus);
 let scanning = false;
 function scanState(text, busy) { const b = document.getElementById("scan-btn"); if (!b) return; b.disabled = busy; b.textContent = text; b.setAttribute("aria-busy", busy ? "true" : "false"); }
@@ -182,6 +181,7 @@ function renderPage() {
   if (holding) { renderNav(); renderStatus(); return; }
   renderNav(); renderLeagueBar(); renderStatus();
   const page = S.route.page;
+  if (page !== "journal") popDays(null);                // leaving the Journal: its calendar pops in again when it is next opened
   const waited = !!root.querySelector(".skpage");      // a placeholder is on screen: when the real page replaces it, it rises in like any arrival
   try {
     if (page === "home") renderHome(root);

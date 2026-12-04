@@ -105,6 +105,32 @@ export function riseBars(root, key) {
   });
 }
 
+// ------------------------------------------------------------------ calendar days pop in
+// When the Journal's calendar shows a different month or year (or the page is opened), its days pop in one after another in date
+// order and each settled day's figure counts up from zero to its value. `key` names what the calendar shows: a re-render of the
+// same month (a day picked, new data) leaves it standing. Pass no root to forget it, so coming back to the page plays again.
+let daysSeen = null;
+export function popDays(root, key) {
+  if (!root) { daysSeen = null; return; }
+  if (key === daysSeen) return;
+  daysSeen = key;
+  if (!live()) return;
+  root.querySelectorAll(".cal .day:not(.pad)").forEach((el, i) => {
+    const delay = i * 18;
+    el.animate([{opacity: 0, transform: "scale(.6)"}, {transform: "scale(1.06)", offset: .7}, {transform: "none"}], {duration: 340, delay, easing: OUT, fill: "backwards"});
+    const b = el.querySelector("b"), end = b ? b.textContent : "", v = parseFloat(end);
+    if (!b || !isFinite(v)) return;                                   // "open" and quiet days have no figure to count
+    const sign = end[0], t0 = performance.now() + delay;
+    const tick = now => {
+      if (!b.isConnected) return;
+      const k = Math.min(1, Math.max(0, (now - t0) / 600));
+      b.textContent = k < 1 ? sign + (Math.abs(v) * (1 - Math.pow(1 - k, 3))).toFixed(2) : end;      // always ends on the exact figure drawn
+      if (k < 1) requestAnimationFrame(tick);
+    };
+    b.textContent = sign + "0.00"; requestAnimationFrame(tick);
+  });
+}
+
 // ------------------------------------------------------------------ reflective edges
 // A card's edge ring (app.css) is painted from the two light sources in window coordinates, so each card is told where it sits.
 // (background-attachment:fixed would do this for free, but it stops applying while a card is transformed: the lift, the tilt.)
@@ -354,3 +380,12 @@ export function returnFocus(page) {
 }
 /** True while a return to the opening row is still waiting for that row to be drawn (the page heading should not take focus). */
 export const returning = () => !!wanted;
+
+// ------------------------------------------------------------------ a disclosure unfolds
+// Opening a "more" section (a details element) lets its body ease down into place. Only a click does this: a section that is drawn
+// already open is simply there.
+document.addEventListener("click", e => {
+  const d = e.target instanceof Element && e.target.closest("summary")?.parentElement;
+  if (!d || !live()) return;
+  requestAnimationFrame(() => { if (d.open) for (const c of d.children) if (c.tagName !== "SUMMARY") c.animate([{opacity: 0, transform: "translateY(-6px)"}, {opacity: 1, transform: "none"}], {duration: 240, easing: OUT}); });
+});
