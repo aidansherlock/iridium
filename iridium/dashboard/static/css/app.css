@@ -1019,7 +1019,7 @@ html.syncing .synced i{background:var(--acc);opacity:1}
 
 /* ---- a change within a page cross-fades (js/motion.js swap, the browser's View Transitions); the page stays usable meanwhile */
 ::view-transition{pointer-events:none}
-::view-transition-old(root),::view-transition-new(root){animation-duration:140ms;animation-timing-function:ease-out}
+::view-transition-old(root),::view-transition-new(root){animation-duration:180ms;animation-timing-function:ease-out}
 
 /* ---- wrapping: headings break into lines of even length, running text avoids a last line of one word */
 h1,h2,h3,.htitle,.empty b,.hname,.pnlbig{text-wrap:balance}

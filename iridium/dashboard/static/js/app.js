@@ -20,13 +20,13 @@ function quietUnavailable() {
   roots.forEach(r => new MutationObserver(queue).observe(r, {childList: true, subtree: true, characterData: true}));
   queue();
 }
-import {initMotion, handoff, isDetail, arrive, sweepTitle, returnFocus, returning, swap} from "./motion.js";
+import {initMotion, handoff, isDetail, arrive, sweepTitle, returnFocus, returning, swap, swapClick} from "./motion.js";
 import {diffBoards} from "./since.js";
 import {renderDock} from "./compare.js";
 import "./cmdk.js";
 import {renderHome, H, loadHome} from "./pages/home.js";
 import {renderOpportunities, oppKeys} from "./pages/opportunities.js";
-import {boardUrl} from "./core.js";
+import {boardUrl, setShift} from "./core.js";
 import {renderMarkets} from "./pages/markets.js";
 import {renderResearch, afterRenderResearch, warmGame} from "./pages/research.js";
 import {renderPerformance, P, loadPerformance} from "./pages/performance.js";
@@ -297,7 +297,7 @@ document.addEventListener("visibilitychange", cameBack); addEventListener("focus
 })();
 
 (async function boot() {
-  initMotion();   /* the light starts with the page, behind the reveal; waiting for the reveal left it black, then late, then a hitch when it moved */
+  initMotion(); setShift(swapClick);   /* the light starts with the page, behind the reveal; waiting for the reveal left it black, then late, then a hitch when it moved */
   quietUnavailable();
   maybeIntro();
   route();

@@ -208,13 +208,18 @@ export const teamBlock = (sport, team, record, size = "", cls = "") => `<div cla
 const ACT = {};
 export const on = (name, fn) => { ACT[name] = fn; };
 export const act = (name, arg, extra = "") => `data-act="${esc(name)}" data-arg="${attr(arg ?? null)}"${extra}`;
+// A click on a tab, a filter or a table row changes what the page shows: app.js hands in the cross-fade (motion.js) for those.
+const SHIFTS = '[role="tab"],.seg button,.subtabs button,.tabs button,.tab,tr.clickable,button.chip,.chipbtn,.bs,.day';
+let shift = run => run();
+export const setShift = f => { shift = f; };
 function fire(el, ev) {
   const name = el.dataset.act; const fn = ACT[name];
   if (!fn) return;
   let arg = null;
   try { arg = JSON.parse(el.dataset.arg || "null"); } catch (e) {}
   ev.preventDefault();
-  Promise.resolve(fn(arg, el, ev)).catch(err => { if (!isStale(err)) { console.error(err); toast(err.message || String(err), true); } });
+  const run = () => Promise.resolve(fn(arg, el, ev)).catch(err => { if (!isStale(err)) { console.error(err); toast(err.message || String(err), true); } });
+  if (ev.type === "click" && ev.detail > 0 && (el.matches(SHIFTS) || el.closest("tr.clickable")) && !el.closest("dialog,[role=dialog]")) shift(run); else run();   // the keyboard and dialogs stay instant
 }
 document.addEventListener("click", ev => {
   const el = ev.target.closest("[data-act]");
@@ -236,7 +241,8 @@ for (const [evName, attr] of [["change", "change"], ["input", "input"]]) {
     if (!el) return;
     const fn = ACT[el.dataset[attr]]; if (!fn) return;
     let arg = null; try { arg = JSON.parse(el.dataset.arg || "null"); } catch (e) {}
-    Promise.resolve(fn(arg, el, ev)).catch(err => { if (!isStale(err)) toast(err.message || String(err), true); });
+    const run = () => Promise.resolve(fn(arg, el, ev)).catch(err => { if (!isStale(err)) toast(err.message || String(err), true); });
+    if (evName === "change" && el.matches("select") && !el.closest("dialog,[role=dialog]")) shift(run); else run();      // a choice from a list changes the page like a tab does
   });
 }
 document.addEventListener("submit", ev => {
