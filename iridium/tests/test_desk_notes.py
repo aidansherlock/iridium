@@ -1,0 +1,34 @@
+"""Owner's desk notes of 3 December 2026: the selection chip, the Scan button, the edge ring, the venue scope bar, the intro."""
+from pathlib import Path
+
+STATIC = Path(__file__).resolve().parents[1] / "dashboard" / "static"
+read = lambda p: (STATIC / p).read_text(encoding="utf-8")
+
+
+def test_selection_chip_is_four_tabs_without_the_game_code():
+    app = read("js/app.js")
+    assert 'class="fs"' not in app and 'class="fl"' not in app
+    assert 'aria-label="Selection in focus: ${esc(f.label)}, ${esc(f.sub)}"' in app      # the name is still spoken and in the tooltip
+    assert "header.top .selchip{max-width:none;flex:none;justify-content:center" in read("css/app.css")
+
+
+def test_scan_button_is_centred_and_larger_on_a_desk():
+    css = read("css/app.css")
+    assert ".btn.scan{display:inline-flex;align-items:center;justify-content:center;gap:8px}" in css
+    assert "@media (min-width:761px){ .btn.scan{min-width:108px;padding:11px 24px;font-size:var(--fs-14)} }" in css
+
+
+def test_edge_ring_and_pointer_light_follow_the_cards_own_corner():
+    css = read("css/app.css")
+    assert ".hcard::before,.hact::before,.hlist::before,.game::before,.card:not(.flush)::before{inset:-1px}" in css
+    assert "@supports (corner-shape:squircle){ .lit::after{corner-shape:squircle} .card.flush.lit::after{inset:0;border-radius:19px} }" in css
+
+
+def test_venue_scope_bar_has_no_label_and_keeps_its_name_for_screen_readers():
+    opp = read("js/pages/opportunities.js")
+    assert ">Venue Scope</span>" not in opp and 'role="group" aria-label="Venue scope">' in opp
+
+
+def test_intro_has_no_sound_button_and_settings_keeps_the_choice():
+    assert "intro-sound" not in read("index.html") and 'id="intro-skip"' in read("index.html")
+    assert "Intro Audio" in read("js/pages/settings.js")
