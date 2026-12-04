@@ -380,3 +380,12 @@ export function returnFocus(page) {
 }
 /** True while a return to the opening row is still waiting for that row to be drawn (the page heading should not take focus). */
 export const returning = () => !!wanted;
+
+// ------------------------------------------------------------------ a disclosure unfolds
+// Opening a "more" section (a details element) lets its body ease down into place. Only a click does this: a section that is drawn
+// already open is simply there.
+document.addEventListener("click", e => {
+  const d = e.target instanceof Element && e.target.closest("summary")?.parentElement;
+  if (!d || !live()) return;
+  requestAnimationFrame(() => { if (d.open) for (const c of d.children) if (c.tagName !== "SUMMARY") c.animate([{opacity: 0, transform: "translateY(-6px)"}, {opacity: 1, transform: "none"}], {duration: 240, easing: OUT}); });
+});
