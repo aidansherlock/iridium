@@ -9,6 +9,7 @@ def test_selection_chip_is_four_tabs_without_the_game_code():
     app = read("js/app.js")
     assert 'class="fs"' not in app and 'class="fl"' not in app
     assert 'aria-label="Selection in focus: ${esc(f.label)}, ${esc(f.sub)}"' in app      # the name is still spoken and in the tooltip
+    assert "focus.clear" not in read("js/app.js")      # no close button on the bar: it shows the four tabs only
     assert "header.top .selchip{max-width:none;flex:none;justify-content:center" in read("css/app.css")
 
 

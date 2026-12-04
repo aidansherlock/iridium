@@ -607,7 +607,6 @@ html[data-density="compact"] .tile{padding:10px 12px} html[data-density="compact
 .selchip a,.selchip button{font:inherit;font-size:var(--fs-12);font-weight:600;color:var(--t2);text-decoration:none;padding:3px 7px;border-radius:5px;background:none;border:0;cursor:pointer;white-space:nowrap}
 .selchip a:hover,.selchip button:hover,.selchip a[aria-current="true"]{color:var(--t1);background:var(--bg3)}
 .selchip a[aria-current="true"]{color:var(--acc)}
-.selchip .x{color:var(--t3);padding:3px 6px}
 @media (max-width:1179px){ .selchip{display:none} }
 /* Research: the board's selections for this game, one row under the matchup */
 .onboard{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
