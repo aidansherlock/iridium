@@ -1,6 +1,6 @@
 // Iridium web demo: the real desk, answering from a recorded demo scan instead of the local Python server.
 (function () {
-  var CLOCK = 1796340395103;
+  var CLOCK = 1796352217895;
   // 1. Hold the clock at the moment the demo scan was taken, so quotes stay fresh however late someone opens the page.
   var RealDate = Date, offset = CLOCK - RealDate.now();
   function FakeDate(a, b, c, d, e, f, g) {
