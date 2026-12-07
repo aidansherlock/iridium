@@ -212,13 +212,17 @@ export function lensHead(p, opts = {}) {
       <h2>${esc(selText(p))} <span class="muted" style="font-weight:500;font-size:var(--fs-13)">${esc(mktLabel(p.event.sport, p.market))}</span></h2>
       <div class="muted small">${esc(p.event.away)} @ ${esc(p.event.home)} · ${esc(c.period === "full_game" ? "full game, overtime counts" : (c.period || "full game"))}${p.event.sport === "soccer" && p.market === "h2h" ? " · 1X2 (a draw loses)" : ""}</div></div>
       <div class="flex" style="gap:6px;flex:none;align-items:flex-start">${eligChip(p)}<span class="tier ${esc(p.tier)}" aria-label="Tier ${esc(p.tier)}">${esc(p.tier)}</span>${opts.mobile ? closeBtn("drawer") : `<button class="btn ghost sm" ${act("opp.lensOff")} aria-label="Close the detail panel">Close</button>`}</div></div>
-    <div class="ltabs" role="tablist" aria-label="Detail sections">${TABS.map(([k, l]) => `<button type="button" role="tab" aria-selected="${L.tab === k}" tabindex="${L.tab === k ? 0 : -1}" ${act("lens.tab", k)}>${l}</button>`).join("")}<span class="grow"></span><span class="ltools">${copyBtn(copyPriceText(p), "Copy Price", "Price copied")}${copyBtn(summaryText(p), "Copy Summary", "Summary copied")}<button type="button" class="copybtn" ${act("dock.pin", {type: "opp", key: p.selection_key, label: selText(p), sub: `${p.event.away} @ ${p.event.home}`})}>＋ Compare</button></span></div></div>`;
+    <div class="ltabs" role="tablist" aria-label="Detail sections">${TABS.map(([k, l]) => `<button type="button" role="tab" aria-selected="${L.tab === k}" tabindex="${L.tab === k ? 0 : -1}" ${act("lens.tab", k)}>${l}</button>`).join("")}<span class="grow"></span><span class="ltools">${copyBtn(copyPriceText(p), "Copy Order Details", "Order details copied")}${copyBtn(summaryText(p), "Copy Summary", "Summary copied")}<button type="button" class="copybtn" ${act("dock.pin", {type: "opp", key: p.selection_key, label: selText(p), sub: `${p.event.away} @ ${p.event.home}`})}>＋ Compare</button></span></div></div>`;
 }
 export function lensSummary(p) {
   const v = p.best_venue; const pf = p.portfolio || {}; const cur = p.current; const o = cur?.offer;
   const stakeOk = actionable(p) && p.stake > 0;
   const port = S.board?.portfolio || {};
-  return `<div class="lsum" aria-label="Decision summary">
+  // the receipt opens with one sentence a person can act on, or the reason there is nothing to act on
+  const why = REASON_TEXT[(cur?.reasons || p.reason_codes || [])[0]];
+  const line = stakeOk ? `${stateOf(p) === "research_only" ? "Research only, not a recommendation. " : ""}Plan: ${stakeTxt(p.stake)} on ${esc(selText(p))} at ${esc(priceTxt(v))} or better, at ${esc(v.name || bookName(v.venue))}. You place the order yourself. Iridium never places orders.`
+    : `No stake on this contract. ${esc(why || "No reason was recorded.")}`;
+  return `<div class="card soft small lplan" role="status">${line}</div><div class="lsum" aria-label="Decision summary">
     <div><b>${lastObserved(p) ? "Last Observed Price" : "Available Price"}</b><span class="${v ? "" : "muted"}">${esc(priceTxt(v))}</span><small>${v ? esc(v.name || bookName(v.venue)) + (v.raw_price != null ? " · " + amer(v.decimal) + " after fees" : "") + (myBooks().includes(v.venue) ? " · yours" : "") : "no usable price"}</small></div>
     <div><b>${T("fair", "No-Vig")}</b><span>${pct(p.fair_prob)}</span><small>${esc(p.fair_source === "pinnacle" ? "Pinnacle" : p.fair_source)}</small></div>
     <div><b>${T("ev", "Net EV")}</b><span class="${v ? (p.ev > 0 ? "pos" : (p.ev < 0 ? "neg" : "")) : "muted"}">${v ? evPctC(p.ev) : "N/A"}</span><small>${v ? "edge " + ptsH(p.edge) + " · after fees" : (p.min_price_american != null ? "needs " + esc(amerTxt(p.min_price_american)) + " or better" : "")}</small></div>

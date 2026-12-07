@@ -264,7 +264,7 @@ label.f input,label.f select{text-transform:none;letter-spacing:0;font-size:var(
 
 /* tables */
 table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-14)}
-.tbl th,.tbl td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:middle;height:var(--row-h)}
+.tbl th,.tbl td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:middle;height:var(--row-h)}
 .tbl th{color:var(--t3);font-weight:500;font-size:var(--fs-11);text-transform:uppercase;letter-spacing:var(--caps);font-feature-settings:"case";background:var(--bg1);position:sticky;top:0;z-index:1;height:40px}
 .tbl th button{background:none;border:0;color:inherit;font:inherit;text-transform:inherit;letter-spacing:inherit;cursor:pointer;padding:0;display:inline-flex;gap:4px;align-items:center}
 .tbl tr.clickable{cursor:pointer;transition:background var(--fast)} .tbl tr.clickable:hover td,.tbl tr.clickable:focus-visible td{background:var(--bg2)}
@@ -1581,3 +1581,11 @@ body:has(#intro.run:not(.out)) .app{animation:irPre .01s linear 3.4s forwards}
    selection's name is in the chip's tooltip and its spoken label. */
 header.top .selchip{max-width:none;flex:none;justify-content:center;gap:4px;padding:4px 6px} .selchip a,.selchip button{flex:none}
 header.top:has(.selchip) .topbtn{min-width:0} .topbtn kbd{white-space:nowrap}                    /* with a selection in focus the search box is as wide as its words */
+
+/* N1. The pages inside a section (Market Desk, Tracker): one quiet strip under the top bar. Tokens only. */
+.subnav{display:flex;gap:2px;border-bottom:1px solid var(--line);margin:var(--s3) var(--gutter) 0;overflow-x:auto;scrollbar-width:none} .subnav::-webkit-scrollbar{display:none}
+.subnav[hidden]{display:none}
+.subnav a{padding:10px 14px;font-weight:500;font-size:var(--fs-13);color:var(--t2);text-decoration:none;border-bottom:2px solid transparent;white-space:nowrap;min-height:24px}
+.subnav a:hover{color:var(--t1)} .subnav a[aria-current="page"]{color:var(--t1);border-bottom-color:var(--volt)}
+@media (pointer:coarse){ .subnav a{min-height:44px;display:inline-flex;align-items:center} }
+#top-settings{margin-right:10px} #top-settings svg{width:16px;height:16px}

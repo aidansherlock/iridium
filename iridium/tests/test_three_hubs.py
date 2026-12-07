@@ -1,0 +1,31 @@
+"""The desk has three places to go, old addresses still open, and the contracts table defaults to Simple."""
+import pathlib
+
+STATIC = pathlib.Path(__file__).resolve().parents[1] / "dashboard" / "static"
+read = lambda rel: (STATIC / rel).read_text(encoding="utf-8")
+
+
+def test_three_hubs_and_old_addresses():
+    app, core = read("js/app.js"), read("js/core.js")
+    assert 'label: "Market Desk"' in app and 'label: "Tracker & Audit"' in app
+    for page in ("opportunities", "markets", "research", "home", "journal", "performance", "autopsy"):
+        assert f'["{page}", "' in app, page            # every page sits in a hub
+    assert '{tracker: "journal", reports: "performance"}' in core and '|| "opportunities"' in core
+    assert 'id="subnav"' in read("index.html") and 'id="top-settings"' in read("index.html")
+
+
+def test_simple_is_the_default_and_blocked_rows_stay_plain():
+    opp = read("js/pages/opportunities.js")
+    assert '(prefs().deskMode || "simple") === "simple"' in opp
+    assert 'setPref("deskMode", k)' in opp
+    assert '<b class="${ok ? evCls : ""}">' in opp       # the edge is coloured only when a stake stands behind it
+
+
+def test_receipt_and_audit_copy():
+    lens, xa = read("js/lens.js"), read("js/pages/autopsy.js")
+    assert "Copy Order Details" in lens and "Iridium never places orders." in lens
+    assert xa.count('</h2><p class="muted small">') == 4
+    every = "".join(p.read_text(encoding="utf-8") for p in (STATIC / "js").rglob("*.js"))
+    assert "—" not in read("js/pages/autopsy.js") + read("js/lens.js") + read("js/app.js")
+    for word in ("sharp money", "guaranteed", "crush"):
+        assert word not in every.lower(), word

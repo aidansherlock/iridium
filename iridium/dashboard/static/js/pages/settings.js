@@ -235,15 +235,15 @@ export function openSetup() {
   modal(`<div class="flex between"><h2 style="margin:0">${firstRun ? "Welcome To Iridium" : "Settings"}</h2>${closeBtn()}</div>
     ${slot("setup.top", u)}
     <form data-submit="st.saveSetup" class="form setup-form" style="margin-top:14px">
-      <div style="grid-column:1/-1">${label("Venues")}
+      <div style="grid-column:1/-1">${label("1 · Where Do You Trade?")}
         <div class="bookpick" role="radiogroup" aria-label="Venues counted toward the plan">${PRESETS.map(([k, l]) => `<label class="check"><input type="radio" name="venue_preset" value="${k}" data-change="st.preset" ${preset === k ? "checked" : ""}>${esc(l)}</label>`).join("")}</div>
-        <div class="muted small" style="margin-top:6px">These are the venues counted toward the plan. Every other venue's price stays on screen, and the Venue Scope bar on Opportunities switches in one click.</div></div>
-      <div style="grid-column:1/-1"><label class="f">Bankroll ($)<input name="bankroll" type="number" min="1" step="1" value="${u.bankroll ?? 1000}" required data-input="st.bankroll" autofocus></label>
+        <div class="muted small" style="margin-top:6px">These are the venues counted toward the plan. Every other venue's price stays on screen, and the Venue Scope bar on Market Desk switches in one click.</div></div>
+      <div style="grid-column:1/-1">${label("2 · Bankroll")}<label class="f">Bankroll ($)<input name="bankroll" type="number" min="1" step="1" value="${u.bankroll ?? 1000}" required data-input="st.bankroll" autofocus></label>
         <div class="flex" style="gap:8px;margin-top:8px" role="group" aria-label="Quick bankroll">${[250, 1000, 5000].map(v => `<button type="button" class="chipbtn" ${act("st.bankFill", v)}>${money(v)}</button>`).join("")}</div></div>
-      <div style="grid-column:1/-1">${label("Data Feed")}
+      <div style="grid-column:1/-1">${label("3 · Data Source")}
         <div class="small">${S.status?.live_possible ? "An Odds API key is saved: scans use live prices." : "Explore the built-in demo snapshot. It costs nothing and needs no account."}</div>
         ${feed ? `<details class="sdet"><summary>Paste The Odds API Key</summary><div style="margin-top:8px">${feed}</div></details>` : ""}</div>
-      <details class="sdet setup-advanced" style="grid-column:1/-1" ${firstRun ? "" : "open"}><summary>Advanced Risk Caps &amp; Individual Venues</summary><div class="form">
+      <details class="sdet setup-advanced" style="grid-column:1/-1" ${firstRun ? "" : "open"}><summary>Advanced Risk &amp; Book Rules</summary><div class="form">
         <label class="f" style="grid-column:1/-1">Name <span style="text-transform:none;letter-spacing:0">(optional)</span><input name="display_name" maxlength="40" value="${esc(u.display_name || "")}" autocomplete="off"></label>
         <label class="f">Unit: One Normal Bet ($)<input name="unit_size" type="number" min="0.5" step="0.5" value="${u.unit_size ?? 10}" required data-input="st.unitTouched"></label>
         <label class="f">Monthly Goal ($)<input name="monthly_goal" type="number" min="0" step="10" value="${u.monthly_goal ?? 300}"></label>

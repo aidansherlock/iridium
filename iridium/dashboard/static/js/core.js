@@ -23,7 +23,7 @@ export const REASON_TEXT = {
   reference_stale: "The reference price is older than the freshness limit, so the estimate is not current.", reference_expired: "The reference price is far too old to estimate from.", reference_clock_unknown: "The reference feed gave no update time for its price.",
   insufficient_depth: "The order book cannot fill the intended quantity at an acceptable price.", fee_unknown: "The venue's fee for this market is unknown; Iridium never assumes it is zero.", contract_mismatch: "The venue contract settles differently from this selection.",
   market_suspended: "The market is suspended.", below_minimum: "The approved size is below the venue minimum or the minimum bet.", event_started: "The game has started.", insufficient_history: "Too little price history to score the move.",
-  unvalidated_model: "The model is experimental and never sizes a stake.", missing_inputs: "Inputs are missing.", synthetic_data: "Demo data: research only, never a recommendation.", exposure_limit: "An exposure limit is binding.", line_changed: "The line changed since the price was quoted."};
+  unvalidated_model: "The model is experimental and never sizes a stake.", missing_inputs: "Inputs are missing.", synthetic_data: "Demo data: research only, never a recommendation.", exposure_limit: "Paused: this stake would pass one of your exposure caps. Free up risk or raise the cap in Settings.", line_changed: "The line changed since the price was quoted."};
 export const ELIG_LABEL = {eligible: "Eligible", watch_price: "Watch Price", watch_data: "Watch Data", stale: "Stale Price", unverified: "Unverified", expired: "Expired", suspended: "Suspended", research_only: "Research Only"};
 // The same states in a sentence, for someone seeing the board for the first time (shown as the label's tooltip).
 export const ELIG_WHY = {eligible: "Positive EV after fees at a fresh price, at a venue you use.", watch_price: "The evidence is there, but this price is not good enough yet.", watch_data: "The price may be fine, but a piece of data is missing or unconfirmed.", stale: "This price is too old to act on. Scan again.", unverified: "The price could not be confirmed on the last refresh.", expired: "The game has started or the price is past its limit.", suspended: "The venue has taken this market down for now.", research_only: "Demo data: for learning the desk. Nothing here is a live price."};
@@ -438,7 +438,9 @@ export function parseHash() {
   const [path, qs] = raw.split("?");
   const parts = path.split("/").filter(Boolean);
   const params = Object.fromEntries(new URLSearchParams(qs || ""));
-  return {page: parts[0] || "home", parts: parts.slice(1), params};
+  // the desk opens on the contracts; the older names of the tracker's pages still land where they used to
+  const page = {tracker: "journal", reports: "performance"}[parts[0]] || parts[0] || "opportunities";
+  return {page, parts: parts.slice(1), params};
 }
 export function go(page, parts = [], params = {}, replace = false) {
   const q = new URLSearchParams();

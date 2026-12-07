@@ -271,7 +271,7 @@ function riseInside(u, base) {
 /** The frame around the page: on the first arrival the navigation and the top bar's controls rise in; the league strip does on every arrival. */
 let framed = false;
 function riseFrame() {
-  const sel = framed ? "#league-bar > *" : "nav.side a.item, .bottom a, header.top > *:not(#page-title), #league-bar > *";
+  const sel = framed ? "#subnav > *, #league-bar > *" : "nav.side a.item, .bottom a, header.top > *:not(#page-title), #subnav > *, #league-bar > *";
   framed = true;
   let k = 0;
   for (const r of document.querySelectorAll(sel)) if (r.offsetParent !== null) rise(r, Math.min(k++, 16) * 24);
