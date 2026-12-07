@@ -131,6 +131,32 @@ export function popDays(root, key) {
   });
 }
 
+// ------------------------------------------------------------------ a table's rows rise and its figures count up
+// For a small summary table that appears with a report (the Autopsy's order-role table): each row rises in turn and every signed
+// figure in it counts up from zero to the value drawn. `key` names the report: a redraw of the same one leaves it standing.
+let rowsSeen = null;
+export function countRows(root, key) {
+  if (!root) { rowsSeen = null; return; }
+  if (key === rowsSeen) return;
+  rowsSeen = key;
+  if (!live()) return;
+  root.querySelectorAll("tbody tr").forEach((tr, i) => {
+    const delay = 120 + i * 90;
+    tr.animate([{opacity: 0, transform: "translateY(9px)"}, {opacity: 1, transform: "none"}], {duration: 300, delay, easing: OUT, fill: "backwards"});
+    tr.querySelectorAll("td.num > b").forEach(b => {
+      const end = b.textContent, m = end.match(/^(\D*)(\d+(?:\.(\d+))?)(.*)$/); if (!m) return;      // "Unknown" has nothing to count
+      const v = parseFloat(m[2]), dp = (m[3] || "").length, t0 = performance.now() + delay;
+      const tick = now => {
+        if (!b.isConnected) return;
+        const k = Math.min(1, Math.max(0, (now - t0) / 600));
+        b.textContent = k < 1 ? m[1] + (v * (1 - Math.pow(1 - k, 3))).toFixed(dp) + m[4] : end;       // always ends on the exact figure drawn
+        if (k < 1) requestAnimationFrame(tick);
+      };
+      b.textContent = m[1] + (0).toFixed(dp) + m[4]; requestAnimationFrame(tick);
+    });
+  });
+}
+
 // ------------------------------------------------------------------ reflective edges
 // A card's edge ring (app.css) is painted from the two light sources in window coordinates, so each card is told where it sits.
 // (background-attachment:fixed would do this for free, but it stops applying while a card is transformed: the lift, the tilt.)
@@ -245,7 +271,7 @@ function riseInside(u, base) {
 /** The frame around the page: on the first arrival the navigation and the top bar's controls rise in; the league strip does on every arrival. */
 let framed = false;
 function riseFrame() {
-  const sel = framed ? "#league-bar > *" : "nav.side a.item, .bottom a, header.top > *:not(#page-title), #league-bar > *";
+  const sel = framed ? "#subnav > *, #league-bar > *" : "nav.side a.item, .bottom a, header.top > *:not(#page-title), #subnav > *, #league-bar > *";
   framed = true;
   let k = 0;
   for (const r of document.querySelectorAll(sel)) if (r.offsetParent !== null) rise(r, Math.min(k++, 16) * 24);

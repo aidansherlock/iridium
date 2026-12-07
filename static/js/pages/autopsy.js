@@ -7,6 +7,7 @@
 // ============================================================================
 import {S, api, post, esc, act, on, emit, toast, announce, pct, pts, money, minus, stamp, skel, errorBox} from "../core.js";
 import {G, guardsSlot, loadGuards} from "../features/makerdesk.js";
+import {countRows} from "../motion.js";
 
 export const X = {batches: null, id: null, report: null, loading: false, error: null, busy: ""};
 const MAX_FILE = 9_000_000;                 // the server takes a 10 MB request; the text is wrapped in JSON on the way
@@ -34,6 +35,7 @@ export function renderAutopsy(root) {
   if (X.loading && X.batches == null) return;
   if (X.error && X.batches == null) { root.innerHTML = errorBox(X.error, "xa.reload"); return; }
   root.innerHTML = guardsSlot(true) + importCard() + (X.report ? report(X.report) : emptyNote());
+  const roles = root.querySelector(".xa-roles"); if (roles) countRows(roles, `${X.id}|${X.report.pinnacle?.matched_count}`); else countRows(null);
 }
 on("xa.reload", () => { X.batches = null; X.error = null; emit(); });
 
@@ -90,7 +92,7 @@ const th = (label, num = false) => `<th scope="col"${num ? ' class="num"' : ""}>
 
 function feeCard(f) {
   const row = (k, v, sub = "") => `<tr><td>${k}${sub ? `<span class="sub">${sub}</span>` : ""}</td><td class="num"><b>${v}</b></td></tr>`;
-  return `<section class="card" aria-labelledby="xa-fee"><h2 id="xa-fee">Fee Tax & Early Exits</h2>
+  return `<section class="card" aria-labelledby="xa-fee"><h2 id="xa-fee">Fee Tax & Early Exits</h2><p class="muted small">What you paid in taker fees, and what resting orders would have cost instead.</p>
     ${tbl("Fees", th("Fill Role") + th("Fills", true), row("Taker", f.taker_fills, "crossed the spread and paid the taker fee") + row("Maker, No Fee", f.maker_zero_fills, "rested and paid nothing") + row("Maker, Fee Tier", f.maker_fee_fills, "rested on a series that charges makers") + row("Unknown", f.unknown_fee_fills, "the fee does not match the published schedule, or is missing"))}
     ${tbl("Fee totals", th("Fees") + th("Amount", true), row("Total Fees Paid", usd(f.total_fees_paid), f.fee_missing_fills ? `${f.fee_missing_fills} fill${f.fee_missing_fills === 1 ? " carries" : "s carry"} no fee in the export` : "") + row("Taker Fees Paid", usd(f.taker_fees_paid)) + row("Saved If Rested, No-Fee Series", usd(f.counterfactual_maker_zero_savings), "the same fills as resting orders") + row("Saved If Rested, Fee-Tier Series", usd(f.counterfactual_maker_fee_savings)) + row("Double-Fee Early Exits", f.early_exit_round_trips, "positions bought and sold before settling") + row("Exit Fees Paid", usd(f.early_exit_fees), f.early_exit_fee_missing ? `${f.early_exit_fee_missing} exit fees not in the export` : "a second fee on the same position"))}
     <p class="muted xs">${esc(f.note)}</p></section>`;
@@ -98,14 +100,14 @@ function feeCard(f) {
 function comboCard(c) {
   const side = (name, x) => `<tr><td>${name}</td><td class="num">${x.fills}</td><td class="num">${usd(x.volume)}</td><td class="num">${usd(x.fees)}</td><td class="num">${usd(x.realized_pnl)}${nOf(x.pnl_n, "settled")}</td></tr>`;
   const cal = c.calibration.map(b => `<tr><td>${esc(b.bucket)}</td><td class="num">${b.n}</td><td class="num">${b.avg_entry_all_in == null ? "N/A" : pct(b.avg_entry_all_in)}${b.fee_drag_pts != null ? `<span class="sub">fee ${minus(pts(b.fee_drag_pts))}</span>` : ""}</td><td class="num">${b.actual_win_rate == null ? "N/A" : `<b>${pct(b.actual_win_rate)}</b>`}</td><td class="num">${b.win_interval ? `${pct(b.win_interval.lo)} to ${pct(b.win_interval.hi)}` : "N/A"}</td></tr>`).join("");
-  return `<section class="card" aria-labelledby="xa-combo"><h2 id="xa-combo">Combos vs Straight & Price-Bucket Calibration</h2>
+  return `<section class="card" aria-labelledby="xa-combo"><h2 id="xa-combo">Combos vs Straight & Price-Bucket Calibration</h2><p class="muted small">Whether combo contracts cost you more than straight ones, and how often each price range paid out.</p>
     ${tbl("Combo and straight markets", th("Market") + th("Fills", true) + th("Volume", true) + th("Fees", true) + th("Realized P&L", true), side("Combo (KXMVE)", c.combo) + side("Straight", c.straight))}
     ${tbl("Calibration by entry price", th("Bucket") + th("n", true) + th("Fee-Adj Breakeven", true) + th("Actual Win %", true) + th("95% CI", true), cal)}
     <p class="muted xs">Straight markets that settled all or nothing. ${esc(c.note)}</p></section>`;
 }
 function anomalyCard(a) {
   const rows = a.items.map(x => `<tr><td class="xa-tick">${esc(x.ticker)}</td><td class="num"><b>${minus(money(x.payout, 2))}</b></td><td class="num">${x.fills}</td><td class="num">${Math.round(x.contracts)}</td></tr>`).join("");
-  return `<section class="card" aria-labelledby="xa-anom"><h2 id="xa-anom">Settlement Anomalies</h2>
+  return `<section class="card" aria-labelledby="xa-anom"><h2 id="xa-anom">Settlement Anomalies</h2><p class="muted small">Contracts that paid something other than all or nothing.</p>
     ${a.count ? tbl("Settlements between one cent and 99 cents", th("Contract") + th("Paid Per Contract", true) + th("Fills", true) + th("Contracts", true), rows) : `<div class="muted small">No contract in this export settled between $0.01 and $0.99.</div>`}
     <p class="muted xs">${esc(a.note)}</p></section>`;
 }
@@ -119,9 +121,9 @@ function pinnacleCard(p) {
   const roles = (p.by_role || []).map(r => `<tr><td>${esc(r.role)}</td><td class="num"><b>${r.count}</b></td><td class="num">${part(r.gap)}</td><td class="num">${part(r.drift)}</td><td class="num">${part(r.markout)}</td></tr>`).join("");
   const matched = p.matched_count ? tbl("Clean and picked-off fills", th("Matched Fills") + th("Fills", true) + th("Avg. CLV", true) + th("Realized P&L", true), grp("Clean", p.clean) + grp("Picked Off", p.picked_off))
       + `<p class="muted xs">Picked off: ${p.picked_off.post_tipoff} after the start · ${p.picked_off.stale_at_fill} with Pinnacle already through the price · ${p.picked_off.adverse_after_fill} followed by an adverse move. ${esc(p.basis)}</p>`
-      + (roles ? tbl("Price gap and drift by order role", th("Order Role") + th("Fills", true) + th("Gap At Fill", true) + th("Drift To Close", true) + th("Move In 15 Min", true), roles)
-        + `<p class="muted xs">Gap at fill is Pinnacle at the fill less the all-in price. Drift is Pinnacle from the fill to the close. A good gap with a negative drift on resting orders is the pattern of being picked off.</p>` : "")
+      + (roles ? `<div class="xa-roles">` + tbl("Price gap and drift by order role", th("Order Role") + th("Fills", true) + th("Gap At Fill", true) + th("Drift To Close", true) + th("Move In 15 Min", true), roles)
+        + `<p class="muted xs">Gap at fill is Pinnacle at the fill less the all-in price. Drift is Pinnacle from the fill to the close. A good gap with a negative drift on resting orders is the pattern of being picked off.</p></div>` : "")
       + `<div class="xa-log">${tbl("Graded fills", th("Fill") + th("Contract") + th("Price", true) + th("Pinnacle At Fill", true) + th("+15 Min", true) + th("Close", true) + th("CLV", true) + th("Flag"), log)}</div>`
     : `<div class="muted small">No fill in this export could be matched to a Pinnacle price path recorded on this computer.</div>`;
-  return `<section class="card xa-pin" aria-labelledby="xa-pin"><h2 id="xa-pin">Pinnacle CLV & Pick-Off Log</h2>${matched}${unknown}</section>`;
+  return `<section class="card xa-pin" aria-labelledby="xa-pin"><h2 id="xa-pin">Pinnacle CLV & Pick-Off Log</h2><p class="muted small">Did you beat the closing line, or were your resting bids picked off after the game started?</p>${matched}${unknown}</section>`;
 }

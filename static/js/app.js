@@ -20,7 +20,7 @@ function quietUnavailable() {
   roots.forEach(r => new MutationObserver(queue).observe(r, {childList: true, subtree: true, characterData: true}));
   queue();
 }
-import {initMotion, handoff, isDetail, arrive, sweepTitle, returnFocus, returning, swap, swapClick, popDays} from "./motion.js";
+import {initMotion, handoff, isDetail, arrive, sweepTitle, returnFocus, returning, swap, swapClick, popDays, countRows} from "./motion.js";
 import {diffBoards} from "./since.js";
 import {renderDock} from "./compare.js";
 import "./cmdk.js";
@@ -63,23 +63,29 @@ const GENERIC = {
 const GO_KEY = {home: "h", opportunities: "o", markets: "m", research: "r", performance: "p", journal: "j", settings: "s", autopsy: "a"};   // G, then the page's letter
 const PAGES = {home: "Home", opportunities: "Opportunities", markets: "Markets", research: "Research", performance: "Performance", journal: "Journal", settings: "Settings", autopsy: "Execution Autopsy"};
 const LEAGUE_PAGES = new Set(["opportunities", "markets", "research"]);
-const NAV = ["home", "opportunities", "markets", "research", "performance", "journal", "autopsy"];
-const MOBILE = ["home", "opportunities", "record", "journal", "more"];   // five items, Record in the centre
-const MOBILE_LABEL = {opportunities: "Board", autopsy: "Autopsy"};
-const MORE = ["markets", "research", "performance", "autopsy", "settings"];
+// Three places to go: the desk, the tracker and settings. Every page lives in one of the first two, one click away on the
+// strip under the top bar; each page keeps its own address, so an old bookmark still opens it.
+const GROUPS = [{key: "opportunities", label: "Market Desk", pages: [["opportunities", "Contracts"], ["markets", "Markets"], ["research", "Research"], ["home", "Overview"]]},
+  {key: "journal", label: "Tracker & Audit", short: "Tracker", pages: [["journal", "Bet Journal"], ["performance", "Performance & ROI"], ["autopsy", "Trade Audit"]]}];
+const groupOf = page => GROUPS.find(g => g.pages.some(([k]) => k === page));
+const MOBILE = ["opportunities", "record", "journal", "settings"];   // desk, Record in the centre, tracker, settings
 
 function renderNav() {
   const page = S.route.page in PAGES ? S.route.page : "home";
-  const item = k => `<a class="item" href="${hrefTo(k)}" ${k === page ? 'aria-current="page"' : ""} title="${PAGES[k]} · G then ${GO_KEY[k].toUpperCase()}" aria-keyshortcuts="g ${GO_KEY[k]}">${ICON[k]}<span>${PAGES[k]}</span></a>`;
-  document.querySelector("nav.side .items").innerHTML = NAV.map(item).join("") + `<div class="sep"></div>` + item("settings");
-  document.getElementById("bottom-nav").innerHTML = MOBILE.map(k => k === "more" ? `<a href="#" ${act("nav.more")} ${MORE.includes(page) ? 'aria-current="page"' : ""}>${ICON.more}<span>More</span></a>`
-    : k === "record" ? `<button type="button" class="rec" ${act("log.open", {environment: S.status?.environment || ""})} aria-label="Record a bet"><span class="ring">${ICON.record}</span><span>Record</span></button>`
-    : `<a href="${hrefTo(k)}" ${k === page ? 'aria-current="page"' : ""}>${ICON[k]}<span>${MOBILE_LABEL[k] || PAGES[k]}</span></a>`).join("");
-  const phone = window.matchMedia("(max-width: 1023px)").matches;
-  document.getElementById("page-title").textContent = S.route.parts[0] === "game" ? "Game Research" : ((phone && MOBILE_LABEL[page]) || PAGES[page]);   // the phone title matches its bottom-bar label
+  const group = groupOf(page), here = k => (group ? group.key : page) === k;
+  const name = k => { const g = GROUPS.find(g => g.key === k); return g ? g.short || g.label : PAGES[k]; };
+  const item = k => `<a class="item" href="${hrefTo(k)}" ${here(k) ? 'aria-current="page"' : ""} title="${name(k)} · G then ${GO_KEY[k].toUpperCase()}" aria-keyshortcuts="g ${GO_KEY[k]}">${ICON[k]}<span>${name(k)}</span></a>`;
+  document.querySelector("nav.side .items").innerHTML = GROUPS.map(g => item(g.key)).join("") + `<div class="sep"></div>` + item("settings");
+  document.getElementById("bottom-nav").innerHTML = MOBILE.map(k => k === "record" ? `<button type="button" class="rec" ${act("log.open", {environment: S.status?.environment || ""})} aria-label="Record a bet"><span class="ring">${ICON.record}</span><span>Record</span></button>`
+    : `<a href="${hrefTo(k)}" ${here(k) ? 'aria-current="page"' : ""}>${ICON[k]}<span>${name(k)}</span></a>`).join("");
+  // the strip of pages inside the group; a game's own research page has its back link and needs none
+  const sub = document.getElementById("subnav");
+  sub.hidden = !group || S.route.parts[0] === "game";
+  sub.innerHTML = sub.hidden ? "" : group.pages.map(([k, label]) => `<a href="${hrefTo(k)}" ${k === page ? 'aria-current="page"' : ""}>${label}</a>`).join("");
+  const gear = document.getElementById("top-settings"); if (gear && !gear.firstChild) gear.innerHTML = ICON.settings;
+  document.getElementById("page-title").textContent = S.route.parts[0] === "game" ? "Game Research" : (group ? group.label : PAGES[page]);
   document.title = `${PAGES[page]} · Iridium`;
 }
-on("nav.more", () => { closeDialogs(); import("./core.js").then(({modal, act: a}) => modal(`<div class="flex between"><h2 style="margin:0">More</h2><button class="btn ghost sm" ${a("modal.close")} aria-label="Close">✕</button></div><div class="stack" style="margin-top:12px">${MORE.map(k => `<a class="btn ghost" href="${hrefTo(k)}" style="text-align:left">${ICON[k]} ${PAGES[k]}</a>`).join("")}</div>`, "narrow", "More")); });
 
 function renderLeagueBar() {
   const bar = document.getElementById("league-bar");
@@ -181,6 +187,7 @@ function renderPage() {
   if (holding) { renderNav(); renderStatus(); return; }
   renderNav(); renderLeagueBar(); renderStatus();
   const page = S.route.page;
+  if (page !== "autopsy") countRows(null);              // and the Autopsy's role table counts up again
   if (page !== "journal") popDays(null);                // leaving the Journal: its calendar pops in again when it is next opened
   const waited = !!root.querySelector(".skpage");      // a placeholder is on screen: when the real page replaces it, it rises in like any arrival
   try {
