@@ -172,7 +172,11 @@ html.lp-still .lp-receipt.swap > *{animation:none} html.lp-still .lp-row{transit
 .lp-plan{display:flex;flex-direction:column;border:1px solid var(--line);border-top-color:var(--line2);border-radius:28px;background:var(--panel);padding:28px}
 /* The three plans look the same at rest. The one under the pointer (or holding keyboard focus) lifts a little and its border lights. */
 .lp-plan:not(.lp-rv){transition:transform .2s cubic-bezier(.22,1,.36,1),border-color .2s ease,box-shadow .2s ease}
-.lp-plan:hover,.lp-plan:focus-within{transform:translate3d(0,-6px,0) scale(1.015);border-color:var(--acc3);box-shadow:var(--shadow),0 0 0 1px var(--acc3),0 0 34px color-mix(in srgb,var(--acc3) 30%,transparent)}
+/* each plan has its own light: Trace blue, Alloy lime, Core purple. The card glows in it on hover and its button is a gradient led by it */
+.lp-plan{--pc:var(--acc3);--pc2:var(--acc)} .lp-plan[data-plan="alloy"]{--pc:var(--volt);--pc2:var(--good)} .lp-plan[data-plan="core"]{--pc:var(--acc2);--pc2:var(--acc3)}
+.lp-plan:hover,.lp-plan:focus-within{transform:translate3d(0,-6px,0) scale(1.015);border-color:var(--pc);box-shadow:var(--shadow),0 0 0 1px var(--pc),0 0 34px color-mix(in srgb,var(--pc) 32%,transparent)}
+.lp-plan .btn{background:linear-gradient(135deg,var(--pc) 0%,var(--pc) 58%,var(--pc2) 100%);color:var(--on-bright)}
+.lp-plan:hover .btn,.lp-plan:focus-within .btn{box-shadow:0 1px 2px color-mix(in srgb,var(--bg0) 65%,transparent),0 0 22px color-mix(in srgb,var(--pc) 45%,transparent)}
 html.lp-still .lp-plan{transition:none}
 html.lp-still .lp-plan:hover,html.lp-still .lp-plan:focus-within{transform:none}
 .lp-plan h3{margin:0 0 4px}
