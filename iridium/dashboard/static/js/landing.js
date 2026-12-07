@@ -22,7 +22,7 @@
   ];
   var plans = $("lp-plans");
   if (plans) PLANS.forEach(function (p) {
-    var card = el("article", "lp-plan");
+    var card = el("article", "lp-plan"); card.setAttribute("data-plan", p.name.toLowerCase());   // the plan's own colour (landing.css)
     card.appendChild(el("h3", "", p.name));
     card.appendChild(el("p", "tag", p.tag));
     var price = el("p", "amt", p.price);

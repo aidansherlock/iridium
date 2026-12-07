@@ -91,3 +91,13 @@ def test_landing_text_is_not_selectable_but_the_contact_address_is(tmp_path):
     assert "html.lp .lp-copy,html.lp .lp-foot .lp-fine{-webkit-user-select:text;user-select:text}" in css
     app = create_app(Settings(db_path=tmp_path / "iridium.sqlite", contact_email="beta@example.test"))
     assert '<p class="lp-fine lp-copy">Or write to beta@example.test</p>' in body(app, "/landing")
+
+
+def test_each_plan_glows_in_its_own_colour_and_its_button_follows():
+    css = (STATIC / "css" / "landing.css").read_text(encoding="utf-8")
+    js = (STATIC / "js" / "landing.js").read_text(encoding="utf-8")
+    assert 'card.setAttribute("data-plan", p.name.toLowerCase());' in js
+    assert ".lp-plan{--pc:var(--acc3);" in css                                   # Trace: blue
+    assert '.lp-plan[data-plan="alloy"]{--pc:var(--volt);' in css                # Alloy: lime
+    assert '.lp-plan[data-plan="core"]{--pc:var(--acc2);' in css                 # Core: purple
+    assert "border-color:var(--pc)" in css and ".lp-plan .btn{background:linear-gradient(135deg,var(--pc) 0%,var(--pc) 58%" in css
