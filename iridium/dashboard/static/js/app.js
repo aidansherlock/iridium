@@ -20,7 +20,7 @@ function quietUnavailable() {
   roots.forEach(r => new MutationObserver(queue).observe(r, {childList: true, subtree: true, characterData: true}));
   queue();
 }
-import {initMotion, handoff, isDetail, arrive, sweepTitle, returnFocus, returning, swap, swapClick, popDays} from "./motion.js";
+import {initMotion, handoff, isDetail, arrive, sweepTitle, returnFocus, returning, swap, swapClick, popDays, countRows} from "./motion.js";
 import {diffBoards} from "./since.js";
 import {renderDock} from "./compare.js";
 import "./cmdk.js";
@@ -181,6 +181,7 @@ function renderPage() {
   if (holding) { renderNav(); renderStatus(); return; }
   renderNav(); renderLeagueBar(); renderStatus();
   const page = S.route.page;
+  if (page !== "autopsy") countRows(null);              // and the Autopsy's role table counts up again
   if (page !== "journal") popDays(null);                // leaving the Journal: its calendar pops in again when it is next opened
   const waited = !!root.querySelector(".skpage");      // a placeholder is on screen: when the real page replaces it, it rises in like any arrival
   try {

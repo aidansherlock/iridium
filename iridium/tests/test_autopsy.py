@@ -315,3 +315,11 @@ def test_the_report_groups_gap_and_drift_by_order_role():
     import pathlib
     js = (pathlib.Path(__file__).resolve().parents[1] / "dashboard" / "static" / "js" / "pages" / "autopsy.js").read_text(encoding="utf-8")
     assert "by_role" in js and "Drift To Close" in js and "No Close" in js
+
+
+def test_the_role_table_rises_and_counts_up_once_per_report():
+    import pathlib
+    static = pathlib.Path(__file__).resolve().parents[1] / "dashboard" / "static" / "js"
+    motion, page, app = ((static / n).read_text(encoding="utf-8") for n in ("motion.js", "pages/autopsy.js", "app.js"))
+    assert "export function countRows(root, key)" in motion and "if (!live()) return;" in motion.split("export function countRows")[1].split("export ")[0]
+    assert 'class="xa-roles"' in page and "countRows(roles," in page and 'if (page !== "autopsy") countRows(null)' in app

@@ -7,6 +7,7 @@
 // ============================================================================
 import {S, api, post, esc, act, on, emit, toast, announce, pct, pts, money, minus, stamp, skel, errorBox} from "../core.js";
 import {G, guardsSlot, loadGuards} from "../features/makerdesk.js";
+import {countRows} from "../motion.js";
 
 export const X = {batches: null, id: null, report: null, loading: false, error: null, busy: ""};
 const MAX_FILE = 9_000_000;                 // the server takes a 10 MB request; the text is wrapped in JSON on the way
@@ -34,6 +35,7 @@ export function renderAutopsy(root) {
   if (X.loading && X.batches == null) return;
   if (X.error && X.batches == null) { root.innerHTML = errorBox(X.error, "xa.reload"); return; }
   root.innerHTML = guardsSlot(true) + importCard() + (X.report ? report(X.report) : emptyNote());
+  const roles = root.querySelector(".xa-roles"); if (roles) countRows(roles, `${X.id}|${X.report.pinnacle?.matched_count}`); else countRows(null);
 }
 on("xa.reload", () => { X.batches = null; X.error = null; emit(); });
 
@@ -119,8 +121,8 @@ function pinnacleCard(p) {
   const roles = (p.by_role || []).map(r => `<tr><td>${esc(r.role)}</td><td class="num"><b>${r.count}</b></td><td class="num">${part(r.gap)}</td><td class="num">${part(r.drift)}</td><td class="num">${part(r.markout)}</td></tr>`).join("");
   const matched = p.matched_count ? tbl("Clean and picked-off fills", th("Matched Fills") + th("Fills", true) + th("Avg. CLV", true) + th("Realized P&L", true), grp("Clean", p.clean) + grp("Picked Off", p.picked_off))
       + `<p class="muted xs">Picked off: ${p.picked_off.post_tipoff} after the start · ${p.picked_off.stale_at_fill} with Pinnacle already through the price · ${p.picked_off.adverse_after_fill} followed by an adverse move. ${esc(p.basis)}</p>`
-      + (roles ? tbl("Price gap and drift by order role", th("Order Role") + th("Fills", true) + th("Gap At Fill", true) + th("Drift To Close", true) + th("Move In 15 Min", true), roles)
-        + `<p class="muted xs">Gap at fill is Pinnacle at the fill less the all-in price. Drift is Pinnacle from the fill to the close. A good gap with a negative drift on resting orders is the pattern of being picked off.</p>` : "")
+      + (roles ? `<div class="xa-roles">` + tbl("Price gap and drift by order role", th("Order Role") + th("Fills", true) + th("Gap At Fill", true) + th("Drift To Close", true) + th("Move In 15 Min", true), roles)
+        + `<p class="muted xs">Gap at fill is Pinnacle at the fill less the all-in price. Drift is Pinnacle from the fill to the close. A good gap with a negative drift on resting orders is the pattern of being picked off.</p></div>` : "")
       + `<div class="xa-log">${tbl("Graded fills", th("Fill") + th("Contract") + th("Price", true) + th("Pinnacle At Fill", true) + th("+15 Min", true) + th("Close", true) + th("CLV", true) + th("Flag"), log)}</div>`
     : `<div class="muted small">No fill in this export could be matched to a Pinnacle price path recorded on this computer.</div>`;
   return `<section class="card xa-pin" aria-labelledby="xa-pin"><h2 id="xa-pin">Pinnacle CLV & Pick-Off Log</h2>${matched}${unknown}</section>`;
