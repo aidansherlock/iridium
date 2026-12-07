@@ -473,11 +473,16 @@ def _grade(f: Dict[str, Any], ref: Dict[str, Any]) -> Dict[str, Any]:
         reasons.append("stale_at_fill")                      # Pinnacle had already moved through the resting price
     if entry is not None and post is not None and entry - post >= PICK_OFF_PTS - 1e-12:
         reasons.append("adverse_after_fill")                 # and it kept going in the minutes after
-    if t > commence:
+    late = t > commence
+    if late:
         reasons.append("post_tipoff")                        # a resting order filled after the game began
     return {"fill_uid": f["fill_uid"], "event_id": ref["event_id"], "ticker": f["ticker"], "side": f["side"], "fill_ts": f["fill_ts"], "contracts": f["contracts"],
             "price_dollars": price, "all_in": all_in, "fee_role": f["fee_role"], "entry_fair": entry, "post_fair": post, "close_fair": close,
-            "clv": (close - all_in if close is not None and all_in is not None else None), "post_tipoff_snipe": t > commence,
+            # a fill after the start has no closing line: grading it against the pre-start price would flatter every late entry
+            "clv": (close - all_in if close is not None and all_in is not None and not late else None), "post_tipoff_snipe": late,
+            "gap": (entry - all_in if entry is not None and all_in is not None else None),          # price gap at the fill
+            "drift": (close - entry if close is not None and entry is not None and not late else None),   # what the reference did afterwards, to the close
+            "markout": (post - entry if post is not None and entry is not None else None),         # and in the 15 minutes after
             "picked_off": bool(reasons), "reasons": reasons, "realized_pnl": f["realized_pnl"]}
 
 
@@ -501,11 +506,21 @@ def _pinnacle_bucket(store: Any, fills: List[Dict[str, Any]], settings: Any) -> 
         clv, pnl = [r["clv"] for r in rows if r["clv"] is not None], [r["realized_pnl"] for r in rows if r["realized_pnl"] is not None]
         return {"count": len(rows), "avg_clv": (sum(clv) / len(clv) if clv else None), "clv_n": len(clv), "realized_pnl": (round(sum(pnl), 4) if pnl else None), "pnl_n": len(pnl)}
 
+    def avg(rows: List[Dict[str, Any]], key: str) -> Dict[str, Any]:
+        v = [r[key] for r in rows if r[key] is not None]
+        return {"avg": (round(sum(v) / len(v), 6) if v else None), "n": len(v)}     # rounded: float dust must not read as a gain
+
+    # CLV = gap + drift. A resting order that is being picked off shows a gap that looks good and a drift that takes it back.
+    roles = (("Resting (Maker)", ("maker_zero", "maker_fee")), ("Crossing (Taker)", ("taker",)), ("Role Unknown", ("unknown",)))
+    by_role = [{"role": name, "count": len(rows), "gap": avg(rows, "gap"), "drift": avg(rows, "drift"), "markout": avg(rows, "markout")}
+               for name, rows in ((name, [r for r in log if r["fee_role"] in keys]) for name, keys in roles) if rows]
     picked = [r for r in log if r["picked_off"]]
     out = {"graded_fills": len(entries), "matched_count": len(log), "unmatched_count": len(entries) - len(log), "unmatched_reasons": why,
-           "clean": group([r for r in log if not r["picked_off"]]), "picked_off": group(picked), "log": log[:500], "note": UNKNOWN_NOTE,
+           "clean": group([r for r in log if not r["picked_off"]]), "picked_off": group(picked), "by_role": by_role, "log": log[:500], "note": UNKNOWN_NOTE,
            "basis": "CLV is Pinnacle's last no-vig probability before the start, less the all-in entry price. A fill is marked picked off when Pinnacle was more than "
-                    "1.5 points under the fill price at the fill, fell 1.5 points or more in the 15 minutes after it, or the fill came after the start."}
+                    "1.5 points under the fill price at the fill, fell 1.5 points or more in the 15 minutes after it, or the fill came after the start. "
+                    "A fill after the start has no closing line, so it carries no CLV. CLV splits into the gap at the fill (Pinnacle then, less the all-in price) "
+                    "and the drift from there to the close; one fill's result says little, so read the averages with their counts."}
     for k in ("post_tipoff", "stale_at_fill", "adverse_after_fill"):
         out["picked_off"][k] = sum(1 for r in picked if k in r["reasons"])
     return out

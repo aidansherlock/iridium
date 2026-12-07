@@ -295,3 +295,23 @@ def test_the_demo_batch_is_labelled_seeded_once_and_shows_all_four_buckets(store
     assert (p["picked_off"]["count"], p["unmatched_count"]) == (4, 3)                      # the three combos have no single game behind them
     assert p["picked_off"]["post_tipoff"] == 2 and p["clean"]["count"] > 0 and p["clean"]["avg_clv"] is not None
     assert store.query("SELECT COUNT(*) FROM events")[0][0] == 0 and store.query("SELECT COUNT(*) FROM quotes")[0][0] == 0   # the demo writes no games and no prices
+
+
+def test_a_fill_after_the_start_has_no_clv_and_clv_splits_into_gap_and_drift():
+    from datetime import datetime, timedelta, timezone
+    from iridium.engine.autopsy import _grade
+    start = datetime(2026, 11, 20, 23, 0, tzinfo=timezone.utc)
+    ref = {"event_id": "e", "commence": start, "path": [(start - timedelta(minutes=90), 0.50), (start - timedelta(minutes=50), 0.47), (start - timedelta(minutes=5), 0.46)]}
+    fill = lambda mins: {"fill_uid": "u", "ticker": "T", "side": "yes", "fill_ts": (start - timedelta(minutes=mins)).isoformat(), "contracts": 100.0,
+                         "price_dollars": 0.48, "fee_dollars": 0.0, "fee_role": "maker_zero", "realized_pnl": None}
+    g = _grade(fill(60), ref)
+    assert abs(g["gap"] - 0.02) < 1e-9 and abs(g["drift"] + 0.04) < 1e-9 and abs(g["markout"] + 0.03) < 1e-9
+    assert abs(g["clv"] - (g["gap"] + g["drift"])) < 1e-9          # the identity the screen states
+    late = _grade(fill(-6), ref)
+    assert late["clv"] is None and late["drift"] is None and late["post_tipoff_snipe"] and "post_tipoff" in late["reasons"]
+
+
+def test_the_report_groups_gap_and_drift_by_order_role():
+    import pathlib
+    js = (pathlib.Path(__file__).resolve().parents[1] / "dashboard" / "static" / "js" / "pages" / "autopsy.js").read_text(encoding="utf-8")
+    assert "by_role" in js and "Drift To Close" in js and "No Close" in js
