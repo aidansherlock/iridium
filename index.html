@@ -16,6 +16,7 @@
 <meta name="twitter:card" content="summary">
 <link rel="icon" href="static/iridium.ico">
 <link rel="preload" href="static/fonts/IBMPlexSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="static/fonts/IBMPlexSans-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="static/fonts/outfit-variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="static/css/app.css">
 <link rel="stylesheet" href="static/css/landing.css">
@@ -47,35 +48,35 @@
   <div class="lp-bar">
     <a class="lp-brand gate" href="./" aria-label="Iridium home"><svg class="lp-logo" aria-hidden="true"><use href="#lp-mark"/></svg><span class="mark">IRIDIUM</span></a>
     <nav class="lp-tabs" aria-label="Sections">
-      <a href="#how">How It Works</a>
+      <a href="#how">How it works</a>
       <a href="#features">Features</a>
       <a href="#plans">Plans</a>
       <a href="#faq">FAQ</a>
     </nav>
     <div class="lp-acts">
-      <a class="lp-signin" href="sign-in/" data-leave><span>Sign In</span></a>
+      <a class="lp-signin" href="sign-in/" data-leave>Sign in</a>
       <button type="button" class="lp-menu" id="lp-menu" aria-expanded="false" aria-controls="lp-drawer" aria-label="Menu"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     </div>
   </div>
   <nav class="lp-drawer" id="lp-drawer" aria-label="Menu" hidden>
-    <a href="#how">How It Works</a>
+    <a href="#how">How it works</a>
     <a href="#features">Features</a>
     <a href="#plans">Plans</a>
     <a href="#faq">FAQ</a>
-    <a href="#beta">Beta Invite</a>
-    <a href="demo/">Open Desk</a>
+    <a href="#beta">Beta invite</a>
+    <a href="demo/">Open desk</a>
   </nav>
 </header>
 
 <main id="main">
   <section class="lp-hero">
     <svg class="lp-heromark" role="img" aria-label="Iridium"><use href="#lp-mark"/></svg>
-    <p class="lp-eyebrow">Private beta</p>
-    <h1>See the price after the fees.</h1>
-    <p class="lp-sub">Compare regulated US sportsbooks, Kalshi, and Polymarket against a <span class="lp-nw">no-vig</span> reference, after fees and depth.</p>
+    <p class="lp-eyebrow">Local research desk · v0.11.0</p>
+    <h1>Cross-venue sports price research after fees</h1>
+    <p class="lp-sub">Compare US sportsbooks and prediction markets against a <span class="lp-nw">no-vig</span> benchmark. Account for exchange fees and bookmaker hold before sizing.</p>
     <div class="lp-cta">
-      <a class="btn lp-big lp-near" href="demo/">Try Live Demo</a>
-      <a class="btn lp-big lp-near" href="#beta">Get Beta Access</a>
+      <a class="btn lp-big" href="demo/">Open live demo</a>
+      <a class="btn ghost lp-big" href="#beta">Request beta access</a>
     </div>
     <ul class="lp-trust" aria-label="What Iridium is">
       <li>Fee-adjusted math</li><li>No-vig reference</li>
@@ -83,11 +84,11 @@
   </section>
 
   <section class="lp-sec" id="demo" aria-labelledby="demo-h">
-    <p class="lp-kicker">Interactive Demo</p>
-    <h2 id="demo-h">Pick a contract. Read the receipt.</h2>
+    <p class="lp-kicker">Interactive demo</p>
+    <h2 id="demo-h">Inspect a contract price receipt</h2>
     <p class="lp-lede">Here are three sample contracts on one game. Click one and the receipt shows the venue price, the Pinnacle no-vig reference, what the fee adds to your cost, and where the call ends up.</p>
     <div class="lp-demo">
-      <div class="lp-demohead"><span class="chip lp-synth">Synthetic Demo Data</span><span class="lp-game">Harbor City at Ridgefield · moneyline · order of 100 contracts</span></div>
+      <div class="lp-demohead"><span class="chip lp-synth">Synthetic demo data</span><span class="lp-game">Harbor City at Ridgefield · moneyline · order of 100 contracts</span></div>
       <div class="lp-demogrid">
         <div class="lp-board" id="lp-board" role="group" aria-label="Sample contracts"></div>
         <div class="lp-receipt" id="lp-receipt" aria-live="polite"></div>
@@ -97,8 +98,8 @@
   </section>
 
   <section class="lp-sec" id="how" aria-labelledby="how-h">
-    <p class="lp-kicker">How It Works</p>
-    <h2 id="how-h">Three steps, worked through on one game.</h2>
+    <p class="lp-kicker">How it works</p>
+    <h2 id="how-h">Three steps, worked through on one game</h2>
     <ol class="lp-steps">
       <li>
         <span class="lp-n" aria-hidden="true">1</span>
@@ -123,22 +124,23 @@
 
   <section class="lp-sec" id="features" aria-labelledby="feat-h">
     <p class="lp-kicker">Features</p>
-    <h2 id="feat-h">Desk Abilities.</h2>
+    <h2 id="feat-h">Core analytical tools</h2>
     <ul class="lp-feats">
-      <li><span class="chip lp-st" data-st="available">Available</span><h3>Cross-venue board</h3><p>Sportsbook, Kalshi, and Polymarket prices for the same game, each one next to the Pinnacle no-vig reference.</p></li>
-      <li><span class="chip lp-st" data-st="available">Available</span><h3>Fee-adjusted cost</h3><p>The Kalshi fee is charged per order and rounded up to the cent, the same way the venue does it. If a fee isn't known, it stays unknown.</p></li>
-      <li><span class="chip lp-st" data-st="available">Available</span><h3>Price receipt</h3><p>Every call shows where the price came from, how old it is, and the math behind it. Stale prices dim and are marked stale.</p></li>
-      <li><span class="chip lp-st" data-st="available">Available</span><h3>Sealed decision record</h3><p>Each call is recorded the moment it's made. After that, its opening fields are locked and the call can only be graded.</p></li>
-      <li><span class="chip lp-st" data-st="beta">Beta</span><h3>Fee and settlement guards</h3><p>You get a warning when two venues may settle the same game differently, plus a maker limit plan with cancel guards you set. The wording is still under review.</p></li>
-      <li><span class="chip lp-st" data-st="beta">Beta</span><h3>Execution analytics</h3><p>Import your own fill history and see what you paid against the reference at that moment. Export layouts are still being checked against real files.</p></li>
-      <li><span class="chip lp-st" data-st="beta">Beta</span><h3>Player props</h3><p>Prop prices against a no-vig reference. So far, this has only been checked on demo data.</p></li>
-      <li><span class="chip lp-st" data-st="planned">Planned</span><h3>Hosted accounts</h3><p>This build runs on your own computer and has no account provider yet. Until it does, Sign In is a placeholder.</p></li>
+      <li><span class="chip lp-st" data-st="available">Live in desk</span><h3>Multi-venue market scanner</h3><p>Sportsbook and prediction market prices for the same game, side by side against the Pinnacle no-vig reference.</p></li>
+      <li><span class="chip lp-st" data-st="available">Live in desk</span><h3>Net fee calculation</h3><p>The Kalshi taker fee is applied per order, and a Polymarket fee when its rate is known, before any value is worked out. An unknown fee stays unknown.</p></li>
+      <li><span class="chip lp-st" data-st="available">Live in desk</span><h3>Price receipt</h3><p>Every call shows where the price came from, how old it is, and the math behind it. Stale prices dim and are marked stale.</p></li>
+      <li><span class="chip lp-st" data-st="available">Live in desk</span><h3>Sealed call log</h3><p>Each call is timestamped with its opening price the moment it's made, so it can be graded against the close. Its opening fields cannot be changed afterwards.</p></li>
+      <li><span class="chip lp-st" data-st="beta">Testing</span><h3>Fee and settlement guards</h3><p>You get a warning when two venues may settle the same game differently, plus a maker limit plan with cancel guards you set. The wording is still under review.</p></li>
+      <li><span class="chip lp-st" data-st="beta">Testing</span><h3>Execution analytics</h3><p>Import your own fill history and see what you paid against the reference at that moment. Export layouts are still being checked against real files.</p></li>
+      <li><span class="chip lp-st" data-st="beta">Testing</span><h3>Player props</h3><p>Prop prices against a no-vig reference. So far, this has only been checked on demo data.</p></li>
+      <li><span class="chip lp-st" data-st="planned">Roadmap</span><h3>Hosted accounts</h3><p>This build runs on your own computer and has no account provider yet. Until it does, Sign In is a placeholder.</p></li>
     </ul>
   </section>
 
   <section class="lp-sec" id="plans" aria-labelledby="plans-h">
     <p class="lp-kicker">Plans</p>
-    <h2 id="plans-h">Planned pricing. You pay nothing during the beta.</h2>
+    <h2 id="plans-h">Desk access tiers</h2>
+    <p class="lp-lede">Free local evaluation during the beta. The prices below are planned for general release, and nothing is charged today.</p>
     <div class="lp-plans" id="lp-plans"></div>
     <noscript><p class="lp-fine">Trace is $0 in beta. Alloy is planned at $25 a month. Core is planned at $50 a month, with the first 50 seats at $35 a month for 12 months.</p></noscript>
     <p class="lp-fine">There's no checkout on this page. Every plan button takes you to the beta invite.</p>
@@ -146,7 +148,7 @@
 
   <section class="lp-sec" id="faq" aria-labelledby="faq-h">
     <p class="lp-kicker">FAQ</p>
-    <h2 id="faq-h">Common questions.</h2>
+    <h2 id="faq-h">Methodology and data policies</h2>
     <div class="lp-faq">
       <details><summary>What is the no-vig reference?</summary><p>A sportsbook's two prices on a game add up to more than 100%. The extra is its margin. Iridium takes Pinnacle's two-sided price, removes the margin, and uses what's left as the reference for every other price. Treat it as a benchmark. It doesn't predict the result.</p></details>
       <details><summary>Does Iridium place bets or trades?</summary><p>No. Iridium is an analytics tool. It doesn't place orders, hold funds, or connect to a brokerage or sportsbook account.</p></details>
@@ -158,9 +160,9 @@
   </section>
 
   <section class="lp-sec lp-beta" id="beta" aria-labelledby="beta-h">
-    <h2 id="beta-h">Ask for a beta invite.</h2>
+    <h2 id="beta-h">Request a beta invite</h2>
     <p class="lp-lede">The beta is a research desk that runs on your own computer. You can open it in demo mode right now.</p>
-    <div class="lp-cta"><a class="btn lp-big" href="mailto:support.iridiumbusiness@gmail.com?subject=Iridium%200.11.0%3A%20beta%20invite">Request a beta invite</a><p class="lp-fine lp-copy">Or write to support.iridiumbusiness@gmail.com</p><a class="btn ghost lp-big" href="demo/">Open Desk</a></div>
+    <div class="lp-cta"><a class="btn lp-big" href="mailto:support.iridiumbusiness@gmail.com?subject=Iridium%200.11.0%3A%20beta%20invite">Request a beta invite</a><p class="lp-fine lp-copy">Or write to support.iridiumbusiness@gmail.com</p><a class="btn ghost lp-big" href="demo/">Open desk</a></div>
   </section>
 </main>
 

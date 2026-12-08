@@ -50,7 +50,6 @@ th{font-weight:500}   /* a label heads a figure and is quieter than it: 600 is f
 small{font-size:var(--fs-12)}   /* a bare <small> is the browser's "smaller" (10 px inside 12 px text), off the scale */
 code,kbd,samp,pre{font-family:var(--mono)}   /* otherwise the browser's own monospace (Courier New on Windows) */
 /* Title Case for short headings and labels only (buttons, chips, badges, tile labels, table headers, nav); longer help and notes stay sentence case */
-h1,h2,.btn,.chip,.chipbtn,.pill,.elig,.tier,.score,.sc,.tile .l,.hcard .l,.lsum>div b,.facts div b,.seg button,.tab,.tabs button,.bottom .rec span,.nav .item span,th,summary>b,.k,.w,.sh b,.histbadge,.selchip,label.f,.eyebrow,.dk,.gh,.kpi .l,.hstats b,.tl .ro b,.lhead span,.linectl,.league,.check span,.switch span,.hrec .w,.since .w,.cmdk .grp,.hact h2,.hlist h2,.tile .s b,.card>h2,.badge,.state,.cls{text-transform:capitalize}
 input,textarea,select,.u,.m,.s,.sub,.note,.help,.muted.small,.small.muted,.xs.muted,td,.erow .m,.lens .note,.ladder .note,.explain,.disclosure,.sentence{text-transform:none}
 /* ALL CAPS is for table headers and the small labels that head a group or a value, and for book codes; nothing else. Always with the same tracking and the capital forms of punctuation. */
 .price small,.brand .tagline,h3,.eyebrow,.lsum>div b,.facts div b,.tl .ro b,.dk,.gh,.hstats b,th{text-transform:uppercase;letter-spacing:var(--caps);font-feature-settings:"case"}
@@ -1507,9 +1506,6 @@ table[aria-label="Opportunities"].desk td.num.pos[data-cell]>b,table[aria-label=
    hidden on purpose (the league strip and the like) stay hidden: their own rules outweigh this one. */
 *{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--volt) 62%,var(--bg2)) transparent}
 
-/* Type, by job (owner, 2 December 2026): Outfit, the wordmark's face, for navigation, page titles and section headings;
-   IBM Plex Sans for reading text and controls; Geist Mono for prices, odds and every other figure. */
-nav.side a.item,.bottom a,h1,h2,.cmdk .grp,.cohort label{font-family:Outfit,var(--font-ui);letter-spacing:.01em}
 /* Settings form on a touch screen: every field is a full 44px target. */
 @media (pointer:coarse){ #setform input:not([type=checkbox]):not([type=radio]),#setform select{min-height:44px} }
 /* Sentences inside the Settings form stay sentences: the card's title case is for its labels. */

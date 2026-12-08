@@ -15,15 +15,17 @@
   var PLANS = [
     { name: "Trace", price: "$0", per: "", tag: "Beta", note: "Free while the beta runs.",
       points: ["The desk in demo mode, on synthetic data", "The worked pricing walkthrough", "Your own sealed record of calls"] },
-    { name: "Alloy", price: "$25", per: "/mo", tag: "Core Desk", note: "Planned price.",
+    { name: "Alloy", price: "$25", per: "/month", tag: "Core desk", feat: true, note: "Planned price.",
       points: ["The cross-venue board on live prices, under your own feed key", "Fee-adjusted cost and price receipts", "Closing-line value and calibration reports"] },
-    { name: "Core", price: "$50", per: "/mo", tag: "Full Desk", note: "First 50 seats $35/mo for 12 months.",
+    { name: "Core", price: "$50", per: "/month", tag: "Full desk", note: "First 50 seats $35/mo for 12 months.",
       points: ["Everything in Alloy", "Execution analytics on your imported fills", "The maker limit plan and its guards"] }
   ];
   var plans = $("lp-plans");
   if (plans) PLANS.forEach(function (p) {
-    var card = el("article", "lp-plan"); card.setAttribute("data-plan", p.name.toLowerCase());   // the plan's own colour (landing.css)
-    card.appendChild(el("h3", "", p.name));
+    var card = el("article", p.feat ? "lp-plan feat" : "lp-plan"); card.setAttribute("data-plan", p.name.toLowerCase());
+    var head = el("h3", "", p.name);
+    if (p.feat) head.appendChild(el("span", "chip acc", "Recommended"));
+    card.appendChild(head);
     card.appendChild(el("p", "tag", p.tag));
     var price = el("p", "amt", p.price);
     if (p.per) price.appendChild(el("small", "", p.per));
@@ -32,9 +34,9 @@
     var ul = el("ul");
     p.points.forEach(function (t) { ul.appendChild(el("li", "", t)); });
     card.appendChild(ul);
-    var a = el("a", "btn lp-big", "Get Beta Access");
+    var a = el("a", p.feat ? "btn lp-big" : "btn ghost lp-big", "Request access");
     a.href = "#beta";
-    a.setAttribute("aria-label", "Get beta access: " + p.name);
+    a.setAttribute("aria-label", "Request access: " + p.name);
     card.appendChild(a);
     plans.appendChild(card);
   });
@@ -69,17 +71,17 @@
       line("All-in cost", cents(cost), true);
       line("Gap to reference after fees", signed(gap), true);
       chip.setAttribute("data-s", gap > 0 ? "pass" : "fail");
-      chip.textContent = gap > 0 ? "Above cost after fees" : "Below cost after fees";
+      chip.textContent = gap > 0 ? "Positive net edge" : "Negative net edge";
       status.appendChild(chip);
-      status.appendChild(document.createTextNode(gap > 0 ? "The reference sits above your all-in cost. That's a price comparison. It doesn't predict the game." : "Before the fee the gap was " + signed(REF - c.ask) + ". The fee takes it below zero."));
+      status.appendChild(document.createTextNode(gap > 0 ? "Reference sits " + signed(gap) + " above your fee-adjusted cost. That's a price comparison. It doesn't predict the game." : "Before the fee the gap was " + signed(REF - c.ask) + ". The fee takes it below zero."));
     } else {
       line("Fee on the order", "Unknown");
       line("All-in cost", "Unknown", true);
       line("Gap to reference after fees", "Not computed", true);
       chip.setAttribute("data-s", "unknown");
-      chip.textContent = "Not sized: fee unknown";
+      chip.textContent = "Unverified fee";
       status.appendChild(chip);
-      status.appendChild(document.createTextNode("There's no fee rate on record for this market, and an unknown fee is never treated as zero."));
+      status.appendChild(document.createTextNode("No fee rate is on record for this market, so the order is not sized. An unknown fee is never treated as zero."));
     }
     receipt.appendChild(dl);
     receipt.appendChild(status);
@@ -112,32 +114,6 @@
     drawer.addEventListener("click", function (e) { if (e.target.closest("a")) setMenu(false); });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !drawer.hidden) { setMenu(false); menu.focus(); } });
     window.matchMedia("(min-width: 900px)").addEventListener("change", function (e) { if (e.matches) setMenu(false); });
-  }
-
-  // ---- Sign In and Get Beta Access light up as the pointer comes near. One pass per frame; off for touch and when motion is reduced.
-  var near = Array.prototype.slice.call(document.querySelectorAll(".lp-signin, .lp-near")), RANGE = 165;
-  if (near.length && window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
-    var px = 0, py = 0, queued = false, last = near.map(function () { return 0; });
-    window.addEventListener("pointermove", function (e) {
-      px = e.clientX; py = e.clientY;
-      if (queued || still) return;
-      queued = true;
-      requestAnimationFrame(function () {
-        queued = false;
-        var boxes = near.map(function (n) { return n.getBoundingClientRect(); });      // every read, then every write
-        near.forEach(function (node, i) {
-          var r = boxes[i];
-          var dx = Math.max(r.left - px, 0, px - r.right), dy = Math.max(r.top - py, 0, py - r.bottom);
-          var n = Math.max(0, 1 - Math.hypot(dx, dy) / RANGE);
-          n = n * n * (3 - 2 * n);
-          if (n === 0 && last[i] === 0) return;
-          last[i] = n;
-          node.style.setProperty("--near", n.toFixed(3));
-          node.style.setProperty("--mx", ((px - r.left) / r.width * 100).toFixed(1) + "%");
-          node.style.setProperty("--my", ((py - r.top) / r.height * 100).toFixed(1) + "%");
-        });
-      });
-    }, { passive: true });
   }
 
   // ---- Sections rise into place as they come into view. From the FAQ down they also sink away as they leave and rise again
