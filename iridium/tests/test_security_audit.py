@@ -87,7 +87,7 @@ def test_an_unknown_page_answers_with_a_page_and_an_unknown_api_path_with_json(d
     r = c.get("/no-such-page")
     assert r.status_code == 404 and "<title>Page Not Found · Iridium</title>" in r.text and 'href="/landing"' in r.text and "Draft for review" not in r.text
     assert c.get("/api/no-such-thing").status_code == 404 and c.get("/api/no-such-thing").json() == {"detail": "not found"}
-    assert "Draft for review" in c.get("/privacy").text         # the notices keep their label
+    assert "Draft" not in c.get("/privacy").text and "Last updated" in c.get("/privacy").text         # the notices are official: dated, no draft label
     assert c.get("/favicon.ico").status_code == 200
 
 

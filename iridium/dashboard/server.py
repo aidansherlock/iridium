@@ -6,7 +6,7 @@ Endpoints (all JSON unless noted):
   GET  / and /desk             the local desk    GET /static/...   assets
   GET  /landing                the landing page: synthetic demo, planned prices, no checkout
   GET  /sign-in                no account provider: the page does not start a session
-  GET  /privacy /terms /risk /security    draft notices for the local desk
+  GET  /privacy /terms /risk /security    notices for the local desk
   GET  /api/status            mode, last scan, credits, ledger summary, user settings
   GET  /api/health            provider coverage, data ages, last settlement, request stats
   POST /api/scan              run a scan now (?sports=mlb,nfl&mode=demo|live&alert=1). Live without a key is a 400, never a silent demo.
@@ -419,7 +419,7 @@ class App:
             return static_file(target)
         resp = self.dispatch(method, path, query, body)
         if resp.status == 404 and method in ("GET", "HEAD") and not path.startswith("/api/"):
-            page = notice_document("Page Not Found", ("There is no page at this address.", "The links above lead back to the desk and the landing page."), draft=False)
+            page = notice_document("Page Not Found", ("There is no page at this address.", "The links above lead back to the desk and the landing page."))
             return Response(raw=page.encode("utf-8"), status=404, content_type=MIME[".html"], headers={"X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer"})
         return resp
 
@@ -491,31 +491,37 @@ def sign_in_page(settings: Settings, nxt: str) -> str:
     return page.replace("<!-- CONTINUE -->", cont, 1).replace("<!-- REMOTE -->", remote, 1)
 
 
+_UPDATED = "Last updated 8 December 2026."
 _NOTICES = {
     "/privacy": ("Privacy", (
-        "This notice describes the local Iridium desk. It is a draft for the owner and for counsel. It is not a legal opinion, and it does not name a legal entity or a governing law.",
+        _UPDATED,
+        "This notice covers the Iridium desk running on this computer.",
         "The desk stores the operator's research records in a SQLite file in the data directory configured for this process. There is one store. There are no accounts, so this process cannot export or delete another person's data.",
         "Provider credentials stay on this machine. Reads of the desk are checked so those credentials are not included in a response. This page does not repeat them.",
-        "The desk does not collect a date of birth, an identity document, a precise location, or a payment card.",
+        "The desk does not collect a date of birth, an identity document, a precise location, or a payment card. It loads no analytics and sets no cookies.",
         "Deleting the data directory removes the live file. A backup the operator already made is not erased by that. This desk has no hosted account whose backups could be promised gone.",
-        "The public website, when it is served separately, is a different surface. Its own notice covers the beta form. This process does not receive that form.",
+        "The public website is a separate surface with its own notice. This process receives nothing from it.",
     )),
     "/terms": ("Terms", (
-        "These terms are a draft. They are not in force. They do not choose a legal entity, a governing law, or a new eligibility rule.",
-        "Iridium compares sports prices and keeps a record. It does not place a bet, hold funds, or connect to a brokerage.",
+        _UPDATED,
+        "Iridium compares sports prices and keeps a record. It does not place a bet or a trade, hold funds, or connect to a brokerage or sportsbook account.",
+        "Iridium is an informational market-analytics tool. Nothing in it is financial, investment, or legal advice, and nothing in it promises profit, a hit rate, or a result.",
         "Demo mode is labeled demo. Its prices are sample data. A paper record is the operator's note, not a brokerage statement.",
-        "There is no subscription in this build, so this draft adds no price, refund, or cancellation term.",
+        "Iridium is intended for adults. Any decision to place a bet or a trade is yours, made on a venue of your choosing and under that venue's own terms. You are responsible for following the law where you live.",
+        "The beta is free. This build has no subscription and no payment form.",
     )),
     "/risk": ("Risk", (
+        _UPDATED,
         "A price can be stale. The desk marks that. A fee or a size that is unknown stays unknown and is not treated as zero.",
         "A calculation against a no-vig reference is not a promise that the price can be traded, and a past record is not a forecast.",
-        "This draft does not say the desk is outside regulation, and it does not add a helpline of its own.",
+        "Betting and trading event contracts can lose money. If gambling is causing you harm, the National Problem Gambling Helpline, operated by the National Council on Problem Gambling, takes calls and texts at 1-800-MY-RESET.",
     )),
     "/security": ("Security", (
+        _UPDATED,
         "This desk listens on the local machine, checks the Host and Origin headers, and requires the per-process token on every change. That token is not an account password.",
         "Public sign-in is not configured. Opening this page does not authenticate anyone.",
-        "Report a problem through the contact already published on the public site. There is no separate security mailbox and no bug bounty in this build.",
-        "This page does not claim a certification or that the desk is safe against every attack.",
+        "Report a problem to the contact address shown on the landing page. There is no separate security mailbox and no bug bounty in this build.",
+        "Iridium holds no security certification and has not had an independent penetration test.",
     )),
 }
 
@@ -526,7 +532,7 @@ def csp_for(settings: Any) -> str:
     return CSP if getattr(settings, "license_mode", "commercial") == "personal" else CSP.replace(" data: https:;", " data:;")
 
 
-def notice_document(title: str, paragraphs: tuple, draft: bool = True) -> str:
+def notice_document(title: str, paragraphs: tuple) -> str:
     import html
     body = "".join(f"<p>{html.escape(p)}</p>" for p in paragraphs)
     nav = "".join(f'<a href="{html.escape(href)}">{html.escape(label)}</a> ' for href, label in (
@@ -535,8 +541,8 @@ def notice_document(title: str, paragraphs: tuple, draft: bool = True) -> str:
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark"><meta name="description" content="Iridium: {html.escape(title)}. An informational market-analytics tool; it places no trades.">
 <title>{html.escape(title)} · Iridium</title><link rel="icon" href="/static/iridium.ico"><link rel="stylesheet" href="/static/css/app.css">
-<style>.gate{{min-height:100vh;display:flex;justify-content:center;padding:32px 16px 64px}}.gate .card{{width:min(680px,100%);padding:28px 24px}}.gate h1{{margin:0 0 12px}}.gate p{{margin:0 0 12px}}.gate nav{{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0 0 16px}}.gate nav a{{display:inline-flex;align-items:center;min-height:24px}}@media (pointer:coarse){{.gate nav a{{min-height:44px;min-width:44px}}}}</style>
-</head><body><main class="gate"><article class="card">{'<p class="chip">Draft for review</p>' if draft else ''}<nav aria-label="Documents">{nav}</nav><h1>{html.escape(title)}</h1>{body}</article></main></body></html>"""
+<style>.gate{{min-height:100vh;display:flex;justify-content:center;padding:32px 16px 64px}}.gate .card{{width:min(680px,100%);padding:28px 24px}}.gate h1{{margin:0 0 12px}}.gate p{{margin:0 0 12px}}.gate nav{{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0 0 16px}}.gate nav a{{display:inline-flex;align-items:center;min-height:24px}}@media (pointer:coarse){{.gate nav a{{min-height:44px;min-width:44px}}}}@keyframes gate-rise{{from{{opacity:0;transform:translate3d(0,16px,0)}}}}@media (prefers-reduced-motion:no-preference){{.gate .card,.gate .card>*{{animation:gate-rise .55s cubic-bezier(.22,1,.36,1) both}}.gate .card>:nth-child(2){{animation-delay:70ms}}.gate .card>:nth-child(3){{animation-delay:140ms}}.gate .card>:nth-child(4){{animation-delay:210ms}}.gate .card>:nth-child(5){{animation-delay:280ms}}.gate .card>:nth-child(6){{animation-delay:350ms}}.gate .card>:nth-child(n+7){{animation-delay:420ms}}}}</style>
+</head><body><main class="gate"><article class="card"><nav aria-label="Documents">{nav}</nav><h1>{html.escape(title)}</h1>{body}</article></main></body></html>"""
 
 
 def static_target(root: Path, rel: str) -> Optional[Path]:

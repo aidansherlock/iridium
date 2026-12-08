@@ -218,4 +218,4 @@ def test_sign_in_fails_closed_and_drops_external_destinations(site):
     assert desk_status == 200 and b'name="iridium-token" content="' in desk and b'content=""' not in desk
     for path in ("/privacy", "/terms", "/risk", "/security"):
         s, h, b = call(port, "GET", path)
-        assert s == 200 and b"Draft for review" in b and h.get("cache-control") == "no-store", path
+        assert s == 200 and b"Last updated" in b and b"raft" not in b and h.get("cache-control") == "no-store", path
