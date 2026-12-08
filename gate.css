@@ -38,8 +38,11 @@ p{margin:0 0 12px}
 .btn.go{background:var(--volt);border-color:var(--volt);color:var(--volt-ink)}
 .fine{color:var(--t3);font-size:.875rem}
 .fine a{white-space:nowrap}
-.draft{display:inline-block;margin:0 0 12px;font-size:.75rem;font-weight:700;letter-spacing:.04em;color:var(--volt-ink);background:var(--volt);border-radius:8px;padding:4px 8px}
 ul{margin:0 0 12px;padding-left:1.1rem}
 li{margin:0 0 6px}
+h2{margin:20px 0 8px;color:var(--t1);font-size:1.05rem}
+/* the landing page's reveal: each block rises 16px and fades in, one after another (gate.js adds the classes) */
+.rv{opacity:0;transform:translate3d(0,16px,0);transition:opacity .55s ease,transform .55s cubic-bezier(.22,1,.36,1);transition-delay:var(--d,0ms)}
+.rv.in{opacity:1;transform:none}
 @media (max-height:720px){main{align-items:flex-start}}
 @media (prefers-reduced-motion:reduce){.btn{transition:none}}
