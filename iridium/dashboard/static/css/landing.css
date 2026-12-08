@@ -131,7 +131,7 @@ html.lp h2{letter-spacing:0}
 .lp-receipt dt{color:var(--t2)}
 .lp-receipt dd{text-align:right;font-variant-numeric:lining-nums tabular-nums;font-weight:500}
 .lp-receipt .tot dt,.lp-receipt .tot dd{color:var(--t1);font-weight:600}
-.lp-status{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:14px 0 0;padding-top:14px;border-top:1px solid var(--line);font-size:var(--fs-14);color:var(--t2)}
+.lp-status{min-height:102px;align-content:flex-start;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:14px 0 0;padding-top:14px;border-top:1px solid var(--line);font-size:var(--fs-14);color:var(--t2)}
 .lp-status .chip[data-s="pass"]{color:var(--good);border-color:color-mix(in srgb,var(--good) 45%,transparent)}
 .lp-status .chip[data-s="fail"]{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,transparent)}
 .lp-status .chip[data-s="unknown"]{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 45%,transparent)}
