@@ -1,5 +1,5 @@
 """The landing page (/landing): every link leads somewhere, the worked example is the app's own arithmetic, and the copy
-keeps the house rules (no tout words, no em dash, no checkout, no colour or font of its own)."""
+keeps the house rules (no tout words, no em dash, no checkout, no colour or font of its own, nothing that follows the pointer)."""
 import re
 from pathlib import Path
 
@@ -35,9 +35,9 @@ def test_the_route_serves_the_page_and_every_link_on_it_leads_somewhere(tmp_path
         else:
             assert get(app, href).status == 200, href
     # the four tabs, in the bar and again in the phone menu; Investors is in the footer only
-    for label in ("How It Works", "Features", "Plans", "FAQ"):
+    for label in ("How it works", "Features", "Plans", "FAQ"):
         assert page.count(">%s</a>" % label) == 2, label
-    assert ">Live Demo</a>" not in page and page.count(">Beta Invite</a>") == 1 and "See how it prices" not in page and "Pause motion" not in page
+    assert ">Live Demo</a>" not in page and page.count(">Beta invite</a>") == 1 and "See how it prices" not in page and "Pause motion" not in page
     assert page.count(">Investors</a>") == 1 and 'href="/sign-in"' in page
     with_contact = create_app(Settings(db_path=tmp_path / "b.sqlite", contact_email="beta@example.test"))
     mailed = body(with_contact, "/landing")
@@ -62,7 +62,7 @@ def test_the_copy_keeps_the_house_rules():
         assert "—" not in text, name
     # an exclamation point in anything a person reads: the page text, and the strings the script writes
     assert "!" not in re.sub(r"<!--|<!doctype", "", HTML) and not [s for s in re.findall(r'"[^"\n]*"', JS) if "!" in s]
-    assert "Synthetic Demo Data" in HTML
+    assert "Synthetic demo data" in HTML
     assert "Iridium is an informational market-analytics tool. It does not place trades and does not provide financial, investment, or legal advice." in HTML
     assert "<form" not in HTML and "checkout" not in JS.lower() and 'type="password"' not in HTML
     # plan data lives in one object, and every plan button goes to the beta invite
@@ -70,11 +70,12 @@ def test_the_copy_keeps_the_house_rules():
     assert 'a.href = "#beta"' in JS
 
 
-def test_the_page_brings_no_colour_of_its_own_uses_three_shipped_faces_and_follows_the_motion_setting():
+def test_the_page_brings_no_colour_of_its_own_uses_one_family_and_follows_the_motion_setting():
     raw = re.compile(r"#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(|@font-face")
     assert not raw.findall(CSS), raw.findall(CSS)
-    # three typefaces, each one the app already ships: Outfit, IBM Plex Sans (through --font) and Geist Mono
-    assert sorted(set(re.findall(r"font-family:([^;}]+)", CSS))) == ['"Geist Mono",var(--font)', "Outfit,var(--font)"]
+    # one family, the app's own: IBM Plex Sans through --font-ui. No display face, no monospace (owner, 8 December 2026)
+    assert sorted(set(re.findall(r"font-family:([^;}]+)", CSS))) == ["var(--font-ui)"]
+    assert "lining-nums tabular-nums" in CSS and "capitalize" not in CSS
     for token in ("var(--acc3)", "var(--acc2)", "var(--volt)", "var(--volt-ink)", "var(--bg0)"):
         assert token in CSS, token
     # the three lights stay in place and pulse; none of them travels
@@ -93,11 +94,11 @@ def test_landing_text_is_not_selectable_but_the_contact_address_is(tmp_path):
     assert '<p class="lp-fine lp-copy">Or write to beta@example.test</p>' in body(app, "/landing")
 
 
-def test_each_plan_glows_in_its_own_colour_and_its_button_follows():
-    css = (STATIC / "css" / "landing.css").read_text(encoding="utf-8")
-    js = (STATIC / "js" / "landing.js").read_text(encoding="utf-8")
-    assert 'card.setAttribute("data-plan", p.name.toLowerCase());' in js
-    assert ".lp-plan{--pc:var(--acc3);" in css                                   # Trace: blue
-    assert '.lp-plan[data-plan="alloy"]{--pc:var(--volt);' in css                # Alloy: lime
-    assert '.lp-plan[data-plan="core"]{--pc:var(--acc2);' in css                 # Core: purple
-    assert "border-color:var(--pc)" in css and ".lp-plan .btn{background:linear-gradient(135deg,var(--pc) 0%,var(--pc) 58%" in css
+def test_plans_share_one_surface_and_nothing_follows_the_pointer():
+    """Owner, 8 December 2026: no plan colour, no lift on hover, no glow that tracks the pointer; the featured plan has a brighter border and a chip."""
+    assert "--pc" not in CSS and "scale(1.015)" not in CSS and "--near" not in CSS and "lp-near" not in HTML + JS and "pointermove" not in JS
+    assert ".lp-plan.feat{border-color:var(--line2)}" in CSS and ".lp-plan:hover,.lp-plan:focus-within{border-color:var(--line2);background:var(--bg1)}" in CSS
+    assert 'el("span", "chip acc", "Recommended")' in JS and JS.count("feat: true") == 1
+    # labels are written in the case they are shown in
+    for label in ("Open live demo", "Request beta access", ">Sign in<", "Live in desk", "Testing", "Roadmap"):
+        assert label in HTML, label
