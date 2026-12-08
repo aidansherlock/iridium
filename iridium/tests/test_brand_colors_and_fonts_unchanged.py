@@ -12,8 +12,10 @@ is what the app looked like, not what this branch made of it. The tests say:
     as a number (#hex, rgb(), hsl()): a new rule is styled with the tokens and classes that already exist.
 
 One exception, at Aidan's word: the IRIDIUM word is set in Outfit, on the opening reveal and on the wordmark (2 December 2026).
-Since the same day navigation, page titles and section headings are in Outfit as well (`OUTFIT_HEAD`).
-Exactly four stylesheet lines are let through, word for word (`OUTFIT_FACE`, `OUTFIT_WORD`, `OUTFIT_MARK`, `OUTFIT_HEAD`), and the font file
+For six days navigation, page titles and section headings were in Outfit as well; Aidan took that back on 8 December 2026, and
+they are IBM Plex Sans like everything else. The same day the rule that capitalised every label for the reader was removed:
+a label is shown in the case it is written in.
+Exactly three stylesheet lines are let through, word for word (`OUTFIT_FACE`, `OUTFIT_WORD`, `OUTFIT_MARK`), and the font file
 is pinned by its hash. Nothing else may name the face: not another rule, not a script, not the page beyond its one preload line.
 """
 import hashlib
@@ -38,9 +40,7 @@ OUTFIT_WORD = ("#intro .word{--ls:.13em;font-family:Outfit,var(--font);font-weig
 OUTFIT_MARK = ".brand .wordmark,.gate .mark{font-family:Outfit,var(--font-ui);font-weight:520;letter-spacing:.13em}"
 OUTFIT_PRELOAD = '<link rel="preload" href="/static/fonts/outfit-variable.woff2" as="font" type="font/woff2" crossorigin>'
 OUTFIT_SHA256 = "d7340c446921781adfcf7c8fbffab32867904caa14cf6170533f5a58e2051e1b"   # Outfit[wght].woff2 as its authors publish it, 45,064 bytes
-# A second exception at Aidan's word (2 December 2026): navigation, page titles and section headings are set in Outfit too, so they sit with the wordmark.
-OUTFIT_HEAD = "nav.side a.item,.bottom a,h1,h2,.cmdk .grp,.cohort label{font-family:Outfit,var(--font-ui);letter-spacing:.01em}"
-ALLOWED = {OUTFIT_FACE, OUTFIT_WORD, OUTFIT_MARK, OUTFIT_HEAD}
+ALLOWED = {OUTFIT_FACE, OUTFIT_WORD, OUTFIT_MARK}
 
 
 def text(path: Path) -> str:
@@ -70,6 +70,7 @@ def test_every_font_face_and_root_block_is_word_for_word_what_it_was():
 
 def test_the_one_exception_is_the_intro_word_in_outfit_and_nothing_else():
     css = text(STATIC / "css" / "app.css")
+    assert "text-transform:capitalize" not in css                       # labels are shown as written (8 December 2026)
     naming = [l.strip() for l in css.split("\n") if "Outfit" in l and FONT_RULE.search(l)]
     assert sorted(naming) == sorted(ALLOWED), naming                     # the face, and the one rule that uses it
     font = STATIC / "fonts" / "outfit-variable.woff2"
