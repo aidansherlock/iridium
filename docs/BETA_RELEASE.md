@@ -18,7 +18,7 @@ Prepared for review on October 31, 2026. **Nothing here has been published, no t
 
 ## Data and keys
 
-- [x] Default scan scope narrowed to **NFL, NBA, NHL** (3 leagues × 3 regions × 3 markets + 2 per league for scores = **33 credits per scan**); `SPORTS` in `.env` widens it.
+- [x] Default scan scope narrowed to **NBA, NFL** (2 leagues × 3 regions × 3 markets + 2 per league for scores = **22 credits per scan**); `SPORTS` in `.env` widens it.
 - [x] The next scan's cost and the reserve are shown in Settings; a live scan that would breach `CREDITS_RESERVE` is refused with a 409 and the last valid board stays (`test_estimate_and_reserve_block_scan`).
 - [x] Automation is off by default (`AUTO_RESCAN_MIN=0`); Settings shows its state.
 - [ ] Owner: each tester uses **their own** The Odds API key and their own `.env`; no shared key is distributed. Testers' data stays on their machine; the demo dataset lives in the `demo` environment only.
@@ -42,7 +42,7 @@ Prepared for review on October 31, 2026. **Nothing here has been published, no t
 - [ ] Regulatory position for a **hosted** version (Stage 2): not assessed. Not placing bets is a product choice, not a compliance assurance.
 - [ ] Data licence for central scanning (Stage 2): not negotiated.
 - [ ] External AI explanations: off unless a tester sets `ANTHROPIC_API_KEY`; when set, the evidence packet (never stake or bankroll) is sent to api.anthropic.com and the UI says so.
-- [ ] Push alert channels (ntfy, Pushover, Telegram) are the tester's own accounts; alert text contains the selection and price only.
+- [ ] Alert channels (Discord webhook, ntfy, Pushover, Telegram) are the tester's own accounts; alert text contains the selection and price only.
 
 ## Known limitations to state in the invitation
 

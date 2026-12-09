@@ -70,7 +70,7 @@ Iridium shows none. Team crests, league marks and sportsbook logos are trademark
 
 ## Credit budgeting
 
-The default scope is **NFL, NBA, NHL**: 3 leagues × (9 odds + 2 scores) = **33 credits per scan**, so the free plan covers about fifteen scans a month. A full 9-sport scan with 6 soccer leagues is 14 leagues × 11 = **154 credits**: three full scans a month on the free plan. Do the arithmetic before promising a cadence: a 126-credit scan every 30 minutes, 48 times a day for 30 days, is 126 × 48 × 30 = **181,440 credits a month**, which no 20,000-credit plan covers. Options:
+The default scope is **NBA, NFL**: 2 leagues × (9 odds + 2 scores) = **22 credits per scan**, so the free plan covers about twenty-two scans a month. A full 9-sport scan with 6 soccer leagues is 14 leagues × 11 = **154 credits**: three full scans a month on the free plan. Do the arithmetic before promising a cadence: a 126-credit scan every 30 minutes, 48 times a day for 30 days, is 126 × 48 × 30 = **181,440 credits a month**, which no 20,000-credit plan covers. Options:
 
 * Scan only what is in season and what you bet (`SPORTS=nfl,nba` gives 22 credits per scan).
 * Drop a region you do not use (`ODDS_REGIONS=eu,us_ex` gives 6 + 2 credits per league).

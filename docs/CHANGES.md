@@ -6,6 +6,25 @@ This release works through the audit brief (`Iridium_Quant_Product_Audit_AI_Brie
 
 ---
 
+## The record, alerts and tiers (8 December 2026, branch `feat/landing-page`)
+
+Six changes, one commit each, from Aidan's brief of 8 December 2026.
+
+| Change | What it does | Where |
+|---|---|---|
+| Scan scope | A new desk scans NBA and NFL (22 credits a scan). The other seven leagues sit under Secondary Leagues (Advanced) in Settings. | `config.py`, `pages/settings.js` |
+| Track Record | Every call made before a game, with the venue price, the Pinnacle no-vig reference, the Pinnacle close, the sealed CLV and the result. A call is the first eligible decision for a selection. An unqualified close reads Unavailable. `GET /api/public-record`, `GET /api/public-record.csv`, page `#/record` (also `#/clv`). | `engine/audit_ledger.py`, `pages/record.js` |
+| Alerts | Your own Discord webhook and ntfy topic, typed in Settings. A selection alerts once when it is eligible with a movement score of 75 or more and a net edge at or above your minimum (2.0% by default). A Kalshi resting bid alerts when it keeps 3% and sits within two cents of the ask. `POST /api/alerts/test`. | `alerts/push.py` |
+| Tracker | A bankroll line over the logged bets: starting bankroll, current balance, open risk, all-time ROI and your CLV. The hub's tabs are Active Logged Bets, Bankroll & ROI, Trade History Autopsy, Track Record. | `pages/journal.js`, `app.js` |
+| Tier | `IRIDIUM_TIER=trace` leaves a signal off the board until 15 minutes after its first sealed call. The default is the full desk, and the demo is never delayed. | `engine/tier.py` |
+| Plans | Two tiers on the landing page: Trace ($0, 15 minutes behind) and Core Desk ($50 a month planned, first 50 founder seats $35 a month for 12 months). The seat claim is an email. No payment is taken. | `landing.html`, `landing.js` |
+
+**What is not true yet.** The record is local: nothing publishes it. The demo seeds no graded calls, so the page is empty until a real game is graded. The tier is a switch on your own machine, not a lock, until hosted accounts exist. Whether a Kalshi series charges a maker fee is not known to the desk, and the maker alert says so. The two-cent distance and the 3% bar are first values, not tested ones.
+
+**Tests.** `iridium/tests/test_monetization_features.py`, 13 tests: the record's arithmetic by hand, the CSV, the webhook rule, the embed's six fields, the once-only alert, the maker bid, the 15-minute hold and the seat email.
+
+---
+
 ## The intro wordmark (1 December 2026, branch `feat/intro-wordmark-reveal`)
 
 One thing changes: the word IRIDIUM in the opening reveal. Aidan chose the uppercase option (Option B of the brief) after seeing both rendered.
