@@ -8,6 +8,9 @@ import {slot, each} from "../slots.js";
 import {invalidateRecords} from "../logform.js";
 
 const ST = {health: null, healthError: null, estimate: null, estimateKey: null};
+// NBA and NFL are the leagues the desk is built around; the rest sit under Secondary Leagues (Advanced).
+const PRIMARY = ["nba", "nfl"];
+const leagueChecks = (list, on_) => list.map(s => `<label class="check"><input type="checkbox" data-change="st.league" data-arg="${esc(JSON.stringify(s))}" ${on_.has(s) ? "checked" : ""}>${SPORT_NAMES[s]}</label>`).join("");
 export const scanPrefs = () => { let saved = {}; try { saved = JSON.parse(localStorage.getItem("iridium.scan") || "{}"); } catch (e) {} const sports = Array.isArray(saved.sports) ? saved.sports : (S.status?.sports || SPORTS); return {sports, mode: saved.mode || "", alert: !!saved.alert}; };   // an intentional empty list stays empty
 const savePrefs = p => { try { localStorage.setItem("iridium.scan", JSON.stringify(p)); } catch (e) {} };
 
@@ -68,8 +71,16 @@ export function renderSettings(root) {
         <div><span>Watch Alerts</span><b><label class="switch"><input type="checkbox" data-change="st.notifyWatches" ${u.notify_watches === false ? "" : "checked"}>When A Watch Triggers</label> <small>${st.watches_active || 0} active</small></b></div>
         <div><span>AI Explanations</span><b>${st.analyst_external ? `<span class="chip warn">External</span> <small>Evidence packet sent to api.anthropic.com · never your stake or bankroll</small>` : `<span class="chip good">Local</span> <small>Nothing leaves this machine</small>`}</b></div></div>
       <div class="muted small" style="margin:12px 0 6px;text-transform:uppercase;letter-spacing:.6px;font-size:var(--fs-11)">Leagues To Scan</div>
-      <div class="scanbox">${SPORTS.map(s => `<label class="check"><input type="checkbox" data-change="st.league" data-arg="${esc(JSON.stringify(s))}" ${on_.has(s) ? "checked" : ""}>${SPORT_NAMES[s]}</label>`).join("")}</div>
+      <div class="scanbox">${leagueChecks(PRIMARY, on_)}</div>
+      <details class="sdet" ${SPORTS.some(s => !PRIMARY.includes(s) && on_.has(s)) ? "open" : ""}><summary>Secondary Leagues (Advanced)</summary><div class="small muted" style="margin:6px 0">Thinner markets. Each league you add costs credits on every scan.</div><div class="scanbox">${leagueChecks(SPORTS.filter(s => !PRIMARY.includes(s)), on_)}</div></details>
       <div class="flex" style="margin-top:10px"><button class="btn ghost sm" ${act("st.all", true)}>All</button><button class="btn ghost sm" ${act("st.all", false)}>None</button></div>
+      <div class="muted small" style="margin:14px 0 6px;text-transform:uppercase;letter-spacing:.6px;font-size:var(--fs-11)">Alerts</div>
+      <div class="small muted" style="margin-bottom:8px">A selection alerts once when it becomes eligible with a Pinnacle movement score of 75 or more and a net edge at or above your minimum. Alerts go to your own Discord channel or ntfy topic and nowhere else. Treat both addresses like passwords.</div>
+      <div style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
+        <label class="f">Discord Webhook URL<input id="al-discord" type="password" autocomplete="off" spellcheck="false" placeholder="https://discord.com/api/webhooks/..." value="${esc(u.discord_webhook || "")}"></label>
+        <label class="f">ntfy Topic Name<input id="al-ntfy" type="text" autocomplete="off" spellcheck="false" maxlength="64" value="${esc(u.ntfy_topic || "")}"></label>
+        <label class="f">Minimum Edge Trigger (%)<input id="al-edge" type="number" inputmode="decimal" min="0" max="50" step="0.1" value="${esc(u.alert_min_edge ?? 2)}"></label></div>
+      <div class="flex" style="margin-top:10px"><button class="btn ghost sm" ${act("st.alertSave")}>Save Alerts</button><button class="btn ghost sm" ${act("st.alertSend")}>Send Test Notification</button><span class="muted small" id="alert-out2" role="status"></span></div>
       <details class="sdet"><summary>Providers And Setup</summary><div class="small">Odds and prices: The Odds API (Pinnacle, US books, Kalshi and Polymarket as indicative prices through The Odds API, exchanges), each with the book's own update time. Records and player logs in a commercial build: nflverse, CollegeFootballData, CollegeBasketballData, Retrosheet and Lahman where those terms allow. ESPN, the MLB Stats API, the NHL API and Baseball Savant are not used in commercial mode. Player props are fetched per game on demand.<br><br>To run live, get a free key at the-odds-api.com and paste it into <b>Odds API Key</b> above, then Check And Save. There is no file to edit and no restart. Two things are still set in the <b>.env</b> file next to the app and need a restart: the alert channel (ntfy, Pushover or Telegram; alerts fire on eligibility changes only) and AUTO_RESCAN_MIN, which turns on automatic rescans.</div></details></div>
     <div class="scol">${appearanceCard(u)}
     <div class="card sc"><div class="sh"><h2>Data And Workspace</h2></div>
@@ -211,6 +222,17 @@ on("st.league", (s, el) => { const p = scanPrefs(); const set = new Set(p.sports
 on("st.all", all => { const p = scanPrefs(); savePrefs({...p, sports: all ? SPORTS.slice() : []}); emit(); });
 on("st.mode", (a, el) => { savePrefs({...scanPrefs(), mode: el.value}); emit(); });
 on("st.alert", (a, el) => { savePrefs({...scanPrefs(), alert: el.checked}); });
+const alertFields = () => ({discord_webhook: document.getElementById("al-discord").value.trim(), ntfy_topic: document.getElementById("al-ntfy").value.trim(), alert_min_edge: Number(document.getElementById("al-edge").value)});
+async function saveAlerts() {
+  const want = alertFields(), out = document.getElementById("alert-out2");
+  if (!Number.isFinite(want.alert_min_edge) || want.alert_min_edge < 0 || want.alert_min_edge > 50) { out.textContent = "Enter a minimum edge from 0 to 50."; return false; }
+  const got = await post("/api/settings", want);
+  const bad = got.discord_webhook !== want.discord_webhook ? "That is not a Discord webhook address, so it was not saved." : (got.ntfy_topic !== want.ntfy_topic ? "An ntfy topic is letters, digits, dashes and underscores, so it was not saved." : "");
+  await loadStatus(); const o = document.getElementById("alert-out2"); if (o) o.textContent = bad || "Saved.";
+  return !bad;
+}
+on("st.alertSave", async () => { try { await saveAlerts(); } catch (e) { document.getElementById("alert-out2").textContent = "Not saved: " + e.message; } });
+on("st.alertSend", async () => { try { if (!(await saveAlerts())) return; const r = await post("/api/alerts/test"); document.getElementById("alert-out2").textContent = r.none ? "No channel is set up yet: add a webhook or a topic." : Object.entries(r).map(([k, v]) => `${k}: ${/^2\d\d$/.test(v) ? "sent" : v}`).join(" · ").slice(0, 160); } catch (e) { document.getElementById("alert-out2").textContent = "Failed: " + e.message; } });
 on("st.alertTest", async () => { const out = document.getElementById("alert-out"); out.textContent = "sending…"; try { const r = await post("/api/alert-test"); out.textContent = JSON.stringify(r).slice(0, 120); } catch (e) { out.textContent = "failed: " + e.message; } });
 on("st.quit", () => modal(`<h2>Quit Iridium?</h2><p class="muted small">The local server stops and this page will no longer respond. Start Iridium again from the app icon.</p><div class="flex" style="justify-content:flex-end"><button class="btn ghost" ${act("modal.close")}>Cancel</button><button class="btn bad" ${act("st.quitConfirm")}>Quit</button></div>`, "narrow", "Quit"));
 on("st.quitConfirm", async () => { try { await post("/api/shutdown"); } catch (e) {} closeDialogs(); document.getElementById("app").innerHTML = `<div class="empty" style="padding:80px 20px"><h2>Iridium has stopped.</h2><p class="muted">You can close this tab. Open the Iridium app again to restart.</p></div>`; });

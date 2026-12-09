@@ -439,7 +439,7 @@ export function parseHash() {
   const parts = path.split("/").filter(Boolean);
   const params = Object.fromEntries(new URLSearchParams(qs || ""));
   // the desk opens on the contracts; the older names of the tracker's pages still land where they used to
-  const page = {tracker: "journal", reports: "performance"}[parts[0]] || parts[0] || "opportunities";
+  const page = {tracker: "journal", reports: "performance", clv: "record"}[parts[0]] || parts[0] || "opportunities";
   return {page, parts: parts.slice(1), params};
 }
 export function go(page, parts = [], params = {}, replace = false) {

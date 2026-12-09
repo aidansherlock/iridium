@@ -32,6 +32,7 @@ import {renderResearch, afterRenderResearch, warmGame} from "./pages/research.js
 import {renderPerformance, P, loadPerformance} from "./pages/performance.js";
 import {renderJournal, J, loadJournal} from "./pages/journal.js";
 import {renderAutopsy} from "./pages/autopsy.js";
+import {renderRecord, R, loadRecord} from "./pages/record.js";
 import {renderSettings, openSetup, scanPrefs} from "./pages/settings.js";
 import "./logform.js";
 import {slot, run, each} from "./slots.js";
@@ -61,12 +62,12 @@ const GENERIC = {
   all: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
 };
 const GO_KEY = {home: "h", opportunities: "o", markets: "m", research: "r", performance: "p", journal: "j", settings: "s", autopsy: "a"};   // G, then the page's letter
-const PAGES = {home: "Home", opportunities: "Opportunities", markets: "Markets", research: "Research", performance: "Performance", journal: "Journal", settings: "Settings", autopsy: "Execution Autopsy"};
+const PAGES = {home: "Home", opportunities: "Opportunities", markets: "Markets", research: "Research", performance: "Performance", journal: "Journal", settings: "Settings", autopsy: "Execution Autopsy", record: "Track Record"};
 const LEAGUE_PAGES = new Set(["opportunities", "markets", "research"]);
 // Three places to go: the desk, the tracker and settings. Every page lives in one of the first two, one click away on the
 // strip under the top bar; each page keeps its own address, so an old bookmark still opens it.
 const GROUPS = [{key: "opportunities", label: "Market Desk", pages: [["opportunities", "Contracts"], ["markets", "Markets"], ["research", "Research"], ["home", "Overview"]]},
-  {key: "journal", label: "Tracker & Audit", short: "Tracker", pages: [["journal", "Bet Journal"], ["performance", "Performance & ROI"], ["autopsy", "Trade Audit"]]}];
+  {key: "journal", label: "Tracker & Audit", short: "Tracker", pages: [["journal", "Active Logged Bets"], ["performance", "Bankroll & ROI"], ["autopsy", "Trade History Autopsy"], ["record", "Track Record"]]}];
 const groupOf = page => GROUPS.find(g => g.pages.some(([k]) => k === page));
 const MOBILE = ["opportunities", "record", "journal", "settings"];   // desk, Record in the centre, tracker, settings
 
@@ -198,6 +199,7 @@ function renderPage() {
     else if (page === "journal") renderJournal(root);
     else if (page === "settings") renderSettings(root);
     else if (page === "autopsy") renderAutopsy(root);
+    else if (page === "record") renderRecord(root);
     else renderOpportunities(root);
   } catch (e) { console.error(e); root.innerHTML = `<div class="errbox" role="alert">This panel could not be drawn: ${esc(e.message)} <button class="btn ghost sm" ${act("reload")}>Reload</button>${slot("error.foot", e.message, "page")}</div>`; }
   if (waited && lastPage !== null && !root.querySelector(".skpage")) arrive(root);
@@ -237,7 +239,7 @@ onChange(restoreScroll);
 // ------------------------------------------------------------------ shown at once, re-read behind the page
 // A page that has been read before is drawn from that copy the moment it is opened, and read again behind it; it is redrawn only
 // if something changed. The note in the top bar says how long ago the screen last matched the server's record.
-const PAGE_DATA = {home: [H, loadHome], journal: [J, loadJournal], performance: [P, loadPerformance]};
+const PAGE_DATA = {home: [H, loadHome], journal: [J, loadJournal], performance: [P, loadPerformance], record: [R, loadRecord]};
 async function revalidate(page) {
   const d = PAGE_DATA[page];
   if (d) { const [st, load] = d; if (!st.data || st.loading) return; const before = JSON.stringify(st.data); await load(); if (S.route.page === page && JSON.stringify(st.data) !== before) { emit(); each("page.changed", page); } return; }

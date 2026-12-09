@@ -13,12 +13,10 @@
 
   // ---- Plans: the one place plan data lives. Prices are planned, nothing is charged, every button goes to the beta invite.
   var PLANS = [
-    { name: "Trace", price: "$0", per: "", tag: "Beta", note: "Free while the beta runs.",
-      points: ["The desk in demo mode, on synthetic data", "The worked pricing walkthrough", "Your own sealed record of calls"] },
-    { name: "Alloy", price: "$25", per: "/month", tag: "Core desk", feat: true, note: "Planned price.",
-      points: ["The cross-venue board on live prices, under your own feed key", "Fee-adjusted cost and price receipts", "Closing-line value and calibration reports"] },
-    { name: "Core", price: "$50", per: "/month", tag: "Full desk", note: "First 50 seats $35/mo for 12 months.",
-      points: ["Everything in Alloy", "Execution analytics on your imported fills", "The maker limit plan and its guards"] }
+    { name: "Trace", price: "$0", per: "", tag: "Free tier", note: "Free. Signals arrive 15 minutes late.", cta: "Open live demo", href: "demo/",
+      points: ["The whole desk in demo mode, on synthetic data", "The audited track record, with every loss in it", "Live signals shown 15 minutes after they are made"] },
+    { name: "Core Desk", price: "$50", per: "/month", tag: "Real-time desk", feat: true, note: "Founder beta: first 50 seats $35/mo for 12 months.", cta: "Claim founder seat", href: "#beta",
+      points: ["The market scanner with no delay", "Discord and push alerts the moment a signal is made", "Maker target receipts and cancel-guard alerts", "Trade history autopsy and the bankroll tracker"] }
   ];
   var plans = $("lp-plans");
   if (plans) PLANS.forEach(function (p) {
@@ -34,9 +32,9 @@
     var ul = el("ul");
     p.points.forEach(function (t) { ul.appendChild(el("li", "", t)); });
     card.appendChild(ul);
-    var a = el("a", p.feat ? "btn lp-big" : "btn ghost lp-big", "Request access");
-    a.href = "#beta";
-    a.setAttribute("aria-label", "Request access: " + p.name);
+    var a = el("a", p.feat ? "btn lp-big" : "btn ghost lp-big", p.cta);
+    a.href = p.href;
+    a.setAttribute("aria-label", p.cta + ": " + p.name);
     card.appendChild(a);
     plans.appendChild(card);
   });

@@ -78,7 +78,7 @@ export function renderJournal(root) {
   // a desk with nothing recorded yet gets one line of orientation, not a row of empty figures
   if (!rows.length && !(S.status?.journal?.n > 0)) { root.innerHTML = head + quiet("Nothing recorded yet. Record a bet you placed yourself and its result, P&amp;L and closing line value build up here. Iridium never places orders."); return; }
   root.innerHTML = head +
-    cohort + ctx + top + `<div class="jgrid"><div class="stack">${curveCard(d)}${goalCard(m, goal, prog)}</div>${calendarCard(d)}</div>` + accuracyCard(d) + betsTable(d);
+    bankrollLine() + cohort + ctx + top + `<div class="jgrid"><div class="stack">${curveCard(d)}${goalCard(m, goal, prog)}</div>${calendarCard(d)}</div>` + accuracyCard(d) + betsTable(d);
   popDays(root, `${J.range}|${J.year}|${J.month}`);
   // a link such as #/journal?open=12 (Research's "Saved · Open") reopens that entry once, with its saved quote
   const want = Number(S.route.params?.open || 0);
@@ -89,6 +89,14 @@ export function renderJournal(root) {
   }
 }
 const periodLabel = k => J.period === "monthly" ? new Date(k + "-01T12:00:00").toLocaleDateString([], {month: "long", year: "numeric"}) : (J.period === "weekly" ? "week of " + dshort(k) : dlong(k));
+/** The bankroll, all time and in this environment: what you started with, where settled bets have left it, what is at risk
+ *  now, and how your prices have done against the Pinnacle close. The close figure is read once (/api/execution). */
+function bankrollLine() {
+  const u = S.status?.user || {}, a = S.status?.journal || {}, env = J.env || S.status?.environment || "";
+  if (J.clv?.env !== env) { J.clv = {env}; api(`/api/execution?environment=${encodeURIComponent(env)}`).then(x => { J.clv = {env, n: x.wager_clv_n || 0, avg: x.wager_clv_avg_points}; emit(); }).catch(() => {}); }
+  const c = J.clv, clv = c.n ? `<b>${ptsH(c.avg)}</b> <span class="muted">across ${c.n} qualified ${c.n === 1 ? "close" : "closes"}</span>` : '<span class="muted">Unavailable: no bet has a qualified close yet</span>';
+  return `<div class="card soft small" role="group" aria-label="Bankroll" style="display:flex;flex-wrap:wrap;gap:6px 22px;margin-bottom:12px"><span>Starting Bankroll <b>${money(u.bankroll)}</b></span><span>Current Balance <b>${money((u.bankroll || 0) + (a.profit || 0), 2)}</b></span><span>Open Risk <b>${money(a.exposure || 0)}</b></span><span>ROI, All Time <b>${a.roi != null ? signed(a.roi) : "Unavailable"}</b></span><span>Your CLV ${clv}</span></div>`;
+}
 function curveCard(d) {
   const daily = d.daily;
   const pts = periodSeries(daily, J.period);
