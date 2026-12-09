@@ -441,8 +441,8 @@ def landing_page(settings: Settings) -> str:
     there is none. It starts no session and takes no payment."""
     import html
     contact = (settings.contact_email or "").strip()
-    subject = urllib.parse.quote(f"Iridium {__version__}: beta invite")
-    action = (f'<a class="btn lp-big" href="mailto:{html.escape(contact)}?subject={subject}">Request a beta invite</a><p class="lp-fine lp-copy">Or write to {html.escape(contact)}</p>'
+    subject = urllib.parse.quote("Claim Founder Beta Seat ($35/mo)", safe="()$/")
+    action = (f'<a class="btn lp-big" href="mailto:{html.escape(contact)}?subject={subject}">Claim Founder Beta Seat ($35/mo for 12 months, first 50 traders)</a><p class="lp-fine lp-copy">Or write to {html.escape(contact)}</p>'
               if contact else '<p class="lp-fine">Beta contact: not configured for this build (CONTACT_EMAIL is empty). Ask the person who gave you this link.</p>')
     page = (STATIC / "landing.html").read_text(encoding="utf-8")
     return page.replace("{{VERSION}}", html.escape(__version__)).replace("{{BETA_ACTION}}", action)

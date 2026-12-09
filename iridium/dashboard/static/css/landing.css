@@ -82,6 +82,8 @@ main{position:relative;z-index:1}
 .lp-nw{white-space:nowrap}
 .lp-cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:center}
 .lp-big{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;text-decoration:none}
+/* the founder seat button carries its terms, so on a narrow screen it wraps instead of widening the page */
+.lp-beta .lp-big{white-space:normal;text-align:center;padding:10px 22px;max-width:100%}
 /* The two hero buttons are the same width. Buttons on this page are set in the case they are written in, at weight 500, with
    an 8 px corner; hover brightens the face a little and the keyboard ring is a plain 1.5 px line. */
 .lp-hero .lp-cta .btn{min-width:232px}
@@ -165,7 +167,7 @@ html.lp-still .lp-receipt.swap > *{animation:none} html.lp-still .lp-row{transit
 .lp-st[data-st="planned"]{color:var(--t2);border-color:var(--line2)}
 
 /* Plans */
-.lp-plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:28px}
+.lp-plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:28px;max-width:820px}
 .lp-plan{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--r2);background:var(--bg1);padding:28px}
 /* Every plan shares one surface and stays where it is. The one under the pointer (or holding keyboard focus) brightens its
    border; the featured plan carries that border at rest, and a Recommended chip. */

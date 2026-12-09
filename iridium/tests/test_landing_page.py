@@ -37,7 +37,7 @@ def test_the_route_serves_the_page_and_every_link_on_it_leads_somewhere(tmp_path
     # the four tabs, in the bar and again in the phone menu; Investors is in the footer only
     for label in ("How it works", "Features", "Plans", "FAQ"):
         assert page.count(">%s</a>" % label) == 2, label
-    assert ">Live Demo</a>" not in page and page.count(">Beta invite</a>") == 1 and "See how it prices" not in page and "Pause motion" not in page
+    assert ">Live Demo</a>" not in page and page.count(">Founder seat</a>") == 1 and "See how it prices" not in page and "Pause motion" not in page
     assert page.count(">Investors</a>") == 1 and 'href="/sign-in"' in page
     with_contact = create_app(Settings(db_path=tmp_path / "b.sqlite", contact_email="beta@example.test"))
     mailed = body(with_contact, "/landing")
@@ -66,8 +66,8 @@ def test_the_copy_keeps_the_house_rules():
     assert "Iridium is an informational market-analytics tool. It does not place trades and does not provide financial, investment, or legal advice." in HTML
     assert "<form" not in HTML and "checkout" not in JS.lower() and 'type="password"' not in HTML
     # plan data lives in one object, and every plan button goes to the beta invite
-    assert JS.count("var PLANS = [") == 1 and all(p in JS for p in ('"Trace"', '"$0"', '"Alloy"', '"$25"', '"Core"', '"$50"', "First 50 seats $35/mo for 12 months."))
-    assert 'a.href = "#beta"' in JS
+    assert JS.count("var PLANS = [") == 1 and all(p in JS for p in ('"Trace"', '"$0"', '"Core Desk"', '"$50"', "first 50 seats $35/mo for 12 months.", "15 minutes"))
+    assert '"Alloy"' not in JS and JS.count('href: "#beta"') == 1 and JS.count('href: "/desk"') == 1     # two tiers: the free one opens the demo, the paid one goes to the seat claim
 
 
 def test_the_page_brings_no_colour_of_its_own_uses_one_family_and_follows_the_motion_setting():
@@ -100,5 +100,5 @@ def test_plans_share_one_surface_and_nothing_follows_the_pointer():
     assert ".lp-plan.feat{border-color:var(--line2)}" in CSS and ".lp-plan:hover,.lp-plan:focus-within{border-color:var(--line2);background:var(--bg1)}" in CSS
     assert 'el("span", "chip acc", "Recommended")' in JS and JS.count("feat: true") == 1
     # labels are written in the case they are shown in
-    for label in ("Open live demo", "Request beta access", ">Sign in<", "Live in desk", "Testing", "Roadmap"):
+    for label in ("Open live demo", "Claim founder beta seat", ">Sign in<", "Live in desk", "Testing", "Roadmap"):
         assert label in HTML, label
