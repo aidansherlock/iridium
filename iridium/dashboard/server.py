@@ -1456,9 +1456,11 @@ def register_routes(app: App) -> None:
         return app.auto_refresh_once()
 
     @app.route("POST", "/api/alert-test")
+    @app.route("POST", "/api/alerts/test")
     def alert_test(params, q, body):
+        """One message to every channel the user has set up (their Discord webhook, their ntfy topic)."""
         from ..alerts.push import Notifier
-        return Notifier(settings).send(f"{__product__} test", "If you can read this, push alerts work.")
+        return Notifier(settings, store).send(f"{__product__} test", "If you can read this, alerts work.")
 
     @app.route("POST", "/api/shutdown")
     def shutdown(params, q, body):

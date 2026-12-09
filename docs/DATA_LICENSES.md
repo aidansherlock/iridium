@@ -33,7 +33,7 @@ Set it in `.env`. With no setting the mode is `commercial`.
 | **stats.nba.com** | `stats.nba.com` | nothing (never used) | not allowed: no request in commercial mode | none required | n/a | see the terms review notes | 2026-11-19 |
 | **Kalshi (direct API)** | `api.elections.kalshi.com`, `assets.kalshi.com` | market list and order book for a bound contract; settlement-rule PDFs are cited at assets.kalshi.com and are not fetched in commercial mode | needs written permission: off in commercial mode | none required | n/a | see the terms review notes | 2026-11-19 |
 | **Polymarket (Gamma and CLOB APIs)** | `gamma-api.polymarket.com`, `clob.polymarket.com` | market list and order book for a bound market | needs written permission: off in commercial mode | none required | n/a | see the terms review notes | 2026-11-19 |
-| **Your alert service (ntfy, Pushover, Telegram)** | `ntfy.sh`, `api.pushover.net`, `api.telegram.org` | nothing: Iridium sends your own alert text to the service you configured | your own outbound service (not a data source) | none required | n/a | see the terms review notes | 2026-11-19 |
+| **Your alert service (Discord, ntfy, Pushover, Telegram)** | `discord.com`, `discordapp.com`, `ntfy.sh`, `api.pushover.net`, `api.telegram.org` | nothing: Iridium sends your own alert text to the service you configured | your own outbound service (not a data source) | none required | n/a | see the terms review notes | 2026-11-19 |
 | **Anthropic API (optional AI explanations, your own key)** | `api.anthropic.com` | nothing: when you add your own key, a packet of derived numbers (never your stake or bankroll) is sent and a written explanation comes back | your own outbound service (not a data source) | none required | n/a | see the terms review notes | 2026-11-19 |
 
 Notes:
@@ -42,7 +42,7 @@ Notes:
 * The Lahman database is published behind a share page, so Iridium does not download it. It reads `Teams.csv` from a folder you downloaded (`LAHMAN_DIR`). Its licence name (CC BY-SA 3.0) is the one in the database's own readme; it was not re-read during this build.
 * CollegeFootballData and CollegeBasketballData need a free API key each (`CFBD_API_KEY`, `CBBD_API_KEY`). Their adapters follow the documented field names and were not checked against a live response.
 * Kalshi and Polymarket prices that arrive **through The Odds API** (region `us_ex`) are shown in both modes, labelled indicative. An indicative price never carries a stake.
-* Push alerts (ntfy, Pushover, Telegram) and the optional AI explanation (Anthropic, your own key) send your own text out; they bring no data in. They are listed so that every host in the code has a row. Whether the AI explanation should stay on in the paid build is an open decision for the owner.
+* Alerts (Discord, ntfy, Pushover, Telegram) and the optional AI explanation (Anthropic, your own key) send your own text out; they bring no data in. They are listed so that every host in the code has a row. Whether the AI explanation should stay on in the paid build is an open decision for the owner.
 * Never used: stats.nba.com, and any direct scraping of a sportsbook site.
 
 ## What the interface does when a source is gated

@@ -687,6 +687,18 @@ def _between(lo: float, hi: float, hi_open: bool = False, lo_open: bool = False)
 
 register_setting("show_tax_breakeven", False, _flag)                          # the 90% loss-cap reference line: off unless asked for
 register_setting("tax_marginal_rate", 0.24, _between(0.0, 1.0, hi_open=True))
+
+
+def _alert_rule(name: str) -> Any:
+    def rule(v: Any) -> str:
+        from .alerts import push                      # imported when a value arrives: alerts.push imports this module's Store neighbours
+        return getattr(push, name)(v)
+    return rule
+
+
+register_setting("discord_webhook", "", _alert_rule("discord_webhook"))       # where alerts go: the user's own Discord channel
+register_setting("ntfy_topic", "", _alert_rule("ntfy_topic"))                 # and their ntfy topic
+register_setting("alert_min_edge", 2.0, _between(0.0, 50.0))                  # the net edge a selection needs before it alerts, in percent
 register_setting("maker_default_contracts", 100.0, _between(0.0, 1e6, lo_open=True))    # the order size a maker plan and a new guard start from
 register_setting("maker_min_ev_pct", 1.5, _between(0.0, 50.0))                # the edge a resting bid must keep, in percent
 register_setting("maker_pre_tipoff_cancel_min", 10.0, _between(0.0, 1440.0))  # how long before the start a guard says to cancel

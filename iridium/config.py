@@ -145,6 +145,7 @@ class Settings:
     model_min_confidence: float = field(default_factory=lambda: _env_f("MODEL_MIN_CONFIDENCE", 0.5))
 
     # --- alerts ---
+    discord_webhook: str = field(default_factory=lambda: _env("DISCORD_WEBHOOK_URL", ""))        # your own channel's webhook; Settings can hold it too
     ntfy_topic: str = field(default_factory=lambda: _env("NTFY_TOPIC", ""))
     ntfy_server: str = field(default_factory=lambda: _env("NTFY_SERVER", "https://ntfy.sh"))
     pushover_user: str = field(default_factory=lambda: _env("PUSHOVER_USER", ""))

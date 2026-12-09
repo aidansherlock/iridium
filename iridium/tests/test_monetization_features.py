@@ -71,3 +71,92 @@ def test_a_name_that_opens_like_a_formula_is_written_as_text():
     row.update(event="=HYPERLINK(1) @ Home", clv_points=-0.02)
     out = audit_ledger.to_csv([row]).split("\n")[1]
     assert "'=HYPERLINK(1) @ Home" in out and ",-0.02," in out
+
+
+# ---- alerts: Discord and ntfy -------------------------------------------------------------------------------------------
+from datetime import datetime, timedelta, timezone
+
+from iridium.alerts import push
+from iridium.core.ev import maker_limit_plan
+from iridium.models import Event, Pick, VenuePrice
+
+HOOK = "https://discord.com/api/webhooks/123456789012345678/" + "a" * 60
+NOW = datetime(2026, 12, 1, 18, 0, tzinfo=timezone.utc)
+
+
+def pick(key="x", psr=80.0, ev=0.031, tier="A", eligibility="eligible", fair=0.55, raw=0.52, venue="kalshi", maker=True, hours=3.0):
+    e = Event(id="ev-" + key, sport="nba", league="nba", home="Harbor City", away="Ridgefield", commence=datetime.now(timezone.utc) + timedelta(hours=hours))
+    v = VenuePrice(venue=venue, decimal=1 / (raw + 0.0175), raw_price=raw)
+    plan = {"status": "ok", "fair_prob": fair, "contracts": 100.0, "tie_rule": None, "p_tie": 0.0, "p_push": 0.0} if maker else {}
+    return Pick(event=e, market="h2h", side="Harbor City", point=None, fair_prob=fair, fair_source="pinnacle", best_venue=v, ev=ev, edge=0.02, kelly_pct=0.01, stake=10.0,
+                tier=tier, confluence=70.0, psr=psr, families=[], signals=[], explanation=[], all_venues=[v], eligibility=eligibility, maker_plan=plan)
+
+
+@pytest.fixture
+def sent(monkeypatch):
+    box = []
+    monkeypatch.setattr(push.Http, "post", lambda self, url, data=None, json_body=None, headers=None, raw=None, timeout=10.0: box.append({"url": url, "json": json_body, "raw": raw, "headers": headers}) or 204)
+    return box
+
+
+def test_settings_keep_a_discord_webhook_and_refuse_any_other_address(app):
+    c = app.client()
+    assert c.post("/api/settings", {"discord_webhook": HOOK, "ntfy_topic": "iridium-x7q2", "alert_min_edge": 2.5}).json()["discord_webhook"] == HOOK
+    for bad in ("https://example.com/api/webhooks/1/abc", "http://discord.com/api/webhooks/123456789012345678/" + "a" * 60, HOOK + "/../x", "https://discord.com.evil.test/api/webhooks/123456789012345678/" + "a" * 60):
+        assert c.post("/api/settings", {"discord_webhook": bad}).json()["discord_webhook"] == HOOK, bad         # what was there stays
+    assert c.post("/api/settings", {"ntfy_topic": "has a space"}).json()["ntfy_topic"] == "iridium-x7q2"
+    u = c.post("/api/settings", {"alert_min_edge": 999}).json()
+    assert u["alert_min_edge"] == 2.5 and c.post("/api/settings", {"discord_webhook": ""}).json()["discord_webhook"] == ""
+
+
+def test_test_notification_goes_to_discord_and_ntfy(app, sent):
+    c = app.client()
+    assert "none" in c.post("/api/alerts/test").json() and not sent                  # nothing set up: nothing is sent
+    c.post("/api/settings", {"discord_webhook": HOOK, "ntfy_topic": "iridium-x7q2"})
+    assert c.post("/api/alerts/test").json() == {"discord": "204", "ntfy": "204"}
+    d, n = sent
+    assert d["url"] == HOOK and d["json"]["username"] == "Iridium" and "alerts work" in d["json"]["content"] and push.FOOTER in d["json"]["content"]
+    assert n["url"] == "https://ntfy.sh/iridium-x7q2" and b"alerts work" in n["raw"]
+
+
+def test_embed_carries_the_six_fields():
+    e = push.discord_embed("[IRIDIUM] Benchmark Signal: Ridgefield @ Harbor City", push.signal_fields(pick(), "Take Ask at 52c", NOW), NOW)
+    assert e["title"] == "[IRIDIUM] Benchmark Signal: Ridgefield @ Harbor City" and e["timestamp"] == "2026-12-01T18:00:00+00:00"
+    f = {x["name"]: x["value"] for x in e["fields"]}
+    assert list(f) == ["Contract", "Target Venue", "Current Quote", "Pinnacle Benchmark", "Action Recipe", "Timestamp"]
+    assert f["Contract"] == "Harbor City" and f["Target Venue"] == "kalshi" and f["Current Quote"] == "52c, 53.8% after fees"
+    assert f["Pinnacle Benchmark"] == "55.0% no-vig, movement score 80" and f["Action Recipe"] == "Take Ask at 52c" and f["Timestamp"] == "2026-12-01T18:00:00+00:00"
+    text = str(e)
+    assert "—" not in text and not any(w in text.lower() for w in ("guarantee", "winning", "sharp money", "lock"))
+
+
+def test_board_alert_needs_the_movement_score_and_the_edge_and_fires_once(app, sent):
+    app.client().post("/api/settings", {"discord_webhook": HOOK})
+    n = push.Notifier(app.settings, app.store)
+    quiet = [pick("lowpsr", psr=74.9, maker=False), pick("lowedge", ev=0.019, maker=False), pick("watch", eligibility="watch_price", maker=False)]
+    assert n.alert_board([p for p in quiet if p.eligibility == "eligible"], quiet)["sent"] == 0 and not sent
+    good = pick("good", maker=False)
+    out = n.alert_board([good], [good])
+    assert out["sent"] == 1 and out["channels"] == ["discord"] and len(sent) == 1
+    e = sent[0]["json"]["embeds"][0]
+    assert e["title"] == "[IRIDIUM] Benchmark Signal: Ridgefield @ Harbor City" and e["fields"][4]["value"] == "Take Ask at 52c"
+    assert n.alert_board([good], [good])["sent"] == 0 and len(sent) == 1               # the same call does not alert twice
+    app.client().post("/api/settings", {"alert_min_edge": 5})
+    other = pick("other", maker=False)
+    assert n.alert_board([other], [other])["sent"] == 0                                # 3.1% is under the user's 5%
+
+
+def test_maker_alert_is_the_three_percent_bid_near_the_ask(app, sent):
+    bid = maker_limit_plan(0.55, 100.0, 0.03, 0.0).target_maker_bid_cents
+    assert bid == 53                                                                   # 0.55 / 0.53 - 1 = 3.8%; at 54c it is 1.9%
+    assert push.maker_bid(pick(raw=0.54)) == 53 and push.maker_bid(pick(raw=0.55)) == 53
+    assert push.maker_bid(pick(raw=0.56)) is None                                      # three cents under the ask: not news
+    assert push.maker_bid(pick(raw=0.53)) is None and push.maker_bid(pick(raw=0.50)) is None      # at or over the ask is a taker price, not a resting bid
+    assert push.maker_bid(pick(raw=0.54, maker=False)) is None and push.maker_bid(pick(raw=0.54, venue="polymarket")) is None
+    app.client().post("/api/settings", {"discord_webhook": HOOK})
+    n, p = push.Notifier(app.settings, app.store), pick("mk", raw=0.54, eligibility="watch_price")
+    out = n.alert_board([], [p])
+    assert (out["sent"], out["makers"]) == (0, 1)
+    e = sent[0]["json"]["embeds"][0]
+    assert e["title"].startswith("[IRIDIUM] Resting Maker Alert") and e["fields"][4]["value"].startswith("Post Limit <= 53c on Kalshi") and "not known here" in e["fields"][4]["value"]
+    assert n.alert_board([], [p])["makers"] == 0 and len(sent) == 1
