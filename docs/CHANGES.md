@@ -19,7 +19,7 @@ Six changes, one commit each, from Aidan's brief of 8 December 2026.
 | Tier | `IRIDIUM_TIER=trace` leaves a signal off the board until 15 minutes after its first sealed call. The default is the full desk, and the demo is never delayed. | `engine/tier.py` |
 | Plans | Two tiers on the landing page: Trace ($0, 15 minutes behind) and Core Desk ($50 a month planned, first 50 founder seats $35 a month for 12 months). The seat claim is an email. No payment is taken. | `landing.html`, `landing.js` |
 
-**What is not true yet.** The record is local: nothing publishes it. The demo seeds no graded calls, so the page is empty until a real game is graded. The tier is a switch on your own machine, not a lock, until hosted accounts exist. Whether a Kalshi series charges a maker fee is not known to the desk, and the maker alert says so. The two-cent distance and the 3% bar are first values, not tested ones.
+**What is not true yet.** The record is local: nothing publishes it. The demo seeds no graded calls, so the page is empty until a real game is graded. The tier is a switch on your own machine and enforces nothing until hosted accounts exist. Whether a Kalshi series charges a maker fee is not known to the desk, and the maker alert says so. The two-cent distance and the 3% bar are first values, not tested ones.
 
 **Tests.** `iridium/tests/test_monetization_features.py`, 13 tests: the record's arithmetic by hand, the CSV, the webhook rule, the embed's six fields, the once-only alert, the maker bid, the 15-minute hold and the seat email.
 
