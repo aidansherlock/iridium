@@ -168,6 +168,9 @@ class Settings:
     anthropic_api_key: str = field(default_factory=lambda: _env("ANTHROPIC_API_KEY", ""))
     contact_email: str = field(default_factory=lambda: _env("CONTACT_EMAIL", "support.iridiumbusiness@gmail.com"))                   # where the investor page and feedback point; empty = no contact action      # optional: the AI analyst writes from the evidence packet
 
+    # --- tier: "trace" shows a signal 15 minutes after it is made (engine/tier.py); anything else is the full desk ---
+    tier: str = field(default_factory=lambda: "trace" if _env("IRIDIUM_TIER", "core").strip().lower() == "trace" else "core")
+
     # --- dashboard ---
     host: str = field(default_factory=lambda: _env("IRIDIUM_HOST", "127.0.0.1"))
     allow_remote: bool = field(default_factory=lambda: _env("IRIDIUM_ALLOW_REMOTE", "0").lower() in ("1", "true", "yes"))   # desktop build: loopback only

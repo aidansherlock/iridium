@@ -1101,6 +1101,11 @@ def register_routes(app: App) -> None:
             d["all_venues"] = [venue_now(v, settings, now, mts) for v in d.get("all_venues") or []]
             counts[d["current"]["eligibility"]] = counts.get(d["current"]["eligibility"], 0) + 1
             picks.append(d)
+        from ..engine import tier
+        env = app.environment(q)
+        picks, delayed = tier.split(picks, tier.first_calls(store, env) if settings.tier == "trace" else {}, now, settings.tier, env)
+        if delayed:
+            b["delayed"] = delayed                                  # the free tier: signals younger than 15 minutes are left out, and counted
         b["picks"], b["as_of"], b["current_counts"] = picks, now.isoformat(), counts
         return b
 

@@ -160,3 +160,35 @@ def test_maker_alert_is_the_three_percent_bid_near_the_ask(app, sent):
     e = sent[0]["json"]["embeds"][0]
     assert e["title"].startswith("[IRIDIUM] Resting Maker Alert") and e["fields"][4]["value"].startswith("Post Limit <= 53c on Kalshi") and "not known here" in e["fields"][4]["value"]
     assert n.alert_board([], [p])["makers"] == 0 and len(sent) == 1
+
+
+# ---- the free tier's 15-minute delay ------------------------------------------------------------------------------------
+from iridium.engine import tier
+
+
+def test_free_tier_holds_a_signal_for_fifteen_minutes():
+    made = lambda m: NOW - timedelta(minutes=m)
+    picks = [{"selection_key": "new", "current": {"eligibility": "eligible"}}, {"selection_key": "old", "current": {"eligibility": "eligible"}},
+             {"selection_key": "edge", "current": {"eligibility": "eligible"}}, {"selection_key": "price", "current": {"eligibility": "watch_price"}},
+             {"selection_key": "unseen", "current": {"eligibility": "eligible"}}]
+    first = {"new": made(14.99), "old": made(40), "edge": made(15), "price": made(1)}
+    shown, note = tier.split(picks, first, NOW, "trace", "live")
+    assert [p["selection_key"] for p in shown] == ["old", "edge", "price"]            # 15 minutes exactly is old enough; a price that is not a signal is never held
+    assert note == {"minutes": 15.0, "held": 2, "next_release": (made(14.99) + timedelta(minutes=15)).isoformat()}
+    assert tier.split(picks, first, NOW, "core", "live") == (picks, None)             # the paid desk sees everything as it is made
+    assert tier.split(picks, first, NOW, "trace", "demo") == (picks, None)            # the demo's synthetic board is never delayed
+
+
+def test_first_call_is_the_earliest_eligible_decision(ledger):
+    first = tier.first_calls(ledger.store, "demo")
+    assert first["a:h2h:home"].isoformat() == "2026-12-01T10:00:00+00:00" and "f:h2h:home" not in first      # the later look at call a does not move it
+
+
+def test_tier_comes_from_the_environment_and_the_board_says_when_it_is_delayed(monkeypatch):
+    assert Settings().tier == "core"
+    monkeypatch.setenv("IRIDIUM_TIER", "Trace")
+    s = Settings()
+    assert s.tier == "trace"
+    app = server.create_app(s)
+    assert app.client().post("/api/scan?sports=nba&mode=demo").status_code == 200
+    assert "delayed" not in app.client().get("/api/board").json()                      # a demo board is not delayed

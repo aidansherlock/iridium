@@ -205,6 +205,8 @@ function emptyText() {
   return `<b>No Eligible Bets</b>${top ? `<span class="sub">${top}</span>` : ""}<div style="margin-top:8px"><button class="btn ghost sm" ${act("opp.filter", allGone ? "expired" : "watch")}>${allGone ? "Review Last Scan" : "View Watch List"}</button></div>`;
 }
 
+/** The free tier's line: how many signals are waiting out their 15 minutes. Nothing when the desk is not delayed. */
+const delayNote = () => { const d = S.board?.delayed; return d ? `<div class="card soft small" role="status"><b>Free tier:</b> signals appear ${Number(d.minutes)} minutes after they are made. ${d.held ? `${Number(d.held)} ${d.held === 1 ? "signal is" : "signals are"} waiting${d.next_release ? `, the next one until ${esc(when(d.next_release))}` : ""}.` : "None is waiting now."}</div>` : ""; };
 export function renderOpportunities(root) {
   const wantFilter = S.route.params.filter;
   if (wantFilter && ["eligible", "watch", "expired", "all"].includes(wantFilter)) { O.filter = wantFilter; O.rendered = false; delete S.route.params.filter; const u = new URLSearchParams(location.hash.split("?")[1] || ""); u.delete("filter"); history.replaceState(null, "", "#/opportunities" + (u.toString() ? "?" + u : "")); }
@@ -223,7 +225,7 @@ export function renderOpportunities(root) {
   const lensMode = O.open && !isMobile() && all.some(p => p.selection_key === O.open);
   const list = lensMode ? `<div class="lens-layout" style="--lensw:${O.lensW}%"><div class="lens-list">${table(ps, true)}</div><div style="position:relative;min-width:0"><div class="lens-resize" role="separator" aria-orientation="vertical" aria-label="Resize the list" tabindex="0" title="Drag, or use the arrow keys"></div><div class="lens lit focus" id="lens" tabindex="-1" aria-label="Iridium Lens"></div></div></div>`
     : table(ps, false) + cards(ps, evs);
-  root.innerHTML = slot("opp.top") + (isMobile() ? mobileStrip() + degradedBanner() : demoBanner() + rescanBanner() + portfolioCards()) + sincePanel() + tourStrip() + capNotice(all) + `<div class="opp-controls">${scopeBar()}${toolbar(all)}</div>` + (evs.length ? list : leagueEmpty());
+  root.innerHTML = slot("opp.top") + (isMobile() ? mobileStrip() + degradedBanner() : demoBanner() + rescanBanner() + portfolioCards()) + delayNote() + sincePanel() + tourStrip() + capNotice(all) + `<div class="opp-controls">${scopeBar()}${toolbar(all)}</div>` + (evs.length ? list : leagueEmpty());
   O.rendered = true;
   if (lensMode) { const ll = root.querySelector(".lens-list"); if (ll) ll.scrollTop = listScroll; mountLens(document.getElementById("lens"), O.open); }
   flashChanged(root);
