@@ -8,6 +8,9 @@ import {slot, each} from "../slots.js";
 import {invalidateRecords} from "../logform.js";
 
 const ST = {health: null, healthError: null, estimate: null, estimateKey: null};
+// NBA and NFL are the leagues the desk is built around; the rest sit under Secondary Leagues (Advanced).
+const PRIMARY = ["nba", "nfl"];
+const leagueChecks = (list, on_) => list.map(s => `<label class="check"><input type="checkbox" data-change="st.league" data-arg="${esc(JSON.stringify(s))}" ${on_.has(s) ? "checked" : ""}>${SPORT_NAMES[s]}</label>`).join("");
 export const scanPrefs = () => { let saved = {}; try { saved = JSON.parse(localStorage.getItem("iridium.scan") || "{}"); } catch (e) {} const sports = Array.isArray(saved.sports) ? saved.sports : (S.status?.sports || SPORTS); return {sports, mode: saved.mode || "", alert: !!saved.alert}; };   // an intentional empty list stays empty
 const savePrefs = p => { try { localStorage.setItem("iridium.scan", JSON.stringify(p)); } catch (e) {} };
 
@@ -68,7 +71,8 @@ export function renderSettings(root) {
         <div><span>Watch Alerts</span><b><label class="switch"><input type="checkbox" data-change="st.notifyWatches" ${u.notify_watches === false ? "" : "checked"}>When A Watch Triggers</label> <small>${st.watches_active || 0} active</small></b></div>
         <div><span>AI Explanations</span><b>${st.analyst_external ? `<span class="chip warn">External</span> <small>Evidence packet sent to api.anthropic.com · never your stake or bankroll</small>` : `<span class="chip good">Local</span> <small>Nothing leaves this machine</small>`}</b></div></div>
       <div class="muted small" style="margin:12px 0 6px;text-transform:uppercase;letter-spacing:.6px;font-size:var(--fs-11)">Leagues To Scan</div>
-      <div class="scanbox">${SPORTS.map(s => `<label class="check"><input type="checkbox" data-change="st.league" data-arg="${esc(JSON.stringify(s))}" ${on_.has(s) ? "checked" : ""}>${SPORT_NAMES[s]}</label>`).join("")}</div>
+      <div class="scanbox">${leagueChecks(PRIMARY, on_)}</div>
+      <details class="sdet" ${SPORTS.some(s => !PRIMARY.includes(s) && on_.has(s)) ? "open" : ""}><summary>Secondary Leagues (Advanced)</summary><div class="small muted" style="margin:6px 0">Thinner markets. Each league you add costs credits on every scan.</div><div class="scanbox">${leagueChecks(SPORTS.filter(s => !PRIMARY.includes(s)), on_)}</div></details>
       <div class="flex" style="margin-top:10px"><button class="btn ghost sm" ${act("st.all", true)}>All</button><button class="btn ghost sm" ${act("st.all", false)}>None</button></div>
       <details class="sdet"><summary>Providers And Setup</summary><div class="small">Odds and prices: The Odds API (Pinnacle, US books, Kalshi and Polymarket as indicative prices through The Odds API, exchanges), each with the book's own update time. Records and player logs in a commercial build: nflverse, CollegeFootballData, CollegeBasketballData, Retrosheet and Lahman where those terms allow. ESPN, the MLB Stats API, the NHL API and Baseball Savant are not used in commercial mode. Player props are fetched per game on demand.<br><br>To run live, get a free key at the-odds-api.com and paste it into <b>Odds API Key</b> above, then Check And Save. There is no file to edit and no restart. Two things are still set in the <b>.env</b> file next to the app and need a restart: the alert channel (ntfy, Pushover or Telegram; alerts fire on eligibility changes only) and AUTO_RESCAN_MIN, which turns on automatic rescans.</div></details></div>
     <div class="scol">${appearanceCard(u)}
