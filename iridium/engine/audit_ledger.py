@@ -1,0 +1,97 @@
+"""The audited record: every call the desk made before a game, read from the sealed `decisions` table and never rewritten.
+
+A call is the first eligible decision for a selection, written before the game's start time. A later scan of the same
+selection is another look at the same call, not a second one, so it is not counted. Each call shows the venue price it saw,
+the Pinnacle no-vig reference at that moment, the Pinnacle no-vig close and the grade the settlement job wrote.
+
+The closing-line value is the sealed `clv_points` (close minus the fee-adjusted price paid, in probability points, with the
+line adjustment for a spread or total). A close that did not qualify stays unknown: it is never counted as zero.
+This is a record of price, not of profit, and a small sample says little (CLAUDE.md rules 5 to 7)."""
+from __future__ import annotations
+
+import csv
+import io
+from typing import Any, Dict, List, Optional
+
+from ..data.store import Store
+from ..models import parse_iso
+from ..signals.ledger import _wilson
+
+RESULTS = ("WIN", "LOSS", "PUSH")
+CSV_COLUMNS = ("id", "signal_at", "sport", "event", "commence", "market", "side", "point", "venue", "decimal", "entry_cost",
+               "reference_fair", "fair_source", "close_status", "close_fair", "clv_points", "result")
+
+
+def _before_start(created: Optional[str], commence: Optional[str]) -> bool:
+    try:
+        return bool(created and commence) and parse_iso(str(created)) < parse_iso(str(commence))
+    except (ValueError, TypeError):
+        return False                                   # a time that cannot be read is not proof the call came first
+
+
+def calls(store: Store, environment: str, sport: Optional[str] = None) -> List[Dict[str, Any]]:
+    """One row per call, oldest first."""
+    q = ("SELECT d.*, e.home AS home, e.away AS away, e.commence AS commence FROM decisions d LEFT JOIN events e ON e.id=d.event_id "
+         "WHERE d.environment=? AND d.run_id=? AND d.eligibility='eligible'")
+    args: List[Any] = [environment, environment]
+    if sport:
+        q += " AND d.sport=?"
+        args.append(sport)
+    seen: set = set()
+    out: List[Dict[str, Any]] = []
+    for r in store.query(q + " ORDER BY d.id", args):
+        if r["selection_key"] in seen:
+            continue
+        seen.add(r["selection_key"])                    # the first look is the call, whether or not it can be shown
+        if not _before_start(r["created"], r["commence"]) or not r["decimal"] or r["decimal"] <= 1:
+            continue
+        qualified = r["close_status"] == "qualified" and r["clv_points"] is not None
+        out.append({
+            "id": r["id"], "signal_at": r["created"], "sport": r["sport"], "event": f"{r['away']} @ {r['home']}", "commence": r["commence"],
+            "market": r["market"], "side": r["side"], "point": r["point"], "venue": r["venue"], "decimal": r["decimal"],
+            "entry_cost": 1.0 / r["decimal"], "reference_fair": r["fair_prob"], "fair_source": r["fair_source"],
+            "close_status": r["close_status"], "close_fair": (r["close_fair"] if qualified else None),
+            "clv_points": (r["clv_points"] if qualified else None), "result": (r["result"] if r["result"] in RESULTS else None),
+        })
+    return out
+
+
+def summarize(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
+    clv = [r["clv_points"] for r in rows if r["clv_points"] is not None]
+    beat = sum(1 for c in clv if c > 0)
+    # Brier: the entry reference against the close, on the same decided games, so the two numbers can be compared.
+    decided = [r for r in rows if r["result"] in ("WIN", "LOSS") and r["reference_fair"] is not None and r["close_fair"] is not None]
+    won = [1.0 if r["result"] == "WIN" else 0.0 for r in decided]
+    brier = lambda key: (sum((r[key] - y) ** 2 for r, y in zip(decided, won)) / len(decided)) if decided else None
+    stamps = sorted(r["signal_at"] for r in rows)
+    return {
+        "calls": len(rows), "open": sum(1 for r in rows if r["result"] is None and r["clv_points"] is None),
+        "settled": sum(1 for r in rows if r["result"] is not None),
+        "wins": sum(1 for r in rows if r["result"] == "WIN"), "losses": sum(1 for r in rows if r["result"] == "LOSS"),
+        "pushes": sum(1 for r in rows if r["result"] == "PUSH"),
+        "graded_close": len(clv), "beat_close": beat, "beat_rate": (beat / len(clv)) if clv else None, "beat_interval": _wilson(beat, len(clv)),
+        "avg_clv_points": (sum(clv) / len(clv)) if clv else None,
+        "brier_n": len(decided), "brier_entry": brier("reference_fair"), "brier_close": brier("close_fair"),
+        "first": (stamps[0] if stamps else None), "last": (stamps[-1] if stamps else None),
+    }
+
+
+def record(store: Store, environment: str, sport: Optional[str] = None) -> Dict[str, Any]:
+    rows = calls(store, environment, sport)
+    graded = [r for r in rows if r["result"] is not None or r["clv_points"] is not None]
+    return {"environment": environment, "sport": sport, "summary": summarize(rows), "rows": graded[::-1],
+            "note": "A record of price against the Pinnacle close, with its sample size and dates. It is not a record of profit, and a small sample is not proof of skill."}
+
+
+def _cell(v: Any) -> Any:
+    """A name that opens with a formula character is written as text, so a spreadsheet does not run it."""
+    return "'" + v if isinstance(v, str) and v[:1] in ("=", "+", "-", "@") else ("" if v is None else v)
+
+
+def to_csv(rows: List[Dict[str, Any]]) -> str:
+    buf = io.StringIO()
+    w = csv.writer(buf, lineterminator="\n")
+    w.writerow(CSV_COLUMNS)
+    for r in rows:
+        w.writerow([_cell(r[c]) for c in CSV_COLUMNS])
+    return buf.getvalue()

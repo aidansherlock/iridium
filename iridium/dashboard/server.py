@@ -1159,6 +1159,20 @@ def register_routes(app: App) -> None:
         return {"environment": env, "run_id": led.run_id, "overall": led.overall(sport), "report": led.report(sport), "recent": led.recent(60, sport), "by_tier": led.by_tier(sport),
                 "by_rating": led.by_rating(sport), "bands": led.bands(sport), "rated_picks": led.rated_picks(sport, 70, 60)}
 
+    @app.route("GET", "/api/public-record")
+    def public_record(params, q, body):
+        """Every call made before a game, with its close and grade (engine/audit_ledger.py). Read only."""
+        from ..engine import audit_ledger
+        return audit_ledger.record(store, app.environment(q), (q.get("sport") or "").lower() or None)
+
+    @app.route("GET", "/api/public-record.csv")
+    def public_record_csv(params, q, body):
+        from ..engine import audit_ledger
+        env, sport = app.environment(q), (q.get("sport") or "").lower() or None
+        name = f"iridium-record-{env}{'-' + sport if sport and sport.isalnum() else ''}.csv"
+        return Response(raw=audit_ledger.to_csv(audit_ledger.calls(store, env, sport)).encode("utf-8"), content_type="text/csv; charset=utf-8",
+                        headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
     @app.route("GET", "/api/decisions")
     def decisions(params, q, body):
         env = app.environment(q)

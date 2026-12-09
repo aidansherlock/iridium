@@ -10,7 +10,7 @@ def test_three_hubs_and_old_addresses():
     assert 'label: "Market Desk"' in app and 'label: "Tracker & Audit"' in app
     for page in ("opportunities", "markets", "research", "home", "journal", "performance", "autopsy"):
         assert f'["{page}", "' in app, page            # every page sits in a hub
-    assert '{tracker: "journal", reports: "performance"}' in core and '|| "opportunities"' in core
+    assert '["record", "Track Record"]' in app and 'tracker: "journal", reports: "performance", clv: "record"' in core and '|| "opportunities"' in core
     assert 'id="subnav"' in read("index.html") and 'id="top-settings"' in read("index.html")
 
 
