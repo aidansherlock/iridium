@@ -4,8 +4,8 @@ A signal is a board selection that is eligible. On the Trace tier (IRIDIUM_TIER=
 DELAY_MIN minutes after the first sealed decision that called it eligible. Prices that are not signals are never held, and
 the demo's synthetic board is never delayed. A selection with no sealed call on record is held: unknown is not "old enough".
 
-This build runs on the reader's own machine with no accounts, so the setting is a switch, not a lock. It becomes a lock
-only with hosted accounts, which are on the roadmap."""
+This build runs on the reader's own machine with no accounts, so the setting is a switch and enforces nothing. It can be
+enforced only with hosted accounts, which are on the roadmap."""
 from __future__ import annotations
 
 from datetime import datetime, timedelta

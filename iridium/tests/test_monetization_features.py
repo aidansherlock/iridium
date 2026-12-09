@@ -1,4 +1,6 @@
 """The audited record, the alert channels and the delayed tier, each against answers worked out by hand."""
+from typing import Any, Dict
+
 import pytest
 
 from iridium.config import Settings
@@ -67,7 +69,7 @@ def test_record_is_empty_not_zero_before_anything_is_graded(app):
 
 
 def test_a_name_that_opens_like_a_formula_is_written_as_text():
-    row = dict.fromkeys(audit_ledger.CSV_COLUMNS)
+    row: Dict[str, Any] = dict.fromkeys(audit_ledger.CSV_COLUMNS)
     row.update(event="=HYPERLINK(1) @ Home", clv_points=-0.02)
     out = audit_ledger.to_csv([row]).split("\n")[1]
     assert "'=HYPERLINK(1) @ Home" in out and ",-0.02," in out
