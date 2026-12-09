@@ -67,7 +67,7 @@ const LEAGUE_PAGES = new Set(["opportunities", "markets", "research"]);
 // Three places to go: the desk, the tracker and settings. Every page lives in one of the first two, one click away on the
 // strip under the top bar; each page keeps its own address, so an old bookmark still opens it.
 const GROUPS = [{key: "opportunities", label: "Market Desk", pages: [["opportunities", "Contracts"], ["markets", "Markets"], ["research", "Research"], ["home", "Overview"]]},
-  {key: "journal", label: "Tracker & Audit", short: "Tracker", pages: [["journal", "Bet Journal"], ["performance", "Performance & ROI"], ["autopsy", "Trade Audit"], ["record", "Track Record"]]}];
+  {key: "journal", label: "Tracker & Audit", short: "Tracker", pages: [["journal", "Active Logged Bets"], ["performance", "Bankroll & ROI"], ["autopsy", "Trade History Autopsy"], ["record", "Track Record"]]}];
 const groupOf = page => GROUPS.find(g => g.pages.some(([k]) => k === page));
 const MOBILE = ["opportunities", "record", "journal", "settings"];   // desk, Record in the centre, tracker, settings
 
