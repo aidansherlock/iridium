@@ -82,7 +82,7 @@ def test_the_page_brings_no_colour_of_its_own_uses_one_family_and_follows_the_mo
     # the three lights stay in place and pulse; none of them travels
     assert "lpDrift" not in CSS and CSS.count("lpPulse") == 4
     # motion follows the app's own Motion setting; when it is reduced the light is still and nothing rises
-    assert "@media print{ .lp-rv{opacity:1 !important;transform:none !important}" in CSS     # a printed page shows every block without a scroll
+    assert "@media print{ .lp-rv{opacity:1 !important;transform:none !important;transition:none !important}" in CSS     # a printed page shows every block without a scroll
     assert "html.lp-still .lp-g i{animation:none !important}" in CSS and "html.lp-still body,html.lp-still .lp-rv{transition:none}" in CSS
     assert 'prefs.motion === "reduced" || (prefs.motion === "auto" && window.matchMedia("(prefers-reduced-motion: reduce)").matches)' in JS
     assert "<script src=\"/static/js/landing.js\" defer></script>" in HTML and HTML.count("<script") == 1     # no inline script: the CSP would refuse it

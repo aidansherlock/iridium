@@ -198,7 +198,7 @@ html.lp-still .lp-faq details::details-content,html.lp-still .lp-faq summary::af
 .lp-footrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;padding-top:32px;border-top:1px solid var(--line)}
 .lp-foot nav{display:flex;flex-wrap:wrap;gap:0 4px;margin:0 -12px}
 /* On paper nothing waits for a scroll: every block is shown and the light is left out. */
-@media print{ .lp-rv{opacity:1 !important;transform:none !important} .lp-light{display:none} .lp-top{position:static} }
+@media print{ .lp-rv{opacity:1 !important;transform:none !important;transition:none !important} .lp-light{display:none} .lp-top{position:static} }
 
 @media (max-width:899px){
   .lp-tabs{display:none} .lp-menu{display:inline-flex}
