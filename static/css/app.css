@@ -1594,3 +1594,32 @@ header.top:has(.selchip) .topbtn{min-width:0} .topbtn kbd{white-space:nowrap}   
   .sgrid > .card{min-width:0} .keybox input{width:100%}
 }
 @media (max-width:1023px) and (pointer:coarse){ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{font-size:var(--fs-16) !important} }
+
+/* Owner notes, 13 December 2026.
+   Sidebar: a labelled list in place of the icon rail. Each hub is a small heading with its pages under it, stacked from the
+   top with no stretch, so the strip of page tabs under the top bar is not needed beside it. */
+@media (min-width:1024px){
+  :root{--nav-w:13rem}
+  nav.side .brand{justify-content:flex-start;padding:6px 10px 10px}
+  nav.side .items{justify-content:flex-start;gap:2px;margin-top:20px;max-height:none;padding-bottom:16px;overflow-y:auto}
+  nav.side .navh{margin:16px 10px 6px;font-size:var(--fs-12);font-weight:500;color:var(--t3)} nav.side .navh:first-child{margin-top:0}
+  nav.side a.item{flex-direction:row;justify-content:flex-start;gap:10px;padding:0 10px;min-height:36px;text-align:left}
+  nav.side a.item span{font-size:var(--fs-13)}
+  nav.side a.item svg{width:18px;height:18px;flex:none}
+  nav.side .sep{width:auto;margin:12px 10px}
+  .subnav{display:none}
+}
+/* Venues: one per row in even columns, A to Z. A tick, a mark and the name; nothing is drawn as a button. */
+.vlist{columns:11.5rem;column-gap:12px}      /* columns, so A to Z reads down each one */
+.vlist.one{columns:auto}
+.vrow{display:flex;align-items:center;gap:10px;break-inside:avoid;min-height:36px;padding:0 8px;border-radius:var(--r1);cursor:pointer;font-size:var(--fs-13);color:var(--t1)}
+.vrow:hover{background:var(--bg2)}
+.vrow input{accent-color:var(--acc);width:16px;height:16px;margin:0;flex:none}
+.vmark{flex:none;width:24px;height:24px;border-radius:6px;background:var(--bg4);border:1px solid var(--line);display:grid;place-items:center;font-size:var(--fs-11);font-weight:600;color:var(--t2)}
+.vrow > span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (pointer:coarse){ .vrow{min-height:44px} }
+/* What To Expect: a quiet text link, and the three statements in the page's own text colours. */
+.pagenote .btn.link{color:var(--t2);font-weight:500;text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:3px}
+.pagenote .btn.link:hover{color:var(--t1)}
+.expect-h{text-transform:none;letter-spacing:0;font-size:var(--fs-13);color:var(--t2)}
+.expect{font-size:var(--fs-13)} .expect li b{font-weight:500} .expect li span{color:var(--t2)}

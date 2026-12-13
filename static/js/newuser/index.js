@@ -15,9 +15,6 @@ import "./cost.js";
 // -- 4 paste your API key
 import "./apikey.js";
 
-// -- 5 your history is yours
-import "./history.js";
-
 // -- 6 record a bet fast
 import "./record.js";
 
