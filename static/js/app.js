@@ -173,9 +173,9 @@ on("scan.run", runScan);
 // the top bar deepens its tint only once content has scrolled under it (at rest it is one lit surface with the page)
 (function scrolled() { let last = null; const f = () => { const on_ = window.scrollY > 6; if (on_ !== last) { last = on_; document.documentElement.classList.toggle("scrolled", on_); } }; window.addEventListener("scroll", f, {passive: true}); f(); })();
 
-// proximity glow: the mark's light sits BEHIND the nav items (z-index) and never overlaps the bar
+// proximity glow: Scan brightens as the pointer comes near
 (function glow() {
-  const targets = [["#brand", 240], ["#scan-btn", 200]];
+  const targets = [["#scan-btn", 200]];      // 13 December 2026: the logo no longer answers the pointer; Scan still does
   let raf = null, mx = -1e4, my = -1e4;
   const apply = () => { raf = null; for (const [sel, R] of targets) { const el = document.querySelector(sel); if (!el) continue; const b = el.getBoundingClientRect(); const cx = b.left + b.width / 2, cy = b.top + b.height / 2; const dx = Math.max(0, Math.abs(mx - cx) - b.width / 2), dy = Math.max(0, Math.abs(my - cy) - b.height / 2); const d = Math.hypot(dx, dy); const g = Math.max(0, Math.min(1, 1 - d / R)); el.style.setProperty("--g", (g * g).toFixed(3)); } };
   window.addEventListener("pointermove", e => { mx = e.clientX; my = e.clientY; if (!raf) raf = requestAnimationFrame(apply); }, {passive: true});
