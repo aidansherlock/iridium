@@ -21,6 +21,8 @@ Two briefs from Aidan of 13 December 2026, one commit per section or feature.
 
 **What is not true yet.** Nothing publishes the record: the command writes two local files and posting them is a decision for Aidan each time. Whether the odds feed's terms allow its prices to be reposted has not been read, which is why `--clv-only` exists. The fill import has still not been checked against a real Kalshi export. An export holds no order book, so the fill receipt says nothing about depth. Alerts, sizing and the maker plan have not been reviewed by counsel. The desk's Title Case sentences, its three navigation systems and the Settings venue list are unchanged.
 
+**Later the same day, at the owner's word.** The price section shows three tier cards again: Hydrogen ($0, blue), Iridium ($25 a month, green) and Osmium ($50 a month, purple, founder seats at $35 for 12 months). Each card lifts and glows in its own colour under the pointer or keyboard focus, and its button carries the colour. The section is centred. Both hero buttons are blue and glow on hover. Sign in is lime again and glows as the pointer nears it. The three names and the $25 tier exist on this page only: the desk's own tier setting still knows two levels, the delayed one and the real-time one, and nothing separates Iridium from Osmium yet. The prices are proposals, not tested pricing.
+
 **Tests.** `test_fill_receipt.py` (6), `test_demo_record_sample.py` (3), `test_record_publish.py` (5), and the landing pins in `test_landing_page.py`.
 
 ---
