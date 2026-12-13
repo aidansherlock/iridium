@@ -9,19 +9,22 @@ html.lp-leave body{opacity:0}
 .lp-skip{position:absolute;left:12px;top:-60px;z-index:30;padding:12px 16px;border-radius:var(--r1);background:var(--bg2);color:var(--t1)}
 .lp-skip:focus{top:12px}
 
-/* The light: three hues that stay where they are and pulse. Blue runs down the whole left wall, purple down the whole right
-   wall, and the smaller lime one sits in the middle behind the mark. Each fades through several stops into nothing. Painted from the first frame; no script starts it. */
+/* The light: blue runs down the whole left wall and purple down the whole right wall. Each holds its brightness and drifts
+   about 80 px on its own slow loop (72 s and 88 s, so they never line up); only transform moves. A faint cool halo sits
+   still behind the mark. Each fades through several stops into nothing. Painted from the first frame; no script starts it. */
 .lp-light{position:absolute;inset:0 0 auto 0;height:min(1040px,150vh);overflow:hidden;pointer-events:none;z-index:0;
   -webkit-mask-image:linear-gradient(to bottom,black 58%,transparent);mask-image:linear-gradient(to bottom,black 58%,transparent)}
 .lp-g{position:absolute}
-.lp-g i{display:block;width:100%;height:100%;border-radius:50%;will-change:transform,opacity}
+.lp-g i{display:block;width:100%;height:100%;border-radius:50%}
+.lp-g.b i,.lp-g.p i{will-change:transform}
 .lp-g.b{width:min(820px,110vw);height:min(1180px,170vh);left:0;top:-300px;transform:translateX(-50%)}
 .lp-g.p{width:min(820px,110vw);height:min(1180px,170vh);right:0;top:-300px;transform:translateX(50%)}
 .lp-g.v{width:min(460px,80vw);aspect-ratio:1;left:calc(50% + 8px);top:-40px;transform:translateX(-50%)}
-.lp-g.b i{background:radial-gradient(closest-side,color-mix(in srgb,var(--acc3) 54%,transparent) 0%,color-mix(in srgb,var(--acc3) 30%,transparent) 36%,color-mix(in srgb,var(--acc3) 10%,transparent) 68%,transparent 100%);animation:lpPulse 4.6s ease-in-out infinite alternate}
-.lp-g.p i{background:radial-gradient(closest-side,color-mix(in srgb,var(--acc2) 50%,transparent) 0%,color-mix(in srgb,var(--acc2) 27%,transparent) 38%,color-mix(in srgb,var(--acc2) 8%,transparent) 70%,transparent 100%);animation:lpPulse 5.4s ease-in-out -2s infinite alternate}
-.lp-g.v i{background:radial-gradient(closest-side,color-mix(in srgb,var(--volt) 32%,transparent) 0%,color-mix(in srgb,var(--volt) 16%,transparent) 40%,color-mix(in srgb,var(--volt) 5%,transparent) 72%,transparent 100%);animation:lpPulse 3.8s ease-in-out -1s infinite alternate}
-@keyframes lpPulse{from{transform:scale(.86);opacity:.4}to{transform:scale(1.16);opacity:1}}
+.lp-g.b i{background:radial-gradient(closest-side,color-mix(in srgb,var(--acc3) 54%,transparent) 0%,color-mix(in srgb,var(--acc3) 30%,transparent) 36%,color-mix(in srgb,var(--acc3) 10%,transparent) 68%,transparent 100%);animation:lpDriftA 72s ease-in-out infinite alternate}
+.lp-g.p i{background:radial-gradient(closest-side,color-mix(in srgb,var(--acc2) 50%,transparent) 0%,color-mix(in srgb,var(--acc2) 27%,transparent) 38%,color-mix(in srgb,var(--acc2) 8%,transparent) 70%,transparent 100%);animation:lpDriftB 88s ease-in-out -30s infinite alternate}
+.lp-g.v i{background:radial-gradient(closest-side,color-mix(in srgb,var(--acc) 16%,transparent) 0%,color-mix(in srgb,var(--acc3) 9%,transparent) 42%,color-mix(in srgb,var(--acc2) 3%,transparent) 72%,transparent 100%)}
+@keyframes lpDriftA{from{transform:translate3d(-32px,-22px,0)}to{transform:translate3d(40px,30px,0)}}
+@keyframes lpDriftB{from{transform:translate3d(36px,26px,0)}to{transform:translate3d(-34px,-28px,0)}}
 /* Motion follows the app's own Motion setting (Settings in the desk), as the desk does: on unless it is set to reduced, or to
    auto on a device that asks for less. landing.js puts lp-still on <html> in those two cases. app.css stops every animation when
    the device asks for less, with two ids' worth of weight; the :not(#_) run below is only there to outweigh that rule. */
@@ -30,9 +33,8 @@ html.lp-still{scroll-behavior:auto}
 html.lp-still body,html.lp-still .lp-rv{transition:none}
 @media (prefers-reduced-motion:reduce){
   html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-g i{animation-iteration-count:infinite !important}
-  html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-g.b i{animation-duration:4.6s !important}
-  html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-g.p i{animation-duration:5.4s !important}
-  html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-g.v i{animation-duration:3.8s !important}
+  html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-g.b i{animation-duration:72s !important}
+  html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-g.p i{animation-duration:88s !important}
   html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-rv{transition-duration:.55s !important}
   html.lp:not(.lp-still):not(#_):not(#_):not(#_) body{transition-duration:.14s !important}
   html.lp:not(.lp-still):not(#_):not(#_):not(#_) :where(a,summary,button){transition-duration:.16s !important}

@@ -79,8 +79,9 @@ def test_the_page_brings_no_colour_of_its_own_uses_one_family_and_follows_the_mo
     assert CSS.count("color:var(--volt-ink)") == 1 and ".lp-signin{" in CSS.split("color:var(--volt-ink)")[0].splitlines()[-1]     # Sign in is the one lime control
     for token in ("var(--acc3)", "var(--acc2)", "var(--volt)", "var(--bg0)"):
         assert token in CSS, token
-    # the three lights stay in place and pulse; none of them travels
-    assert "lpDrift" not in CSS and CSS.count("lpPulse") == 4
+    # the two wall lights hold their brightness and drift slowly; the halo behind the mark is still and has no lime in it (owner, 13 December 2026)
+    assert "lpPulse" not in CSS and CSS.count("lpDriftA") == 2 and CSS.count("lpDriftB") == 2 and "var(--volt) 32%" not in CSS
+    assert not re.search(r"@keyframes lpDrift[AB]\{[^@]*opacity", CSS)
     # motion follows the app's own Motion setting; when it is reduced the light is still and nothing rises
     assert "@media print{ .lp-rv{opacity:1 !important;transform:none !important;transition:none !important}" in CSS     # a printed page shows every block without a scroll
     assert "html.lp-still .lp-g i{animation:none !important}" in CSS and "html.lp-still body,html.lp-still .lp-rv{transition:none}" in CSS
