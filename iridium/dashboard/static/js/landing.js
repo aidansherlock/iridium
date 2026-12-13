@@ -105,6 +105,7 @@
   if (menu && drawer) {
     menu.addEventListener("click", function () { setMenu(drawer.hidden); });
     drawer.addEventListener("click", function (e) { if (e.target.closest("a")) setMenu(false); });
+    document.addEventListener("click", function (e) { if (!drawer.hidden && !e.target.closest(".lp-top")) setMenu(false); });     // a tap on the page closes it
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !drawer.hidden) { setMenu(false); menu.focus(); } });
     window.matchMedia("(min-width: 900px)").addEventListener("change", function (e) { if (e.matches) setMenu(false); });
   }

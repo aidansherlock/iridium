@@ -60,9 +60,9 @@ html.lp-attop .lp-top:not(:has(.lp-drawer:not([hidden]))){background:transparent
 .lp-tabs a:hover,.lp-foot nav a:hover{color:var(--t1);background:color-mix(in srgb,var(--t1) 7%,transparent)}
 .lp-acts{display:flex;align-items:center;gap:8px;grid-column:3;justify-self:end}
 .lp-menu{display:none;width:44px;height:44px;align-items:center;justify-content:center;border:0;border-radius:var(--r1);background:none;color:var(--t1);cursor:pointer}
-.lp-drawer{display:grid;padding:4px 16px 16px;border-top:1px solid color-mix(in srgb,var(--line) 38%,transparent)}
+.lp-drawer{display:grid;padding:4px 20px 16px;max-height:calc(100dvh - 64px);overflow-y:auto;border-top:1px solid color-mix(in srgb,var(--line) 38%,transparent)}
 .lp-drawer[hidden]{display:none}
-.lp-drawer a{display:flex;align-items:center;min-height:48px;padding:0 8px;color:var(--t1);text-decoration:none;font-weight:500;border-bottom:1px solid color-mix(in srgb,var(--line) 30%,transparent)}
+.lp-drawer a{display:flex;align-items:center;min-height:48px;padding:0;color:var(--t1);text-decoration:none;font-weight:500;border-bottom:1px solid color-mix(in srgb,var(--line) 30%,transparent)}
 
 /* Sign in is a plain link: it leads to a placeholder until hosted accounts exist, so it is the quietest control in the bar.
    Volt keeps its four jobs (docs/BRAND.md) and this is not one of them. */
@@ -193,14 +193,17 @@ html.lp-still .lp-faq details::details-content,html.lp-still .lp-faq summary::af
 .lp-faq p{margin:0;padding-bottom:18px;max-width:68ch;color:var(--t2)}      /* padding, not a margin: a margin fell outside the unrolling box and arrived as a jump at the end */
 
 /* Beta and footer */
-.lp-foot{position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:28px 24px 44px;border-top:1px solid var(--line)}
-.lp-footrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px}
-.lp-foot nav{display:flex;flex-wrap:wrap;gap:0 4px}
+/* the footer's rule and its links end on the same edges as the page's text */
+.lp-foot{position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:0 24px 48px}
+.lp-footrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;padding-top:32px;border-top:1px solid var(--line)}
+.lp-foot nav{display:flex;flex-wrap:wrap;gap:0 4px;margin:0 -12px}
+/* On paper nothing waits for a scroll: every block is shown and the light is left out. */
+@media print{ .lp-rv{opacity:1 !important;transform:none !important} .lp-light{display:none} .lp-top{position:static} }
 
 @media (max-width:899px){
   .lp-tabs{display:none} .lp-menu{display:inline-flex}
   .lp-steps,.lp-plans,.lp-demogrid{grid-template-columns:minmax(0,1fr)}
-  .lp-hero{padding:48px 20px 24px} .lp-sec{padding:56px 20px 16px} .lp-bar{padding:8px 20px 8px 20px}
+  .lp-hero{padding:48px 20px 24px} .lp-sec{padding:56px 20px 16px} .lp-bar{padding:8px 20px} .lp-foot{padding:0 20px 48px}
 }
 @media (max-width:559px){
   .lp-built dl > div{grid-template-columns:minmax(0,1fr)} .lp-cta .btn{width:100%} .lp-receipt{padding:16px}
