@@ -11,13 +11,15 @@
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
 
-  // ---- Plans: the one place plan data lives. Prices are planned, nothing is charged. The two tiers are drawn as two open
-  // columns to compare; the one seat button sits under them, in the page.
+  // ---- Plans: the one place plan data lives. Prices are planned, nothing is charged. Each tier is a card with its own
+  // button; the seat button goes to the seat action under the cards.
   var PLANS = [
-    { name: "Trace", price: "$0", per: "", tag: "Free tier", note: "Signals arrive 15 minutes late.",
+    { name: "Hydrogen", price: "$0", per: "", tag: "Free tier", note: "Signals arrive 15 minutes late.", cta: "Open live demo", href: "/desk",
       points: ["The whole desk in demo mode, on synthetic data", "The sealed call record, losses included", "Live signals shown 15 minutes after they are made"] },
-    { name: "Core Desk", price: "$50", per: "/month", tag: "Real-time desk", note: "Founder beta: first 50 seats $35/mo for 12 months.",
-      points: ["The market scanner with no delay", "Discord and ntfy alerts when a scan finds a signal", "Maker target receipts and cancel-guard alerts", "Trade history autopsy and the bankroll tracker"] }
+    { name: "Iridium", price: "$25", per: "/month", tag: "The desk, in real time", note: "Planned price.", cta: "Join the beta", href: "#beta",
+      points: ["The market scanner with no delay", "Price receipts and the settlement mismatch guard", "Trade history autopsy and the bankroll tracker"] },
+    { name: "Osmium", price: "$50", per: "/month", tag: "Full depth", note: "Founder beta: first 50 seats $35/mo for 12 months.", cta: "Claim founder seat", href: "#beta",
+      points: ["Everything in Iridium", "Discord and ntfy alerts when a scan finds a signal", "Maker target receipts and cancel-guard alerts", "Combos against straight markets in the autopsy"] }
   ];
   var plans = $("lp-plans");
   if (plans) PLANS.forEach(function (p) {
@@ -31,6 +33,10 @@
     var ul = el("ul");
     p.points.forEach(function (t) { ul.appendChild(el("li", "", t)); });
     card.appendChild(ul);
+    var a = el("a", "btn lp-big", p.cta);
+    a.href = p.href;
+    a.setAttribute("aria-label", p.cta + ": " + p.name);
+    card.appendChild(a);
     plans.appendChild(card);
   });
 
@@ -108,6 +114,29 @@
     document.addEventListener("click", function (e) { if (!drawer.hidden && !e.target.closest(".lp-top")) setMenu(false); });     // a tap on the page closes it
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !drawer.hidden) { setMenu(false); menu.focus(); } });
     window.matchMedia("(min-width: 900px)").addEventListener("change", function (e) { if (e.matches) setMenu(false); });
+  }
+
+  // ---- Sign in glows as the pointer comes near. One pass per frame; off for touch and when motion is reduced.
+  var signin = document.querySelector(".lp-signin"), RANGE = 165;
+  if (signin && window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+    var px = 0, py = 0, queued = false, last = 0;
+    window.addEventListener("pointermove", function (e) {
+      px = e.clientX; py = e.clientY;
+      if (queued || still) return;
+      queued = true;
+      requestAnimationFrame(function () {
+        queued = false;
+        var r = signin.getBoundingClientRect();
+        var dx = Math.max(r.left - px, 0, px - r.right), dy = Math.max(r.top - py, 0, py - r.bottom);
+        var n = Math.max(0, 1 - Math.hypot(dx, dy) / RANGE);
+        n = n * n * (3 - 2 * n);
+        if (n === 0 && last === 0) return;
+        last = n;
+        signin.style.setProperty("--near", n.toFixed(3));
+        signin.style.setProperty("--mx", ((px - r.left) / r.width * 100).toFixed(1) + "%");
+        signin.style.setProperty("--my", ((py - r.top) / r.height * 100).toFixed(1) + "%");
+      });
+    }, { passive: true });
   }
 
   // ---- Sections rise into place as they come into view. From the FAQ down they also sink away as they leave and rise again
