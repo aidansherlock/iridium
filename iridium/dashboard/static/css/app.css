@@ -1584,3 +1584,13 @@ header.top:has(.selchip) .topbtn{min-width:0} .topbtn kbd{white-space:nowrap}   
 .subnav a:hover{color:var(--t1)} .subnav a[aria-current="page"]{color:var(--t1);border-bottom-color:var(--volt)}
 @media (pointer:coarse){ .subnav a{min-height:44px;display:inline-flex;align-items:center} }
 #top-settings{margin-right:10px} #top-settings svg{width:16px;height:16px}
+/* ---- 13 December 2026, from the break test at 390 and 320 px wide.
+   The Track Record's export button keeps its width beside the tabs (it was squeezed to a 26 px sliver). On a phone a field is
+   set at 16 px so the browser does not zoom the page on focus, keyboard focus scrolls clear of the fixed bottom bar, and a
+   Settings card can shrink below its content's width so the page does not scroll sideways. */
+.subtabs > a.btn{flex:none}
+@media (max-width:1023px){
+  html{scroll-padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+  .sgrid > .card{min-width:0} .keybox input{width:100%}
+}
+@media (max-width:1023px) and (pointer:coarse){ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{font-size:var(--fs-16) !important} }
