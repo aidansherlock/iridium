@@ -41,7 +41,6 @@ html.lp-still body,html.lp-still .lp-rv{transition:none}
   html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-row{transition-duration:.22s !important}
   html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-faq details::details-content{transition-duration:.36s,.3s,.36s !important}
   html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-faq summary::after{transition-duration:.28s !important}
-  html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-plan:not(.lp-rv){transition-duration:.2s !important}
 }
 /* Sections rise into place as they come into view; from the FAQ down they also sink away again as they leave. The class is
    added by the script, so without it nothing is hidden. */
@@ -75,7 +74,6 @@ html.lp-attop .lp-top:not(:has(.lp-drawer:not([hidden]))){background:transparent
 main{position:relative;z-index:1}
 .lp-hero{max-width:920px;margin:0 auto;padding:64px 24px 24px;text-align:center;display:flex;flex-direction:column;align-items:center}
 .lp-heromark{width:84px;height:84px;margin-bottom:24px;position:relative;left:8px}      /* the mark's bar leans left of its own box; this puts the bar over the centre line the label and headline share */
-.lp-kicker{margin:0 0 14px;font-size:var(--fs-12);font-weight:500;letter-spacing:.02em;text-transform:uppercase;color:var(--text-context)}
 .lp-hero h1{font-size:clamp(2.25rem,5vw,3.25rem);line-height:1.15;font-weight:600;margin:0 0 16px;max-width:22ch;text-transform:none;text-wrap:balance}
 .lp-sub{max-width:52ch;margin:0 0 32px;font-size:clamp(1.0625rem,2.2vw,1.3125rem);line-height:1.45;color:var(--t2);text-wrap:balance}
 .lp-nw{white-space:nowrap}
@@ -85,8 +83,6 @@ main{position:relative;z-index:1}
 .lp-link:hover{text-decoration-color:var(--t1)}
 .lp-plain{margin:24px 0 0;color:var(--t2);font-size:var(--fs-14)}
 .lp-big{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;text-decoration:none}
-/* the founder seat button carries its terms, so on a narrow screen it wraps instead of widening the page */
-.lp-beta .lp-big{white-space:normal;text-align:center;padding:10px 22px;max-width:100%}
 /* Buttons on this page are set in the case they are written in, at weight 500, with an 8 px corner; hover brightens the
    face a little and the keyboard ring is a plain 1.5 px line. */
 .lp-hero .lp-cta .btn{min-width:232px}
@@ -94,10 +90,10 @@ html.lp .btn{border:1px solid color-mix(in srgb,var(--t1) 22%,transparent);borde
 html.lp .btn.ghost{background:var(--bg2);border-color:var(--line2)}
 html.lp .btn:hover{filter:brightness(1.06)} html.lp .btn.ghost:hover{filter:none}
 html.lp .btn:focus-visible{outline:1.5px solid var(--volt);outline-offset:3px} .lp-row:focus-visible{outline:1.5px solid var(--volt);outline-offset:-2px}
-html.lp .chip{font-weight:500;text-transform:none}
 
 /* Sections */
 .lp-sec{max-width:1200px;margin:0 auto;padding:72px 24px 24px}
+main > .lp-sec:last-child{padding-bottom:72px}
 .lp-sec h2{font-size:clamp(1.5rem,3vw,2rem);line-height:1.25;font-weight:600;margin:0 0 14px;max-width:28ch;text-transform:none}
 html.lp h3{display:block;color:var(--t1);letter-spacing:0;font-feature-settings:normal}
 html.lp h3::before{content:none}
@@ -107,7 +103,6 @@ html.lp h1,html.lp h2,html.lp h3{font-family:var(--font-ui)}
 html.lp h1{letter-spacing:0}
 html.lp h2{letter-spacing:0}
 .lp-n,.lp-row .p,.lp-receipt dd,.lp-out b,.lp-plan .amt{font-variant-numeric:lining-nums tabular-nums}
-.lp-beta .lp-cta{flex-direction:column}
 .lp-sec h3{font-size:1.125rem;font-weight:600;line-height:1.35;margin:0 0 8px;text-transform:none}
 .lp-lede{max-width:62ch;margin:0 0 28px;color:var(--t2);font-size:1.0625rem}
 .lp-fine{margin:16px 0 0;color:var(--text-context);font-size:var(--fs-13);max-width:72ch}
@@ -150,41 +145,35 @@ html.lp-still .lp-receipt.swap > *{animation:none} html.lp-still .lp-row{transit
    columns under one rule; the step number is a plain numeral beside its heading. */
 .lp-notes{padding-top:48px}
 .lp-steps{list-style:none;margin:24px 0 0;padding:24px 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px;border-top:1px solid var(--line)}
-.lp-feats li{border:1px solid var(--line);border-radius:var(--r2);background:var(--panel);padding:24px}
-.lp-steps p,.lp-feats p{margin:0 0 12px;color:var(--t2)}
-.lp-steps p:last-child,.lp-feats p:last-child{margin-bottom:0}
+.lp-steps p{margin:0 0 12px;color:var(--t2)}
+.lp-steps p:last-child{margin-bottom:0}
 .lp-n{margin-right:8px;color:var(--t3);font-weight:500}
 .lp-out{color:var(--t1) !important}
 .lp-out b{font-weight:600;font-variant-numeric:lining-nums tabular-nums}
 
-/* Features */
-.lp-feats{list-style:none;margin:28px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
-.lp-feats li{padding:18px}
-.lp-feats h3{font-size:1.0625rem;margin-top:12px}
-.lp-st{font-size:var(--fs-11);letter-spacing:.02em;padding:2px 7px;border-radius:4px}
-.lp-feats p{font-size:var(--fs-14)}
-.lp-st[data-st="available"]{color:var(--good);border-color:color-mix(in srgb,var(--good) 45%,transparent)}
-.lp-st[data-st="beta"]{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 45%,transparent)}
-.lp-st[data-st="planned"]{color:var(--t2);border-color:var(--line2)}
+/* What is built: a plain list under three headings. A feature's state is the heading it sits under, in words. */
+.lp-built{max-width:920px}
+.lp-built h3{margin:32px 0 8px;font-size:var(--fs-14);font-weight:500;color:var(--t2)}
+.lp-built h3:first-child{margin-top:16px}
+.lp-built dl{margin:0;border-top:1px solid var(--line)}
+.lp-built dl > div{display:grid;grid-template-columns:minmax(0,15rem) minmax(0,1fr);gap:4px 32px;padding:12px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 55%,transparent)}
+.lp-built dt{font-weight:600;color:var(--t1)}
+.lp-built dd{margin:0;color:var(--t2)}
 
-/* Plans */
-.lp-plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:28px;max-width:820px}
-.lp-plan{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--r2);background:var(--bg1);padding:28px}
-/* Every plan shares one surface and stays where it is. The one under the pointer (or holding keyboard focus) brightens its
-   border; the featured plan carries that border at rest, and a Recommended chip. */
-.lp-plan:not(.lp-rv){transition:border-color .2s ease}
-.lp-plan.feat{border-color:var(--line2)}
-.lp-plan:hover,.lp-plan:focus-within{border-color:var(--line2);background:var(--bg1)}
-html.lp .lp-plan h3{display:flex;align-items:center;justify-content:space-between;gap:10px}
-html.lp-still .lp-plan{transition:none}
+/* Access and price: two open columns under one rule, to compare. No card, no badge, no button of their own: the one seat
+   button sits under the terms, which are set at reading size. */
+.lp-plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;max-width:820px;border-top:1px solid var(--line)}
+.lp-plan{padding-top:24px}
 .lp-plan h3{margin:0 0 4px}
-.lp-plan .tag{margin:0 0 18px;color:var(--text-context);font-size:var(--fs-14)}
+.lp-plan .tag{margin:0 0 16px;color:var(--text-context);font-size:var(--fs-14)}
 .lp-plan .amt{margin:0 0 4px;font-size:2rem;line-height:1.1;font-weight:600}
 .lp-plan .amt small{font-size:var(--fs-14);font-weight:400;color:var(--t2)}
-.lp-plan .note{min-height:1.5em;margin:0 0 18px;color:var(--t2);font-size:var(--fs-14)}
-.lp-plan ul{margin:0 0 24px;padding-left:18px;color:var(--t2);font-size:var(--fs-14)}
-.lp-plan li{margin-bottom:6px}
-.lp-plan .btn{margin-top:auto;width:100%}
+.lp-plan .note{margin:0 0 16px;color:var(--t2);font-size:var(--fs-14)}
+.lp-plan ul{margin:0;padding-left:18px;color:var(--t2);font-size:var(--fs-14)}
+.lp-plan li{margin-bottom:8px}
+.lp-terms{max-width:68ch;margin:32px 0 24px;color:var(--t2)}
+.lp-beta{justify-content:flex-start}
+.lp-beta .lp-copy{order:3;flex:1 1 100%;margin:0}
 
 /* FAQ */
 .lp-faq{max-width:820px;margin-top:20px;border-top:1px solid var(--line)}
@@ -204,25 +193,20 @@ html.lp-still .lp-faq details::details-content,html.lp-still .lp-faq summary::af
 .lp-faq p{margin:0;padding-bottom:18px;max-width:68ch;color:var(--t2)}      /* padding, not a margin: a margin fell outside the unrolling box and arrived as a jump at the end */
 
 /* Beta and footer */
-.lp-beta{text-align:center;padding-bottom:72px}
-.lp-beta h2,.lp-beta .lp-lede{margin-left:auto;margin-right:auto}
-.lp-beta .lp-fine{flex:1 1 100%;margin:0 auto}
 .lp-foot{position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:28px 24px 44px;border-top:1px solid var(--line)}
 .lp-footrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px}
 .lp-foot nav{display:flex;flex-wrap:wrap;gap:0 4px}
 
-@media (max-width:1023px){ .lp-feats{grid-template-columns:repeat(2,minmax(0,1fr))} }
 @media (max-width:899px){
   .lp-tabs{display:none} .lp-menu{display:inline-flex}
   .lp-steps,.lp-plans,.lp-demogrid{grid-template-columns:minmax(0,1fr)}
   .lp-hero{padding:48px 20px 24px} .lp-sec{padding:56px 20px 16px} .lp-bar{padding:8px 20px 8px 20px}
 }
 @media (max-width:559px){
-  .lp-feats{grid-template-columns:minmax(0,1fr)} .lp-cta .btn{width:100%} .lp-receipt{padding:16px} .lp-plan{padding:22px}
+  .lp-built dl > div{grid-template-columns:minmax(0,1fr)} .lp-cta .btn{width:100%} .lp-receipt{padding:16px}
 }
 @media (max-width:359px){ .lp-bar{padding:8px 12px;gap:8px} .lp-brand{gap:7px} .lp-brand .mark{font-size:.9375rem} .lp-signin{padding:0 8px} .lp-logo{width:26px;height:26px} }
 /* Links, questions and buttons ease between their states. */
 html.lp :where(a,summary,button){transition:color .16s ease,background-color .16s ease,border-color .16s ease,opacity .16s ease}
 /* Text on the landing page cannot be selected or copied. The contact address and the legal lines in the footer can. */
 html.lp body{-webkit-user-select:none;user-select:none} html.lp .lp-copy,html.lp .lp-foot .lp-fine{-webkit-user-select:text;user-select:text}
-.lp-beta .lp-copy{order:3;text-align:center}

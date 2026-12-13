@@ -11,19 +11,18 @@
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
 
-  // ---- Plans: the one place plan data lives. Prices are planned, nothing is charged, every button goes to the beta invite.
+  // ---- Plans: the one place plan data lives. Prices are planned, nothing is charged. The two tiers are drawn as two open
+  // columns to compare; the one seat button sits under them, in the page.
   var PLANS = [
-    { name: "Trace", price: "$0", per: "", tag: "Free tier", note: "Free. Signals arrive 15 minutes late.", cta: "Open live demo", href: "/desk",
-      points: ["The whole desk in demo mode, on synthetic data", "The audited track record, with every loss in it", "Live signals shown 15 minutes after they are made"] },
-    { name: "Core Desk", price: "$50", per: "/month", tag: "Real-time desk", feat: true, note: "Founder beta: first 50 seats $35/mo for 12 months.", cta: "Claim founder seat", href: "#beta",
-      points: ["The market scanner with no delay", "Discord and push alerts the moment a signal is made", "Maker target receipts and cancel-guard alerts", "Trade history autopsy and the bankroll tracker"] }
+    { name: "Trace", price: "$0", per: "", tag: "Free tier", note: "Signals arrive 15 minutes late.",
+      points: ["The whole desk in demo mode, on synthetic data", "The sealed call record, losses included", "Live signals shown 15 minutes after they are made"] },
+    { name: "Core Desk", price: "$50", per: "/month", tag: "Real-time desk", note: "Founder beta: first 50 seats $35/mo for 12 months.",
+      points: ["The market scanner with no delay", "Discord and ntfy alerts when a scan finds a signal", "Maker target receipts and cancel-guard alerts", "Trade history autopsy and the bankroll tracker"] }
   ];
   var plans = $("lp-plans");
   if (plans) PLANS.forEach(function (p) {
-    var card = el("article", p.feat ? "lp-plan feat" : "lp-plan"); card.setAttribute("data-plan", p.name.toLowerCase());
-    var head = el("h3", "", p.name);
-    if (p.feat) head.appendChild(el("span", "chip acc", "Recommended"));
-    card.appendChild(head);
+    var card = el("article", "lp-plan"); card.setAttribute("data-plan", p.name.toLowerCase());
+    card.appendChild(el("h3", "", p.name));
     card.appendChild(el("p", "tag", p.tag));
     var price = el("p", "amt", p.price);
     if (p.per) price.appendChild(el("small", "", p.per));
@@ -32,10 +31,6 @@
     var ul = el("ul");
     p.points.forEach(function (t) { ul.appendChild(el("li", "", t)); });
     card.appendChild(ul);
-    var a = el("a", p.feat ? "btn lp-big" : "btn ghost lp-big", p.cta);
-    a.href = p.href;
-    a.setAttribute("aria-label", p.cta + ": " + p.name);
-    card.appendChild(a);
     plans.appendChild(card);
   });
 
@@ -62,23 +57,23 @@
     line("Venue price", cents(c.ask));
     line("Pinnacle no-vig reference", REF.toFixed(2) + "%");
     line("Depth at this price", c.depth + " contracts");
-    var status = el("p", "lp-status"), chip = el("b", "lp-verdict");
+    var status = el("p", "lp-status"), verdict = el("b", "lp-verdict");
     if (c.fee === "kalshi") {
       var fee = kalshiFee(c.ask, SIZE), each = fee / SIZE * 100, cost = c.ask + each, gap = REF - cost;
       line("Fee on the order", "$" + fee.toFixed(2) + " (" + cents(each) + " each)");
       line("All-in cost", cents(cost), true);
       line("Gap to reference after fees", signed(gap), true);
-      chip.setAttribute("data-s", gap > 0 ? "pass" : "fail");
-      chip.textContent = gap > 0 ? "Positive net edge" : "Negative net edge";
-      status.appendChild(chip);
+      verdict.setAttribute("data-s", gap > 0 ? "pass" : "fail");
+      verdict.textContent = gap > 0 ? "Positive net edge" : "Negative net edge";
+      status.appendChild(verdict);
       status.appendChild(document.createTextNode(gap > 0 ? "Reference sits " + signed(gap) + " above your fee-adjusted cost. That's a price comparison. It doesn't predict the game." : "Before the fee the gap was " + signed(REF - c.ask) + ". The fee takes it below zero."));
     } else {
       line("Fee on the order", "Unknown");
       line("All-in cost", "Unknown", true);
       line("Gap to reference after fees", "Not computed", true);
-      chip.setAttribute("data-s", "unknown");
-      chip.textContent = "Unverified fee";
-      status.appendChild(chip);
+      verdict.setAttribute("data-s", "unknown");
+      verdict.textContent = "Unverified fee";
+      status.appendChild(verdict);
       status.appendChild(document.createTextNode("No fee rate is on record for this market, so the order is not sized. An unknown fee is never treated as zero."));
     }
     receipt.appendChild(dl);
@@ -125,8 +120,8 @@
     var both = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) { en.target.classList.toggle("in", en.isIntersecting); });
     });
-    var groups = [".lp-hero > *", ".lp-sec:not(#faq):not(#beta) > h2, .lp-sec:not(#faq):not(#beta) > .lp-lede, .lp-demo", ".lp-steps > li", ".lp-feats > li", ".lp-plan"];
-    var out = ["#faq > .lp-kicker, #faq > h2, .lp-faq > details", "#beta > h2, #beta > .lp-lede, #beta .lp-cta", ".lp-foot > *"];
+    var groups = [".lp-hero > *", ".lp-sec:not(#faq) > h2, .lp-sec:not(#faq) > .lp-lede, .lp-demo, .lp-terms, #beta", ".lp-steps > li", ".lp-built > *", ".lp-plan"];
+    var out = ["#faq > h2, .lp-faq > details", ".lp-foot > *"];
     function arm(list, watcher) {
       list.forEach(function (sel) {
         Array.prototype.forEach.call(document.querySelectorAll(sel), function (n, i) {

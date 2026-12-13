@@ -67,7 +67,7 @@ def test_the_copy_keeps_the_house_rules():
     assert "<form" not in HTML and "checkout" not in JS.lower() and 'type="password"' not in HTML
     # plan data lives in one object, and every plan button goes to the beta invite
     assert JS.count("var PLANS = [") == 1 and all(p in JS for p in ('"Trace"', '"$0"', '"Core Desk"', '"$50"', "first 50 seats $35/mo for 12 months.", "15 minutes"))
-    assert '"Alloy"' not in JS and JS.count('href: "#beta"') == 1 and JS.count('href: "/desk"') == 1     # two tiers: the free one opens the demo, the paid one goes to the seat claim
+    assert '"Alloy"' not in JS and "href:" not in JS and HTML.count('id="beta"') == 1 and HTML.count("{{BETA_ACTION}}") == 1     # two tiers to compare, one seat action under them
 
 
 def test_the_page_brings_no_colour_of_its_own_uses_one_family_and_follows_the_motion_setting():
@@ -98,9 +98,9 @@ def test_landing_text_is_not_selectable_but_the_contact_address_is(tmp_path):
 def test_plans_share_one_surface_and_nothing_follows_the_pointer():
     """Owner, 8 December 2026: no plan colour, no lift on hover, no glow that tracks the pointer; the featured plan has a brighter border and a chip."""
     assert "--pc" not in CSS and "scale(1.015)" not in CSS and "--near" not in CSS and "lp-near" not in HTML + JS and "pointermove" not in JS
-    assert ".lp-plan.feat{border-color:var(--line2)}" in CSS and ".lp-plan:hover,.lp-plan:focus-within{border-color:var(--line2);background:var(--bg1)}" in CSS
-    assert 'el("span", "chip acc", "Recommended")' in JS and JS.count("feat: true") == 1
+    # 13 December 2026: the plans are two open columns: no card, no hover state, no badge, no chip anywhere on the page
+    assert ".lp-plan:hover" not in CSS and "Recommended" not in JS and "feat: true" not in JS and "chip" not in HTML + JS and "lp-kicker" not in HTML + CSS
     # labels are written in the case they are shown in
     assert "lp-trust" not in HTML + CSS and "lp-eyebrow" not in HTML + CSS     # the hero is one sentence, one button, one link
-    for label in ("Open live demo", "Claim founder seat", ">Sign in<", "Live in desk", "Testing", "Roadmap"):
+    for label in ("Open live demo", "Claim founder seat", ">Sign in<", "In the desk now", "In testing", "Not built yet", "Access and price", "How the receipt is calculated"):
         assert label in HTML, label

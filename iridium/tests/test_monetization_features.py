@@ -200,5 +200,5 @@ def test_tier_comes_from_the_environment_and_the_board_says_when_it_is_delayed(m
 def test_founder_seat_is_an_email_with_the_seat_in_its_subject_and_no_promise():
     page = server.landing_page(Settings(contact_email="support.iridiumbusiness@gmail.com"))
     assert 'href="mailto:support.iridiumbusiness@gmail.com?subject=Claim%20Founder%20Beta%20Seat%20($35/mo)"' in page
-    assert "Claim Founder Beta Seat ($35/mo for 12 months, first 50 traders)" in page and "no payment is taken" in page
+    assert ">Claim founder seat</a>" in page and "first 50 founder seats at $35 a month for 12 months" in page and "no payment is taken" in page
     assert "15 minutes after it is made" in page and "promises no result" in page and "—" not in page

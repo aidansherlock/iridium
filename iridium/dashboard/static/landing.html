@@ -112,47 +112,47 @@
     </ol>
   </section>
 
-  <section class="lp-sec" id="features" aria-labelledby="feat-h">
-    <p class="lp-kicker">Features</p>
-    <h2 id="feat-h">Core analytical tools</h2>
-    <ul class="lp-feats">
-      <li><span class="chip lp-st" data-st="available">Live in desk</span><h3>Multi-venue market scanner</h3><p>Sportsbook and prediction market prices for the same game, side by side against the Pinnacle no-vig reference.</p></li>
-      <li><span class="chip lp-st" data-st="available">Live in desk</span><h3>Net fee calculation</h3><p>The Kalshi taker fee is applied per order, and a Polymarket fee when its rate is known, before any value is worked out. An unknown fee stays unknown.</p></li>
-      <li><span class="chip lp-st" data-st="available">Live in desk</span><h3>Price receipt</h3><p>Every call shows where the price came from, how old it is, and the math behind it. Stale prices dim and are marked stale.</p></li>
-      <li><span class="chip lp-st" data-st="available">Live in desk</span><h3>Sealed call log</h3><p>Each call is timestamped with its opening price the moment it's made, so it can be graded against the close. Its opening fields cannot be changed afterwards.</p></li>
-      <li><span class="chip lp-st" data-st="beta">Testing</span><h3>Fee and settlement guards</h3><p>You get a warning when two venues may settle the same game differently, plus a maker limit plan with cancel guards you set. The wording is still under review.</p></li>
-      <li><span class="chip lp-st" data-st="beta">Testing</span><h3>Execution analytics</h3><p>Import your own fill history and see what you paid against the reference at that moment. Export layouts are still being checked against real files.</p></li>
-      <li><span class="chip lp-st" data-st="beta">Testing</span><h3>Player props</h3><p>Prop prices against a no-vig reference. So far, this has only been checked on demo data.</p></li>
-      <li><span class="chip lp-st" data-st="planned">Roadmap</span><h3>Hosted accounts</h3><p>This build runs on your own computer and has no account provider yet. Until it does, Sign In is a placeholder.</p></li>
-    </ul>
-  </section>
-
   <section class="lp-sec" id="plans" aria-labelledby="plans-h">
-    <p class="lp-kicker">Plans</p>
-    <h2 id="plans-h">Desk access tiers</h2>
-    <p class="lp-lede">What you pay for is time. The free tier sees a signal 15 minutes after it is made, and the paid desk sees it at once. Nothing is charged today.</p>
+    <h2 id="plans-h">Access and price</h2>
+    <p class="lp-lede">The free tier sees a signal 15 minutes after it is made. The paid desk sees it at once. Nothing is charged today.</p>
     <div class="lp-plans" id="lp-plans"></div>
     <noscript><p class="lp-fine">Trace is $0 and shows signals 15 minutes late. Core Desk is planned at $50 a month, with the first 50 founder seats at $35 a month for 12 months.</p></noscript>
-    <p class="lp-fine">There's no checkout on this page. Claiming a seat opens an email, and no payment is taken. This build runs on your own computer, so the delay is a setting until hosted accounts exist. A signal is a price observation: it can lose, and it promises no result.</p>
+    <p class="lp-terms">There's no checkout on this page. Claiming a seat opens an email, and no payment is taken. This build runs on your own computer, so the delay is a setting until hosted accounts exist. A signal is a price observation: it can lose, and it promises no result.</p>
+    <div class="lp-cta lp-beta" id="beta">{{BETA_ACTION}}<a class="lp-link" href="/desk">Open live demo</a></div>
+  </section>
+
+  <section class="lp-sec" id="features" aria-labelledby="feat-h">
+    <h2 id="feat-h">What is built, and what is not</h2>
+    <div class="lp-built">
+      <h3>In the desk now</h3>
+      <dl>
+        <div><dt>Multi-venue market scanner</dt><dd>Sportsbook and prediction market prices for the same game, side by side against the Pinnacle no-vig reference.</dd></div>
+        <div><dt>Net fee calculation</dt><dd>The Kalshi taker fee is applied per order, and a Polymarket fee when its rate is known, before any value is worked out. An unknown fee stays unknown.</dd></div>
+        <div><dt>Price receipt</dt><dd>Every call shows where the price came from, how old it is, and the math behind it. Stale prices dim and are marked stale.</dd></div>
+        <div><dt>Sealed call log</dt><dd>Each call is timestamped with its opening price the moment it's made, so it can be graded against the close. Its opening fields cannot be changed afterwards.</dd></div>
+      </dl>
+      <h3>In testing</h3>
+      <dl>
+        <div><dt>Fee and settlement guards</dt><dd>You get a warning when two venues may settle the same game differently, plus a maker limit plan with cancel guards you set. The wording is still under review.</dd></div>
+        <div><dt>Execution analytics</dt><dd>Import your own fill history and see what you paid against the reference at that moment. Export layouts are still being checked against real files.</dd></div>
+        <div><dt>Player props</dt><dd>Prop prices against a no-vig reference. So far, this has only been checked on demo data.</dd></div>
+      </dl>
+      <h3>Not built yet</h3>
+      <dl>
+        <div><dt>Hosted accounts</dt><dd>This build runs on your own computer and has no account provider yet. Until it does, Sign In is a placeholder.</dd></div>
+      </dl>
+    </div>
   </section>
 
   <section class="lp-sec" id="faq" aria-labelledby="faq-h">
-    <p class="lp-kicker">FAQ</p>
-    <h2 id="faq-h">Methodology and data policies</h2>
+    <h2 id="faq-h">Questions</h2>
     <div class="lp-faq">
       <details><summary>What is the no-vig reference?</summary><p>A sportsbook's two prices on a game add up to more than 100%. The extra is its margin. Iridium takes Pinnacle's two-sided price, removes the margin, and uses what's left as the reference for every other price. Treat it as a benchmark. It doesn't predict the result.</p></details>
       <details><summary>Does Iridium place bets or trades?</summary><p>No. Iridium is an analytics tool. It doesn't place orders, hold funds, or connect to a brokerage or sportsbook account.</p></details>
       <details><summary>Which venues are covered?</summary><p>Regulated US sportsbooks, Kalshi, and Polymarket, wherever the odds feed carries them. Coverage varies by sport and market. If a venue has no price, it shows as missing. It never shows as zero.</p></details>
       <details><summary>How are fees handled?</summary><p>The Kalshi taker fee is worked out per order and rounded up to the cent. A Polymarket fee is applied when its rate is known. If a fee or the depth at a price is unknown, the call is marked unknown and isn't sized.</p></details>
       <details><summary>Where does the data come from?</summary><p>Live prices come from a licensed odds feed that runs under your own key. The demo and this page use synthetic data, and both say so. Every price in the desk shows its source and its age.</p></details>
-      <details><summary>How do I get beta access?</summary><p>Ask for an invite in the section below. The beta is free, and there's no card form anywhere in this build. Results are reported as closing-line value and calibration, with the sample size and dates.</p></details>
     </div>
-  </section>
-
-  <section class="lp-sec lp-beta" id="beta" aria-labelledby="beta-h">
-    <h2 id="beta-h">Claim a founder beta seat</h2>
-    <p class="lp-lede">The first 50 traders hold $35 a month for 12 months. The desk runs on your own computer, and you can open it in demo mode right now.</p>
-    <div class="lp-cta">{{BETA_ACTION}}<a class="btn ghost lp-big" href="/desk">Open desk</a></div>
   </section>
 </main>
 
