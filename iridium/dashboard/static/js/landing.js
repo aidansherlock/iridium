@@ -62,7 +62,7 @@
     line("Venue price", cents(c.ask));
     line("Pinnacle no-vig reference", REF.toFixed(2) + "%");
     line("Depth at this price", c.depth + " contracts");
-    var status = el("p", "lp-status"), chip = el("span", "chip");
+    var status = el("p", "lp-status"), chip = el("b", "lp-verdict");
     if (c.fee === "kalshi") {
       var fee = kalshiFee(c.ask, SIZE), each = fee / SIZE * 100, cost = c.ask + each, gap = REF - cost;
       line("Fee on the order", "$" + fee.toFixed(2) + " (" + cents(each) + " each)");
@@ -92,7 +92,7 @@
       b.type = "button";
       b.appendChild(el("b", "", c.side));
       b.appendChild(el("span", "p", c.ask + "¢"));
-      b.appendChild(el("span", "v", c.venue + " · reference " + REF.toFixed(2) + "%"));
+      b.appendChild(el("span", "v", c.venue));
       b.addEventListener("click", function () { show(i); });
       board.appendChild(b);
     });
@@ -125,7 +125,7 @@
     var both = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) { en.target.classList.toggle("in", en.isIntersecting); });
     });
-    var groups = [".lp-hero > *", ".lp-sec:not(#faq):not(#beta) > .lp-kicker, .lp-sec:not(#faq):not(#beta) > h2, .lp-sec:not(#faq):not(#beta) > .lp-lede, .lp-demo", ".lp-steps > li", ".lp-feats > li", ".lp-plan"];
+    var groups = [".lp-hero > *", ".lp-sec:not(#faq):not(#beta) > h2, .lp-sec:not(#faq):not(#beta) > .lp-lede, .lp-demo", ".lp-steps > li", ".lp-feats > li", ".lp-plan"];
     var out = ["#faq > .lp-kicker, #faq > h2, .lp-faq > details", "#beta > h2, #beta > .lp-lede, #beta .lp-cta", ".lp-foot > *"];
     function arm(list, watcher) {
       list.forEach(function (sel) {

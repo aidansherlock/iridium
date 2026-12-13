@@ -79,38 +79,33 @@
   </section>
 
   <section class="lp-sec" id="demo" aria-labelledby="demo-h">
-    <p class="lp-kicker">Interactive demo</p>
     <h2 id="demo-h">Inspect a contract price receipt</h2>
     <p class="lp-lede">Here are three sample contracts on one game. Click one and the receipt shows the venue price, the Pinnacle no-vig reference, what the fee adds to your cost, and where the call ends up.</p>
     <div class="lp-demo">
-      <div class="lp-demohead"><span class="chip lp-synth">Synthetic demo data</span><span class="lp-game">Harbor City at Ridgefield · moneyline · order of 100 contracts</span></div>
+      <p class="lp-demohead"><b class="lp-synth">Synthetic demo data</b> · Harbor City at Ridgefield · moneyline · order of 100 contracts</p>
       <div class="lp-demogrid">
         <div class="lp-board" id="lp-board" role="group" aria-label="Sample contracts"></div>
         <div class="lp-receipt" id="lp-receipt" aria-live="polite"></div>
       </div>
-      <noscript><p class="lp-fine">This preview needs scripts turned on. The same math is written out under How It Works.</p></noscript>
+      <noscript><p class="lp-fine">This preview needs scripts turned on. The same math is written out below.</p></noscript>
     </div>
   </section>
 
-  <section class="lp-sec" id="how" aria-labelledby="how-h">
-    <p class="lp-kicker">How it works</p>
-    <h2 id="how-h">Three steps, worked through on one game</h2>
+  <section class="lp-sec lp-notes" id="how" aria-labelledby="how-h">
+    <h2 id="how-h">How the receipt is calculated</h2>
     <ol class="lp-steps">
       <li>
-        <span class="lp-n" aria-hidden="true">1</span>
-        <h3>Benchmark the market</h3>
+        <h3><span class="lp-n" aria-hidden="true">1</span>Remove the margin</h3>
         <p>Say Pinnacle lists −120 and +102 on a game. Those prices imply 54.55% and 49.50%, which add up to 104.05%. The extra 4.05% is the book's margin.</p>
         <p class="lp-out">Take the margin out and the reference is <b>52.57%</b> and <b>47.43%</b>.</p>
       </li>
       <li>
-        <span class="lp-n" aria-hidden="true">2</span>
-        <h3>Price the real cost</h3>
+        <h3><span class="lp-n" aria-hidden="true">2</span>Add the fee</h3>
         <p>A venue asks 49¢ for the 52.57% side. On an order of 100 contracts the fee is $1.75, or 1.75¢ each, so you really pay 50.75¢.</p>
         <p class="lp-out">That leaves a gap of <b>+1.82¢</b> per contract after fees. At 51¢ the same fee pushes the gap to <b>−0.18¢</b>.</p>
       </li>
       <li>
-        <span class="lp-n" aria-hidden="true">3</span>
-        <h3>Grade your process</h3>
+        <h3><span class="lp-n" aria-hidden="true">3</span>Compare with the close</h3>
         <p>By game time the reference has closed at 53.40%. Against your 50.75¢ cost, that's +2.65 points of closing-line value.</p>
         <p class="lp-out">One call doesn't tell you much. Iridium records every call and reports the <b>whole sample</b>, with its size and dates.</p>
       </li>
