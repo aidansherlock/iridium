@@ -6,6 +6,25 @@ This release works through the audit brief (`Iridium_Quant_Product_Audit_AI_Brie
 
 ---
 
+## The plain landing page and three finishing features (13 December 2026, branch `redesign/landing-declutter`)
+
+Two briefs from Aidan of 13 December 2026, one commit per section or feature.
+
+| Change | What it does | Where |
+|---|---|---|
+| Landing page | One sentence, one button and one link in the hero. The demo is a plain list beside one bordered receipt, with the three calculation steps as its notes. One Access and price section holds both tiers, the terms at reading size and the one seat button. What is built is a plain list under three headings. No chip, no kicker, no card grid. Sign in is a plain link. | `landing.html`, `landing.css`, `landing.js` |
+| Landing fixes | A printed page shows every block. The phone menu scrolls on a short screen and closes on a tap outside it. The footer lines up with the page. | `landing.css`, `landing.js` |
+| Desk | The logo no longer answers the pointer. On a phone the Track Record's export button keeps its width, fields are 16 px, keyboard focus clears the bottom bar and Settings fits a 320 px screen. The button reads Export CSV. | `app.css`, `app.js`, `pages/record.js` |
+| Fill receipt | Each graded fill in the Trade History Autopsy has Copy Receipt: price, fee per contract, all-in price, Pinnacle at the fill and at the close, and the gap to the close. It carries no contract count, no dollars, no fill id and no time of day. Unknown reads N/A. | `engine/autopsy.py`, `pages/autopsy.js` |
+| Sample record | An empty demo ledger shows six made-up calls under Synthetic demo data, with no export. They are a constant in the code and are never written to the sealed decisions table. | `engine/audit_ledger.py`, `server.py`, `pages/record.js` |
+| `record-publish` | Writes the live record as `iridium-record.csv` with its SHA-256 in `iridium-record.json`. It publishes nothing. Demo data is refused. `--clv-only` leaves the odds feed's prices out. | `cli.py`, `engine/audit_ledger.py` |
+
+**What is not true yet.** Nothing publishes the record: the command writes two local files and posting them is a decision for Aidan each time. Whether the odds feed's terms allow its prices to be reposted has not been read, which is why `--clv-only` exists. The fill import has still not been checked against a real Kalshi export. An export holds no order book, so the fill receipt says nothing about depth. Alerts, sizing and the maker plan have not been reviewed by counsel. The desk's Title Case sentences, its three navigation systems and the Settings venue list are unchanged.
+
+**Tests.** `test_fill_receipt.py` (6), `test_demo_record_sample.py` (3), `test_record_publish.py` (5), and the landing pins in `test_landing_page.py`.
+
+---
+
 ## The record, alerts and tiers (8 December 2026, branch `feat/landing-page`)
 
 Six changes, one commit each, from Aidan's brief of 8 December 2026.
