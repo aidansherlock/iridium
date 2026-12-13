@@ -208,6 +208,32 @@ def cmd_ledger_hash(args, s: Settings) -> int:
     return 0
 
 
+def cmd_record_publish(args, s: Settings) -> int:
+    """The live record as a CSV and its fingerprint (iridium/engine/audit_ledger.py), written to local files. Publishes nothing."""
+    from pathlib import Path
+    from .engine import audit_ledger
+    from .models import utcnow
+    try:
+        snap = audit_ledger.snapshot(Store(s.db_path), s.mode(), clv_only=args.clv_only)
+    except ValueError as e:
+        print(e)
+        return 2
+    out = Path(args.out) if args.out else s.db_path.parent / "record-publish"
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "iridium-record.csv").write_bytes(snap["csv"].encode("utf-8"))                 # bytes: the fingerprint is of exactly this file
+    meta = {k: snap[k] for k in ("environment", "rows", "clv_only", "sha256", "summary")}
+    meta["generated"] = utcnow().isoformat()
+    (out / "iridium-record.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
+    m = snap["summary"]
+    if not snap["rows"]:
+        print("No call has been made yet, so the record is a header and nothing else.")
+    else:
+        print(f"{snap['rows']} calls, {m['graded_close']} graded against a qualified close, {m['beat_close']} of those beat it. A small sample is not proof of skill.")
+    print(f"sha256 {snap['sha256']}\nFiles: {out}")
+    print("Nothing was published. Before you post the file, read your odds feed's terms on reposting its prices; --clv-only leaves them out.")
+    return 0
+
+
 def cmd_props_seed(args, s: Settings) -> int:
     """Fetch the licensed player table (nflverse, for NFL player IDs) now. The app never does this by itself when it starts
     or on a prop click: a person asks here, or switches on the prop sweep, which refreshes it once a day."""
@@ -512,6 +538,10 @@ def build_parser() -> argparse.ArgumentParser:
     lh_.add_argument("--date", help="UTC day, YYYY-MM-DD (default: yesterday, the last finished day)")
     lh_.add_argument("--file", help="where the lines are kept (default: ledger-hashes.csv in the data folder)")
     lh_.set_defaults(fn=cmd_ledger_hash)
+    rp = sub.add_parser("record-publish", help="write the live record as a CSV with its SHA-256 to local files (publishes nothing; demo data is refused)")
+    rp.add_argument("--out", help="folder for the two files (default: record-publish in the data folder)")
+    rp.add_argument("--clv-only", action="store_true", help="leave the odds feed's prices out: times, game, side, CLV and result only")
+    rp.set_defaults(fn=cmd_record_publish)
     sub.add_parser("props-seed", help="fetch the licensed player table for props now (the app never fetches it by itself)").set_defaults(fn=cmd_props_seed)
     nmp = sub.add_parser("names", help="team names a stats source spells differently: list the near misses, accept or reject each one")
     nmp.add_argument("--accept", type=int, nargs="*", default=[], metavar="N", help="the suggestion is the same team")

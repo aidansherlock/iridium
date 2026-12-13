@@ -10,6 +10,7 @@ This is a record of price, not of profit, and a small sample says little (CLAUDE
 from __future__ import annotations
 
 import csv
+import hashlib
 import io
 from typing import Any, Dict, List, Optional
 
@@ -120,3 +121,21 @@ def to_csv(rows: List[Dict[str, Any]]) -> str:
     for r in rows:
         w.writerow([_cell(r[c]) for c in CSV_COLUMNS])
     return buf.getvalue()
+
+
+FEED_PRICES = ("decimal", "entry_cost", "reference_fair", "close_fair")      # prices that came from the odds feed
+
+
+def snapshot(store: Any, environment: str, clv_only: bool = False) -> Dict[str, Any]:
+    """The live record as one CSV text and its SHA-256, for publishing by hand. Demo and replay data are refused.
+    `clv_only` leaves the feed's prices out and keeps the times, the game, the side, the CLV and the result."""
+    if environment != "live":
+        raise ValueError(f"Only the live record can be published: the {environment} ledger is synthetic or replayed.")
+    rows = calls(store, environment)
+    text = to_csv([{**r, **{k: None for k in FEED_PRICES}} for r in rows] if clv_only else rows)
+    return {"environment": environment, "rows": len(rows), "clv_only": clv_only, "csv": text, "sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
+            "summary": summarize(rows)}
+
+
+def verify_snapshot(text: str, sha256: str) -> bool:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest() == sha256
