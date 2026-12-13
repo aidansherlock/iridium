@@ -83,6 +83,31 @@ def record(store: Store, environment: str, sport: Optional[str] = None) -> Dict[
             "note": "A record of price against the Pinnacle close, with its sample size and dates. It is not a record of profit, and a small sample is not proof of skill."}
 
 
+# A sample for the demo's empty ledger: made-up games, so a visitor can see what a graded record looks like. It lives here as a
+# constant and is never written to the sealed table. (sport, away, home, market, side, point, venue, entry cost, reference, CLV, result)
+_SAMPLE = (("nba", "Harbor City", "Ridgefield", "h2h", "Harbor City", None, "kalshi", 0.5075, 0.5257, 0.021, "WIN"),
+           ("nba", "Northgate", "Lakemont", "h2h", "Lakemont", None, "polymarket", 0.41, 0.425, 0.008, "LOSS"),
+           ("nfl", "Ironvale", "Port Astor", "h2h", "Port Astor", None, "kalshi", 0.62, 0.631, -0.012, "LOSS"),
+           ("nba", "Eastfield", "Calder", "h2h", "Eastfield", None, "draftkings", 0.465, 0.478, 0.015, "WIN"),
+           ("nba", "Redmoor", "Halston", "h2h", "Halston", None, "kalshi", 0.55, 0.561, None, "WIN"),          # its close did not qualify: unknown, not zero
+           ("nfl", "Summit Bay", "Alder Creek", "spreads", "Alder Creek", 3.0, "fanduel", 0.50, 0.512, 0.004, "PUSH"))
+
+
+def demo_sample(sport: Optional[str] = None) -> Dict[str, Any]:
+    """The labelled sample record, in the shape record() returns."""
+    rows: List[Dict[str, Any]] = []
+    for i, (sp, away, home, market, side, point, venue, entry, ref, clv, result) in enumerate(_SAMPLE):
+        if sport and sp != sport:
+            continue
+        rows.append({"id": f"sample-{i + 1}", "signal_at": f"2026-11-{10 + 2 * i:02d}T18:30:00+00:00", "sport": sp, "event": f"{away} @ {home}",
+                     "commence": f"2026-11-{10 + 2 * i:02d}T23:00:00+00:00", "market": market, "side": side, "point": point, "venue": venue, "decimal": 1.0 / entry,
+                     "entry_cost": entry, "reference_fair": ref, "fair_source": "pinnacle",
+                     "close_status": ("qualified" if clv is not None else "no_qualified_close"),
+                     "close_fair": (round(entry + clv, 4) if clv is not None else None), "clv_points": clv, "result": result})
+    return {"environment": "demo", "sport": sport, "label": "Synthetic demo data", "summary": summarize(rows), "rows": rows[::-1],
+            "note": "A sample of what a graded record looks like. None of these calls was made. It is not a record of profit, and a small sample is not proof of skill."}
+
+
 def _cell(v: Any) -> Any:
     """A name that opens with a formula character is written as text, so a spreadsheet does not run it."""
     return "'" + v if isinstance(v, str) and v[:1] in ("=", "+", "-", "@") else ("" if v is None else v)

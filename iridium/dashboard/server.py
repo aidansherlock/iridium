@@ -1168,7 +1168,11 @@ def register_routes(app: App) -> None:
     def public_record(params, q, body):
         """Every call made before a game, with its close and grade (engine/audit_ledger.py). Read only."""
         from ..engine import audit_ledger
-        return audit_ledger.record(store, app.environment(q), (q.get("sport") or "").lower() or None)
+        env, sport = app.environment(q), (q.get("sport") or "").lower() or None
+        rec = audit_ledger.record(store, env, sport)
+        if env == "demo" and not audit_ledger.calls(store, env):       # an empty demo ledger shows the labelled sample; nothing is written
+            rec["sample"] = audit_ledger.demo_sample(sport)
+        return rec
 
     @app.route("GET", "/api/public-record.csv")
     def public_record_csv(params, q, body):
