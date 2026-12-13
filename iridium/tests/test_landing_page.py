@@ -35,9 +35,9 @@ def test_the_route_serves_the_page_and_every_link_on_it_leads_somewhere(tmp_path
         else:
             assert get(app, href).status == 200, href
     # the four tabs, in the bar and again in the phone menu; Investors is in the footer only
-    for label in ("Price receipt", "How it is calculated", "Access", "Questions"):
+    for label in ("Price Receipt", "How It Is Calculated", "Access", "Questions"):
         assert page.count(">%s</a>" % label) == 2, label
-    assert ">Live Demo</a>" not in page and page.count(">Claim founder seat</a>") == 2 and "See how it prices" not in page and "Pause motion" not in page
+    assert ">Live Demo</a>" not in page and page.count(">Claim Founder Seat</a>") == 2 and "See how it prices" not in page and "Pause motion" not in page
     assert page.count(">Investors</a>") == 1 and 'href="/sign-in"' in page
     with_contact = create_app(Settings(db_path=tmp_path / "b.sqlite", contact_email="beta@example.test"))
     mailed = body(with_contact, "/landing")
@@ -79,9 +79,8 @@ def test_the_page_brings_no_colour_of_its_own_uses_one_family_and_follows_the_mo
     assert CSS.count("color:var(--volt-ink)") == 1 and ".lp-signin{" in CSS.split("color:var(--volt-ink)")[0].splitlines()[-1]     # Sign in is the one lime control
     for token in ("var(--acc3)", "var(--acc2)", "var(--volt)", "var(--bg0)"):
         assert token in CSS, token
-    # the two wall lights hold their brightness and drift slowly; the halo behind the mark is still and has no lime in it (owner, 13 December 2026)
-    assert "lpPulse" not in CSS and CSS.count("lpDriftA") == 2 and CSS.count("lpDriftB") == 2 and "var(--volt) 32%" not in CSS
-    assert not re.search(r"@keyframes lpDrift[AB]\{[^@]*opacity", CSS)
+    # the three lights stay in place and pulse; none of them travels
+    assert "lpDrift" not in CSS and CSS.count("lpPulse") == 4
     # motion follows the app's own Motion setting; when it is reduced the light is still and nothing rises
     assert "@media print{ .lp-rv{opacity:1 !important;transform:none !important;transition:none !important}" in CSS     # a printed page shows every block without a scroll
     assert "html.lp-still .lp-g i{animation:none !important}" in CSS and "html.lp-still body,html.lp-still .lp-rv{transition:none}" in CSS
@@ -94,12 +93,14 @@ def test_landing_text_is_not_selectable_but_the_contact_address_is(tmp_path):
     assert "html.lp body{-webkit-user-select:none;user-select:none}" in css
     assert "html.lp .lp-copy,html.lp .lp-foot .lp-fine{-webkit-user-select:text;user-select:text}" in css
     app = create_app(Settings(db_path=tmp_path / "iridium.sqlite", contact_email="beta@example.test"))
-    assert '<p class="lp-fine lp-copy">Or write to beta@example.test</p>' in body(app, "/landing")
+    page = body(app, "/landing")
+    assert '<p class="lp-fine lp-copy">Or write to <a href="mailto:beta@example.test?subject=' in page     # the address is a mail link
+    assert 'href="https://mail.google.com/mail/?view=cm&amp;to=beta@example.test&amp;su=' in page and 'href="https://outlook.live.com/mail/0/deeplink/compose?to=beta@example.test&amp;subject=' in page
 
 
 def test_plan_cards_glow_in_their_own_colour_and_sign_in_glows_near_the_pointer():
     """Owner, 13 December 2026: the tier cards are back with their colour, lift and glow, the section is centred, and the lime Sign in glows again."""
-    assert "--pc:var(--acc3)" in CSS and '.lp-plan[data-plan="iridium"]{--pc:var(--good)' in CSS and '.lp-plan[data-plan="osmium"]{--pc:var(--acc2)' in CSS and "scale(1.015)" in CSS and ".lp-plan:hover::after" in CSS
+    assert "--pc:var(--acc3)" in CSS and '.lp-plan[data-plan="iridium"]{--pc:var(--volt)' in CSS and '.lp-plan[data-plan="osmium"]{--pc:var(--acc2)' in CSS and "scale(1.015)" in CSS and ".lp-plan:hover::after" in CSS
     assert "#plans{text-align:center}" in CSS and ".lp-beta{justify-content:center}" in CSS
     assert "opacity:calc(.6*var(--near))" in CSS and 'setProperty("--near"' in JS and "if (queued || still) return;" in JS
     assert "html.lp-still .lp-plan:hover,html.lp-still .lp-plan:focus-within{transform:none}" in CSS     # the Motion setting still stops the lift
@@ -107,5 +108,5 @@ def test_plan_cards_glow_in_their_own_colour_and_sign_in_glows_near_the_pointer(
     assert "Recommended" not in JS and "feat: true" not in JS and "chip" not in HTML + JS and "lp-kicker" not in HTML + CSS
     # labels are written in the case they are shown in
     assert "lp-trust" not in HTML + CSS and "lp-eyebrow" not in HTML + CSS     # the hero is one sentence and two blue buttons
-    for label in ("Open live demo", "Claim founder seat", ">Sign in<", "In the desk now", "In testing", "Not built yet", "Access and price", "How the receipt is calculated"):
+    for label in ("Open Live Demo", "Claim Founder Seat", ">Sign In<", "In the Desk Now", "In Testing", "Not Built Yet", "Access and Price", "How the Receipt Is Calculated"):
         assert label in HTML, label

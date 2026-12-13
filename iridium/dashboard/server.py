@@ -442,7 +442,13 @@ def landing_page(settings: Settings) -> str:
     import html
     contact = (settings.contact_email or "").strip()
     subject = urllib.parse.quote("Claim Founder Beta Seat ($35/mo)", safe="()$/")
-    action = (f'<a class="btn lp-big" href="mailto:{html.escape(contact)}?subject={subject}">Claim founder seat</a><p class="lp-fine lp-copy">Or write to {html.escape(contact)}</p>'
+    to = urllib.parse.quote(contact, safe="@")
+    mail = f"mailto:{html.escape(contact)}?subject={subject}"
+    # the address is a mail link, and the same message can be started in Gmail or Outlook on the web
+    action = (f'<a class="btn lp-big" href="{mail}">Claim Founder Seat</a>'
+              f'<p class="lp-fine lp-copy">Or write to <a href="{mail}">{html.escape(contact)}</a>'
+              f' · <a href="https://mail.google.com/mail/?view=cm&amp;to={to}&amp;su={subject}" target="_blank" rel="noopener noreferrer">Gmail</a>'
+              f' · <a href="https://outlook.live.com/mail/0/deeplink/compose?to={to}&amp;subject={subject}" target="_blank" rel="noopener noreferrer">Outlook</a></p>'
               if contact else '<p class="lp-fine">Beta contact: not configured for this build (CONTACT_EMAIL is empty). Ask the person who gave you this link.</p>')
     page = (STATIC / "landing.html").read_text(encoding="utf-8")
     return page.replace("{{VERSION}}", html.escape(__version__)).replace("{{BETA_ACTION}}", action)

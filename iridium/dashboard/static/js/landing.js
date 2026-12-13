@@ -14,11 +14,11 @@
   // ---- Plans: the one place plan data lives. Prices are planned, nothing is charged. Each tier is a card with its own
   // button; the seat button goes to the seat action under the cards.
   var PLANS = [
-    { name: "Hydrogen", price: "$0", per: "", tag: "Free tier", note: "Signals arrive 15 minutes late.", cta: "Open live demo", href: "/desk",
+    { name: "Hydrogen", price: "$0", per: "", tag: "Free tier", note: "Signals arrive 15 minutes late.", cta: "Open Live Demo", href: "/desk",
       points: ["The whole desk in demo mode, on synthetic data", "The sealed call record, losses included", "Live signals shown 15 minutes after they are made"] },
-    { name: "Iridium", price: "$25", per: "/month", tag: "The desk, in real time", note: "Planned price.", cta: "Join the beta", href: "#beta",
+    { name: "Iridium", price: "$25", per: "/month", tag: "The desk, in real time", note: "Planned price.", cta: "Join the Beta", href: "#beta",
       points: ["The market scanner with no delay", "Price receipts and the settlement mismatch guard", "Trade history autopsy and the bankroll tracker"] },
-    { name: "Osmium", price: "$50", per: "/month", tag: "Full depth", note: "Founder beta: first 50 seats $35/mo for 12 months.", cta: "Claim founder seat", href: "#beta",
+    { name: "Osmium", price: "$50", per: "/month", tag: "Full depth", note: "Founder beta: first 50 seats $35/mo for 12 months.", cta: "Claim Founder Seat", href: "#beta",
       points: ["Everything in Iridium", "Discord and ntfy alerts when a scan finds a signal", "Maker target receipts and cancel-guard alerts", "Combos against straight markets in the autopsy"] }
   ];
   var plans = $("lp-plans");
@@ -151,7 +151,7 @@
       entries.forEach(function (en) { en.target.classList.toggle("in", en.isIntersecting); });
     });
     var groups = [".lp-hero > *", ".lp-sec:not(#faq) > h2, .lp-sec:not(#faq) > .lp-lede, .lp-demo, .lp-terms, #beta", ".lp-steps > li", ".lp-built > *", ".lp-plan"];
-    var out = ["#faq > h2, .lp-faq > details", ".lp-foot > *"];
+    var out = ["#faq > h2, #faq .lp-faq > details", ".lp-foot > *"];
     function arm(list, watcher) {
       list.forEach(function (sel) {
         Array.prototype.forEach.call(document.querySelectorAll(sel), function (n, i) {
