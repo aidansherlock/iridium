@@ -24,7 +24,7 @@ PKG = ROOT / "iridium"
 GATED_HOSTS = {"site.api.espn.com", "site.web.api.espn.com", "a.espncdn.com", "statsapi.mlb.com", "baseballsavant.mlb.com", "api-web.nhle.com", "stats.nba.com",
                "api.elections.kalshi.com", "gamma-api.polymarket.com", "clob.polymarket.com"}
 # hosts that appear in the code as links or cited terms pages and are never fetched
-LINK_ONLY = {"discord.gg", "www.python.org", "www.w3.org", "creativecommons.org", "www.visualcrossing.com", "the-odds-api.com", "collegefootballdata.com", "collegebasketballdata.com",
+LINK_ONLY = {"mail.google.com", "outlook.live.com", "discord.gg", "www.python.org", "www.w3.org", "creativecommons.org", "www.visualcrossing.com", "the-odds-api.com", "collegefootballdata.com", "collegebasketballdata.com",
              "www.weather.gov", "sabr.org", "opendatacommons.org", "127.0.0.1", "localhost"}
 WORDS = re.compile(r"\b(inside information|fixed|guaranteed|lock|risk-free|no-risk)\b", re.I)
 

@@ -1,6 +1,6 @@
 // ============================================================================
 // Settings: five sections (venues and scope, bankroll and caps, data feed, display, data and workspace), then data health,
-// help and quit. The first two are one form with Save Changes and Discard; the rest apply as they are changed.
+// and help. The first two are one form with Save Changes and Discard; the rest apply as they are changed.
 // ============================================================================
 import {S, SPORTS, SPORT_NAMES, esc, act, money, when, ageText, api, post, toast, optimistic, on, emit, modal, closeBtn, closeDialogs, loadStatus, bookName, T, skeleton, errorBox, prefs, setPref, applyAppearance, copyBtn, ago, settingsChanged, motionPref, copyText, shiftRun} from "../core.js";
 import {boardUrl, go} from "../core.js";
@@ -31,11 +31,10 @@ export function renderSettings(root) {
   <div class="sgrid" style="align-items:start">
     <div class="card sc"><div class="sh"><h2>Venues And Default Scope</h2></div>
       ${sub("Venue Preset")}
-      <div class="bookpick" role="radiogroup" aria-label="Venue preset">${PRESETS.map(([k, , , long]) => `<label class="check"><input type="radio" name="venue_preset" value="${k}" ${preset === k ? "checked" : ""}>${esc(long)}</label>`).join("")}</div>
-      <div class="muted small" style="margin-top:8px">These are the venues counted toward the plan. Every other venue's price stays on screen.</div>
+      <div class="vlist one" role="radiogroup" aria-label="Venue preset">${PRESETS.map(([k, , , long]) => `<label class="vrow"><input type="radio" name="venue_preset" value="${k}" ${preset === k ? "checked" : ""}><span>${esc(long)}</span></label>`).join("")}</div>
       <details class="sdet" id="set-venues" ${preset === "custom" ? "open" : ""}><summary>Individual Venues</summary>
-        <div class="bookpick" style="margin-top:10px">${dir.map(b => `<label class="check"><input type="checkbox" name="book" value="${esc(b.key)}" ${mine.has(b.key) ? "checked" : ""}>${esc(b.name)}</label>`).join("")}${[...mine].filter(k => !dir.some(b => b.key === k)).map(k => `<label class="check"><input type="checkbox" name="book" value="${esc(k)}" checked>${esc(bookName(k))}</label>`).join("")}</div>
-        <div class="small">Ticking a venue switches the preset to Custom Venues. With none ticked, the US venues are used.</div></details>
+        <div class="vlist" style="margin-top:10px">${venueRows(dir, mine)}</div>
+        <div class="small">With none ticked, the US venues are used.</div></details>
       <div class="form" style="margin-top:14px"><label class="f">Default Board Scope<select name="board_scope">${scope ? "" : `<option value="" selected>Automatic</option>`}${scopes.map(s => `<option value="${esc(s.key)}" ${scope === s.key ? "selected" : ""}>${esc(s.label)}</option>`).join("")}</select></label></div>
       <div class="muted small" style="margin-top:8px">Saving re-reads the board from the last scan. No API credits are used.</div>
       <div class="srows" style="margin-top:10px">${slot("settings.profile", u)}</div></div>
@@ -95,8 +94,7 @@ export function renderSettings(root) {
   </div>
   <div class="card"><div class="sh"><h2>Data Health</h2><button class="btn ghost sm" ${act("st.health")}>Refresh</button></div><div id="health-body">${ST.health ? healthHtml(ST.health) : (ST.healthError ? errorBox(ST.healthError, "st.health") : skeleton(2))}</div>${errs}</div>
   <details class="card soft sdet"><summary><h2 style="display:inline;margin:0">Help</h2></summary><div class="small" style="line-height:1.8;margin-top:10px">
-    <b>Opportunities</b>: exact contracts with the price you can get, the no-vig probability (Pinnacle with the margin removed), EV at that price and the suggested stake. Eligible means +EV at a fresh price at a book you use; everything else is the watch list. Select a row for the detail panel: Prices (the price ruler, the venue ladder), Evidence and the thresholds. <b>Markets</b>: how Pinnacle moved, scored 0 to 100 (descriptive), with hit rates of past ratings. <b>Research</b>: every game, the books, stats windows, players and props. <b>Performance</b>: paper results, signal grading and your bets, kept apart. <b>Journal</b>: what you bet, in the units of the day you placed it, with an audit trail. <b>Ctrl+K</b> opens the command menu.<br>Back up the database with <code>python -m iridium backup</code>. Iridium never places bets.${slot("settings.help", st)}</div></details>
-  <div class="card soft"><div class="flex between"><h2 style="margin:0">Quit Iridium</h2><button class="btn bad sm" ${act("st.quit")}>Quit</button></div></div>`;
+    <b>Opportunities</b>: exact contracts with the price you can get, the no-vig probability (Pinnacle with the margin removed), EV at that price and the suggested stake. Eligible means +EV at a fresh price at a book you use; everything else is the watch list. Select a row for the detail panel: Prices (the price ruler, the venue ladder), Evidence and the thresholds. <b>Markets</b>: how Pinnacle moved, scored 0 to 100 (descriptive), with hit rates of past ratings. <b>Research</b>: every game, the books, stats windows, players and props. <b>Performance</b>: paper results, signal grading and your bets, kept apart. <b>Journal</b>: what you bet, in the units of the day you placed it, with an audit trail. <b>Ctrl+K</b> opens the command menu.<br>Back up the database with <code>python -m iridium backup</code>. Iridium never places bets.${slot("settings.help", st)}</div></details>`;
   wireForm(root.querySelector("#setform"));
   if (!ST.health && !ST.healthError) loadHealth();
   loadEstimate(saved);
@@ -210,7 +208,6 @@ function healthHtml(h) {
   const ok = h.scan_age_min != null && h.scan_age_min < 120;
   return `<div class="kv"><b>Last Scan</b><span>${h.last_scan ? esc(when(h.last_scan)) + " (" + esc(ago(h.scan_age_min)) + ")" : "never"} · ${esc(h.environment || "")} · provider ${esc(h.provider || "N/A")}</span>
     <b>Pinnacle Quotes</b><span>${h.pinnacle_quote_age_min?.n ? `${h.pinnacle_quote_age_min.n} games, average age ${esc(ageText(h.pinnacle_quote_age_min.avg))}, oldest ${esc(ageText(h.pinnacle_quote_age_min.max))}, stale share ${Math.round(100 * (h.stale_share || 0))}%` : "no quotes yet"}</span>
-    <b>Last Settlement</b><span>${h.last_settlement ? `${esc(when(h.last_settlement.ran_at))}: ${h.last_settlement.graded_close} closes, ${h.last_settlement.graded_results} results, ${h.last_settlement.journal_settled} journal bets` : "not run yet"}</span>
     <b>Database</b><span>${Object.entries(h.db || {}).map(([k, v]) => k + " " + v).join(" · ")} · schema v${h.schema_version}</span>
     <b>API Credits</b><span>${h.credits_remaining == null || h.credits_remaining === "" ? "Not Reported" : esc(String(h.credits_remaining))}</span></div>
     ${sports.length ? `<div class="tblwrap" style="margin-top:10px"><table class="tbl compact"><thead><tr><th>League</th><th class="num">Games</th><th class="num">Analysed</th><th>Status</th></tr></thead><tbody>${sports.map(([k, v]) => `<tr><td>${esc(SPORT_NAMES[k] || k)}</td><td class="num">${v.events}</td><td class="num">${v.analysed}</td><td><span class="chip ${v.status === "ok" ? "good" : (v.status === "no_events" ? "outline" : "bad")}">${esc(v.status.replace("_", " "))}</span>${v.error ? ` <span class="muted small">${esc(v.error)}</span>` : ""}</td></tr>`).join("")}</tbody></table></div>` : ""}
@@ -234,14 +231,17 @@ async function saveAlerts() {
 on("st.alertSave", async () => { try { await saveAlerts(); } catch (e) { document.getElementById("alert-out2").textContent = "Not saved: " + e.message; } });
 on("st.alertSend", async () => { try { if (!(await saveAlerts())) return; const r = await post("/api/alerts/test"); document.getElementById("alert-out2").textContent = r.none ? "No channel is set up yet: add a webhook or a topic." : Object.entries(r).map(([k, v]) => `${k}: ${/^2\d\d$/.test(v) ? "sent" : v}`).join(" · ").slice(0, 160); } catch (e) { document.getElementById("alert-out2").textContent = "Failed: " + e.message; } });
 on("st.alertTest", async () => { const out = document.getElementById("alert-out"); out.textContent = "sending…"; try { const r = await post("/api/alert-test"); out.textContent = JSON.stringify(r).slice(0, 120); } catch (e) { out.textContent = "failed: " + e.message; } });
-on("st.quit", () => modal(`<h2>Quit Iridium?</h2><p class="muted small">The local server stops and this page will no longer respond. Start Iridium again from the app icon.</p><div class="flex" style="justify-content:flex-end"><button class="btn ghost" ${act("modal.close")}>Cancel</button><button class="btn bad" ${act("st.quitConfirm")}>Quit</button></div>`, "narrow", "Quit"));
-on("st.quitConfirm", async () => { try { await post("/api/shutdown"); } catch (e) {} closeDialogs(); document.getElementById("app").innerHTML = `<div class="empty" style="padding:80px 20px"><h2>Iridium has stopped.</h2><p class="muted">You can close this tab. Open the Iridium app again to restart.</p></div>`; });
 
 // ---- first-run setup / settings dialog
 let setupBooks = new Set();
 // The venues a preset stands for, from the directory's own groups (iridium/markets/__init__.py). The first-run default is the
 // US sportsbooks and markets together: with only the markets, every row on the board reads Indicative Quote until a resting
 // bid target exists, so a new reader would see no stake at all.
+// One venue per row: a tick, a two-letter mark and the name, in A to Z order. The mark is drawn from the name; no logo file is shipped.
+const venueMark = n => { const w = String(n).match(/[A-Za-z0-9]+/g) || ["?"]; return esc((w.length > 1 ? w[0][0] + w[1][0] : w[0].slice(0, 2)).toUpperCase()); };   // two words: their initials; one word: its first two letters
+const venueRows = (dir, mine) => [...dir.map(b => [b.key, b.name]), ...[...mine].filter(k => !dir.some(b => b.key === k)).map(k => [k, bookName(k)])]
+  .sort((a, b) => a[1].localeCompare(b[1], undefined, {sensitivity: "base"}))
+  .map(([k, n]) => `<label class="vrow"><input type="checkbox" name="book" value="${esc(k)}" ${mine.has(k) ? "checked" : ""}><span class="vmark" aria-hidden="true">${venueMark(n)}</span><span>${esc(n)}</span></label>`).join("");
 const PRESETS = [["us_markets", "US Markets & Exchanges", ["us_markets"], "US Prediction Markets & Exchanges"], ["us_all", "US Sportsbooks + Markets", ["us_markets", "us_books"], "US Sportsbooks + Markets"], ["custom", "Custom Selection", [], "Custom Venues"]];
 const DEFAULT_PRESET = "us_all";
 const presetBooks = k => { const groups = (PRESETS.find(p => p[0] === k) || [])[2] || []; return (S.books?.directory || []).filter(b => groups.includes(b.group)).map(b => b.key); };
@@ -259,7 +259,7 @@ export function openSetup() {
     <form data-submit="st.saveSetup" class="form setup-form" style="margin-top:14px">
       <div style="grid-column:1/-1">${label("1 · Where Do You Trade?")}
         <div class="bookpick" role="radiogroup" aria-label="Venues counted toward the plan">${PRESETS.map(([k, l]) => `<label class="check"><input type="radio" name="venue_preset" value="${k}" data-change="st.preset" ${preset === k ? "checked" : ""}>${esc(l)}</label>`).join("")}</div>
-        <div class="muted small" style="margin-top:6px">These are the venues counted toward the plan. Every other venue's price stays on screen, and the Venue Scope bar on Market Desk switches in one click.</div></div>
+</div>
       <div style="grid-column:1/-1">${label("2 · Bankroll")}<label class="f">Bankroll ($)<input name="bankroll" type="number" min="1" step="1" value="${u.bankroll ?? 1000}" required data-input="st.bankroll" autofocus></label>
         <div class="flex" style="gap:8px;margin-top:8px" role="group" aria-label="Quick bankroll">${[250, 1000, 5000].map(v => `<button type="button" class="chipbtn" ${act("st.bankFill", v)}>${money(v)}</button>`).join("")}</div></div>
       <div style="grid-column:1/-1">${label("3 · Data Source")}

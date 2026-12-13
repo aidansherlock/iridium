@@ -75,8 +75,9 @@ function renderNav() {
   const page = S.route.page in PAGES ? S.route.page : "home";
   const group = groupOf(page), here = k => (group ? group.key : page) === k;
   const name = k => { const g = GROUPS.find(g => g.key === k); return g ? g.short || g.label : PAGES[k]; };
-  const item = k => `<a class="item" href="${hrefTo(k)}" ${here(k) ? 'aria-current="page"' : ""} title="${name(k)} · G then ${GO_KEY[k].toUpperCase()}" aria-keyshortcuts="g ${GO_KEY[k]}">${ICON[k]}<span>${name(k)}</span></a>`;
-  document.querySelector("nav.side .items").innerHTML = GROUPS.map(g => item(g.key)).join("") + `<div class="sep"></div>` + item("settings");
+  // the sidebar lists every page under its hub, so each is one click away
+  const row = ([k, label]) => `<a class="item" href="${hrefTo(k)}" ${k === page ? 'aria-current="page"' : ""}${GO_KEY[k] ? ` title="${label} · G then ${GO_KEY[k].toUpperCase()}" aria-keyshortcuts="g ${GO_KEY[k]}"` : ""}>${ICON[k]}<span>${label}</span></a>`;
+  document.querySelector("nav.side .items").innerHTML = GROUPS.map(g => `<div class="navh">${g.short || g.label}</div>` + g.pages.map(row).join("")).join("") + `<div class="sep"></div>` + row(["settings", "Settings"]);
   document.getElementById("bottom-nav").innerHTML = MOBILE.map(k => k === "record" ? `<button type="button" class="rec" ${act("log.open", {environment: S.status?.environment || ""})} aria-label="Record a bet"><span class="ring">${ICON.record}</span><span>Record</span></button>`
     : `<a href="${hrefTo(k)}" ${here(k) ? 'aria-current="page"' : ""}>${ICON[k]}<span>${name(k)}</span></a>`).join("");
   // the strip of pages inside the group; a game's own research page has its back link and needs none
