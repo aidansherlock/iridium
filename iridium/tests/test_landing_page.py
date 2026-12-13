@@ -35,9 +35,9 @@ def test_the_route_serves_the_page_and_every_link_on_it_leads_somewhere(tmp_path
         else:
             assert get(app, href).status == 200, href
     # the four tabs, in the bar and again in the phone menu; Investors is in the footer only
-    for label in ("How it works", "Features", "Plans", "FAQ"):
+    for label in ("Price receipt", "How it is calculated", "Access", "Questions"):
         assert page.count(">%s</a>" % label) == 2, label
-    assert ">Live Demo</a>" not in page and page.count(">Founder seat</a>") == 1 and "See how it prices" not in page and "Pause motion" not in page
+    assert ">Live Demo</a>" not in page and page.count(">Claim founder seat</a>") == 2 and "See how it prices" not in page and "Pause motion" not in page
     assert page.count(">Investors</a>") == 1 and 'href="/sign-in"' in page
     with_contact = create_app(Settings(db_path=tmp_path / "b.sqlite", contact_email="beta@example.test"))
     mailed = body(with_contact, "/landing")
@@ -76,7 +76,8 @@ def test_the_page_brings_no_colour_of_its_own_uses_one_family_and_follows_the_mo
     # one family, the app's own: IBM Plex Sans through --font-ui. No display face, no monospace (owner, 8 December 2026)
     assert sorted(set(re.findall(r"font-family:([^;}]+)", CSS))) == ["var(--font-ui)"]
     assert "lining-nums tabular-nums" in CSS and "capitalize" not in CSS
-    for token in ("var(--acc3)", "var(--acc2)", "var(--volt)", "var(--volt-ink)", "var(--bg0)"):
+    assert "var(--volt-ink)" not in CSS and "background:var(--volt)" not in CSS     # volt is not a button colour here: it is the focus ring and the page light
+    for token in ("var(--acc3)", "var(--acc2)", "var(--volt)", "var(--bg0)"):
         assert token in CSS, token
     # the three lights stay in place and pulse; none of them travels
     assert "lpDrift" not in CSS and CSS.count("lpPulse") == 4
@@ -100,5 +101,6 @@ def test_plans_share_one_surface_and_nothing_follows_the_pointer():
     assert ".lp-plan.feat{border-color:var(--line2)}" in CSS and ".lp-plan:hover,.lp-plan:focus-within{border-color:var(--line2);background:var(--bg1)}" in CSS
     assert 'el("span", "chip acc", "Recommended")' in JS and JS.count("feat: true") == 1
     # labels are written in the case they are shown in
-    for label in ("Open live demo", "Claim founder beta seat", ">Sign in<", "Live in desk", "Testing", "Roadmap"):
+    assert "lp-trust" not in HTML + CSS and "lp-eyebrow" not in HTML + CSS     # the hero is one sentence, one button, one link
+    for label in ("Open live demo", "Claim founder seat", ">Sign in<", "Live in desk", "Testing", "Roadmap"):
         assert label in HTML, label
