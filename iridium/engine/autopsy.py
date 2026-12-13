@@ -324,7 +324,45 @@ def analyze_batch(store: Any, batch_id: int, settings: Any = None) -> Dict[str, 
     summary = {"total_fills": len(fills), "taker_fees_paid": fees["taker_fees_paid"], "maker_counterfactual_savings": fees["counterfactual_maker_zero_savings"],
                "picked_off_fills": (pinnacle["picked_off"]["count"] if pinnacle["matched_count"] else None), "matched_fills": pinnacle["matched_count"],
                "combo_fills": combos["combo"]["fills"], "combo_share": (combos["combo"]["fills"] / len(fills) if fills else None)}
+    for r in pinnacle["log"]:
+        r["receipt"] = fill_receipt(r, batch["is_demo"])
     return {"batch": batch, "summary": summary, "fees": fees, "combos": combos, "settlement_anomalies": _anomalies(fills), "pinnacle": pinnacle}
+
+
+_ROLE = {"taker": "crossing (taker)", "maker_zero": "resting (maker)", "maker_fee": "resting (maker)"}
+
+
+def fill_receipt(r: Dict[str, Any], demo: bool = False) -> Dict[str, Any]:
+    """One graded fill as a few lines a trader can paste somewhere. Prices in cents and points only: no contract count, no dollars,
+    no fill or account id, and the date without the time of day. Unknown stays None in the fields and reads N/A in the text."""
+    def c(v: Optional[float]) -> Optional[float]:
+        return None if v is None else round(v * 100.0, 2)
+
+    def cents(v: Optional[float]) -> str:
+        return "N/A" if v is None else "%.2f¢" % v
+
+    def pct(v: Optional[float]) -> str:
+        return "N/A" if v is None else "%.2f%%" % v
+
+    price, all_in, clv = c(r.get("price_dollars")), c(r.get("all_in")), c(r.get("clv"))
+    fee = None if price is None or all_in is None else round(all_in - price, 2)
+    day = datetime.fromisoformat(r["fill_ts"])
+    late, payout = bool(r.get("post_tipoff_snipe")), r.get("settled_payout")
+    if clv is not None:
+        close = "%s%.2f points (close less all-in price)" % ("−" if clv < 0 else "+", abs(clv))
+    else:
+        close = "N/A (%s)" % ("filled after the start, so there is no closing line" if late else "the fee is not known" if all_in is None else "no closing price on record")
+    lines = ["Iridium fill receipt"] + (["Synthetic demo data"] if demo else []) + [
+        "%s · %s · %d %s · %s" % (r["ticker"], str(r.get("side") or "N/A").upper(), day.day, day.strftime("%b %Y"), _ROLE.get(str(r.get("fee_role")), "role N/A")),
+        "Price %s · fee %s · all-in %s" % (cents(price), "N/A" if fee is None else cents(fee) + " per contract", cents(all_in)),
+        "Pinnacle no-vig at the fill %s · at the close %s" % (pct(c(r.get("entry_fair"))), pct(c(r.get("close_fair")))),
+        "Against the close: " + close]
+    if payout is not None and 0.01 <= payout <= 0.99:
+        lines.append("Settled at a split payout (%.2f). Venues can settle a tie or overtime differently: read the market's rules." % payout)
+    lines.append("One fill says little on its own. General information, not advice.")
+    return {"ticker": r["ticker"], "side": r.get("side"), "date": day.date().isoformat(), "price_cents": price, "fee_cents": fee, "all_in_cents": all_in,
+            "entry_fair_pct": c(r.get("entry_fair")), "close_fair_pct": c(r.get("close_fair")), "clv_pts": clv, "gap_pts": c(r.get("gap")),
+            "label": "Synthetic demo data" if demo else None, "text": "\n".join(lines)}
 
 
 def _total(fills: Sequence[Dict[str, Any]], key: str) -> float:
@@ -483,7 +521,7 @@ def _grade(f: Dict[str, Any], ref: Dict[str, Any]) -> Dict[str, Any]:
             "gap": (entry - all_in if entry is not None and all_in is not None else None),          # price gap at the fill
             "drift": (close - entry if close is not None and entry is not None and not late else None),   # what the reference did afterwards, to the close
             "markout": (post - entry if post is not None and entry is not None else None),         # and in the 15 minutes after
-            "picked_off": bool(reasons), "reasons": reasons, "realized_pnl": f["realized_pnl"]}
+            "picked_off": bool(reasons), "reasons": reasons, "realized_pnl": f["realized_pnl"], "settled_payout": f.get("settled_payout")}
 
 
 def _pinnacle_bucket(store: Any, fills: List[Dict[str, Any]], settings: Any) -> Dict[str, Any]:
