@@ -1546,7 +1546,6 @@ header.top .pill{padding:6px 12px;border-radius:999px;font-variant-numeric:tabul
 .mkbar button.chip.acc{color:var(--acc-ink);border-color:color-mix(in srgb,var(--acc) 55%,transparent);background:var(--acc-bg)} .mkbar button.chip.acc .n{color:var(--acc-ink);background:color-mix(in srgb,var(--acc) 22%,transparent)}
 /* Every control eases between its states. :where() adds no weight, so any control with a transition of its own keeps it. */
 :where(button,a,summary,select,input,textarea){transition:color .16s ease,background-color .16s ease,border-color .16s ease,box-shadow .16s ease,opacity .16s ease}
-a.brand svg{transition:transform .2s cubic-bezier(.22,1,.36,1)} a.brand:hover svg{transform:scale(1.06)}
 /* The desk is drawn once, almost clear, under the opening mark while the mark holds still (from 3.4 s; the dissolve is at
    3.85 s). Its first paint used to land on the dissolve's first frame and hold it for about a quarter of a second. */
 @keyframes irPre{to{opacity:.01}}
