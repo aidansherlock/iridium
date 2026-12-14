@@ -62,7 +62,7 @@ const GENERIC = {
   all: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
 };
 const GO_KEY = {home: "h", opportunities: "o", markets: "m", research: "r", performance: "p", journal: "j", settings: "s", autopsy: "a"};   // G, then the page's letter
-const PAGES = {home: "Home", opportunities: "Opportunities", markets: "Markets", research: "Research", performance: "Performance", journal: "Journal", settings: "Settings", autopsy: "Execution Autopsy", record: "Track Record"};
+const PAGES = {home: "Home", opportunities: "Contracts", markets: "Markets", research: "Research", performance: "Performance", journal: "Journal", settings: "Settings", autopsy: "Execution Autopsy", record: "Track Record"};
 const LEAGUE_PAGES = new Set(["opportunities", "markets", "research"]);
 // Three places to go: the desk, the tracker and settings. Every page lives in one of the first two, one click away on the
 // strip under the top bar; each page keeps its own address, so an old bookmark still opens it.
@@ -77,7 +77,7 @@ function renderNav() {
   const name = k => { const g = GROUPS.find(g => g.key === k); return g ? g.short || g.label : PAGES[k]; };
   // the sidebar lists every page under its hub, so each is one click away
   const row = ([k, label]) => `<a class="item" href="${hrefTo(k)}" ${k === page ? 'aria-current="page"' : ""}${GO_KEY[k] ? ` title="${label} · G then ${GO_KEY[k].toUpperCase()}" aria-keyshortcuts="g ${GO_KEY[k]}"` : ""}>${ICON[k]}<span>${label}</span></a>`;
-  document.querySelector("nav.side .items").innerHTML = GROUPS.map(g => `<div class="navh">${g.short || g.label}</div>` + g.pages.map(row).join("")).join("") + `<div class="sep"></div>` + row(["settings", "Settings"]);
+  document.querySelector("nav.side .items").innerHTML = GROUPS.map(g => `<div class="navh">${g.short || g.label}</div>` + g.pages.map(row).join("")).join("") + `<div class="sep"></div>` + row(["settings", "Settings"]) + navToggle();
   document.getElementById("bottom-nav").innerHTML = MOBILE.map(k => k === "record" ? `<button type="button" class="rec" ${act("log.open", {environment: S.status?.environment || ""})} aria-label="Record a bet"><span class="ring">${ICON.record}</span><span>Record</span></button>`
     : `<a href="${hrefTo(k)}" ${here(k) ? 'aria-current="page"' : ""}>${ICON[k]}<span>${name(k)}</span></a>`).join("");
   // the strip of pages inside the group; a game's own research page has its back link and needs none
@@ -170,6 +170,11 @@ async function runScan() {
   scanState("Scan", false);
 }
 on("scan.run", runScan);
+// the sidebar opens to its labelled list and closes back to icons; the choice is kept in this browser
+const navWide = () => document.documentElement.dataset.nav === "wide";
+const navToggle = () => `<button type="button" class="navtog" ${act("nav.toggle")} aria-expanded="${navWide()}" title="${navWide() ? "Collapse" : "Expand"} the sidebar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg><span>${navWide() ? "Collapse" : "Expand"}</span></button>`;
+try { if (localStorage.getItem("iridium.nav") === "wide") document.documentElement.dataset.nav = "wide"; } catch (e) {}
+on("nav.toggle", () => { const w = !navWide(); if (w) document.documentElement.dataset.nav = "wide"; else delete document.documentElement.dataset.nav; try { localStorage.setItem("iridium.nav", w ? "wide" : "icons"); } catch (e) {} renderNav(); document.querySelector("nav.side .navtog")?.focus(); });
 
 // the top bar deepens its tint only once content has scrolled under it (at rest it is one lit surface with the page)
 (function scrolled() { let last = null; const f = () => { const on_ = window.scrollY > 6; if (on_ !== last) { last = on_; document.documentElement.classList.toggle("scrolled", on_); } }; window.addEventListener("scroll", f, {passive: true}); f(); })();

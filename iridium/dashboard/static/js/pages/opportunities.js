@@ -6,7 +6,7 @@
 // phones) with the same structure for every selection: summary, then Prices / Evidence / Risk / History.
 // Filters, the selection, the open section and the list's scroll position survive every selection change and re-render.
 // ============================================================================
-import {ELIG_WHY} from "../core.js";
+import {ELIG_WHY, evPct, stakeTxt, isDemo} from "../core.js";
 import {S, esc, act, pct, signed, pts, money, amer, fmtPt, mktLabel, when, clock, stamp, ageText, units, titleCase, crest, abbr, SPORT_NAMES, ELIG_LABEL, FAM, sigType, T, drawer, modal, closeBtn, closeDialogs, inLeague, evOf, noScan, leagueEmpty, demoBanner, degradedBanner, rescanBanner, on, emit, bookName, bookShort, myBooks, hrefTo, go, stateOf, degraded, toast, announce, prefs, setPref, copyBtn, ago, kellyX, maxBetPct, REASON_SHORT, setFocus as setFocusCore, ptsH, scopeOf, lastObserved} from "../core.js";
 import {minus, tzName} from "../core.js";
 import {api, boardUrl} from "../core.js";
@@ -22,9 +22,6 @@ try { const saved = JSON.parse(localStorage.getItem("iridium.opp") || "{}"); Obj
 const persist = () => { try { localStorage.setItem("iridium.opp", JSON.stringify({cols: O.cols, views: O.views})); } catch (e) {} };
 const isMobile = () => window.matchMedia("(max-width: 1023px)").matches;
 
-const isDemo = () => (S.status?.last_mode || S.status?.mode) === "demo";
-const evPct = x => x == null ? "N/A" : ((x >= 0 ? "+" : "") + (100 * x).toFixed(2) + "%");
-const stakeTxt = x => x == null ? "N/A" : money(x, x < 10 ? 2 : 0);
 const freshLine = p => { const c = p.current; if (!c) return ""; const o = c.offer, r = c.reference; const parts = [];
   if (o) parts.push(`offer ${o.status}` + (o.verified_age_min != null ? ` (verified ${ago(o.verified_age_min)}, limit ${Math.round(o.stale_after_min)} min)` : ""));
   if (r) parts.push(`reference ${r.status}` + (r.age_min != null ? ` (${ageText(r.age_min)} old)` : ""));
@@ -103,11 +100,10 @@ function portfolioCards() {
   const nPlan = (S.board?.picks || []).filter(p => actionable(p) && p.stake > 0).length;
   const ds = dataState();
   return `<div class="pstrip" role="group" aria-label="Portfolio and data status">
-    <div class="pc lead ${pf.remaining != null && pf.remaining <= 0 ? "warn" : ""}" title="The total exposure limit, less what is really at risk and what this board would add"><div class="k">Risk Headroom Left</div><div class="v">${money(pf.remaining ?? 0)}</div><div class="s">Of The ${money(pf.caps?.total ?? 0)} Cap</div></div>
-    <div class="pc" title="Money really at risk: the pending bets in your journal${pf.scopes?.paper?.n ? `. Paper orders (${money(pf.scopes.paper.total)}) are kept apart and use none of it` : ""}"><div class="k">Actual Logged Risk</div><div class="v">${money(pf.open ?? 0)}</div><div class="s">${pf.open_positions || 0} Pending Bet${pf.open_positions === 1 ? "" : "s"}</div></div>
-    <div class="pc" title="Not money at risk: the stakes this board suggests for the venue scope, added up, as if every one were taken"><div class="k">Simulated Board Plan</div><div class="v">${money(pf.planned ?? 0)}</div><div class="s">${nPlan} Contract${nPlan === 1 ? "" : "s"} In This Scope</div></div>
+    <div class="pc lead ${pf.remaining != null && pf.remaining <= 0 ? "warn" : ""}" title="The total exposure limit, less what is really at risk and what this board would add"><div class="k">Risk Headroom Left</div><div class="v">${money(pf.remaining ?? 0)}</div><div class="s">of the ${money(pf.caps?.total ?? 0)} cap</div></div>
+    <div class="pc" title="Money really at risk: the pending bets in your journal${pf.scopes?.paper?.n ? `. Paper orders (${money(pf.scopes.paper.total)}) are kept apart and use none of it` : ""}"><div class="k">Actual Logged Risk</div><div class="v">${money(pf.open ?? 0)}</div><div class="s">${pf.open_positions || 0} pending bet${pf.open_positions === 1 ? "" : "s"}</div></div>
+    <div class="pc" title="Not money at risk: the stakes this board suggests for the venue scope, added up, as if every one were taken"><div class="k">Simulated Board Plan</div><div class="v">${money(pf.planned ?? 0)}</div><div class="s">${nPlan} contract${nPlan === 1 ? "" : "s"} in this scope</div></div>
     <div class="pc"><div class="k">Bankroll</div><div class="v">${money(bank)}</div><div class="s">1u ${money(st.user?.unit_size)}</div></div>
-    <div class="pc ${ds[0]}"><div class="k">Last Scan</div><div class="v" style="font-size:var(--fs-14)">${esc(ds[1])}</div><div class="s">${S.scanErrors?.length ? `${S.scanErrors.length} Warning${S.scanErrors.length === 1 ? "" : "s"}` : (S.status?.last_scan ? esc(stamp(S.status.last_scan)) : "")}${ds[0] === "stale" || ds[0] === "warn" ? ` · <button class="btn link" style="padding:0" ${act("scan.run")}>Scan Now</button>` : ""}</div></div>
   </div>`;
 }
 function mobileStrip() {
@@ -152,10 +148,12 @@ function toolbar(all) {
     <div class="seg hide-m" role="group" aria-label="Table detail">${[["simple", "Simple", "Four columns: contract, best price, fair value, edge and stake"], ["pro", "Pro", "Every column: venue, size, quote age, status"]].map(([k, l, t]) => `<button type="button" aria-pressed="${simple() === (k === "simple")}" title="${t}" ${act("opp.mode", k)}>${l}</button>`).join("")}</div>
     <button id="newrank" class="chip acc" hidden ${act("opp.refresh")}>New Ranking Available · Refresh</button></div>`;
 }
+// Simple shows the scope tabs and the search; the two dropdowns and saved views join in Pro, or while one of them is filtering.
+const proOnly = () => simple() && !O.market && !O.venue ? "pro-only" : "";
 const secondaryFilters = venues => `<input type="search" placeholder="Search team, selection, venue" value="${esc(O.q)}" aria-label="Search" data-input="opp.q" style="min-width:200px">
-    <select aria-label="Market" data-change="opp.market"><option value="">All Markets</option>${["h2h", "spreads", "totals"].map(m => `<option value="${m}" ${O.market === m ? "selected" : ""}>${esc(mktLabel(S.league === "all" ? "" : S.league, m))}</option>`).join("")}</select>
-    <select aria-label="Venue" data-change="opp.venue"><option value="">All Venues</option>${venues.map(v => `<option value="${esc(v)}" ${O.venue === v ? "selected" : ""}>${esc(bookName(v))}</option>`).join("")}</select>
-    <div class="views" role="group" aria-label="Saved views">${O.views.map((v, i) => `<button class="chip outline" ${act("opp.view", i)}>${esc(v.name)}</button>`).join("")}<button class="btn link" ${act("opp.saveView")}>Save View</button></div>`;
+    <select class="${proOnly()}" aria-label="Market" data-change="opp.market"><option value="">All Markets</option>${["h2h", "spreads", "totals"].map(m => `<option value="${m}" ${O.market === m ? "selected" : ""}>${esc(mktLabel(S.league === "all" ? "" : S.league, m))}</option>`).join("")}</select>
+    <select class="${proOnly()}" aria-label="Venue" data-change="opp.venue"><option value="">All Venues</option>${venues.map(v => `<option value="${esc(v)}" ${O.venue === v ? "selected" : ""}>${esc(bookName(v))}</option>`).join("")}</select>
+    <div class="views ${proOnly()}" role="group" aria-label="Saved views">${O.views.map((v, i) => `<button class="chip outline" ${act("opp.view", i)}>${esc(v.name)}</button>`).join("")}<button class="btn link" ${act("opp.saveView")}>Save View</button></div>`;
 
 // ---- the list (full table, or the compact one beside the Lens) and the phone cards
 function table(ps, compact) {
@@ -282,7 +280,6 @@ on("opp.filters", () => { const all = (S.board?.picks || []).filter(p => inLeagu
 on("opp.saveView", () => { modal(`<div class="flex between"><h2 style="margin:0">Save This View</h2>${closeBtn()}</div><form class="form" data-submit="opp.saveViewSubmit"><label class="f" style="grid-column:1/-1">Name<input name="name" required autofocus placeholder="e.g. NFL totals at my books"></label><div style="grid-column:1/-1;display:flex;justify-content:flex-end;gap:10px"><button type="button" class="btn ghost" ${act("modal.close")}>Cancel</button><button class="btn">Save</button></div></form>`, "narrow", "Save view"); });
 on("opp.saveViewSubmit", d => { O.views = O.views.filter(v => v.name !== d.name).concat([{name: d.name, filter: O.filter, sort: O.sort, dir: O.dir, q: O.q, market: O.market, venue: O.venue, league: S.league}]).slice(-8); persist(); closeDialogs("modal"); toast(`View "${d.name}" saved.`); O.rendered = false; emit(); });
 export function applyView(v) { if (!v) return; Object.assign(O, {filter: v.filter, sort: v.sort, dir: v.dir, q: v.q || "", market: v.market || "", venue: v.venue || ""}); O.rendered = false; if (v.league && v.league !== S.league) { go("opportunities", [], {league: v.league === "all" ? null : v.league}); } else if (S.route.page !== "opportunities") go("opportunities"); else emit(); }
-export const savedViews = () => O.views;
 on("opp.view", i => applyView(O.views[i]));
 on("opp.refresh", () => { O.rendered = false; emit(); });
 on("reload", () => { location.reload(); });

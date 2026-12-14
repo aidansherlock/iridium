@@ -22,7 +22,7 @@ function venueHtml(v) {
   const sum = !v.fee_known ? `The venue's fee for this market is unknown, so no EV is shown. Iridium never assumes a fee is zero.`
     : v.turn === 0 ? `No level is worth buying after fees: the best ask is already at or past the no-vig price.`
     : `Positive after fees: the first ${n0(v.positive_size)} contracts, about ${money(v.positive_debit, 2)} all-in.` + (v.more_below ? ` Every level shown is positive; the book has ${v.total_levels - v.levels.length} more.` : "");
-  return `<div class="depthv">${head}<div class="tblwrap"><table class="tbl compact depth"><thead><tr><th>Ask</th><th>Size</th><th>Total Size</th><th>EV At This Price</th><th>EV If Filled To Here</th></tr></thead><tbody>${rows}</tbody></table></div><div class="small depth-sum">${esc(sum)}</div></div>`;
+  return `<div class="depthv">${head}<div class="tblwrap" tabindex="0" role="group" aria-label="Table"><table class="tbl compact depth"><thead><tr><th>Ask</th><th>Size</th><th>Total Size</th><th>EV At This Price</th><th>EV If Filled To Here</th></tr></thead><tbody>${rows}</tbody></table></div><div class="small depth-sum">${esc(sum)}</div></div>`;
 }
 const html = d => d.error ? `<div class="muted small">Depth could not be read: ${esc(d.error)}</div>`
   : (d.venues.map(venueHtml).join("") + `<div class="muted small" style="margin-top:6px">${esc(d.note)}</div>`);
