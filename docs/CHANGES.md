@@ -31,6 +31,8 @@ Two briefs from Aidan of 13 December 2026, one commit per section or feature.
 
 **Clarity redesign, areas 2 and 3: the shell and its navigation.** The sidebar has three areas: Desk (Contracts, Markets, Research), Record (Bets, Bankroll, Autopsy, Track Record) and Settings. The Record pages were Active Logged Bets, Bankroll & ROI and Trade History Autopsy; browser tab titles and the command menu use the same short names. Overview is off the sidebar and the phone strip; its address, the command menu and G then H still open it. Track Record has its own icon, so the plus sign means only "record a bet". The live demo draws its navigation from the same script, so it follows with no change to its page.
 
+**Clarity redesign, area 4: Contracts.** The data starts sooner: the first table row sits at 410 px at 1440 by 900 (it was 467) and the first phone card at 338 px (it was 432). The venue scope and the filters share one row on a wide screen; on a phone the scope is in the Filters sheet. In Simple, the Best Price cell now says how old the quote is in words ("stale, 1.3 h", or "age unknown", never a zero). The strip has three figures that fill its width; the suggested-stakes total moved into the table's caption, and is said only when there is one. The time of the scan is said once, by Last Scan in the top bar: the caption no longer repeats it, and the Synced note shows only when a re-read did not get through. Leagues with no games sit behind one More button. On a phone the scan line shows only when there is something to act on, and a card drops its status chip where the filter above already says it.
+
 **Tests.** `test_fill_receipt.py` (6), `test_demo_record_sample.py` (3), `test_record_publish.py` (5), and the landing pins in `test_landing_page.py`.
 
 ---
