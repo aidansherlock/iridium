@@ -221,7 +221,7 @@ export function renderOpportunities(root) {
   const evs = (S.events || []).filter(e => inLeague(e.event.sport));
   const ps = rows();
   const lensMode = O.open && !isMobile() && all.some(p => p.selection_key === O.open);
-  const list = lensMode ? `<div class="lens-layout" style="--lensw:${O.lensW}%"><div class="lens-list">${table(ps, true)}</div><div style="position:relative;min-width:0"><div class="lens-resize" role="separator" aria-orientation="vertical" aria-label="Resize the list" tabindex="0" title="Drag, or use the arrow keys"></div><div class="lens lit focus" id="lens" tabindex="-1" aria-label="Iridium Lens"></div></div></div>`
+  const list = lensMode ? `<div class="lens-layout" style="--lensw:${O.lensW}%"><div class="lens-list">${table(ps, true)}</div><div style="position:relative;min-width:0"><div class="lens-resize" role="separator" aria-orientation="vertical" aria-label="Resize the list" aria-valuenow="${Math.round(O.lensW)}" aria-valuemin="24" aria-valuemax="60" tabindex="0" title="Drag, or use the arrow keys"></div><div class="lens lit focus" id="lens" tabindex="-1" aria-label="Iridium Lens"></div></div></div>`
     : table(ps, false) + cards(ps, evs);
   root.innerHTML = slot("opp.top") + (isMobile() ? mobileStrip() + degradedBanner() : demoBanner() + rescanBanner() + portfolioCards()) + delayNote() + sincePanel() + tourStrip() + capNotice(all) + `<div class="opp-controls">${scopeBar()}${toolbar(all)}</div>` + (evs.length ? list : leagueEmpty());
   O.rendered = true;
@@ -331,7 +331,7 @@ on("opp.explain", async key => {
 // Lens panel size: drag the separator or use the arrow keys; remembered
 (function resize() {
   let drag = null;
-  const setW = w => { O.lensW = Math.max(24, Math.min(60, Math.round(w))); const lay = document.querySelector(".lens-layout"); if (lay) lay.style.setProperty("--lensw", O.lensW + "%"); };
+  const setW = w => { O.lensW = Math.max(24, Math.min(60, Math.round(w))); const lay = document.querySelector(".lens-layout"); if (lay) { lay.style.setProperty("--lensw", O.lensW + "%"); lay.querySelector(".lens-resize")?.setAttribute("aria-valuenow", O.lensW); } };
   document.addEventListener("pointerdown", e => { const h = e.target.closest && e.target.closest(".lens-resize"); if (!h) return; const lay = h.closest(".lens-layout"); drag = {lay, rect: lay.getBoundingClientRect()}; h.setPointerCapture && h.setPointerCapture(e.pointerId); e.preventDefault(); });
   document.addEventListener("pointermove", e => { if (!drag) return; setW(100 * (e.clientX - drag.rect.left) / drag.rect.width); });
   document.addEventListener("pointerup", () => { if (drag) { setPref("lensW", O.lensW); drag = null; } });

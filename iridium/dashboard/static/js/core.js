@@ -384,7 +384,7 @@ export function modal(html, cls = "", label = "Dialog") {
 }
 export function drawer(html, cls = "", label = "Details") {
   const side = !window.matchMedia("(max-width: 1023px)").matches;      // desktop: a panel beside the page. A phone: a blocking sheet over it.
-  return openDialog("drawer-root", `<aside class="drawer ${side ? "side " : ""}${esc(cls)}" role="dialog" aria-modal="${side ? "false" : "true"}">${html}</aside>`, cls, label, !side);
+  return openDialog("drawer-root", `<div class="drawer ${side ? "side " : ""}${esc(cls)}" role="dialog" aria-modal="${side ? "false" : "true"}">${html}</div>`, cls, label, !side);
 }
 export function closeDialogs(which = "all") {
   let n = 0;
@@ -519,7 +519,7 @@ export async function copyText(text, what = "Copied") {
   catch (e) { const ta = document.createElement("textarea"); ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); } catch (e2) {} ta.remove(); }
   toast(what); announce(what);
 }
-export const copyBtn = (text, label = "Copy", what = "Copied") => `<button type="button" class="copybtn" ${act("copy", {text, what})} aria-label="${esc(what)}">${esc(label)}</button>`;
+export const copyBtn = (text, label = "Copy", what = "Copied") => `<button type="button" class="copybtn" ${act("copy", {text, what})}>${esc(label)}</button>`;      // its name is the words on it; `what` is only what the toast says afterwards
 on("copy", a => copyText(a.text, a.what || "Copied"));
 /** Recent research (teams, games, players) for the command menu: the last eight distinct pages. */
 export function noteRecent(item) { const p = prefs(); const list = (p.recent || []).filter(x => x.href !== item.href); list.unshift({...item, at: Date.now()}); setPref("recent", list.slice(0, 8)); }

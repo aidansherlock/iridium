@@ -105,7 +105,9 @@ export function venueLadder(p, w, d = null) {
       ${open ? venueExplain(p, w, r) : ""}`;
   };
   const head = `<div class="lhead"><span class="c1">Venue</span><span class="c2">Price</span><span class="c3">Net EV</span><span class="c4">Edge</span><span class="c5">Fee</span><span class="c6">Verified</span><span class="c7">Size</span></div>`;
-  return `<div class="ladder">${head}${same.map((r, i) => row(r, i)).join("") || `<div class="muted small">No venue quotes this exact contract.</div>`}
+  const cut = same.findIndex(r => !(r.ev > 0)), at = cut < 0 ? same.length : cut;
+  const ref = same.length ? `<div class="lref" role="note">${esc(p.fair_source === "pinnacle" ? "Pinnacle" : "Reference")} no-vig ${pct(p.fair_prob)}${p.min_price_american != null ? " · break-even " + esc(minus(amerTxt(p.min_price_american))) : ""} · ${at ? "above this line the price beats it after fees" : "no venue beats it after fees"}</div>` : "";
+  return `<div class="ladder">${head}${same.slice(0, at).map((r, i) => row(r, i)).join("")}${ref}${same.slice(at).map((r, i) => row(r, i + at)).join("") || (same.length ? "" : `<div class="muted small">No venue quotes this exact contract.</div>`)}
     ${other.length ? `<div class="gh">Different Line Or Settlement Rule · Not Comparable</div>${other.map((r, i) => row(r, i, "other")).join("")}` : ""}
   </div>`;
 }
@@ -210,7 +212,7 @@ export function lensHead(p, opts = {}) {
       <h2>${esc(selText(p))} <span class="muted" style="font-weight:500;font-size:var(--fs-13)">${esc(mktLabel(p.event.sport, p.market))}</span></h2>
       <div class="muted small">${esc(p.event.away)} @ ${esc(p.event.home)} · ${esc(c.period === "full_game" ? "full game, overtime counts" : (c.period || "full game"))}${p.event.sport === "soccer" && p.market === "h2h" ? " · 1X2 (a draw loses)" : ""}</div></div>
       <div class="flex" style="gap:6px;flex:none;align-items:flex-start">${eligChip(p)}<span class="tier ${esc(p.tier)}" aria-label="Tier ${esc(p.tier)}">${esc(p.tier)}</span>${opts.mobile ? closeBtn("drawer") : `<button class="btn ghost sm" ${act("opp.lensOff")} aria-label="Close the detail panel">Close</button>`}</div></div>
-    <div class="ltabs" role="tablist" aria-label="Detail sections">${TABS.map(([k, l]) => `<button type="button" role="tab" aria-selected="${L.tab === k}" tabindex="${L.tab === k ? 0 : -1}" ${act("lens.tab", k)}>${l}</button>`).join("")}<span class="grow"></span><span class="ltools">${copyBtn(copyPriceText(p), "Copy Order Details", "Order details copied")}${copyBtn(summaryText(p), "Copy Summary", "Summary copied")}<button type="button" class="copybtn" ${act("dock.pin", {type: "opp", key: p.selection_key, label: selText(p), sub: `${p.event.away} @ ${p.event.home}`})}>＋ Compare</button></span></div></div>`;
+    <div class="ltabs"><div role="tablist" aria-label="Detail sections" style="display:contents">${TABS.map(([k, l]) => `<button type="button" role="tab" aria-selected="${L.tab === k}" tabindex="${L.tab === k ? 0 : -1}" ${act("lens.tab", k)}>${l}</button>`).join("")}</div><span class="grow"></span><span class="ltools">${copyBtn(copyPriceText(p), "Copy Order Details", "Order details copied")}${copyBtn(summaryText(p), "Copy Summary", "Summary copied")}<button type="button" class="copybtn" ${act("dock.pin", {type: "opp", key: p.selection_key, label: selText(p), sub: `${p.event.away} @ ${p.event.home}`})}>＋ Compare</button></span></div></div>`;
 }
 export function lensSummary(p) {
   const v = p.best_venue; const pf = p.portfolio || {}; const cur = p.current; const o = cur?.offer;
