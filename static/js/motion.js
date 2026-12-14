@@ -68,7 +68,6 @@ document.addEventListener("click", e => {
   else for (const d of ambient) { d.updatePlaybackRate(7); setTimeout(() => { try { d.updatePlaybackRate(1); } catch (err) {} }, 800); }   // without WebGL the drifting layers hurry instead
 }, true);
 /** Where the light's current is, in seconds at its own pace (null without the canvas). For the checks in docs/qa/motion. */
-export const lightClock = () => (flow ? flow.clock : null);
 /** `ready` defaults to already settled. The still light is CSS, so it is on screen before any script. The canvas is built on the
  *  next frame: creating the graphics context can take a moment, and that must not sit in front of the first paint. It then fades
  *  in over the still picture, already moving, including during the reveal. Waiting until the reveal had left left a black plate up
@@ -175,7 +174,6 @@ function queueEdges() { if (!edgesQueued) { edgesQueued = true; requestAnimation
 // The outgoing page fades where it stands, then the destination arrives. A click made in the middle takes over at once: whatever
 // the address says when the fade is done is what lands, so rapid clicks end on the last one.
 let phase = "idle", fades = [], pending = null, timer = 0;
-export const handoffIdle = () => phase === "idle";
 function settle() {
   clearTimeout(timer);
   for (const f of fades) f.cancel();

@@ -95,7 +95,7 @@ function ouRow(b, r) {
   const best = r.best_over || r.best_under ? `<span class="small">Best fresh price: ${r.best_over ? `Over ${am(r.best_over.american)} ${esc(r.best_over.name)}` : "no fresh Over"} · ${r.best_under ? `Under ${am(r.best_under.american)} ${esc(r.best_under.name)}` : "no fresh Under"}</span>`
     : `<span class="muted small">${esc(r.line_note || "No fresh price at this line, so no Best Price is marked.")}</span>`;
   return `<div class="pbrow" data-kind="ou"><div class="pbh"><b>${esc(r.player)}</b> <span class="muted">${esc(r.stat_label)} · line ${r.line ?? "N/A"}${r.line_current ? "" : " (most-quoted line; no current line)"}</span>${historyBtn(b.event_id, r)}</div>
-    ${hitLine(r)}<div class="tblwrap"><table class="tbl compact pbt"><thead><tr><th>Book</th><th>Over</th><th>Under</th></tr></thead><tbody>${rows}</tbody></table></div>
+    ${hitLine(r)}<div class="tblwrap" tabindex="0" role="group" aria-label="Table"><table class="tbl compact pbt"><thead><tr><th>Book</th><th>Over</th><th>Under</th></tr></thead><tbody>${rows}</tbody></table></div>
     ${best}${fairLine(r, "Over", "Under", b.pricing)}${r.alts.length ? `<div class="muted small">Other lines quoted: ${r.alts.map(a => `${a.line} (${a.books} book${a.books === 1 ? "" : "s"})`).join(", ")}</div>` : ""}${histSlot(r)}</div>`;
 }
 function ynRow(b, r) {
@@ -110,13 +110,13 @@ function ynRow(b, r) {
   const model = (r.model || []).map(m => `<div class="pbmodel small" data-model>${esc(m.venue)} Yes ${am(m.american)} · fair ${pc(m.fair)} <span class="muted">(${esc(m.source)})</span> · edge ${m.edge_pts == null ? "not shown: fee unknown" : `${m.edge_pts >= 0 ? "+" : ""}${m.edge_pts.toFixed(1)} pts after fee`} · price updated ${esc(hms(m.updated))} <span class="muted">· indicative price: display only, no stake</span></div>`).join("");
   const field = r.field.length ? `<div class="muted small">Field also lists: ${[...new Set(r.field.map(f => f.name))].map(esc).join(", ")} (not a player; counted when the vig is removed across the field)</div>` : "";
   return `<div class="pbrow" data-kind="yn"><div class="pbh"><b>${esc(r.player)}</b> <span class="muted">${esc(r.stat_label)}${r.threshold > 1 ? ` · ${r.threshold}+` : ""}${r.entity === "team" ? " · team entry, not a player" : ""}</span>${historyBtn(b.event_id, r)}</div>
-    ${r.entity === "player" ? hitLine(r) : ""}<div class="tblwrap"><table class="tbl compact pbt"><thead><tr><th>Book Or Venue</th><th>Yes</th><th>No</th><th>How It Settles</th></tr></thead><tbody>${rows}</tbody></table></div>
+    ${r.entity === "player" ? hitLine(r) : ""}<div class="tblwrap" tabindex="0" role="group" aria-label="Table"><table class="tbl compact pbt"><thead><tr><th>Book Or Venue</th><th>Yes</th><th>No</th><th>How It Settles</th></tr></thead><tbody>${rows}</tbody></table></div>
     ${fairLine(r, "Yes", "No", b.pricing)}${model}${field}${histSlot(r)}</div>`;
 }
 const GRADE_CLS = {win: "good", loss: "bad", push: "", void: "", fair_price: "warn", pending: "warn"};
 function gradesHtml(b) {
   if (!b.grades.length) return `<div class="muted small" data-part="grades-empty">Nothing is graded yet. After the game each prop is graded from official statistics by the venue's own rule${b.grading?.note ? `: ${esc(b.grading.note)}` : "."}</div>`;
-  return `<div class="tblwrap"><table class="tbl compact pbt"><thead><tr><th>Player</th><th>Proposition</th><th>Venue</th><th>Result</th><th>Value</th><th>Rule</th><th>Note</th></tr></thead><tbody>
+  return `<div class="tblwrap" tabindex="0" role="group" aria-label="Table"><table class="tbl compact pbt"><thead><tr><th>Player</th><th>Proposition</th><th>Venue</th><th>Result</th><th>Value</th><th>Rule</th><th>Note</th></tr></thead><tbody>
     ${b.grades.map(g => `<tr data-grade="${esc(g.grade)}"><td>${esc(g.player)}</td><td>${esc(g.stat)} ${esc(g.op)} ${g.k}</td><td>${esc(g.venue)}${g.contract_id ? ` <span class="muted small">${esc(g.contract_id)}</span>` : ""}</td>
       <td><span class="chip ${GRADE_CLS[g.grade] || ""}">${esc(g.grade === "fair_price" ? "fair price" : g.grade)}</span></td>
       <td>${g.graded_value == null ? "N/A" : esc(g.graded_value)}${g.source ? ` <span class="muted small">${esc(g.source)} v${esc(g.value_version ?? "?")}${g.versions > 1 ? ` of ${g.versions}` : ""}</span>` : ""}</td>

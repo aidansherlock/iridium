@@ -7,7 +7,7 @@
 // Every number comes from the board payload or from the pricing engine (/api/whatif); nothing is estimated here.
 // ============================================================================
 import {C, S, esc, act, pct, pts, money, amer, fmtPt, mktLabel, when, stamp, stampFull, lastObserved, ageText, units, titleCase, SPORT_NAMES, ELIG_LABEL, REASON_TEXT, FAM, sigType, T, api, latest, isStale, evOf, hrefTo, stateOf, scopeOf, degraded, bookName, myBooks, copyBtn, closeBtn, on, ago, kellyX, maxBetPct, prefs, setPref, dlong, ptsH, post, del, toast, undoable, copyText, roveTabs} from "./core.js";
-import {minus, tzName} from "./core.js";
+import {minus, tzName, evPct, stakeTxt} from "./core.js";
 import {slot} from "./slots.js";
 import {oddsChart, initTimelines} from "./charts.js";
 
@@ -15,8 +15,6 @@ export const L = {key: null, data: {}, openVenue: null, opts: {}, tab: ["prices"
 export const TABS = [["prices", "Prices"], ["evidence", "Evidence"], ["risk", "Risk"], ["history", "History"]];
 on("lens.venue", v => { L.openVenue = L.openVenue === v ? null : v; refreshLens(L.opts, "body"); });
 on("lens.tab", t => { if (L.tab === t) return; L.tab = t; setPref("lensTab", t); refreshLens(L.opts, "body"); const b = document.querySelector(`#lens .ltabs [data-arg='${JSON.stringify(t).replace(/'/g, "&#39;")}']`); if (b) b.focus({preventScroll: true}); });
-const evPct = x => x == null ? "N/A" : ((x >= 0 ? "+" : "") + (100 * x).toFixed(2) + "%");
-const stakeTxt = x => x == null ? "N/A" : money(x, x < 10 ? 2 : 0);
 const cents = c => c == null ? "N/A" : (100 * c).toFixed(1) + "¢";
 export const selText = p => `${p.side}${fmtPt(p.market, p.point)}`;
 export const playable = p => scopeOf(p) === "playable";

@@ -155,7 +155,9 @@ export const titleCase = s => String(s || "").replace(/\b([a-z])/g, c => c.toUpp
 export const amerNum = dec => dec >= 2 ? Math.round((dec - 1) * 100) : Math.round(-100 / (dec - 1));
 export const amer = dec => (!dec || dec <= 1) ? "N/A" : fmtAm(amerNum(dec));
 export const fmtAm = a => a == null ? "N/A" : (a > 0 ? "+" + a : String(a));
-export const amerToDec = a => { a = Number(a); if (!a) return null; return a > 0 ? 1 + a / 100 : 1 + 100 / Math.abs(a); };
+export const evPct = x => x == null ? "N/A" : ((x >= 0 ? "+" : "") + (100 * x).toFixed(2) + "%");
+export const stakeTxt = x => x == null ? "N/A" : money(x, x < 10 ? 2 : 0);
+export const isDemo = () => (S.status?.last_mode || S.status?.mode) === "demo";
 export const fmtLine = (m, p) => p == null || m === "h2h" ? "" : (m === "spreads" ? (p > 0 ? "+" + p : String(p)) : String(p));
 export const fmtPt = (m, p) => { const l = fmtLine(m, p); return l ? " " + l : ""; };
 export const mktLabel = (sport, m) => (MARKET_LABEL_SPORT[sport] || {})[m] || MARKET_LABEL[m] || m;

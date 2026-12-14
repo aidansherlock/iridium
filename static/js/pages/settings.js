@@ -25,7 +25,7 @@ export function renderSettings(root) {
   const dir = (S.books?.directory || []).filter(b => !RETIRED.includes(b.key) || mine.has(b.key));
   const scopes = (S.board?.available_scopes || []).length ? S.board.available_scopes : SCOPES.map(([key, label]) => ({key, label}));
   const scope = prefs().boardScope || S.board?.scope || "";
-  const sub = t => `<div class="muted small" style="text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">${t}</div>`;
+  const sub = t => `<div class="muted small" style="margin-bottom:8px">${t}</div>`;
   const pctIn = (name, label, dflt) => `<label class="f">${label}<input name="${name}" type="number" inputmode="numeric" min="1" max="100" step="1" value="${Math.round(100 * (u[name] ?? dflt))}" required></label>`;
   root.innerHTML = `<form id="setform" data-submit="st.savePage" novalidate>
   <div class="sgrid" style="align-items:start">
@@ -69,11 +69,11 @@ export function renderSettings(root) {
         <div><span>Push Alerts</span><b><label class="switch"><input type="checkbox" data-change="st.alert" ${saved.alert ? "checked" : ""}>After Each Scan</label> <button class="btn link" ${act("st.alertTest")}>Test</button><span class="muted small" id="alert-out"></span></b></div>
         <div><span>Watch Alerts</span><b><label class="switch"><input type="checkbox" data-change="st.notifyWatches" ${u.notify_watches === false ? "" : "checked"}>When A Watch Triggers</label> <small>${st.watches_active || 0} active</small></b></div>
         <div><span>AI Explanations</span><b>${st.analyst_external ? `<span class="chip warn">External</span> <small>Evidence packet sent to api.anthropic.com · never your stake or bankroll</small>` : `<span class="chip good">Local</span> <small>Nothing leaves this machine</small>`}</b></div></div>
-      <div class="muted small" style="margin:12px 0 6px;text-transform:uppercase;letter-spacing:.6px;font-size:var(--fs-11)">Leagues To Scan</div>
+      <div class="muted small" style="margin:12px 0 6px;letter-spacing:.6px;font-size:var(--fs-11)">Leagues To Scan</div>
       <div class="scanbox">${leagueChecks(PRIMARY, on_)}</div>
       <details class="sdet" ${SPORTS.some(s => !PRIMARY.includes(s) && on_.has(s)) ? "open" : ""}><summary>Secondary Leagues (Advanced)</summary><div class="small muted" style="margin:6px 0">Thinner markets. Each league you add costs credits on every scan.</div><div class="scanbox">${leagueChecks(SPORTS.filter(s => !PRIMARY.includes(s)), on_)}</div></details>
       <div class="flex" style="margin-top:10px"><button class="btn ghost sm" ${act("st.all", true)}>All</button><button class="btn ghost sm" ${act("st.all", false)}>None</button></div>
-      <div class="muted small" style="margin:14px 0 6px;text-transform:uppercase;letter-spacing:.6px;font-size:var(--fs-11)">Alerts</div>
+      <div class="muted small" style="margin:14px 0 6px;letter-spacing:.6px;font-size:var(--fs-11)">Alerts</div>
       <div class="small muted" style="margin-bottom:8px">A selection alerts once when it becomes eligible with a Pinnacle movement score of 75 or more and a net edge at or above your minimum. Alerts go to your own Discord channel or ntfy topic and nowhere else. Treat both addresses like passwords.</div>
       <div style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
         <label class="f">Discord Webhook URL<input id="al-discord" type="password" autocomplete="off" spellcheck="false" placeholder="https://discord.com/api/webhooks/..." value="${esc(u.discord_webhook || "")}"></label>
@@ -252,19 +252,19 @@ export function openSetup() {
   const firstRun = !u.setup_done;
   const preset = presetOf(setupBooks) || (firstRun ? DEFAULT_PRESET : "custom");
   const feed = slot("setup.feed", u);
-  const label = t => `<div class="muted small" style="text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">${t}</div>`;
+  const label = t => `<div class="muted small" style="margin-bottom:8px">${t}</div>`;
   // never a trap: the dialog always has its close button, and a first visit can go straight to the board with the defaults
-  modal(`<div class="flex between"><h2 style="margin:0">${firstRun ? "Welcome To Iridium" : "Settings"}</h2>${closeBtn()}</div>
+  modal(`<div class="flex between"><h2 style="margin:0">${firstRun ? "Welcome to Iridium" : "Settings"}</h2>${closeBtn()}</div>
     ${slot("setup.top", u)}
     <form data-submit="st.saveSetup" class="form setup-form" style="margin-top:14px">
       <div style="grid-column:1/-1">${label("1 · Where Do You Trade?")}
-        <div class="bookpick" role="radiogroup" aria-label="Venues counted toward the plan">${PRESETS.map(([k, l]) => `<label class="check"><input type="radio" name="venue_preset" value="${k}" data-change="st.preset" ${preset === k ? "checked" : ""}>${esc(l)}</label>`).join("")}</div>
+        <div class="vlist one" role="radiogroup" aria-label="Venues counted toward the plan">${PRESETS.map(([k, l]) => `<label class="vrow"><input type="radio" name="venue_preset" value="${k}" data-change="st.preset" ${preset === k ? "checked" : ""}><span>${esc(l)}</span></label>`).join("")}</div>
 </div>
       <div style="grid-column:1/-1">${label("2 · Bankroll")}<label class="f">Bankroll ($)<input name="bankroll" type="number" min="1" step="1" value="${u.bankroll ?? 1000}" required data-input="st.bankroll" autofocus></label>
         <div class="flex" style="gap:8px;margin-top:8px" role="group" aria-label="Quick bankroll">${[250, 1000, 5000].map(v => `<button type="button" class="chipbtn" ${act("st.bankFill", v)}>${money(v)}</button>`).join("")}</div></div>
       <div style="grid-column:1/-1">${label("3 · Data Source")}
         <div class="small">${S.status?.live_possible ? "An Odds API key is saved: scans use live prices." : "Explore the built-in demo snapshot. It costs nothing and needs no account."}</div>
-        ${feed ? `<details class="sdet"><summary>Paste The Odds API Key</summary><div style="margin-top:8px">${feed}</div></details>` : ""}</div>
+        ${feed ? `<details class="sdet"><summary>Paste the Odds API Key</summary><div style="margin-top:8px">${feed}</div></details>` : ""}</div>
       <details class="sdet setup-advanced" style="grid-column:1/-1" ${firstRun ? "" : "open"}><summary>Advanced Risk &amp; Book Rules</summary><div class="form">
         <label class="f" style="grid-column:1/-1">Name <span style="text-transform:none;letter-spacing:0">(optional)</span><input name="display_name" maxlength="40" value="${esc(u.display_name || "")}" autocomplete="off"></label>
         <label class="f">Unit: One Normal Bet ($)<input name="unit_size" type="number" min="0.5" step="0.5" value="${u.unit_size ?? 10}" required data-input="st.unitTouched"></label>
@@ -274,14 +274,14 @@ export function openSetup() {
         <label class="f">Per Team (% Of Bankroll)<input name="max_team_exposure_pct" type="number" min="1" max="100" step="1" value="${Math.round(100 * (u.max_team_exposure_pct ?? 0.05))}"></label>
         <label class="f">Per Venue (% Of Bankroll)<input name="max_venue_exposure_pct" type="number" min="1" max="100" step="1" value="${Math.round(100 * (u.max_venue_exposure_pct ?? 0.5))}"></label>
         ${slot("setup.sizing", u)}
-        <div style="grid-column:1/-1"><div class="muted small" style="text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">My Books <span style="text-transform:none;letter-spacing:0">(used with Custom Selection; none selected = the US venues)</span></div>
-          <div class="bookpick" id="bookpick">${dir.slice(0, 17).map(b => `<label class="check"><input type="checkbox" data-change="st.book" data-arg="${esc(JSON.stringify(b.key))}" ${setupBooks.has(b.key) ? "checked" : ""}>${esc(b.name)}</label>`).join("")}${[...setupBooks].filter(k => !dir.slice(0, 17).some(b => b.key === k)).map(k => `<label class="check"><input type="checkbox" data-change="st.book" data-arg="${esc(JSON.stringify(k))}" checked>${esc(bookName(k))}</label>`).join("")}</div>
+        <div style="grid-column:1/-1"><div class="muted small" style="margin-bottom:8px">My Books <span style="text-transform:none;letter-spacing:0">(used with Custom Selection; none selected = the US venues)</span></div>
+          <div class="vlist" id="bookpick">${dir.slice(0, 17).map(b => `<label class="vrow"><input type="checkbox" data-change="st.book" data-arg="${esc(JSON.stringify(b.key))}" ${setupBooks.has(b.key) ? "checked" : ""}><span>${esc(b.name)}</span></label>`).join("")}${[...setupBooks].filter(k => !dir.slice(0, 17).some(b => b.key === k)).map(k => `<label class="vrow"><input type="checkbox" data-change="st.book" data-arg="${esc(JSON.stringify(k))}" checked><span>${esc(bookName(k))}</span></label>`).join("")}</div>
           <div class="flex" style="margin-top:10px"><select id="bookmore" aria-label="Add another book"><option value="">Add Another Book</option>${dir.slice(17).map(b => `<option value="${esc(b.key)}">${esc(b.name)}</option>`).join("")}</select><button type="button" class="btn ghost sm" ${act("st.addBook")}>Add</button></div></div>
         ${slot("setup.more", u)}
         <label class="switch" style="grid-column:1/-1"><input type="checkbox" name="beginner_mode" ${u.beginner_mode !== false ? "checked" : ""}>Show "?" definitions next to metric names</label>
       </div></details>
-      <div class="setup-actions" style="grid-column:1/-1">${firstRun ? `<button type="button" class="btn ghost" ${act("st.exploreDefaults")}>Explore Desk With US Defaults</button>` : `<button type="button" class="btn ghost" ${act("modal.close")}>Cancel</button>`}<button class="btn">${firstRun ? "Save &amp; Open Opportunities" : "Save"}</button></div>
-    </form>`, "narrow", firstRun ? "Welcome To Iridium" : "Settings");
+      <div class="setup-actions" style="grid-column:1/-1">${firstRun ? `<button type="button" class="btn ghost" ${act("st.exploreDefaults")}>Explore Desk With US Defaults</button>` : `<button type="button" class="btn ghost" ${act("modal.close")}>Cancel</button>`}<button class="btn">${firstRun ? "Save &amp; Open Contracts" : "Save"}</button></div>
+    </form>`, "narrow", firstRun ? "Welcome to Iridium" : "Settings");
 }
 const customPreset = () => { const r = document.querySelector('input[name="venue_preset"][value="custom"]'); if (r) r.checked = true; const d = document.querySelector(".setup-advanced"); if (d) d.open = true; };
 on("st.preset", (a, el) => { if (el.value === "custom") customPreset(); });
@@ -296,7 +296,7 @@ on("settings.open", () => openSetup());
 on("st.bankroll", (a, el) => { const un = el.form.unit_size; if (!un.dataset.touched) un.value = Math.max(1, Math.round(el.value / 100)); });
 on("st.unitTouched", (a, el) => { el.dataset.touched = 1; });
 on("st.book", (k, el) => { if (el.checked) setupBooks.add(k); else setupBooks.delete(k); customPreset(); });
-on("st.addBook", () => { const s = document.getElementById("bookmore"); const k = s.value; if (!k) return; customPreset(); if (!setupBooks.has(k)) { setupBooks.add(k); document.getElementById("bookpick").insertAdjacentHTML("beforeend", `<label class="check"><input type="checkbox" data-change="st.book" data-arg="${esc(JSON.stringify(k))}" checked>${esc(bookName(k))}</label>`); } s.value = ""; });
+on("st.addBook", () => { const s = document.getElementById("bookmore"); const k = s.value; if (!k) return; customPreset(); if (!setupBooks.has(k)) { setupBooks.add(k); document.getElementById("bookpick").insertAdjacentHTML("beforeend", `<label class="vrow"><input type="checkbox" data-change="st.book" data-arg="${esc(JSON.stringify(k))}" checked><span>${esc(bookName(k))}</span></label>`); } s.value = ""; });
 on("st.saveSetup", async d => {
   const body = {bankroll: +d.bankroll, unit_size: +d.unit_size, monthly_goal: +d.monthly_goal, max_exposure_pct: (+d.max_exposure_pct || 15) / 100, max_event_exposure_pct: (+d.max_event_exposure_pct || 5) / 100,
     max_team_exposure_pct: (+d.max_team_exposure_pct || 5) / 100, max_venue_exposure_pct: (+d.max_venue_exposure_pct || 50) / 100, my_books: (d.venue_preset && d.venue_preset !== "custom" ? presetBooks(d.venue_preset) : [...setupBooks]), beginner_mode: d.beginner_mode === "on", setup_done: true, display_name: (d.display_name || "").trim()};
