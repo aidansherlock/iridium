@@ -174,7 +174,9 @@ on("scan.run", runScan);
 const navWide = () => document.documentElement.dataset.nav === "wide";
 const navToggle = () => `<button type="button" class="navtog" ${act("nav.toggle")} aria-expanded="${navWide()}" title="${navWide() ? "Collapse" : "Expand"} the sidebar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg><span>${navWide() ? "Collapse" : "Expand"}</span></button>`;
 try { if (localStorage.getItem("iridium.nav") === "wide") document.documentElement.dataset.nav = "wide"; } catch (e) {}
-on("nav.toggle", () => { const w = !navWide(); if (w) document.documentElement.dataset.nav = "wide"; else delete document.documentElement.dataset.nav; try { localStorage.setItem("iridium.nav", w ? "wide" : "icons"); } catch (e) {} renderNav(); document.querySelector("nav.side .navtog")?.focus(); });
+on("nav.toggle", () => { const w = !navWide(); if (w) document.documentElement.dataset.nav = "wide"; else delete document.documentElement.dataset.nav; try { localStorage.setItem("iridium.nav", w ? "wide" : "icons"); } catch (e) {}
+  // the button is updated where it stands, so the sidebar's own elements can travel between the two widths
+  const b = document.querySelector("nav.side .navtog"); if (b) { b.setAttribute("aria-expanded", w); b.title = (w ? "Collapse" : "Expand") + " the sidebar"; b.querySelector("span").textContent = w ? "Collapse" : "Expand"; } });
 
 // the top bar deepens its tint only once content has scrolled under it (at rest it is one lit surface with the page)
 (function scrolled() { let last = null; const f = () => { const on_ = window.scrollY > 6; if (on_ !== last) { last = on_; document.documentElement.classList.toggle("scrolled", on_); } }; window.addEventListener("scroll", f, {passive: true}); f(); })();

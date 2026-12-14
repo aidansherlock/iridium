@@ -1624,16 +1624,21 @@ header.top:has(.selchip) .topbtn{min-width:0} .topbtn kbd{white-space:nowrap}   
    the button at the foot opens the labelled list and closes it again. The choice is kept in this browser. */
 @media (min-width:1024px){
   html:not([data-nav="wide"]){--nav-w:4.5rem}
-  html:not([data-nav="wide"]) nav.side .items{align-items:center;gap:4px}
-  html:not([data-nav="wide"]) nav.side a.item,html:not([data-nav="wide"]) nav.side .navtog{justify-content:center;padding:0;width:44px;min-height:44px}
-  html:not([data-nav="wide"]) nav.side a.item span,html:not([data-nav="wide"]) nav.side .navtog span,html:not([data-nav="wide"]) nav.side .brand .bw{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  html:not([data-nav="wide"]) nav.side .items{gap:4px}
+  html:not([data-nav="wide"]) nav.side a.item,html:not([data-nav="wide"]) nav.side .navtog{gap:0;padding:0 12px;min-height:44px}
+  html:not([data-nav="wide"]) nav.side a.item span,html:not([data-nav="wide"]) nav.side .navtog span,html:not([data-nav="wide"]) nav.side .brand .bw{max-width:0;opacity:0}
   html:not([data-nav="wide"]) nav.side a.item svg,html:not([data-nav="wide"]) nav.side .navtog svg{width:24px;height:24px}
-  html:not([data-nav="wide"]) nav.side .navh{height:1px;width:28px;margin:8px 0;padding:0;overflow:hidden;color:transparent;background:var(--line)} html:not([data-nav="wide"]) nav.side .navh:first-child{display:none}
-  html:not([data-nav="wide"]) nav.side .sep{width:28px;margin:8px 0}
+  html:not([data-nav="wide"]) nav.side .navh{height:1px;width:28px;margin:8px 10px;padding:0;overflow:hidden;color:transparent;background:var(--line)} html:not([data-nav="wide"]) nav.side .navh:first-child{display:none}
+  html:not([data-nav="wide"]) nav.side .sep{width:28px;margin:8px 10px}
   html:not([data-nav="wide"]) nav.side .brand{justify-content:center;padding:6px 0 10px}
   nav.side .navtog{display:flex;align-items:center;gap:10px;min-height:36px;padding:0 10px;margin-top:auto;border:0;background:none;color:var(--t3);font:inherit;font-size:var(--fs-13);border-radius:var(--r1);cursor:pointer;text-align:left}
   nav.side .navtog:hover{color:var(--t1);background:var(--bg2)} nav.side .navtog:focus-visible{outline:1.5px solid var(--volt);outline-offset:2px}
-  nav.side .navtog svg{width:18px;height:18px;flex:none;transition:transform .2s} html[data-nav="wide"] nav.side .navtog svg{transform:rotate(180deg)}
+  /* opening and closing is one movement: the column, the icons and the labels all travel together (the page's reduced-motion rule stills it) */
+  .app{transition:grid-template-columns .28s cubic-bezier(.3,.7,.2,1)}
+  nav.side a.item span,nav.side .navtog span,nav.side .brand .bw{max-width:12rem;overflow:hidden;white-space:nowrap;transition:max-width .28s ease,opacity .2s ease}
+  nav.side a.item,nav.side .navtog{transition:background var(--fast),color var(--fast),transform .1s ease-out,padding .28s ease,gap .28s ease,min-height .28s ease}
+  nav.side a.item svg{transition:width .28s ease,height .28s ease}
+  nav.side .navtog svg{width:18px;height:18px;flex:none;transition:width .28s ease,height .28s ease,transform .28s ease} html[data-nav="wide"] nav.side .navtog svg{transform:rotate(180deg)}
 }
 /* The intro's aura is no longer one disc: two softer clouds ride inside it, off centre, and each swells and turns on its own clock,
    so the light shifts while the mark draws. They fade with the aura, which still times the intro. Still mode shows none of it moving. */
