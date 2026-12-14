@@ -1499,7 +1499,7 @@ table[aria-label="Opportunities"].desk td.num.pos[data-cell]>b,table[aria-label=
 *{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--volt) 62%,var(--bg2)) transparent}
 
 /* Settings form on a touch screen: every field is a full 44px target. */
-@media (pointer:coarse){ #setform input:not([type=checkbox]):not([type=radio]),#setform select{min-height:44px} }
+@media (pointer:coarse){ #setform input:not([type=checkbox]):not([type=radio]),#setform select{min-height:44px} #page:has(#setform) input:not([type=checkbox]):not([type=radio]),#page:has(#setform) select,#page:has(#setform) textarea{font-size:var(--fs-16)} }   /* and 16 px in every Settings field, so a phone does not zoom when one is tapped */
 /* Sentences inside the Settings form stay sentences: the card's title case is for its labels. */
 #setform .nunote,#setform label.switch{text-transform:none}
 
