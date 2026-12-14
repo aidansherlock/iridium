@@ -49,6 +49,7 @@ const ICON = {
   journal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>',
   settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
   autopsy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>',
+  ledger: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg>',   // Track Record: a checked record, so the plus sign means only "record a bet"
   more: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>',
 };
 const SPORT_ICON = {mlb: "baseball", nfl: "football", ncaaf: "football", soccer: "soccer", wnba: "basketball", nba: "basketball", nhl: "hockey", ncaamb: "basketball", tennis: "tennis"};
@@ -62,12 +63,14 @@ const GENERIC = {
   all: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
 };
 const GO_KEY = {home: "h", opportunities: "o", markets: "m", research: "r", performance: "p", journal: "j", settings: "s", autopsy: "a"};   // G, then the page's letter
-const PAGES = {home: "Home", opportunities: "Contracts", markets: "Markets", research: "Research", performance: "Performance", journal: "Journal", settings: "Settings", autopsy: "Execution Autopsy", record: "Track Record"};
+const PAGES = {home: "Overview", opportunities: "Contracts", markets: "Markets", research: "Research", performance: "Bankroll", journal: "Bets", settings: "Settings", autopsy: "Autopsy", record: "Track Record"};
 const LEAGUE_PAGES = new Set(["opportunities", "markets", "research"]);
-// Three places to go: the desk, the tracker and settings. Every page lives in one of the first two, one click away on the
-// strip under the top bar; each page keeps its own address, so an old bookmark still opens it.
-const GROUPS = [{key: "opportunities", label: "Market Desk", pages: [["opportunities", "Contracts"], ["markets", "Markets"], ["research", "Research"], ["home", "Overview"]]},
-  {key: "journal", label: "Tracker & Audit", short: "Tracker", pages: [["journal", "Active Logged Bets"], ["performance", "Bankroll & ROI"], ["autopsy", "Trade History Autopsy"], ["record", "Track Record"]]}];
+// Three places to go: the desk, the record and settings. Every page lives in one of the first two, one click away on the
+// strip under the top bar; each page keeps its own address, so an old bookmark still opens it. A page marked true is in
+// its hub but off the lists: Overview still opens from its address, the command menu and G then H.
+const GROUPS = [{key: "opportunities", label: "Market Desk", nav: "Desk", pages: [["opportunities", "Contracts"], ["markets", "Markets"], ["research", "Research"], ["home", "Overview", true]]},
+  {key: "journal", label: "Record", short: "Tracker", pages: [["journal", "Bets"], ["performance", "Bankroll"], ["autopsy", "Autopsy"], ["record", "Track Record"]]}];
+const listed = g => g.pages.filter(p => !p[2]);
 const groupOf = page => GROUPS.find(g => g.pages.some(([k]) => k === page));
 const MOBILE = ["opportunities", "record", "journal", "settings"];   // desk, Record in the centre, tracker, settings
 
@@ -76,14 +79,14 @@ function renderNav() {
   const group = groupOf(page), here = k => (group ? group.key : page) === k;
   const name = k => { const g = GROUPS.find(g => g.key === k); return g ? g.short || g.label : PAGES[k]; };
   // the sidebar lists every page under its hub, so each is one click away
-  const row = ([k, label]) => `<a class="item" href="${hrefTo(k)}" ${k === page ? 'aria-current="page"' : ""}${GO_KEY[k] ? ` title="${label} · G then ${GO_KEY[k].toUpperCase()}" aria-keyshortcuts="g ${GO_KEY[k]}"` : ""}>${ICON[k]}<span>${label}</span></a>`;
-  document.querySelector("nav.side .items").innerHTML = GROUPS.map(g => `<div class="navh">${g.short || g.label}</div>` + g.pages.map(row).join("")).join("") + `<div class="sep"></div>` + row(["settings", "Settings"]) + navToggle();
+  const row = ([k, label]) => `<a class="item" href="${hrefTo(k)}" ${k === page ? 'aria-current="page"' : ""}${GO_KEY[k] ? ` title="${label} · G then ${GO_KEY[k].toUpperCase()}" aria-keyshortcuts="g ${GO_KEY[k]}"` : ""}>${k === "record" ? ICON.ledger : ICON[k]}<span>${label}</span></a>`;
+  document.querySelector("nav.side .items").innerHTML = GROUPS.map(g => `<div class="navh">${g.nav || g.label}</div>` + listed(g).map(row).join("")).join("") + `<div class="sep"></div>` + row(["settings", "Settings"]) + navToggle();
   document.getElementById("bottom-nav").innerHTML = MOBILE.map(k => k === "record" ? `<button type="button" class="rec" ${act("log.open", {environment: S.status?.environment || ""})} aria-label="Record a bet"><span class="ring">${ICON.record}</span><span>Record</span></button>`
     : `<a href="${hrefTo(k)}" ${here(k) ? 'aria-current="page"' : ""}>${ICON[k]}<span>${name(k)}</span></a>`).join("");
   // the strip of pages inside the group; a game's own research page has its back link and needs none
   const sub = document.getElementById("subnav");
   sub.hidden = !group || S.route.parts[0] === "game";
-  sub.innerHTML = sub.hidden ? "" : group.pages.map(([k, label]) => `<a href="${hrefTo(k)}" ${k === page ? 'aria-current="page"' : ""}>${label}</a>`).join("");
+  sub.innerHTML = sub.hidden ? "" : listed(group).map(([k, label]) => `<a href="${hrefTo(k)}" ${k === page ? 'aria-current="page"' : ""}>${label}</a>`).join("");
   const gear = document.getElementById("top-settings"); if (gear && !gear.firstChild) gear.innerHTML = ICON.settings;
   document.getElementById("page-title").textContent = S.route.parts[0] === "game" ? "Game Research" : (group ? group.label : PAGES[page]);
   document.title = `${PAGES[page]} · Iridium`;
