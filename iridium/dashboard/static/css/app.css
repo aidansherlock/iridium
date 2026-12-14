@@ -1659,3 +1659,5 @@ header.top:has(.selchip) .topbtn{min-width:0} .topbtn kbd{white-space:nowrap}   
 .ladder .lref{font-size:var(--fs-12);color:var(--text-context);padding:8px 12px;border-top:1px dashed var(--line2);border-bottom:1px dashed var(--line2);margin:4px 0}
 /* The plan sentence sits inside the panel's margins like the figures under it, not edge to edge with a band below. */
 .lens .lplan,.drawer .lplan{margin:var(--s3) 20px 0} @media (max-width:1023px){ .lens .lplan,.drawer .lplan{margin:var(--s3) 14px 0} }
+/* Settings opens with a jump list: one link per section. A heading reached from it stops clear of the top bar. */
+.sjump{display:flex;flex-wrap:wrap;gap:var(--s1) var(--s4);margin-bottom:var(--gap)} [data-sj]{scroll-margin-top:88px}
