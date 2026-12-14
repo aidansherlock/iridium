@@ -99,10 +99,16 @@ function renderLeagueBar() {
   if (!show) return;
   const counts = {}; (S.events || []).forEach(e => counts[e.event.sport] = (counts[e.event.sport] || 0) + 1);
   const scanned = new Set(S.status?.last_sports || []);
-  bar.innerHTML = ["all", ...SPORTS].map(s => { const n = s === "all" ? (S.events || []).length : (counts[s] || 0); const off = s !== "all" && S.events && !scanned.has(s);
+  // leagues with no games step behind one More button, unless one of them is the league in view or nothing has games yet
+  const quiet = SPORTS.filter(s => S.events && S.events.length && !counts[s] && s !== S.league);
+  const shown = moreLeagues ? SPORTS : SPORTS.filter(s => !quiet.includes(s));
+  bar.innerHTML = ["all", ...shown].map(s => { const n = s === "all" ? (S.events || []).length : (counts[s] || 0); const off = s !== "all" && S.events && !scanned.has(s);
     const mark = GENERIC[SPORT_ICON[s] || "all"];
-    return `<button class="league ${off ? "off" : ""}" aria-pressed="${s === S.league}" ${act("league", s)}>${mark}${s === "all" ? "All Leagues" : SPORT_NAMES[s]}${S.events ? `<span class="n">${n}</span>` : ""}</button>`; }).join("");
+    return `<button class="league ${off ? "off" : ""}" aria-pressed="${s === S.league}" ${act("league", s)}>${mark}${s === "all" ? "All Leagues" : SPORT_NAMES[s]}${S.events ? `<span class="n">${n}</span>` : ""}</button>`; }).join("")
+    + (quiet.length ? `<button class="league more" aria-expanded="${moreLeagues}" ${act("league.more")}>${moreLeagues ? "Fewer" : `More · ${quiet.length}`}</button>` : "");
 }
+let moreLeagues = false;
+on("league.more", () => { moreLeagues = !moreLeagues; renderLeagueBar(); document.querySelector("#league-bar .more")?.focus(); });
 on("league", l => { S.league = l; const r = S.route; go(r.page, r.parts, {...r.params, league: l === "all" ? null : l}); });
 
 function renderStatus() {
@@ -279,7 +285,7 @@ function renderSynced() {
   const at = S.syncedAt; if (!at) { el.hidden = true; return; }
   const s = Math.max(0, Math.round((Date.now() - at) / 1000)), late = s > 150;
   const ago_ = s < 5 ? "just now" : (s < 60 ? s + "s ago" : Math.round(s / 60) + " min ago");
-  el.hidden = false; el.classList.toggle("late", late);
+  el.hidden = !late; el.classList.toggle("late", late);      // said only when a re-read did not get through: Last Scan beside it already gives the time
   el.querySelector("span").textContent = "Synced " + ago_;
   el.title = `This screen last matched Iridium's record ${ago_}. Prices are as of the last scan.` + (late ? " The last re-read did not get through." : "");
 }
