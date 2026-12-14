@@ -150,8 +150,8 @@
     var both = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) { en.target.classList.toggle("in", en.isIntersecting); });
     });
-    var groups = [".lp-hero > *", ".lp-sec:not(#faq) > h2, .lp-sec:not(#faq) > .lp-lede, .lp-demo, .lp-terms, #beta", ".lp-steps > li", ".lp-built > *", ".lp-plan"];
-    var out = ["#faq > h2, #faq .lp-faq > details", ".lp-foot > *"];
+    var groups = [".lp-hero > *", ".lp-sec:not(#faq) > h2, .lp-sec:not(#faq) > .lp-lede, .lp-demo, .lp-terms, #beta", ".lp-steps > li", ".lp-built > *", ".lp-plan", "#faq > h2, #faq .lp-faq > details", ".lp-foot > *"];      // the questions and the footer stay once shown
+    var out = [];
     function arm(list, watcher) {
       list.forEach(function (sel) {
         Array.prototype.forEach.call(document.querySelectorAll(sel), function (n, i) {

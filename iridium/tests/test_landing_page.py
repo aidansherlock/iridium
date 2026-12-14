@@ -101,12 +101,12 @@ def test_landing_text_is_not_selectable_but_the_contact_address_is(tmp_path):
 def test_plan_cards_glow_in_their_own_colour_and_sign_in_glows_near_the_pointer():
     """Owner, 13 December 2026: the tier cards are back with their colour, lift and glow, the section is centred, and the lime Sign in glows again."""
     assert "--pc:var(--acc3)" in CSS and '.lp-plan[data-plan="iridium"]{--pc:var(--volt)' in CSS and '.lp-plan[data-plan="osmium"]{--pc:var(--acc2)' in CSS and "scale(1.015)" in CSS and ".lp-plan:hover::after" in CSS
-    assert "#plans{text-align:center}" in CSS and ".lp-beta{justify-content:center}" in CSS
+    assert "#plans{text-align:center}" in CSS and ".lp-beta{flex-direction:column;align-items:center" in CSS
     assert "opacity:calc(.6*var(--near))" in CSS and 'setProperty("--near"' in JS and "if (queued || still) return;" in JS
     assert "html.lp-still .lp-plan:hover,html.lp-still .lp-plan:focus-within{transform:none}" in CSS     # the Motion setting still stops the lift
     # no badge and no chip anywhere on the page
     assert "Recommended" not in JS and "feat: true" not in JS and "chip" not in HTML + JS and "lp-kicker" not in HTML + CSS
     # labels are written in the case they are shown in
     assert "lp-trust" not in HTML + CSS and "lp-eyebrow" not in HTML + CSS     # the hero is one sentence and two blue buttons
-    for label in ("Open Live Demo", "Claim Founder Seat", ">Sign In<", "In the Desk Now", "In Testing", "Not Built Yet", "Access and Price", "How the Receipt Is Calculated"):
+    for label in ("Open Live Demo", "Claim Founder Seat", ">Sign In<", "In the Desk Now", "In Testing", "Work in Progress", "Access and Price", "How the Receipt Is Calculated"):
         assert label in HTML, label

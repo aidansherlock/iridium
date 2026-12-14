@@ -17,22 +17,33 @@ html.lp-leave body{opacity:0}
 .lp-g i{display:block;width:100%;height:100%;border-radius:50%;will-change:transform,opacity}
 .lp-g.b{width:min(820px,110vw);height:min(1180px,170vh);left:0;top:-300px;transform:translateX(-50%)}
 .lp-g.p{width:min(820px,110vw);height:min(1180px,170vh);right:0;top:-300px;transform:translateX(50%)}
-.lp-g.v{width:min(460px,80vw);aspect-ratio:1;left:calc(50% + 8px);top:-40px;transform:translateX(-50%)}
-.lp-g.b i{background:radial-gradient(closest-side,color-mix(in srgb,var(--acc3) 54%,transparent) 0%,color-mix(in srgb,var(--acc3) 30%,transparent) 36%,color-mix(in srgb,var(--acc3) 10%,transparent) 68%,transparent 100%);animation:lpPulse 4.6s ease-in-out infinite alternate}
-.lp-g.p i{background:radial-gradient(closest-side,color-mix(in srgb,var(--acc2) 50%,transparent) 0%,color-mix(in srgb,var(--acc2) 27%,transparent) 38%,color-mix(in srgb,var(--acc2) 8%,transparent) 70%,transparent 100%);animation:lpPulse 5.4s ease-in-out -2s infinite alternate}
-.lp-g.v i{background:radial-gradient(closest-side,color-mix(in srgb,var(--volt) 56%,transparent) 0%,color-mix(in srgb,var(--volt) 24%,transparent) 30%,color-mix(in srgb,var(--volt) 6%,transparent) 62%,transparent 100%);animation:lpPulse 3.8s ease-in-out -1s infinite alternate}
+.lp-g.v{width:min(460px,80vw);aspect-ratio:1;left:calc(50% + 8px);top:calc(var(--lp-pad) + 106px);transform:translate(-50%,-50%)}      /* centred on the mark: the 64px bar, the hero's top padding, half the 84px mark */
+.lp-g.b i{background:radial-gradient(closest-side,color-mix(in srgb,var(--acc3) 54%,transparent) 0%,color-mix(in srgb,var(--acc3) 30%,transparent) 36%,color-mix(in srgb,var(--acc3) 10%,transparent) 68%,transparent 100%);animation:lpPulse 4.6s ease-in-out infinite alternate,lpWanderA 13s ease-in-out infinite}
+.lp-g.p i{background:radial-gradient(closest-side,color-mix(in srgb,var(--acc2) 50%,transparent) 0%,color-mix(in srgb,var(--acc2) 27%,transparent) 38%,color-mix(in srgb,var(--acc2) 8%,transparent) 70%,transparent 100%);animation:lpPulse 5.4s ease-in-out -2s infinite alternate,lpWanderB 17s ease-in-out infinite}
+.lp-g.v i{background:radial-gradient(closest-side,color-mix(in srgb,var(--volt) 56%,transparent) 0%,color-mix(in srgb,var(--volt) 24%,transparent) 30%,color-mix(in srgb,var(--volt) 6%,transparent) 62%,transparent 100%);animation:lpPulse 3.8s ease-in-out -1s infinite alternate,lpWanderA 11s ease-in-out infinite}
+/* So the light never reads as one picture breathing: each hue also leans a little off its spot on a second, longer clock, and
+   carries a second, softer cloud that swells and fades on a third. The three clocks do not line up, so no two pulses look alike. */
+@keyframes lpWanderA{0%,100%{translate:0 0}19%{translate:3.5% -2%}43%{translate:-2.5% 3%}67%{translate:2% 2.5%}84%{translate:-3% -1.5%}}
+@keyframes lpWanderB{0%,100%{translate:0 0}23%{translate:-3% 2.5%}47%{translate:2.5% -3%}71%{translate:-2% -2%}88%{translate:3% 1.5%}}
+@keyframes lpCloud{0%,100%{opacity:.15;transform:translate(-8%,6%) scale(.9) rotate(0deg)}17%{opacity:.75;transform:translate(6%,-4%) scale(1.08) rotate(14deg)}38%{opacity:.3;transform:translate(10%,8%) scale(.96) rotate(31deg)}59%{opacity:.9;transform:translate(-6%,-8%) scale(1.14) rotate(47deg)}81%{opacity:.45;transform:translate(-10%,2%) scale(1) rotate(22deg)}}
+.lp-g::after{content:"";position:absolute;inset:-6% 8% 10% -4%;border-radius:46% 54% 58% 42%/52% 44% 56% 48%;pointer-events:none;opacity:.15;will-change:transform,opacity}
+.lp-g.b::after{background:radial-gradient(closest-side,color-mix(in srgb,var(--acc) 26%,transparent) 0%,color-mix(in srgb,var(--acc3) 12%,transparent) 48%,transparent 100%);animation:lpCloud 9.7s ease-in-out infinite}
+.lp-g.p::after{background:radial-gradient(closest-side,color-mix(in srgb,var(--acc3) 22%,transparent) 0%,color-mix(in srgb,var(--acc2) 12%,transparent) 50%,transparent 100%);animation:lpCloud 12.3s ease-in-out -5s infinite reverse}
+.lp-g.v::after{background:radial-gradient(closest-side,color-mix(in srgb,var(--good) 24%,transparent) 0%,color-mix(in srgb,var(--volt) 10%,transparent) 46%,transparent 100%);animation:lpCloud 7.9s ease-in-out -3s infinite}
 @keyframes lpPulse{from{transform:scale(.86);opacity:.4}to{transform:scale(1.16);opacity:1}}
 /* Motion follows the app's own Motion setting (Settings in the desk), as the desk does: on unless it is set to reduced, or to
    auto on a device that asks for less. landing.js puts lp-still on <html> in those two cases. app.css stops every animation when
    the device asks for less, with two ids' worth of weight; the :not(#_) run below is only there to outweigh that rule. */
 html.lp-still .lp-g i{animation:none !important}
+html.lp-still .lp-g::after{animation:none !important}
 html.lp-still{scroll-behavior:auto}
 html.lp-still body,html.lp-still .lp-rv{transition:none}
 @media (prefers-reduced-motion:reduce){
-  html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-g i{animation-iteration-count:infinite !important}
-  html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-g.b i{animation-duration:4.6s !important}
-  html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-g.p i{animation-duration:5.4s !important}
-  html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-g.v i{animation-duration:3.8s !important}
+  html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-g i,html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-g::after{animation-iteration-count:infinite !important}
+  html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-g.b::after{animation-duration:9.7s !important} html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-g.p::after{animation-duration:12.3s !important} html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-g.v::after{animation-duration:7.9s !important}
+  html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-g.b i{animation-duration:4.6s,13s !important}
+  html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-g.p i{animation-duration:5.4s,17s !important}
+  html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-g.v i{animation-duration:3.8s,11s !important}
   html.lp:not(.lp-still):not(#_):not(#_):not(#_) .lp-rv{transition-duration:.55s !important}
   html.lp:not(.lp-still):not(#_):not(#_):not(#_) body{transition-duration:.14s !important}
   html.lp:not(.lp-still):not(#_):not(#_):not(#_) :where(a,summary,button){transition-duration:.16s !important}
@@ -75,11 +86,12 @@ html.lp-attop .lp-top:not(:has(.lp-drawer:not([hidden]))){background:transparent
 .lp-signin:hover::before,.lp-signin:focus-visible::before{opacity:.78}
 .lp-signin:hover::after{opacity:1}
 .lp-signin:focus-visible{outline:1.5px solid var(--t1);outline-offset:3px}
-.lp-link:focus-visible{outline:1.5px solid var(--volt);outline-offset:3px}
 
 /* Hero */
 main{position:relative;z-index:1}
-.lp-hero{max-width:920px;margin:0 auto;padding:64px 24px 24px;text-align:center;display:flex;flex-direction:column;align-items:center}
+html.lp{--lp-pad:clamp(64px,24svh,240px)}
+.lp-hero{max-width:920px;margin:0 auto;padding:var(--lp-pad) 24px 24px;min-height:calc(100svh - 64px);      /* the hero fills the first screen, so the receipt starts below it */
+  text-align:center;display:flex;flex-direction:column;align-items:center}
 .lp-heromark{width:84px;height:84px;margin-bottom:24px;position:relative;left:8px}      /* the mark's bar leans left of its own box; this puts the bar over the centre line the label and headline share */
 .lp-hero h1{font-size:clamp(2.25rem,5vw,3.25rem);line-height:1.15;font-weight:600;margin:0 0 16px;max-width:22ch;text-transform:none;text-wrap:balance}
 .lp-sub{max-width:52ch;margin:0 0 32px;font-size:clamp(1.0625rem,2.2vw,1.3125rem);line-height:1.45;color:var(--t2);text-wrap:balance}
@@ -191,8 +203,11 @@ html.lp-still .lp-plan:hover,html.lp-still .lp-plan:focus-within{transform:none}
 .lp-plan ul{margin:0 0 24px;padding-left:18px;color:var(--t2);font-size:var(--fs-14)}
 .lp-plan li{margin-bottom:8px}
 .lp-terms{max-width:68ch;margin-top:32px;margin-bottom:24px;color:var(--t2)}
-.lp-beta{justify-content:center}
-.lp-beta .lp-copy{order:3;flex:1 1 100%;margin:0}
+.lp-beta{flex-direction:column;align-items:center;gap:12px}      /* the seat button on the centre line, the address under it */
+.lp-beta .lp-copy{margin:0;text-align:center}
+html.lp .lp-beta .btn{background:linear-gradient(135deg,var(--acc3) 0%,var(--acc3) 58%,var(--acc) 100%);color:var(--on-bright)}
+.lp-copy a{display:inline-block;padding:4px 0}
+.lp-wip{color:var(--volt);font-weight:600;margin-right:6px}
 .lp-copy a{color:var(--t1);text-underline-offset:3px}
 .lp-copy a:focus-visible{outline:1.5px solid var(--volt);outline-offset:3px}
 
@@ -224,7 +239,7 @@ html.lp-still .lp-faq details::details-content,html.lp-still .lp-faq summary::af
 @media (max-width:899px){
   .lp-tabs{display:none} .lp-menu{display:inline-flex}
   .lp-steps,.lp-plans,.lp-demogrid{grid-template-columns:minmax(0,1fr)}
-  .lp-hero{padding:48px 20px 24px} .lp-sec{padding:56px 20px 16px} .lp-bar{padding:8px 20px} .lp-foot{padding:0 20px 48px}
+  html.lp{--lp-pad:clamp(48px,9svh,96px)} .lp-hero{padding:var(--lp-pad) 20px 24px} .lp-sec{padding:56px 20px 16px} .lp-bar{padding:8px 20px} .lp-foot{padding:0 20px 48px}
 }
 @media (max-width:559px){
   .lp-cta .btn{width:100%} .lp-receipt{padding:16px} .lp-plan{padding:22px}
