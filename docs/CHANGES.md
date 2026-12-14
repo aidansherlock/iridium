@@ -29,6 +29,8 @@ Two briefs from Aidan of 13 December 2026, one commit per section or feature.
 
 **Clarity redesign, area 1: the landing page (branch `redesign/clarity-1214`, 14 December 2026).** Spacing and alignment only; no colour, font or animation changed. The hero's mark, headline and buttons now sit in the middle of the first screen (241 px above and below at 1440 by 900, where it was 216 and 266), on a phone as well. Every section starts 96 px after the one before (the calculation section was 72). The Access and Price heading starts on the same left edge as the other four, and the three tiers span the full column. The two lists (what is built, and the questions) are the same width, 820 px.
 
+**Clarity redesign, areas 2 and 3: the shell and its navigation.** The sidebar has three areas: Desk (Contracts, Markets, Research), Record (Bets, Bankroll, Autopsy, Track Record) and Settings. The Record pages were Active Logged Bets, Bankroll & ROI and Trade History Autopsy; browser tab titles and the command menu use the same short names. Overview is off the sidebar and the phone strip; its address, the command menu and G then H still open it. Track Record has its own icon, so the plus sign means only "record a bet". The live demo draws its navigation from the same script, so it follows with no change to its page.
+
 **Tests.** `test_fill_receipt.py` (6), `test_demo_record_sample.py` (3), `test_record_publish.py` (5), and the landing pins in `test_landing_page.py`.
 
 ---
