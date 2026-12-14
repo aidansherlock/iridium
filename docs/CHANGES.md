@@ -35,6 +35,8 @@ Two briefs from Aidan of 13 December 2026, one commit per section or feature.
 
 **Clarity redesign, area 5: the price receipt panel.** Nothing was removed from the receipt. The venue list now carries the reference as one line ("Pinnacle no-vig 49.2% · break-even +103"): the venues above it beat the no-vig price after fees, the ones below do not. The plan sentence sits inside the panel's margins. The focus strip in the top bar says Contracts and Record Bet (it said Board and Record). Four accessibility faults that axe-core found inside the panel are corrected: a copy button's name is the words on it, the tab list holds only tabs, the resize handle reports its value, and the phone sheet is a plain dialog.
 
+**Clarity redesign, area 6: Settings and the welcome dialog.** Settings opens with a jump list, one link for each of its seven sections; a link moves to the section's heading and puts the keyboard there. The list of individual venues stays shut until it is asked for, and its heading says how many are ticked ("Individual Venues · 3 Selected"); choosing Custom Venues still opens it. The page is 5,631 px tall on a 390 px phone (it was 8,192) and 3,173 px at 1440 (it was 3,555). Help uses the names the sidebar uses: Contracts, Bankroll, Bets. The welcome dialog was measured and left as it is: it fits one screen at both sizes and axe-core reports nothing.
+
 **Tests.** `test_fill_receipt.py` (6), `test_demo_record_sample.py` (3), `test_record_publish.py` (5), and the landing pins in `test_landing_page.py`.
 
 ---
