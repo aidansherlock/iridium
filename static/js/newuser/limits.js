@@ -10,8 +10,7 @@ import {S, on, act, esc, modal, closeBtn, closeDialogs, post, toast, bookName, l
 const limited = () => S.status?.user?.limited_books || [];
 const NOTE = "Sportsbooks often limit accounts that win, sometimes within days.";
 
-addSlot("setup.more", () => `<div class="nunote" style="grid-column:1/-1"><b>Good to know.</b> ${NOTE} If a book limits you, mark it in Settings and Iridium stops pricing there.</div>`);
-addSlot("settings.profile", () => `<div><span>Limited Books</span><b>${limited().length ? limited().map(k => esc(bookName(k))).join(", ") : "None"} <button type="button" class="btn link" ${act("nu.limited")}>${limited().length ? "Change" : "Mark A Book"}</button> <small>Prices at a limited book come off the board</small></b></div>`);
+addSlot("settings.profile", () => `<div><span>Limited Books</span><b>${limited().length ? limited().map(k => esc(bookName(k))).join(", ") : "None"} <button type="button" class="btn link" ${act("nu.limited")}>${limited().length ? "Change" : "Mark A Book"}</button> <small>Prices At A Limited Book Come Off The Board</small></b></div>`);
 addSlot("lens.top", p => { const v = p.best_venue; if (!v || S.beginner === false || v.raw_price != null) return "";   // a sportsbook price (prediction markets do not limit winners)
   return `<div class="lnote">${NOTE} Limited at ${esc(bookName(v.venue))}? <button type="button" class="btn link" ${act("nu.limited")}>Mark It</button></div>`; });
 

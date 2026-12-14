@@ -60,7 +60,7 @@ function compareOpps() {
     row("Status", picks.map(p => p ? `<span class="elig ${esc(stateOf(p))}">${esc(ELIG_LABEL[stateOf(p)] || stateOf(p))}</span>` : MISS)),
     row("Best Usable Price", picks.map(p => p ? (p.best_venue ? `${p.best_venue.raw_price != null ? "$" + Number(p.best_venue.raw_price).toFixed(2) + " (" + amer(p.best_venue.decimal) + " after fees)" : amer(p.best_venue.decimal)}<span class="sub">${esc(p.best_venue.name || bookName(p.best_venue.venue))} · ${esc(p.best_venue.quote_status)}</span>` : MISS) : MISS)),
     row("No-Vig Probability", g(p => p.fair_prob, null, v => pct(v)), "the market's chance, not a score"),
-    row("EV (%)", g(p => p.best_venue ? p.ev : null, true, v => evPct(v)), "after fees"),
+    row("EV (%)", g(p => p.best_venue ? p.ev : null, true, v => evPct(v)), "After Fees"),
     row(`Edge (${PP})`, g(p => p.best_venue ? p.edge : null, true, v => ptsH(v))),
     row("Suggested Stake", g(p => actionable(p) && p.stake > 0 ? p.stake : 0, true, v => money(v, 2) + (v > 0 ? " · " + units(v) : "")), `${kellyX()}, under your limits`),
     row("Movement Score", g(p => p.psr || null, true, v => Math.round(v) + " / 100")),

@@ -79,7 +79,7 @@ export function oddsChart(ev, market, side, opts = {}) {
     <line class="cursor" x1="0" y1="${Tm}" x2="0" y2="${H - B}" stroke="${C.t1}" stroke-opacity=".5" style="display:none"/><g class="selpt" style="display:none"><circle class="halo" r="${big ? 13 : 10}" fill="none" stroke="#fff" stroke-opacity=".35"/><circle r="${big ? 5.5 : 4.5}" fill="#fff" stroke="${C.canvas}" stroke-width="1.5"/></g></svg>`;
   for (const k of Object.keys(CHARTS)) if (!document.querySelector(`.oc[data-chart="${k}"]`)) delete CHARTS[k];      // charts no longer on the page are forgotten: every redraw used to leave its points behind
   CHARTS[id] = {pts, P, W, H, view, market, side, other, L, R, Tm, B, events: opts.events || [], tl: !!opts.timeline, label};
-  const legend = `<div class="legend"><span><i style="background:${C.cyan}"></i>${view === "line" ? esc(market === "totals" ? "Pinnacle total" : "Pinnacle line for " + shortTeam(side)) : "Pinnacle " + (view === "fair" ? "fair % for " : "price for ") + esc(shortTeam(side))}</span>${dotted ? `<span><i style="background:${C.warn};height:2px;border-top:2px dotted ${C.warn};background:none"></i>${view === "fair" ? "soft-book consensus" : esc(other ? shortTeam(other) : "other side")}</span>` : ""}${marks.includes(C.violet) ? `<span><i style="background:${C.violet}"></i>line changed</span>` : ""}<span class="muted">${pts.length} observations · ${stamp(new Date(t0).toISOString())} to ${stamp(new Date(t1).toISOString())}${view === "odds" ? " · up = shorter price" : ""}</span></div>`;
+  const legend = `<div class="legend"><span><i style="background:${C.cyan}"></i>${view === "line" ? esc(market === "totals" ? "Pinnacle Total" : "Pinnacle Line For " + shortTeam(side)) : "Pinnacle " + (view === "fair" ? "Fair % For " : "Price For ") + esc(shortTeam(side))}</span>${dotted ? `<span><i style="background:${C.warn};height:2px;border-top:2px dotted ${C.warn};background:none"></i>${view === "fair" ? "Soft-Book Consensus" : esc(other ? shortTeam(other) : "Other Side")}</span>` : ""}${marks.includes(C.violet) ? `<span><i style="background:${C.violet}"></i>Line Changed</span>` : ""}<span class="muted">${pts.length} observations · ${stamp(new Date(t0).toISOString())} to ${stamp(new Date(t1).toISOString())}${view === "odds" ? " · up = shorter price" : ""}</span></div>`;
   return `<div class="oc" data-chart="${id}" tabindex="0" role="img" aria-label="Odds movement for ${esc(side)}: ${pts.length} observations from ${label(val(pts[0]))} to ${label(val(last))}"><div class="octip" role="status"></div>${svg}</div>${opts.legend === false ? "" : legend}${opts.timeline ? timeline(id) : ""}`;
 }
 
@@ -88,16 +88,16 @@ function showTip(oc, i) {
   const c = CHARTS[oc.dataset.chart]; if (!c) return;
   const x = c.pts[i]; const tip = oc.querySelector(".octip"); const svg = oc.querySelector("svg"); const cur = svg.querySelector(".cursor");
   const px = c.P[i][0] / c.W; const rect = oc.getBoundingClientRect();
-  const first = i === 0;
-  const src = x.src ? `<div class="muted">Pinnacle updated ${stamp(new Date(x.src).toISOString())}</div>` : "";
-  tip.innerHTML = `<b>${c.view === "line" ? esc(String(x.pt)) : fmtAm(amerNum(x.pin))}</b> <span class="muted">Pinnacle${first ? " · first observed" : ""}</span><div>${esc(c.side)}${x.pt != null && c.market !== "h2h" ? " " + esc(String(x.pt)) : ""}</div><div>Implied ${pct(1 / x.pin)} · fair ${pct(x.p)}${x.s != null ? " · soft " + pct(x.s) : ""}</div><div class="muted">Captured ${stamp(new Date(x.t).toISOString())}</div>${src}${x.best ? `<div class="muted">Best book then: ${fmtAm(amerNum(x.best))} (${esc(x.bestBook || "")})</div>` : ""}`;
-  tip.style.display = "block";
-  const left = Math.min(Math.max(8, px * rect.width - 75), rect.width - 160);
+  // four figures, one per line: the Pinnacle price, what it implies, the no-vig probability, and the soft books' consensus
+  const row = (k, v) => `<div><span>${k}</span><b>${v}</b></div>`;
+  tip.innerHTML = row("Pinnacle", c.view === "line" ? esc(String(x.pt)) : fmtAm(amerNum(x.pin))) + row("Implied", pct(1 / x.pin)) + row("Fair", pct(x.p)) + row("Soft", x.s != null ? pct(x.s) : "N/A");
+  tip.classList.add("on");
+  const left = Math.min(Math.max(8, px * rect.width - 62), rect.width - 132);
   tip.style.left = left + "px"; tip.style.top = "6px";
   cur.setAttribute("x1", c.P[i][0]); cur.setAttribute("x2", c.P[i][0]); cur.style.display = "";
   oc.dataset.i = i;
 }
-function hideTip(oc) { const tip = oc.querySelector(".octip"); if (tip) tip.style.display = "none"; const cur = oc.querySelector("svg .cursor"); if (cur) cur.style.display = "none"; }
+function hideTip(oc) { const tip = oc.querySelector(".octip"); if (tip) tip.classList.remove("on"); const cur = oc.querySelector("svg .cursor"); if (cur) cur.style.display = "none"; }
 document.addEventListener("pointermove", e => {
   const oc = e.target.closest && e.target.closest(".oc"); if (!oc) return;
   const c = CHARTS[oc.dataset.chart]; if (!c) return;

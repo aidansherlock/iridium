@@ -1666,3 +1666,33 @@ header.top:has(.selchip) .topbtn{min-width:0} .topbtn kbd{white-space:nowrap}   
 /* The key row: its label above, the field across the row, the button closing it, the note under. */
 .srows>div:has(>b>.keybox){flex-direction:column;align-items:stretch;gap:6px} .srows>div:has(>b>.keybox)>b{justify-content:flex-start;text-align:left}
 .srows>div>b>.keybox{flex-wrap:nowrap;justify-content:flex-start;width:100%} .srows>div>b>.keybox input{flex:1;width:auto}
+/* Settings: a card's title is the largest words on it, with a rule under; each group inside has its own heavier label. */
+#page .sc>.sh{padding-bottom:var(--s3);margin-bottom:var(--s3);border-bottom:1px solid var(--line)} #page .sc>.sh h2{font-size:var(--fs-20);font-weight:600;color:var(--t1)}
+.sgroup{margin:var(--s4) 0 var(--s2);font-size:var(--fs-13);font-weight:600;color:var(--t1)} .sh+.sgroup{margin-top:0}
+.form.two{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start} .form.three{grid-template-columns:repeat(auto-fit,minmax(130px,1fr));align-items:start}
+/* Sidebar: one movement. Rows, icons, group headings and rules keep the same height and place open or closed, so nothing jumps:
+   only the column's width and the labels' fade change (the page's reduced-motion rule stills it). */
+@media (min-width:1024px){
+  nav.side .items,html:not([data-nav="wide"]) nav.side .items{gap:2px}
+  nav.side a.item,nav.side .navtog,html:not([data-nav="wide"]) nav.side a.item,html:not([data-nav="wide"]) nav.side .navtog{gap:10px;padding:0 14px;min-height:40px;transition:background var(--fast),color var(--fast),transform .1s ease-out}
+  nav.side a.item svg,nav.side .navtog svg,html:not([data-nav="wide"]) nav.side a.item svg,html:not([data-nav="wide"]) nav.side .navtog svg{width:20px;height:20px;flex:none}
+  nav.side a.item svg{transition:none} nav.side .navtog svg{transition:transform .28s ease}
+  nav.side .navh,html:not([data-nav="wide"]) nav.side .navh{position:relative;display:block;height:18px;line-height:18px;width:auto;margin:16px 14px 6px;padding:0;overflow:hidden;white-space:nowrap;background:none;transition:color .2s ease}
+  nav.side .navh:first-child,html:not([data-nav="wide"]) nav.side .navh:first-child{display:block;margin-top:0}
+  nav.side .navh::after{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:var(--line);opacity:0;transition:opacity .2s ease}
+  html:not([data-nav="wide"]) nav.side .navh::after{opacity:1} html:not([data-nav="wide"]) nav.side .navh:first-child::after{opacity:0}
+  nav.side .sep,html:not([data-nav="wide"]) nav.side .sep{width:auto;margin:12px 14px}
+  nav.side .brand,html:not([data-nav="wide"]) nav.side .brand{justify-content:flex-start;padding:6px 0 10px 10px}
+}
+/* Stat boxes: the name of each figure is the heavy line under it. */
+#page .tile .l{font-weight:600;color:var(--t1)}
+/* Beside the open receipt the list keeps room for its last column (Status), however far the divider is dragged. */
+.lens-layout{grid-template-columns:minmax(min(35rem,55%),var(--lensw,46%)) minmax(0,1fr)}
+/* The chart's hover box: four figures, label left and number right, small; it fades in and glides to the next point. */
+.octip{display:block;min-width:0;width:124px;padding:6px 9px;opacity:0;transform:translateY(4px);transition:opacity .16s ease,transform .16s ease,left .16s ease}
+.octip.on{opacity:1;transform:none} .octip>div{display:flex;justify-content:space-between;gap:10px} .octip>div>span{color:var(--t3)} .octip>div>b{font-size:var(--fs-12);font-weight:600;font-variant-numeric:tabular-nums}
+/* A move's panel beside its chart: the score as a figure and a bar, five facts in a row, then each part of the score as a bar. */
+.mkscore{display:flex;align-items:center;gap:10px} .mkscore>b{font-size:var(--fs-32);font-weight:600;line-height:1;font-variant-numeric:tabular-nums} .mkscore .bar{height:8px;margin-bottom:6px}
+.mkfacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:var(--s2) var(--s4);margin-top:var(--s4);padding:var(--s3) 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.mkfacts>div{display:flex;flex-direction:column;gap:2px;min-width:0} .mkfacts span{font-size:var(--fs-12);color:var(--t3)} .mkfacts b{font-size:var(--fs-13);font-weight:600;overflow-wrap:anywhere}
+.mkparts{display:grid;grid-template-columns:max-content minmax(60px,1fr) max-content;gap:6px var(--s3);align-items:center;font-size:var(--fs-12)} .mkparts span{color:var(--t2)} .mkparts b{font-weight:500;color:var(--t3);text-align:right;font-variant-numeric:tabular-nums}

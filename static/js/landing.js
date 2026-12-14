@@ -14,12 +14,12 @@
   // ---- Plans: the one place plan data lives. Prices are planned, nothing is charged. Each tier is a card with its own
   // button; the seat button goes to the seat action under the cards.
   var PLANS = [
-    { name: "Hydrogen", price: "$0", per: "", tag: "Free tier", note: "Signals arrive 15 minutes late.", cta: "Open Live Demo", href: "demo/",
-      points: ["The whole desk in demo mode, on synthetic data", "The sealed call record, losses included", "Live signals shown 15 minutes after they are made"] },
-    { name: "Iridium", price: "$25", per: "/month", tag: "The desk, in real time", note: "Planned price.", cta: "Join the Beta", href: "#beta",
-      points: ["The market scanner with no delay", "Price receipts and the settlement mismatch guard", "Trade history autopsy and the bankroll tracker"] },
-    { name: "Osmium", price: "$50", per: "/month", tag: "Full depth", note: "Founder beta: first 50 seats $35/mo for 12 months.", cta: "Claim Founder Seat", href: "#beta",
-      points: ["Everything in Iridium", "Discord and ntfy alerts when a scan finds a signal", "Maker target receipts and cancel-guard alerts", "Combos against straight markets in the autopsy"] }
+    { name: "Hydrogen", price: "$0", per: "", tag: "Free Tier", note: "Signals arrive 15 minutes late.", cta: "Open Live Demo", href: "demo/",
+      points: ["The Whole Desk In Demo Mode, On Synthetic Data", "The Sealed Call Record, Losses Included", "Live Signals Shown 15 Minutes After They Are Made"] },
+    { name: "Iridium", price: "$25", per: "/Month", tag: "The Desk, In Real Time", note: "Planned price.", cta: "Join the Beta", href: "#beta",
+      points: ["The Market Scanner With No Delay", "Price Receipts And The Settlement Mismatch Guard", "Trade History Autopsy And The Bankroll Tracker"] },
+    { name: "Osmium", price: "$50", per: "/Month", tag: "Full Depth", note: "Founder beta: first 50 seats $35/mo for 12 months.", cta: "Claim Founder Seat", href: "#beta",
+      points: ["Everything in Iridium", "Discord And ntfy Alerts When A Scan Finds A Signal", "Maker Target Receipts And Cancel-Guard Alerts", "Combos Against Straight Markets In The Autopsy"] }
   ];
   var plans = $("lp-plans");
   if (plans) PLANS.forEach(function (p) {
@@ -45,9 +45,9 @@
   var REF = 52.57, SIZE = 100;
   function kalshiFee(cents, n) { var p = cents / 100; return Math.ceil(0.07 * n * p * (1 - p) * 100 - 1e-9) / 100; }
   var CONTRACTS = [
-    { venue: "Kalshi", side: "Harbor City to win", ask: 49, depth: 240, fee: "kalshi" },
-    { venue: "Kalshi", side: "Harbor City to win, two cents later", ask: 51, depth: 410, fee: "kalshi" },
-    { venue: "Polymarket", side: "Harbor City to win", ask: 50, depth: 180, fee: null }
+    { venue: "Kalshi", side: "Harbor City To Win", ask: 49, depth: 240, fee: "kalshi" },
+    { venue: "Kalshi", side: "Harbor City To Win, Two Cents Later", ask: 51, depth: 410, fee: "kalshi" },
+    { venue: "Polymarket", side: "Harbor City To Win", ask: 50, depth: 180, fee: null }
   ];
   function cents(x) { return x.toFixed(2) + "¢"; }
   function signed(x) { return (x < 0 ? "−" : "+") + Math.abs(x).toFixed(2) + "¢"; }
@@ -57,26 +57,26 @@
     Array.prototype.forEach.call(board.children, function (b, j) { b.setAttribute("aria-pressed", j === i ? "true" : "false"); });
     receipt.textContent = "";
     receipt.appendChild(el("h3", "", c.side));
-    receipt.appendChild(el("p", "v", c.venue + " · Yes · " + SIZE + " contracts · synthetic"));
+    receipt.appendChild(el("p", "v", c.venue + " · Yes · " + SIZE + " Contracts · Synthetic"));
     var dl = el("dl");
     function line(k, v, tot) { var w = el("div", tot ? "tot" : ""); w.style.display = "contents"; w.appendChild(el("dt", "", k)); w.appendChild(el("dd", "", v)); dl.appendChild(w); }
-    line("Venue price", cents(c.ask));
-    line("Pinnacle no-vig reference", REF.toFixed(2) + "%");
-    line("Depth at this price", c.depth + " contracts");
+    line("Venue Price", cents(c.ask));
+    line("Pinnacle No-Vig Reference", REF.toFixed(2) + "%");
+    line("Depth At This Price", c.depth + " Contracts");
     var status = el("p", "lp-status"), verdict = el("b", "lp-verdict");
     if (c.fee === "kalshi") {
       var fee = kalshiFee(c.ask, SIZE), each = fee / SIZE * 100, cost = c.ask + each, gap = REF - cost;
-      line("Fee on the order", "$" + fee.toFixed(2) + " (" + cents(each) + " each)");
-      line("All-in cost", cents(cost), true);
-      line("Gap to reference after fees", signed(gap), true);
+      line("Fee On The Order", "$" + fee.toFixed(2) + " (" + cents(each) + " Each)");
+      line("All-In Cost", cents(cost), true);
+      line("Gap To Reference After Fees", signed(gap), true);
       verdict.setAttribute("data-s", gap > 0 ? "pass" : "fail");
-      verdict.textContent = gap > 0 ? "Positive net edge" : "Negative net edge";
+      verdict.textContent = gap > 0 ? "Positive Net Edge" : "Negative net edge";
       status.appendChild(verdict);
       status.appendChild(document.createTextNode(gap > 0 ? "Reference sits " + signed(gap) + " above your fee-adjusted cost. That's a price comparison. It doesn't predict the game." : "Before the fee the gap was " + signed(REF - c.ask) + ". The fee takes it below zero."));
     } else {
-      line("Fee on the order", "Unknown");
-      line("All-in cost", "Unknown", true);
-      line("Gap to reference after fees", "Not computed", true);
+      line("Fee On The Order", "Unknown");
+      line("All-In Cost", "Unknown", true);
+      line("Gap To Reference After Fees", "Not computed", true);
       verdict.setAttribute("data-s", "unknown");
       verdict.textContent = "Unverified fee";
       status.appendChild(verdict);

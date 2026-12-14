@@ -36,8 +36,8 @@ addSlot("settings.health", h => {
   const p = h.props; if (!p) return "";
   const st = p.staleness || {}, cr = p.credits || {};
   return `<h3 style="margin:14px 0 6px">Player Props Feed</h3><div class="kv" data-part="prop-health">
-    <b>Price Staleness</b><span data-part="staleness">${st.n ? `book clock to capture, last ${st.hours} h: p50 ${secs(st.p50_s)}, p90 ${secs(st.p90_s)} over ${st.n} prices${st.without_book_clock ? ` · ${st.without_book_clock} with no book clock` : ""}` : "no live prop prices captured in the last 24 h"}</span>
-    <b>Prop Credits</b><span data-part="prop-credits-health">${cr.calls_logged ? `estimated ${cr.estimated}, actual ${cr.actual} over the last ${cr.calls_logged} call${cr.calls_logged === 1 ? "" : "s"} · today ${cr.spent_today}${cr.automated ? ` of ${cr.daily_budget}` : " (automatic sweeps off)"}` : "no prop call logged yet"}</span></div>`;
+    <b>Price Staleness</b><span data-part="staleness">${st.n ? `book clock to capture, last ${st.hours} h: p50 ${secs(st.p50_s)}, p90 ${secs(st.p90_s)} over ${st.n} prices${st.without_book_clock ? ` · ${st.without_book_clock} with no book clock` : ""}` : "No Live Prop Prices Captured In The Last 24 h"}</span>
+    <b>Prop Credits</b><span data-part="prop-credits-health">${cr.calls_logged ? `estimated ${cr.estimated}, actual ${cr.actual} over the last ${cr.calls_logged} call${cr.calls_logged === 1 ? "" : "s"} · today ${cr.spent_today}${cr.automated ? ` of ${cr.daily_budget}` : " (automatic sweeps off)"}` : "No Prop Call Logged Yet"}</span></div>`;
 });
 
 // ------------------------------------------------------------------ 7. the props board

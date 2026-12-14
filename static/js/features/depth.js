@@ -14,7 +14,7 @@ const n0 = x => Number(x).toLocaleString(undefined, {maximumFractionDigits: 0});
 const evCell = x => x == null ? `<span class="miss">fee unknown</span>` : `<b class="${x > 0 ? "pos" : "neg"}">${signed(x, 2)}</b>`;
 
 function venueHtml(v) {
-  const how = v.verification === "book_read" ? `Book read ${esc(stamp(v.captured_ts))}` : "Displayed price, no book read";
+  const how = v.verification === "book_read" ? `Book read ${esc(stamp(v.captured_ts))}` : "Displayed Price, No Book Read";
   const head = `<div class="depth-h"><b>${esc(v.name)}</b><span class="muted small">${how}</span></div>`;
   if (!v.levels.length) return `<div class="depthv">${head}<div class="muted small">${esc(v.why_empty || "No asks on this side.")} Depth appears when the venue's order book is read on a live scan.</div></div>`;
   const rows = v.levels.map((r, i) => `${v.turn === i ? `<tr class="dturn"><td colspan="5">Net EV after fees turns negative from here</td></tr>` : ""}
