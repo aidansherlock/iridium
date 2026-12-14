@@ -81,6 +81,8 @@ const clockTz = iso => new Date(iso).toLocaleTimeString([], {hour: "numeric", mi
 /** Quote age: the state as a word, the elapsed time, and under it the stored time it was read with its zone. The limit the policy applied is named when the quote is past it (it is always in Price Details). */
 const ageCellFull = p => { const o = p.current?.offer, v = p.best_venue; if (!v) return `<td class="muted">No quote</td>`; const st = o ? o.status : v.quote_status; const age = o?.verified_age_min ?? v.verified_age_min;
   return `<td class="qa"><span class="age ${esc(st)}"><i></i>${esc(titleCase(st || "unknown"))}</span> <span class="tnum">${esc(ago(age))}</span><span class="sub">${v.captured_ts ? esc(clockTz(v.captured_ts)) : "no capture time"}${o && st !== "fresh" ? ` · limit ${Math.round(o.stale_after_min)} min` : ""}</span></td>`; };
+const ageWords = p => { const o = p.current?.offer, v = p.best_venue, st = o ? o.status : v.quote_status, a = o?.verified_age_min ?? v.verified_age_min;
+  return a == null ? "age unknown" : (st && st !== "fresh" ? st + ", " : "") + ageText(a); };
 const ageCell = (p, compact = false) => { const o = p.current?.offer; const v = p.best_venue; if (!v) return `<span class="muted">N/A</span>`; const st = o ? o.status : v.quote_status;
   const chip = `<span class="age ${esc(st)}"><i></i>${o && o.verified_age_min != null ? esc(ageText(o.verified_age_min)) : (v.verified_age_min != null ? esc(ageText(v.verified_age_min)) : "N/A")}${compact ? " · " + esc(st) : ""}</span>`;
   return compact ? chip : chip + `<span class="sub">${esc(st)}${o ? " · limit " + Math.round(o.stale_after_min) + " min" : ""}</span>`; };
@@ -97,19 +99,16 @@ function dataState() {
 }
 function portfolioCards() {
   const pf = S.board?.portfolio || {}; const st = S.status || {}; const bank = pf.bankroll ?? st.bankroll;
-  const nPlan = (S.board?.picks || []).filter(p => actionable(p) && p.stake > 0).length;
-  const ds = dataState();
   return `<div class="pstrip" role="group" aria-label="Portfolio and data status">
     <div class="pc lead ${pf.remaining != null && pf.remaining <= 0 ? "warn" : ""}" title="The total exposure limit, less what is really at risk and what this board would add"><div class="k">Risk Headroom Left</div><div class="v">${money(pf.remaining ?? 0)}</div><div class="s">of the ${money(pf.caps?.total ?? 0)} cap</div></div>
     <div class="pc" title="Money really at risk: the pending bets in your journal${pf.scopes?.paper?.n ? `. Paper orders (${money(pf.scopes.paper.total)}) are kept apart and use none of it` : ""}"><div class="k">Actual Logged Risk</div><div class="v">${money(pf.open ?? 0)}</div><div class="s">${pf.open_positions || 0} pending bet${pf.open_positions === 1 ? "" : "s"}</div></div>
-    <div class="pc" title="Not money at risk: the stakes this board suggests for the venue scope, added up, as if every one were taken"><div class="k">Simulated Board Plan</div><div class="v">${money(pf.planned ?? 0)}</div><div class="s">${nPlan} contract${nPlan === 1 ? "" : "s"} in this scope</div></div>
     <div class="pc"><div class="k">Bankroll</div><div class="v">${money(bank)}</div><div class="s">1u ${money(st.user?.unit_size)}</div></div>
   </div>`;
 }
 function mobileStrip() {
   const ds = dataState(); const mode = S.status?.last_mode || S.status?.mode || "";
   const pf = S.board?.portfolio || {}; const cur = S.board?.current_counts || {};
-  return `<div class="mstrip ${ds[0]}" role="group" aria-label="Environment and data status"><span>Scan ${esc(ds[1])}</span>${S.scanErrors?.length ? `<span class="warn">${S.scanErrors.length} Warning${S.scanErrors.length === 1 ? "" : "s"}</span>` : ""}${ds[0] === "stale" || ds[0] === "warn" ? `<button class="btn link" style="padding:0;margin-left:auto" ${act("scan.run")}>Scan Now</button>` : ""}</div>
+  return (ds[0] || S.scanErrors?.length ? `<div class="mstrip ${ds[0]}" role="group" aria-label="Environment and data status"><span>Scan ${esc(ds[1])}</span>${S.scanErrors?.length ? `<span class="warn">${S.scanErrors.length} Warning${S.scanErrors.length === 1 ? "" : "s"}</span>` : ""}${ds[0] === "stale" || ds[0] === "warn" ? `<button class="btn link" style="padding:0;margin-left:auto" ${act("scan.run")}>Scan Now</button>` : ""}</div>` : "") + `
     <details class="psum"><summary><span>Bankroll <b>${money(pf.bankroll ?? S.status?.bankroll)}</b></span><span class="sep muted">·</span><span>Risk Headroom <b>${money(pf.remaining ?? 0)}</b></span><span class="o">Details</span></summary>${portfolioCards()}${rescanBanner()}</details>`;
 }
 
@@ -117,7 +116,7 @@ function mobileStrip() {
 const SCOPE_TIP = {us_markets: "Prediction markets and exchanges open to US customers", us_all: "US sportsbooks, prediction markets and exchanges", my_books: "The venues you chose in Settings", all: "Every venue the scan saw"};
 function scopeBar() {
   const list = S.board?.available_scopes || []; if (!list.length) return "";
-  return `<div class="toolbar" role="group" aria-label="Venue scope">
+  return `<div class="toolbar scope" role="group" aria-label="Venue scope">
     <div class="seg" role="group" aria-label="Venues counted toward the plan">${list.map(s => `<button type="button" aria-pressed="${S.board.scope === s.key}" title="${esc(SCOPE_TIP[s.key] || s.label)}. Re-read from the last scan (0 API credits)." ${act("opp.scope", s.key)}>${esc(s.label)}</button>`).join("")}</div></div>`;
 }
 function capNotice(all) {
@@ -173,7 +172,7 @@ function table(ps, compact) {
     // Simple: the edge takes its colour only when a stake stands behind it; a blocked row says why in words
     const x = p.best_venue || p.best_anywhere, ok = actionable(p) && p.stake > 0;
     const cells = easy
-      ? `${contractCell(p, false)}<td class="num" data-cell>${x && x.decimal > 1 ? `<b>${x.raw_price != null ? "$" + Number(x.raw_price).toFixed(2) : minus(amer(x.decimal))}</b>` : `<span class="muted">Unavailable</span>`}<span class="sub">${x ? esc(x.name || bookName(x.venue)) + (p.best_venue ? "" : " · not at your books") : "no venue quotes it"}</span></td><td class="num"><b>${pct(p.fair_prob)}</b><span class="sub">${esc(srcName(p))}</span></td><td class="num" data-cell><b class="${ok ? evCls : ""}">${p.best_venue ? minus(evPct(p.ev)) : "Unavailable"}</b><span class="sub">${ok ? "stake " + stakeTxt(p.stake) : esc(whyNoStake(p))}</span></td>`
+      ? `${contractCell(p, false)}<td class="num" data-cell>${x && x.decimal > 1 ? `<b>${x.raw_price != null ? "$" + Number(x.raw_price).toFixed(2) : minus(amer(x.decimal))}</b>` : `<span class="muted">Unavailable</span>`}<span class="sub">${x ? esc(x.name || bookName(x.venue)) + (p.best_venue ? " · " + esc(ageWords(p)) : " · not at your books") : "no venue quotes it"}</span></td><td class="num"><b>${pct(p.fair_prob)}</b><span class="sub">${esc(srcName(p))}</span></td><td class="num" data-cell><b class="${ok ? evCls : ""}">${p.best_venue ? minus(evPct(p.ev)) : "Unavailable"}</b><span class="sub">${ok ? "stake " + stakeTxt(p.stake) : esc(whyNoStake(p))}</span></td>`
       : compact
       ? `${contractCell(p, true)}<td data-cell>${priceCell(p, true)}</td><td class="num ${evCls}" data-cell><b>${p.best_venue ? minus(evPct(p.ev)) : "Unavailable"}</b><span class="sub" style="color:var(--t2)">${noStake(p) ? "no stake" : "stake " + stakeTxt(p.stake)}</span></td><td>${eligChip(p)}</td>`
       : `${O.cols.tier ? `<td><span class="tier ${esc(p.tier)}">${esc(p.tier)}</span></td>` : ""}${contractCell(p, false)}${venueCell(p)}${quoteCell(p)}${showSize ? sizeCell(p) : ""}<td class="num"><b>${pct(p.fair_prob)}</b><span class="sub">${esc(srcName(p))}</span></td>${evc}${stakeCellFull(p)}${ageCellFull(p)}${O.cols.move ? `<td class="num"><span class="score sm ${p.psr >= 85 ? "EXCEPTIONAL" : (p.psr >= 80 ? "ELITE" : (p.psr >= 65 ? "STRONG" : ""))}">${p.psr.toFixed(0)}</span></td>` : ""}<td class="st">${slot("opp.row", p)}${eligChip(p)}${noStake(p) && p.best_venue && needs && (p.current?.reasons || p.reason_codes || []).includes("nonpositive_net_ev") ? `<span class="sub why">${needs}</span>` : ""}</td>`;
@@ -181,13 +180,14 @@ function table(ps, compact) {
     return `<tr class="clickable ${sel ? "sel" : ""}" tabindex="-1" data-key="${esc(p.selection_key)}" aria-selected="${sel}" ${act("opp.open", p.selection_key)}>${cells}</tr>`;
   };
   const nAll = (S.board?.picks || []).filter(p => inLeague(p.event.sport)).length;
-  const caption = `<caption class="${compact ? "sr-only" : ""}">${ps.length} of ${nAll} contract${nAll === 1 ? "" : "s"} · one matched contract per row${S.status?.last_scan ? ` · scanned ${esc(stamp(S.status.last_scan))} ${esc(tzName(S.status.last_scan))}` : ""}${isDemo() ? ` · <b>Sample data</b>` : ""}</caption>`;
+  const planned = S.board?.portfolio?.planned ?? 0;
+  const caption = `<caption class="${compact ? "sr-only" : ""}">${ps.length} of ${nAll} contract${nAll === 1 ? "" : "s"} · one matched contract per row${planned > 0 ? ` · suggested stakes total ${money(planned)}, none of it at risk` : ""}${isDemo() ? ` · <b>Sample data</b>` : ""}</caption>`;
   return `<div class="card flush lit hide-m"><div class="tblwrap" tabindex="0" role="region" aria-label="Contracts table, scrolls sideways when narrow"><table class="tbl desk ${compact ? "compact" : ""}" aria-label="Opportunities">${caption}<thead><tr>${head}</tr></thead><tbody>${ps.map(row).join("")}
       ${ps.length ? "" : `<tr><td colspan="12" class="empty">${emptyText()}</td></tr>`}
     </tbody></table></div></div>`;
 }
 const cards = (ps, evs) => `<div class="opp-cards show-m">${ps.map(p => `<div class="ocw"><button class="game lit ${O.open === p.selection_key ? "sel" : ""}" aria-haspopup="dialog" data-key="${esc(p.selection_key)}" ${act("opp.open", p.selection_key)}>
-      <div class="gh"><span class="lg">${esc(SPORT_NAMES[p.event.sport])} · ${esc(when(p.event.commence))}</span>${eligChip(p)}</div>
+      <div class="gh"><span class="lg">${esc(SPORT_NAMES[p.event.sport])} · ${esc(when(p.event.commence))}</span>${O.filter === "eligible" && !degraded() ? "" : eligChip(p)}</div>
       <div class="flex between" style="flex-wrap:nowrap;gap:8px"><div class="grow"><div style="font-weight:600;font-size:var(--fs-16)">${esc(selText(p))}</div><div class="muted small">${esc(abbr(p.event.away))} @ ${esc(abbr(p.event.home))} · ${esc(mktLabel(p.event.sport, p.market))}</div></div><span data-cell>${priceCell(p, true)}</span></div>
       <div class="flex" style="margin-top:10px;gap:14px"><span class="small">No-Vig <b>${pct(p.fair_prob)}</b></span><span class="small ${p.ev > 0 ? "pos" : "neg"}" data-cell>EV <b>${p.best_venue ? evPct(p.ev) : "N/A"}</b></span><span class="small" data-cell>Stake <b>${actionable(p) && p.stake > 0 ? stakeTxt(p.stake) : "0"}</b>${actionable(p) && p.stake > 0 ? ` <span class="muted">${esc(units(p.stake))}</span>` : ""}</span>${ageCell(p, true)}</div>${slot("opp.cardWhy", p)}
     </button>${slot("opp.card", p)}</div>`).join("") || (evs.length ? `<div class="card empty">${emptyText()}</div>` : "")}</div>`;
@@ -221,7 +221,7 @@ export function renderOpportunities(root) {
   const evs = (S.events || []).filter(e => inLeague(e.event.sport));
   const ps = rows();
   const lensMode = O.open && !isMobile() && all.some(p => p.selection_key === O.open);
-  const list = lensMode ? `<div class="lens-layout" style="--lensw:${O.lensW}%"><div class="lens-list">${table(ps, true)}</div><div style="position:relative;min-width:0"><div class="lens-resize" role="separator" aria-orientation="vertical" aria-label="Resize the list" tabindex="0" title="Drag, or use the arrow keys"></div><div class="lens lit focus" id="lens" tabindex="-1" aria-label="Iridium Lens"></div></div></div>`
+  const list = lensMode ? `<div class="lens-layout" style="--lensw:${O.lensW}%"><div class="lens-list">${table(ps, true)}</div><div style="position:relative;min-width:0"><div class="lens-resize" role="separator" aria-orientation="vertical" aria-label="Resize the list" aria-valuenow="${Math.round(O.lensW)}" aria-valuemin="24" aria-valuemax="60" tabindex="0" title="Drag, or use the arrow keys"></div><div class="lens lit focus" id="lens" tabindex="-1" aria-label="Iridium Lens"></div></div></div>`
     : table(ps, false) + cards(ps, evs);
   root.innerHTML = slot("opp.top") + (isMobile() ? mobileStrip() + degradedBanner() : demoBanner() + rescanBanner() + portfolioCards()) + delayNote() + sincePanel() + tourStrip() + capNotice(all) + `<div class="opp-controls">${scopeBar()}${toolbar(all)}</div>` + (evs.length ? list : leagueEmpty());
   O.rendered = true;
@@ -276,7 +276,7 @@ on("opp.market", (a, el) => { O.market = el.value; O.rendered = false; emit(); }
 on("opp.venue", (a, el) => { O.venue = el.value; O.rendered = false; emit(); });
 on("opp.col", (c, el) => { O.cols[c] = el.checked; persist(); O.rendered = false; emit(); });
 on("opp.filters", () => { const all = (S.board?.picks || []).filter(p => inLeague(p.event.sport)); const venues = [...new Set(all.flatMap(p => (p.all_venues || []).map(v => v.venue)))].sort();
-  modal(`<div class="grab" aria-hidden="true"></div><div class="flex between"><h2 style="margin:0">Filters</h2>${closeBtn()}</div><div class="stack" style="margin-top:12px">${secondaryFilters(venues)}<button class="btn" ${act("modal.close")}>Done</button></div>`, "sheet", "Filters"); });
+  modal(`<div class="grab" aria-hidden="true"></div><div class="flex between"><h2 style="margin:0">Filters</h2>${closeBtn()}</div><div class="stack" style="margin-top:12px">${scopeBar()}${secondaryFilters(venues)}<button class="btn" ${act("modal.close")}>Done</button></div>`, "sheet", "Filters"); });
 on("opp.saveView", () => { modal(`<div class="flex between"><h2 style="margin:0">Save This View</h2>${closeBtn()}</div><form class="form" data-submit="opp.saveViewSubmit"><label class="f" style="grid-column:1/-1">Name<input name="name" required autofocus placeholder="e.g. NFL totals at my books"></label><div style="grid-column:1/-1;display:flex;justify-content:flex-end;gap:10px"><button type="button" class="btn ghost" ${act("modal.close")}>Cancel</button><button class="btn">Save</button></div></form>`, "narrow", "Save view"); });
 on("opp.saveViewSubmit", d => { O.views = O.views.filter(v => v.name !== d.name).concat([{name: d.name, filter: O.filter, sort: O.sort, dir: O.dir, q: O.q, market: O.market, venue: O.venue, league: S.league}]).slice(-8); persist(); closeDialogs("modal"); toast(`View "${d.name}" saved.`); O.rendered = false; emit(); });
 export function applyView(v) { if (!v) return; Object.assign(O, {filter: v.filter, sort: v.sort, dir: v.dir, q: v.q || "", market: v.market || "", venue: v.venue || ""}); O.rendered = false; if (v.league && v.league !== S.league) { go("opportunities", [], {league: v.league === "all" ? null : v.league}); } else if (S.route.page !== "opportunities") go("opportunities"); else emit(); }
@@ -331,7 +331,7 @@ on("opp.explain", async key => {
 // Lens panel size: drag the separator or use the arrow keys; remembered
 (function resize() {
   let drag = null;
-  const setW = w => { O.lensW = Math.max(24, Math.min(60, Math.round(w))); const lay = document.querySelector(".lens-layout"); if (lay) lay.style.setProperty("--lensw", O.lensW + "%"); };
+  const setW = w => { O.lensW = Math.max(24, Math.min(60, Math.round(w))); const lay = document.querySelector(".lens-layout"); if (lay) { lay.style.setProperty("--lensw", O.lensW + "%"); lay.querySelector(".lens-resize")?.setAttribute("aria-valuenow", O.lensW); } };
   document.addEventListener("pointerdown", e => { const h = e.target.closest && e.target.closest(".lens-resize"); if (!h) return; const lay = h.closest(".lens-layout"); drag = {lay, rect: lay.getBoundingClientRect()}; h.setPointerCapture && h.setPointerCapture(e.pointerId); e.preventDefault(); });
   document.addEventListener("pointermove", e => { if (!drag) return; setW(100 * (e.clientX - drag.rect.left) / drag.rect.width); });
   document.addEventListener("pointerup", () => { if (drag) { setPref("lensW", O.lensW); drag = null; } });

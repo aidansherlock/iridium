@@ -14,6 +14,13 @@ const leagueChecks = (list, on_) => list.map(s => `<label class="check"><input t
 export const scanPrefs = () => { let saved = {}; try { saved = JSON.parse(localStorage.getItem("iridium.scan") || "{}"); } catch (e) {} const sports = Array.isArray(saved.sports) ? saved.sports : (S.status?.sports || SPORTS); return {sports, mode: saved.mode || "", alert: !!saved.alert}; };   // an intentional empty list stays empty
 const savePrefs = p => { try { localStorage.setItem("iridium.scan", JSON.stringify(p)); } catch (e) {} };
 
+const vcount = n => n ? n + " Selected" : "None Selected";
+/** The jump list: one button per section heading, made from the headings the page has, so a section added by a feature is listed too. */
+function jumpList(root) {
+  const hs = [...root.querySelectorAll("h2")]; hs.forEach((h, i) => { h.id = "set-s" + i; h.tabIndex = -1; h.dataset.sj = ""; });
+  root.insertAdjacentHTML("afterbegin", `<nav class="sjump" aria-label="Settings sections">${hs.map(h => `<button type="button" class="btn link" ${act("st.jump", h.id)}>${esc(h.textContent.trim())}</button>`).join("")}</nav>`);
+}
+on("st.jump", id => { const h = document.getElementById(id); if (!h) return; const d = h.closest("details"); if (d) d.open = true; h.scrollIntoView({block: "start"}); h.focus({preventScroll: true}); });
 export function renderSettings(root) {
   const saved = scanPrefs(); const on_ = new Set(saved.sports); const u = S.status?.user || {};
   const st = S.status || {};
@@ -32,7 +39,7 @@ export function renderSettings(root) {
     <div class="card sc"><div class="sh"><h2>Venues And Default Scope</h2></div>
       ${sub("Venue Preset")}
       <div class="vlist one" role="radiogroup" aria-label="Venue preset">${PRESETS.map(([k, , , long]) => `<label class="vrow"><input type="radio" name="venue_preset" value="${k}" ${preset === k ? "checked" : ""}><span>${esc(long)}</span></label>`).join("")}</div>
-      <details class="sdet" id="set-venues" ${preset === "custom" ? "open" : ""}><summary>Individual Venues</summary>
+      <details class="sdet" id="set-venues" ${document.getElementById("set-venues")?.open ? "open" : ""}><summary>Individual Venues · <span id="set-vcount">${vcount(mine.size)}</span></summary>
         <div class="vlist" style="margin-top:10px">${venueRows(dir, mine)}</div>
         <div class="small">With none ticked, the US venues are used.</div></details>
       <div class="form" style="margin-top:14px"><label class="f">Default Board Scope<select name="board_scope">${scope ? "" : `<option value="" selected>Automatic</option>`}${scopes.map(s => `<option value="${esc(s.key)}" ${scope === s.key ? "selected" : ""}>${esc(s.label)}</option>`).join("")}</select></label></div>
@@ -94,7 +101,8 @@ export function renderSettings(root) {
   </div>
   <div class="card"><div class="sh"><h2>Data Health</h2><button class="btn ghost sm" ${act("st.health")}>Refresh</button></div><div id="health-body">${ST.health ? healthHtml(ST.health) : (ST.healthError ? errorBox(ST.healthError, "st.health") : skeleton(2))}</div>${errs}</div>
   <details class="card soft sdet"><summary><h2 style="display:inline;margin:0">Help</h2></summary><div class="small" style="line-height:1.8;margin-top:10px">
-    <b>Opportunities</b>: exact contracts with the price you can get, the no-vig probability (Pinnacle with the margin removed), EV at that price and the suggested stake. Eligible means +EV at a fresh price at a book you use; everything else is the watch list. Select a row for the detail panel: Prices (the price ruler, the venue ladder), Evidence and the thresholds. <b>Markets</b>: how Pinnacle moved, scored 0 to 100 (descriptive), with hit rates of past ratings. <b>Research</b>: every game, the books, stats windows, players and props. <b>Performance</b>: paper results, signal grading and your bets, kept apart. <b>Journal</b>: what you bet, in the units of the day you placed it, with an audit trail. <b>Ctrl+K</b> opens the command menu.<br>Back up the database with <code>python -m iridium backup</code>. Iridium never places bets.${slot("settings.help", st)}</div></details>`;
+    <b>Contracts</b>: exact contracts with the price you can get, the no-vig probability (Pinnacle with the margin removed), EV at that price and the suggested stake. Eligible means +EV at a fresh price at a book you use; everything else is the watch list. Select a row for the detail panel: Prices (the price ruler, the venue ladder), Evidence and the thresholds. <b>Markets</b>: how Pinnacle moved, scored 0 to 100 (descriptive), with hit rates of past ratings. <b>Research</b>: every game, the books, stats windows, players and props. <b>Bankroll</b>: paper results, signal grading and your bets, kept apart. <b>Bets</b>: what you bet, in the units of the day you placed it, with an audit trail. <b>Ctrl+K</b> opens the command menu.<br>Back up the database with <code>python -m iridium backup</code>. Iridium never places bets.${slot("settings.help", st)}</div></details>`;
+  jumpList(root);
   wireForm(root.querySelector("#setform"));
   if (!ST.health && !ST.healthError) loadHealth();
   loadEstimate(saved);
@@ -135,8 +143,8 @@ function wireForm(f) {
   FORM.base = entries(f);
   if (FORM.draft && FORM.draft !== FORM.base) restore(f, FORM.draft); else FORM.draft = null;
   const edit = ev => { const t = ev.target;
-    if (t.name === "venue_preset") { if (t.value === "custom") f.querySelector("#set-venues").open = true; else { const want = new Set(presetBooks(t.value)); for (const b of f.querySelectorAll('input[name="book"]')) b.checked = want.has(b.value); } }
-    if (t.name === "book") { const now = new Set([...f.querySelectorAll('input[name="book"]:checked')].map(b => b.value)); const r = f.querySelector(`input[name="venue_preset"][value="${presetOf(now) || "custom"}"]`); if (r) r.checked = true; }
+    if (t.name === "venue_preset") { if (t.value === "custom") f.querySelector("#set-venues").open = true; else { const want = new Set(presetBooks(t.value)); for (const b of f.querySelectorAll('input[name="book"]')) b.checked = want.has(b.value); f.querySelector("#set-vcount").textContent = vcount(want.size); } }
+    if (t.name === "book") { const now = new Set([...f.querySelectorAll('input[name="book"]:checked')].map(b => b.value)); const r = f.querySelector(`input[name="venue_preset"][value="${presetOf(now) || "custom"}"]`); if (r) r.checked = true; f.querySelector("#set-vcount").textContent = vcount(now.size); }
     FORM.draft = entries(f); paint(f); };
   // a tick, a choice or a list pick redraws parts of the form: that cross-fades like a tab does; typing stays instant
   const pick = ev => /^(checkbox|radio|select-one)$/.test(ev.target.type);
