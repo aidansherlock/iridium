@@ -37,6 +37,8 @@ Two briefs from Aidan of 13 December 2026, one commit per section or feature.
 
 **Clarity redesign, area 6: Settings and the welcome dialog.** Settings opens with a jump list, one link for each of its seven sections; a link moves to the section's heading and puts the keyboard there. The list of individual venues stays shut until it is asked for, and its heading says how many are ticked ("Individual Venues · 3 Selected"); choosing Custom Venues still opens it. The page is 5,631 px tall on a 390 px phone (it was 8,192) and 3,173 px at 1440 (it was 3,555). Help uses the names the sidebar uses: Contracts, Bankroll, Bets. The welcome dialog was measured and left as it is: it fits one screen at both sizes and axe-core reports nothing.
 
+**Clarity redesign, after review (14 December 2026).** Settings is two columns that each stack on their own, so the short Venues card no longer leaves a hole beside Bankroll: Venues, Bankroll and Display on the left, Data Feed and Data And Workspace on the right. The page is 2,946 px tall at 1440 (it was 3,173). On a touch screen every field on Settings is 16 px (it was 14), so a phone does not zoom when one is tapped; Aidan approved this size change. Names: the first area is Desk everywhere (the page title said Market Desk), and the phone bar reads Desk, Add Bet, Record, Settings (it read Market Desk, Record, Tracker, Settings). Overview's month figure stays on Bankroll. Lighthouse 13.8 scores accessibility 100 on the landing page, Contracts, Settings and Bets, desktop and mobile; the one name it flagged, the intro's skip button, now carries its visible words.
+
 **Tests.** `test_fill_receipt.py` (6), `test_demo_record_sample.py` (3), `test_record_publish.py` (5), and the landing pins in `test_landing_page.py`.
 
 ---
