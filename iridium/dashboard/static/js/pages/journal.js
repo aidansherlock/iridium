@@ -2,7 +2,7 @@
 // Journal: what you actually bet, graded honestly. One cohort (environment + range + sport)
 // feeds the tiles, the P&L chart, the calendar, the table and the export. Edits are audited.
 // ============================================================================
-import {S, SPORTS, SPORT_NAMES, MARKET_LABEL, ELIG_LABEL, REASON_TEXT, titleCase, esc, act, pct, signed, pts, money, amer, when, stamp, dshort, dlong, unitSize, units, T, api, post, patch, del, latest, isStale, toast, skeleton, skel, optimistic, undoable, errorBox, on, emit, bookName, modal, drawer, closeBtn, closeDialogs, fmtPt, demoBanner, copyBtn, hrefTo, ptsH, PP, C} from "../core.js";
+import {S, SPORTS, SPORT_NAMES, sportName, MARKET_LABEL, ELIG_LABEL, REASON_TEXT, titleCase, esc, act, pct, signed, pts, money, amer, when, stamp, dshort, dlong, unitSize, units, T, api, post, patch, del, latest, isStale, toast, skeleton, skel, optimistic, undoable, errorBox, on, emit, bookName, modal, drawer, closeBtn, closeDialogs, fmtPt, demoBanner, copyBtn, hrefTo, ptsH, PP, C} from "../core.js";
 import {slot} from "../slots.js";
 import {pnlChart} from "../charts.js";
 import {openLogForm, invalidateRecords} from "../logform.js";
@@ -127,7 +127,7 @@ function accuracyCard(d) {
   const byPsr = b.by_psr.slice().sort((x, y) => order.indexOf(x.key) - order.indexOf(y.key));
   const cum = (b.by_rating || []).filter(r => r.n > 0).map(r => ({key: r.label, n: r.n, wins: r.wins, losses: r.losses, win_rate: r.win_rate, win_interval: r.win_interval, profit: r.profit}));
   return `<div class="card"><div class="flex between" style="margin-bottom:14px"><h2 style="margin:0">Accuracy</h2><span class="muted small">Settled bets · rating at placement</span></div>
-    <div class="breakdown">${block(T("cumulative", "By Rating, Cumulative"), cum)}${block(T("bands", "By Rating Band"), byPsr)}${block("By Tier", b.by_tier.slice().sort((x, y) => String(x.key).localeCompare(String(y.key))))}${block("By Sport", b.by_sport.map(r => ({...r, key: SPORT_NAMES[r.key] || r.key})))}${block("By Market", b.by_market.map(r => ({...r, key: MARKET_LABEL[r.key] || r.key})))}${block("By Book", b.by_book.map(r => ({...r, key: bookName(r.key)})))}</div></div>`;
+    <div class="breakdown">${block(T("cumulative", "By Rating, Cumulative"), cum)}${block(T("bands", "By Rating Band"), byPsr)}${block("By Tier", b.by_tier.slice().sort((x, y) => String(x.key).localeCompare(String(y.key))))}${block("By Sport", b.by_sport.map(r => ({...r, key: r.key ? sportName(r.key) : r.key})))}${block("By Market", b.by_market.map(r => ({...r, key: MARKET_LABEL[r.key] || r.key})))}${block("By Book", b.by_book.map(r => ({...r, key: bookName(r.key)})))}</div></div>`;
 }
 function betsTable(d) {
   const rows = selectedRows(d.entries);

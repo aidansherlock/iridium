@@ -88,16 +88,16 @@ function showTip(oc, i) {
   const c = CHARTS[oc.dataset.chart]; if (!c) return;
   const x = c.pts[i]; const tip = oc.querySelector(".octip"); const svg = oc.querySelector("svg"); const cur = svg.querySelector(".cursor");
   const px = c.P[i][0] / c.W; const rect = oc.getBoundingClientRect();
-  const first = i === 0;
-  const src = x.src ? `<div class="muted">Pinnacle updated ${stamp(new Date(x.src).toISOString())}</div>` : "";
-  tip.innerHTML = `<b>${c.view === "line" ? esc(String(x.pt)) : fmtAm(amerNum(x.pin))}</b> <span class="muted">Pinnacle${first ? " · first observed" : ""}</span><div>${esc(c.side)}${x.pt != null && c.market !== "h2h" ? " " + esc(String(x.pt)) : ""}</div><div>Implied ${pct(1 / x.pin)} · fair ${pct(x.p)}${x.s != null ? " · soft " + pct(x.s) : ""}</div><div class="muted">Captured ${stamp(new Date(x.t).toISOString())}</div>${src}${x.best ? `<div class="muted">Best book then: ${fmtAm(amerNum(x.best))} (${esc(x.bestBook || "")})</div>` : ""}`;
-  tip.style.display = "block";
-  const left = Math.min(Math.max(8, px * rect.width - 75), rect.width - 160);
+  // four figures, one per line: the Pinnacle price, what it implies, the no-vig probability, and the soft books' consensus
+  const row = (k, v) => `<div><span>${k}</span><b>${v}</b></div>`;
+  tip.innerHTML = row("Pinnacle", c.view === "line" ? esc(String(x.pt)) : fmtAm(amerNum(x.pin))) + row("Implied", pct(1 / x.pin)) + row("Fair", pct(x.p)) + row("Soft", x.s != null ? pct(x.s) : "N/A");
+  tip.classList.add("on");
+  const left = Math.min(Math.max(8, px * rect.width - 62), rect.width - 132);
   tip.style.left = left + "px"; tip.style.top = "6px";
   cur.setAttribute("x1", c.P[i][0]); cur.setAttribute("x2", c.P[i][0]); cur.style.display = "";
   oc.dataset.i = i;
 }
-function hideTip(oc) { const tip = oc.querySelector(".octip"); if (tip) tip.style.display = "none"; const cur = oc.querySelector("svg .cursor"); if (cur) cur.style.display = "none"; }
+function hideTip(oc) { const tip = oc.querySelector(".octip"); if (tip) tip.classList.remove("on"); const cur = oc.querySelector("svg .cursor"); if (cur) cur.style.display = "none"; }
 document.addEventListener("pointermove", e => {
   const oc = e.target.closest && e.target.closest(".oc"); if (!oc) return;
   const c = CHARTS[oc.dataset.chart]; if (!c) return;

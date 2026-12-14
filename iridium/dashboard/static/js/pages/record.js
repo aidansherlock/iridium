@@ -3,7 +3,7 @@
 // One figure leads: how often the price paid beat the Pinnacle close, with its sample size. It is a record of price,
 // never of profit, and a close that did not qualify reads "Unavailable", never 0.
 // ============================================================================
-import {S, SPORT_NAMES, esc, act, pct, pts, ptsH, dshort, fmtPt, mktLabel, titleCase, api, latest, isStale, skel, errorBox, on, emit, demoBanner, bookName, roveTabs} from "../core.js";
+import {S, sportName, esc, act, pct, pts, ptsH, dshort, fmtPt, mktLabel, titleCase, api, latest, isStale, skel, errorBox, on, emit, demoBanner, bookName, roveTabs} from "../core.js";
 
 export const R = {sport: "", data: null, error: null, loading: false};
 const TABS = [["", "All Settled Signals"], ["nba", "NBA Ledger"], ["nfl", "NFL Ledger"]];
@@ -16,7 +16,7 @@ export async function loadRecord() {
 }
 const na = v => v == null ? "Unavailable" : v;
 const prob = v => v == null ? "Unavailable" : pct(v, 2);
-const stamp = iso => { if (!iso) return "Unavailable"; const d = new Date(iso); return isNaN(d) ? esc(iso) : d.toISOString().slice(0, 16).replace("T", " ") + " UTC"; };
+const stamp = iso => { if (!iso) return "Unavailable"; const d = new Date(iso); return isNaN(d) ? esc(iso) : `${d.toISOString().slice(0, 10)}<div class="sub">${d.toISOString().slice(11, 16)} UTC</div>`; };   // the date, then the time on its own line
 const RESULT = {WIN: ["good", "Win"], LOSS: ["bad", "Loss"], PUSH: ["outline", "Push"]};
 
 export function renderRecord(root) {
@@ -34,7 +34,7 @@ export function renderRecord(root) {
     <div class="tile"><div class="v">${brier}</div><div class="l">Brier Score</div><div class="s">${s.brier_n ? `Pinnacle close on the same ${s.brier_n} games: ${s.brier_close.toFixed(4)} · lower is closer` : "no decided game has both prices yet"}</div></div></div>`;
   const tabs = `<div class="subtabs" role="tablist" aria-label="Ledger">${TABS.map(([k, l]) => `<button role="tab" aria-selected="${R.sport === k}" tabindex="${R.sport === k ? 0 : -1}" ${act("rec.sport", k)}>${l}</button>`).join("")}<span class="grow"></span>${real.sample ? "" : `<a class="btn ghost sm" href="/api/public-record.csv?environment=${esc(d.environment)}${R.sport ? "&sport=" + R.sport : ""}" download>Export CSV</a>`}</div>`;
   const rows = d.rows.map(r => { const res = RESULT[r.result];
-    return `<tr><td>${stamp(r.signal_at)}</td><td>${esc(r.event)}<div class="sub">${esc(SPORT_NAMES[r.sport] || r.sport)} · ${esc(mktLabel(r.sport, r.market))}</div></td><td>${esc(r.side)}${esc(fmtPt(r.market, r.point))}</td>
+    return `<tr><td>${stamp(r.signal_at)}</td><td>${esc(r.event)}<div class="sub">${esc(sportName(r.sport))} · ${esc(mktLabel(r.sport, r.market))}</div></td><td>${esc(r.side)}${esc(fmtPt(r.market, r.point))}</td>
       <td>${esc(bookName(r.venue))}</td><td class="num">${prob(r.entry_cost)}</td><td class="num">${prob(r.reference_fair)}</td><td class="num">${prob(r.close_fair)}</td>
       <td class="num">${r.clv_points == null ? "Unavailable" : pts(r.clv_points)}</td><td>${res ? `<span class="chip ${res[0]}">${res[1]}</span>` : '<span class="chip outline">Pending</span>'}</td></tr>`; }).join("");
   const table = d.rows.length ? `<div class="tblwrap" tabindex="0" role="region" aria-label="Signal record"><table class="tbl"><thead><tr><th>Signal Time</th><th>Game</th><th>Side</th><th>Venue</th><th class="num">Venue Price<br><small>implied</small></th><th class="num">Pinnacle No-Vig<br><small>at the call</small></th><th class="num">Pinnacle Close<br><small>no-vig</small></th><th class="num">CLV</th><th>Result</th></tr></thead><tbody>${rows}</tbody></table></div>`

@@ -32,7 +32,7 @@ export function renderSettings(root) {
   const dir = (S.books?.directory || []).filter(b => !RETIRED.includes(b.key) || mine.has(b.key));
   const scopes = (S.board?.available_scopes || []).length ? S.board.available_scopes : SCOPES.map(([key, label]) => ({key, label}));
   const scope = prefs().boardScope || S.board?.scope || "";
-  const sub = t => `<div class="muted small" style="margin-bottom:8px">${t}</div>`;
+  const sub = t => `<div class="sgroup">${t}</div>`;
   const pctIn = (name, label, dflt) => `<label class="f">${label}<input name="${name}" type="number" inputmode="numeric" min="1" max="100" step="1" value="${Math.round(100 * (u[name] ?? dflt))}" required></label>`;
   root.innerHTML = `<div class="sgrid" style="align-items:start"><div class="scol"><form id="setform" class="scol" data-submit="st.savePage" novalidate>
     <div class="card sc"><div class="sh"><h2>Venues And Default Scope</h2></div>
@@ -45,18 +45,18 @@ export function renderSettings(root) {
       <div class="muted small" style="margin-top:8px">Saving re-reads the board from the last scan. No API credits are used.</div>
       <div class="srows" style="margin-top:10px">${slot("settings.profile", u)}</div></div>
     <div class="card sc"><div class="sh"><h2>Bankroll And Risk Caps</h2>${repriceNote}</div>
-      <div class="form">
-        <div style="grid-column:1/-1"><label class="f">Bankroll ($)<input name="bankroll" type="number" inputmode="decimal" min="1" step="1" value="${u.bankroll ?? 1000}" required></label>
+      ${sub("Bankroll")}
+      <div class="form two"><div><label class="f">Bankroll ($)<input name="bankroll" type="number" inputmode="decimal" min="1" step="1" value="${u.bankroll ?? 1000}" required></label>
           <div class="flex" style="gap:8px;margin-top:8px" role="group" aria-label="Quick bankroll">${[250, 1000, 5000].map(v => `<button type="button" class="chipbtn" ${act("st.pageBank", v)}>${money(v)}</button>`).join("")}</div></div>
-        <label class="f">Unit: One Normal Bet ($)<input name="unit_size" type="number" inputmode="decimal" min="0.5" step="0.5" value="${u.unit_size ?? 10}" required></label>
-        <label class="f">Monthly Goal ($)<input name="monthly_goal" type="number" inputmode="decimal" min="0" step="10" value="${u.monthly_goal ?? 300}"></label>
-        ${slot("setup.sizing", u)}
-        <div style="grid-column:1/-1">${sub("Exposure Caps (% Of Bankroll)")}<div class="form">
-          ${pctIn("max_exposure_pct", "Total Open Risk", 0.15)}${pctIn("max_event_exposure_pct", "Per Game", 0.05)}${pctIn("max_team_exposure_pct", "Per Team", 0.05)}${pctIn("max_venue_exposure_pct", "Per Venue", 0.5)}</div>
-          <div class="muted small" style="margin-top:8px">Total is the most that can be open at once. The other three cap one game, one team and one venue. Each is 1 to 100.</div></div>
-        <label class="f" style="grid-column:1/-1">Name <span style="text-transform:none;letter-spacing:0">(optional)</span><input name="display_name" maxlength="40" value="${esc(u.display_name || "")}" autocomplete="off"></label>
-        ${slot("setup.more", u)}
-      </div>
+        <label class="f">Monthly Goal ($)<input name="monthly_goal" type="number" inputmode="decimal" min="0" step="10" value="${u.monthly_goal ?? 300}"></label></div>
+      ${sub("Stake Size")}
+      <div class="form three"><label class="f">Unit: One Normal Bet ($)<input name="unit_size" type="number" inputmode="decimal" min="0.5" step="0.5" value="${u.unit_size ?? 10}" required></label>
+        ${slot("setup.sizing", u)}</div>
+      ${sub("Exposure Caps (% Of Bankroll)")}
+      <div class="form two">${pctIn("max_exposure_pct", "Total Open Risk", 0.15)}${pctIn("max_event_exposure_pct", "Per Game", 0.05)}${pctIn("max_team_exposure_pct", "Per Team", 0.05)}${pctIn("max_venue_exposure_pct", "Per Venue", 0.5)}</div>
+      ${sub("Profile")}
+      <div class="form two"><label class="f">Name (Optional)<input name="display_name" maxlength="40" value="${esc(u.display_name || "")}" autocomplete="off"></label>
+        ${slot("setup.more", u)}</div>
       <details class="sdet"><summary>How A Stake Is Sized</summary><div class="small">The suggested stake is ${esc(kellyTxt)} the full Kelly stake for the price and no-vig probability, capped at ${+(100 * (st.max_stake_pct ?? 0.03)).toFixed(1)}% of bankroll, then fitted under the caps above after what is already open. Bets on one game or one team share a cap. It is zero at or below the no-vig price and zero while the price or the reference is not current. ${st.sizing && (st.sizing.kelly_source === "starter" || st.sizing.max_source === "starter") ? "This is the starter size, half of Iridium's standard." : ""}</div></details></div>
   <div class="setup-actions" id="setbar" hidden><span class="small muted" id="setbar-note" role="status" style="margin-right:auto;align-self:center">Unsaved changes</span><button type="button" class="btn ghost" ${act("st.pageDiscard")}>Discard</button><button class="btn" id="setbar-save">Save Changes</button></div>
   </form>${appearanceCard(u)}</div>
@@ -69,15 +69,14 @@ export function renderSettings(root) {
         ${slot("settings.scan", st)}
         ${st.automation?.enabled ? `<div><span>Automation</span><b><span class="chip warn">Every ${Number(st.automation.rescan_min)} Min</span> <small>games inside ${st.automation.horizon_hours} h, reserve ${st.automation.credits_reserve} credits</small></b></div>` : ""}
         ${st.analyst_external ? `<div><span>AI Explanations</span><b><span class="chip warn">External</span> <small>Evidence packet sent to api.anthropic.com · never your stake or bankroll</small></b></div>` : ""}</div>
-      <div class="muted small" style="margin:12px 0 6px;letter-spacing:.6px;font-size:var(--fs-11)">Leagues To Scan</div>
+      <div class="sgroup">Leagues To Scan</div>
       <div class="scanbox">${leagueChecks(PRIMARY, on_)}</div>
       <details class="sdet" ${SPORTS.some(s => !PRIMARY.includes(s) && on_.has(s)) ? "open" : ""}><summary>Secondary Leagues (Advanced)</summary><div class="small muted" style="margin:6px 0">Thinner markets. Each league you add costs credits on every scan.</div><div class="scanbox">${leagueChecks(SPORTS.filter(s => !PRIMARY.includes(s)), on_)}</div></details>
       <div class="flex" style="margin-top:10px"><button class="btn ghost sm" ${act("st.all", true)}>All</button><button class="btn ghost sm" ${act("st.all", false)}>None</button></div>
-      <div class="muted small" style="margin:14px 0 6px;letter-spacing:.6px;font-size:var(--fs-11)">Alerts</div>
+      <div class="sgroup">Alerts</div>
       <div class="srows"><div><span>Push Alerts</span><b><label class="switch"><input type="checkbox" data-change="st.alert" ${saved.alert ? "checked" : ""}>After Each Scan</label> <button class="btn link" ${act("st.alertTest")}>Test</button><span class="muted small" id="alert-out"></span></b></div>
         <div><span>Watch Alerts</span><b><label class="switch"><input type="checkbox" data-change="st.notifyWatches" ${u.notify_watches === false ? "" : "checked"}>When A Watch Triggers</label> <small>${st.watches_active || 0} active</small></b></div></div>
-      <div class="small muted" style="margin:10px 0 8px">A selection alerts once when it becomes eligible with a Pinnacle movement score of 75 or more and a net edge at or above your minimum. Alerts go to your own Discord channel or ntfy topic and nowhere else. Treat both addresses like passwords.</div>
-      <div style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
+      <div style="display:grid;gap:10px;margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
         <label class="f">Discord Webhook URL<input id="al-discord" type="password" autocomplete="off" spellcheck="false" placeholder="https://discord.com/api/webhooks/..." value="${esc(u.discord_webhook || "")}"></label>
         <label class="f">ntfy Topic Name<input id="al-ntfy" type="text" autocomplete="off" spellcheck="false" maxlength="64" value="${esc(u.ntfy_topic || "")}"></label>
         <label class="f">Minimum Edge Trigger (%)<input id="al-edge" type="number" inputmode="decimal" min="0" max="50" step="0.1" value="${esc(u.alert_min_edge ?? 2)}"></label></div>

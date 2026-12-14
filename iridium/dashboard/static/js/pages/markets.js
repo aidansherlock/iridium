@@ -2,7 +2,7 @@
 // Markets: Pinnacle movement, compact by default. One row per exact selection; the evidence
 // (narrative, chart, components) expands on request. Then the hit-rate tracker by rating.
 // ============================================================================
-import {S, esc, act, pct, pts, money, amer, fmtAm, fmtPt, mktLabel, when, clock, ageText, crest, abbr, SPORT_NAMES, T, modal, closeBtn, inLeague, evOf, noScan, leagueEmpty, demoBanner, on, emit, bookName, loadLedger, api, hrefTo, setFocus, ptsH, C} from "../core.js";
+import {S, esc, titleCase, act, pct, pts, money, amer, fmtAm, fmtPt, mktLabel, when, clock, ageText, crest, abbr, SPORT_NAMES, T, modal, closeBtn, inLeague, evOf, noScan, leagueEmpty, demoBanner, on, emit, bookName, loadLedger, api, hrefTo, setFocus, ptsH, C} from "../core.js";
 import {oddsChart} from "../charts.js";
 import {pathSlot, mountPaths, setPathEvents} from "../pricepath.js";
 import {historyEvents} from "../lens.js";
@@ -27,15 +27,16 @@ function valueCell(ev) {
 
 function evidence(s, e) {
   const ev = s.evidence || {}; const st = ev.story || {};
-  const chip = (lab, val, cls = "") => `<span class="chip outline"><span class="muted">${esc(lab)}</span> <b class="${cls}">${esc(val)}</b></span>`;
+  const fact = (lab, val, cls = "") => `<div><span>${esc(lab)}</span><b class="${esc(cls)}">${esc(val)}</b></div>`;
   const comp = ev.components || {}; const max = {magnitude: 25, velocity: 15, consistency: 10, consensus_lean: 15, value_available: 15, key_number: 10, timing: 10, cross_market: 10, reference_divergence: 8};
   return `<div class="grid two" style="gap:16px">
-    <div>${e ? oddsChart(e, s.market, s.side, {W: 560, H: 180}) : ""}<div class="flex" style="margin-top:8px">${(S.board?.picks || []).some(p => p.selection_key === s.selection_key) ? `<a class="btn ghost sm" href="${hrefTo("opportunities", [], {open: s.selection_key})}">Open On Board</a>` : ""}<button class="btn ghost sm" ${act("mk.enhance", s.selection_key)}>Enhance Chart</button><a class="btn ghost sm" href="${hrefTo("research", ["game", s.event_id])}">Game Research</a><button class="btn good sm" ${act("log.pick", {id: s.event_id, market: s.market, side: s.side})} title="Record a bet you placed yourself; Iridium never places orders">Record Bet</button></div></div>
-    <div><div class="flex" style="gap:6px;margin-bottom:10px">${chip("Path", st.path_text || "N/A")}${chip("Held", st.held === true ? "yes" : (st.held === false ? "gave back" : "too soon"), st.held === true ? "pos" : (st.held === false ? "neg" : ""))}${chip("Reversals", String(st.reversals ?? "N/A"), st.reversals >= 2 ? "neg" : "")}${chip("Quality", st.chart_quality || "N/A")}${st.late_move ? chip("Late Move", "yes", "pos") : ""}</div>
-      <div class="small dim" style="line-height:1.7">${esc(st.narrative || (s.explanation || [])[0] || "")}</div>
-      <div class="kv" style="margin-top:10px"><b>Verdict</b><span>${esc(st.verdict || "")}</span><b>Score</b><span>${Math.round(s.score)}/100 · raw ${esc(String(ev.raw ?? "N/A"))} × reliability ${esc(String(ev.reliability_multiplier ?? "1.00"))}</span><b>Observed</b><span>${st.observation_interval_min != null ? Math.round(st.observation_interval_min) + " min, " + (st.distinct_updates ?? 0) + " distinct updates" : "N/A"}${st.max_gap_min ? ", widest gap " + Math.round(st.max_gap_min) + " min" : ""}</span><b>Quote</b><span class="${esc(st.quote_status || "")}">${st.quote_age_min != null ? ageText(st.quote_age_min) + " old on Pinnacle's clock (" + esc(st.quote_status) + ")" : "age not reported"}</span><b>85+ Bucket</b><span class="${st.bucket_ok ? "pos" : ""}">${esc(st.bucket_text || "")}</span></div>
-      <div class="flex" style="gap:6px;margin-top:10px">${(ev.flags || []).map(f => `<span class="chip ${f === "steam" || f === "reference_divergence" ? "violet" : ""}">${esc(FLAG_LABEL[f] || f)}</span>`).join("")}</div>
-      <details style="margin-top:10px"><summary class="small muted" style="cursor:pointer">Score Components</summary><div class="kv" style="margin-top:8px">${Object.keys(max).map(k => `<b>${esc(k.replace(/_/g, " "))}</b><div class="flex" style="gap:8px;flex-wrap:nowrap"><div class="bar grow"><i style="width:${100 * (comp[k] || 0) / max[k]}%"></i></div><span class="xs muted" style="width:44px;text-align:right">${(comp[k] || 0).toFixed(0)} / ${max[k]}</span></div>`).join("")}</div><div class="small muted" style="margin-top:6px">Components overlap: magnitude, velocity, value available and reference divergence can all come from one move.</div></details>
+    <div>${e ? oddsChart(e, s.market, s.side, {W: 560, H: 220}) : ""}<div class="flex" style="margin-top:8px">${(S.board?.picks || []).some(p => p.selection_key === s.selection_key) ? `<a class="btn ghost sm" href="${hrefTo("opportunities", [], {open: s.selection_key})}">Open On Board</a>` : ""}<button class="btn ghost sm" ${act("mk.enhance", s.selection_key)}>Enhance Chart</button><a class="btn ghost sm" href="${hrefTo("research", ["game", s.event_id])}">Game Research</a><button class="btn good sm" ${act("log.pick", {id: s.event_id, market: s.market, side: s.side})} title="Record a bet you placed yourself; Iridium never places orders">Record Bet</button></div></div>
+    <div class="mkside">
+      <div class="mkscore"><b>${Math.round(s.score)}</b><span class="muted">/ 100</span><div class="grow"><div class="bar"><i style="width:${Math.max(0, Math.min(100, Math.round(s.score)))}%"></i></div><div class="small">${esc(st.verdict || "")}</div></div></div>
+      <div class="mkfacts">${fact("Path", st.path_text || "N/A")}${fact("Held", st.held === true ? "Yes" : (st.held === false ? "Gave Back" : "Too Soon"), st.held === true ? "pos" : (st.held === false ? "neg" : ""))}${fact("Reversals", String(st.reversals ?? "N/A"), st.reversals >= 2 ? "neg" : "")}${fact("Chart Quality", st.chart_quality || "N/A")}${fact("Pinnacle Quote", st.quote_age_min != null ? ageText(st.quote_age_min) + " · " + (st.quote_status || "") : "Age Not Reported", st.quote_status || "")}</div>
+      <div class="sgroup">Score Parts <span class="muted">(they overlap)</span></div>
+      <div class="mkparts">${Object.keys(max).map(k => `<span>${esc(titleCase(k.replace(/_/g, " ")))}</span><div class="bar"><i style="width:${100 * (comp[k] || 0) / max[k]}%"></i></div><b>${(comp[k] || 0).toFixed(0)} / ${max[k]}</b>`).join("")}</div>
+      ${(ev.flags || []).length ? `<div class="flex" style="gap:6px;margin-top:12px">${(ev.flags || []).map(f => `<span class="chip ${f === "steam" || f === "reference_divergence" ? "violet" : ""}">${esc(FLAG_LABEL[f] || f)}</span>`).join("")}</div>` : ""}
     </div></div>`;
 }
 
@@ -109,8 +110,7 @@ export async function enhance(key) {
   const e = evOf(id); if (!e) return;
   const st = s?.evidence?.story || {};
   modal(`<div class="flex between" style="margin-bottom:8px"><div><div class="muted xs" style="color:var(--acc);font-weight:600">${esc(SPORT_NAMES[e.event.sport])} · ${esc(mktLabel(e.event.sport, market))} · ${esc(when(e.event.commence))}</div><h2 style="margin:4px 0 0">${esc(e.event.away)} <span class="muted">@</span> ${esc(e.event.home)} <span style="color:${C.cyan}">${esc(side)}${esc(fmtPt(market, s?.point))}</span></h2></div>${closeBtn()}</div>
-    <div style="margin-top:10px">${pathSlot(id, market, side, {big: true})}</div>
-    ${st.narrative ? `<p class="small dim" style="margin-top:12px;line-height:1.7">${esc(st.narrative)}</p>` : ""}`, "", "Odds movement chart");
+    <div style="margin-top:10px">${pathSlot(id, market, side, {big: true})}</div>`, "", "Odds movement chart");
   const slot = `${id}|${market}|${side}`;      // the chart is per (game, market, side); its line selector picks the exact line
   setPathEvents(slot, M.hist[key] || []);
   mountPaths(document.getElementById("modal-root"));

@@ -87,7 +87,7 @@ on("learn.pick", ([qi, oi], el) => {
 
 // ---- where it is offered
 // first run: a line in the setup dialog, and a card on Home afterwards until it is used up or declined
-addSlot("setup.more", u => u.setup_done ? "" : `<div class="nunote" data-learn-note>New to the numbers? After you save, Home offers <b>four two-minute lessons</b> with a short quiz each. They are always in Settings &gt; Help.</div>`);
+addSlot("setup.more", u => u.setup_done ? "" : `<div class="nunote" style="grid-column:1/-1" data-learn-note>New to the numbers? After you save, Home offers <b>four two-minute lessons</b> with a short quiz each. They are always in Settings &gt; Help.</div>`);
 addSlot("setup.save", () => { if (!S.status?.user?.setup_done && prefs().learnOffer == null) setPref("learnOffer", "on"); });
 addSlot("home.top", () => prefs().learnOffer !== "on" || S.beginner === false || done() ? "" : `<div class="learnoffer" data-learn-offer><span class="lo-t"><b>New To The Numbers?</b> Four short lessons explain no-vig, EV after fees, closing-line value and Kelly sizing. About two minutes each.</span><button type="button" class="btn sm" ${act("learn.open")}>Start Lessons</button><button type="button" class="btn ghost sm" ${act("learn.later")}>Not Now</button></div>`);
 on("learn.later", () => { setPref("learnOffer", "off"); emit(); });

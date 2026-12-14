@@ -10,6 +10,7 @@ export function openLogForm(pre = {}) {
   const u = unitSize();
   const games = (S.events || []).map(e => `<option value="${esc(e.event.id)}" ${e.event.id === pre.event_id ? "selected" : ""}>${esc(SPORT_NAMES[e.event.sport])} · ${esc(e.event.away)} @ ${esc(e.event.home)}</option>`).join("");
   const isProp = pre.market === "prop";
+  const known = !!(pre.side && pre.event_label);      // opened from a contract: the game, side and line are already filled in, so only the price paid, the stake and the book are asked
   // the stake is whatever you actually risked. A suggestion, when there is one, is shown exactly and kept separately; a pass has no default.
   const stakePre = pre.stake != null ? Number(pre.stake) : (pre.units != null ? Number(pre.units) * u : 0);
   const unitsPre = u ? stakePre / u : 0;
@@ -17,6 +18,12 @@ export function openLogForm(pre = {}) {
   modal(`<div class="flex between"><h2 style="margin:0">Record Bet</h2>${closeBtn()}</div><p class="muted small" style="margin:4px 0 10px">A bet you placed yourself. Nothing is sent to a sportsbook.${slot("logform.note", pre)}</p>
     ${sugg}
     <form data-submit="journal.submit" class="form" id="logf">
+      ${known ? `<div class="logsum" style="grid-column:1/-1"><b>${esc(pre.side)}${pre.point != null && pre.point !== "" ? " " + esc(String(pre.point)) : ""}</b> <span class="muted">${esc([SPORT_NAMES[pre.sport], pre.event_label].filter(Boolean).join(" · "))}</span></div>` : ""}
+      <label class="f">Odds (American)<input name="odds_american" value="${esc(pre.odds_american || "")}" placeholder="-110" required inputmode="numeric"></label>
+      <label class="f">Stake ($)<input name="stake" type="number" step="0.01" min="0" value="${stakePre.toFixed(2)}" data-change="journal.stake" data-arg="${u}" required></label>
+      <label class="f">Units<input name="units" type="number" step="0.01" min="0" value="${unitsPre.toFixed(2)}" data-change="journal.units" data-arg="${u}"></label>
+      <label class="f">Sportsbook<input name="venue" value="${esc(pre.venue || "")}" placeholder="draftkings"></label>
+      <details class="sdet" style="grid-column:1/-1" ${known ? "" : "open"}><summary>${known ? "Game, Line And Other Details (Filled In)" : "Game And Details"}</summary><div class="form" style="margin-top:10px">
       <label class="f">Game<select name="event_id" data-change="journal.prefill"><option value="">Not From The Scan</option>${games}</select></label>
       <label class="f">Sport<select name="sport">${SPORTS.map(s => `<option value="${s}" ${s === pre.sport ? "selected" : ""}>${SPORT_NAMES[s]}</option>`).join("")}</select></label>
       <label class="f">Matchup<input name="event_label" value="${esc(pre.event_label || "")}" placeholder="Away @ Home"></label>
@@ -25,15 +32,12 @@ export function openLogForm(pre = {}) {
       <label class="f" id="f-player" ${isProp ? "" : "hidden"}>Player<input name="prop_player" value="${esc(pre.prop_player || "")}" placeholder="Player name"></label>
       <label class="f" id="f-stat" ${isProp ? "" : "hidden"}>Stat<input name="prop_stat" value="${esc(pre.prop_stat || "")}" placeholder="H, TB, PTS"></label>
       <label class="f">Line<input name="point" value="${pre.point ?? ""}" placeholder="-1.5, 8.5, 24.5" inputmode="decimal"></label>
-      <label class="f">Odds (American)<input name="odds_american" value="${esc(pre.odds_american || "")}" placeholder="-110" required inputmode="numeric"></label>
-      <label class="f">Stake ($)<input name="stake" type="number" step="0.01" min="0" value="${stakePre.toFixed(2)}" data-change="journal.stake" data-arg="${u}" required></label>
-      <label class="f">Units<input name="units" type="number" step="0.01" min="0" value="${unitsPre.toFixed(2)}" data-change="journal.units" data-arg="${u}"></label>
-      <label class="f">Sportsbook<input name="venue" value="${esc(pre.venue || "")}" placeholder="draftkings"></label>
       <label class="f">Date<input name="placed_on" type="date" value="${esc(pre.placed_on || today)}"></label>
       <label class="f">Tier<select name="tier"><option value="">N/A</option>${["A", "B", "C"].map(t => `<option ${t === pre.tier ? "selected" : ""}>${t}</option>`).join("")}</select></label>
       <label class="f">Movement Score<input name="psr" type="number" min="0" max="100" value="${pre.psr !== "" && pre.psr != null ? Number(pre.psr).toFixed(0) : ""}" placeholder="0-100"></label>
       <label class="f">Result<select name="result">${["PENDING", "WIN", "LOSS", "PUSH", "VOID", "FAIR_PRICE"].map(r => `<option ${r === pre.result ? "selected" : ""}>${r === "FAIR_PRICE" ? "FAIR PRICE" : r}</option>`).join("")}</select></label>
       <label class="f" style="grid-column:1/-1">Notes<input name="notes" value="${esc(pre.notes || "")}" placeholder="why you took it, what you saw"></label>
+      </div></details>
       <input type="hidden" name="idem" value="${esc(pre.idem || idemKey())}"><input type="hidden" name="environment" value="${esc(pre.environment || S.status?.environment || "")}"><input type="hidden" name="confluence" value="${pre.confluence ?? ""}"><input type="hidden" name="fair_prob" value="${pre.fair_prob ?? ""}"><input type="hidden" name="commence" value="${esc(pre.commence || "")}"><input type="hidden" name="flags" value="${esc(JSON.stringify(pre.flags || []))}"><input type="hidden" name="decision_id" value="${pre.decision_id ?? ""}"><input type="hidden" name="price_source" value="${esc(pre.price_source || "user")}"><input type="hidden" name="suggested_stake" value="${pre.suggested_stake ?? ""}"><input type="hidden" name="suggested_odds_decimal" value="${pre.suggested_odds_decimal ?? ""}"><input type="hidden" name="data_label" value="${esc(pre.data_label || "")}"><input type="hidden" name="sample_version" value="${esc(pre.sample_version || "")}"><input type="hidden" name="quote" value="${esc(pre.quote ? JSON.stringify(pre.quote) : "")}">
       ${pre.data_label === "fixture" ? `<div class="infobox" style="grid-column:1/-1">Fixture data (sample ${esc(pre.sample_version || "")}): this entry is saved in the Demo cohort with the fixture label and never counts as live.</div>` : ""}
       <div style="grid-column:1/-1;display:flex;gap:10px;justify-content:flex-end;margin-top:6px"><button type="button" class="btn ghost" ${act("modal.close")}>Cancel</button><button class="btn good">Save To Journal</button></div>
