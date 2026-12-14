@@ -12,10 +12,8 @@ const pct = x => +(100 * x).toFixed(2);
 addSlot("setup.sizing", u => {
   const k = Number(S.status?.kelly_fraction ?? 0.25), m = Number(S.status?.max_stake_pct ?? 0.03);
   const opts = CHOICES.some(([v]) => Math.abs(v - k) < 1e-9) ? CHOICES : [...CHOICES, [k, `${+k.toFixed(3)}× Kelly`]].sort((a, b) => a[0] - b[0]);   // a value set by hand stays selectable
-  const starter = S.status?.sizing?.kelly_source === "starter" || S.status?.sizing?.max_source === "starter";
   return `<label class="f">Kelly Fraction<select name="kelly_fraction">${opts.map(([v, l]) => `<option value="${v}" ${Math.abs(v - k) < 1e-9 ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>
-      <label class="f">Max Bet (% Of Bankroll)<input name="max_stake_pct" type="number" min="0.1" max="25" step="0.1" value="${pct(m)}" required></label>
-      ${starter ? `<div class="nunote" style="grid-column:1/-1"><b>You start at half size.</b> Suggested stakes use one-eighth Kelly and never pass 1.5% of your bankroll, half of Iridium's standard. Raise it here once you have a record you trust.</div>` : ""}`;
+      <label class="f">Max Bet (% Of Bankroll)<input name="max_stake_pct" type="number" min="0.1" max="25" step="0.1" value="${pct(m)}" required></label>`;
 });
 addSlot("setup.save", (d, body) => {
   const k = Number(d.kelly_fraction), m = Number(d.max_stake_pct) / 100;

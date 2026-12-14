@@ -15,7 +15,6 @@ const feedback = `<button type="button" class="btn ghost sm" ${act("nu.feedback"
 
 addSlot("home.foot", () => `<div class="hsupport"><span class="hs-t">Stuck, or found a bug?</span>${feedback}${discord()}<span class="muted small">${esc(sup().note)}</span></div>`);
 addSlot("error.foot", () => `<span class="errnext errhelp"><span>Need a hand? ${esc(sup().note)}</span>${feedback}${discord()}</span>`);
-addSlot("settings.support", () => sup().discord ? `<div><span>Beta Discord</span><b>${discord("Open")} <small>${esc(sup().note)}</small></b></div>` : "");
 
 async function openFeedback() {
   let f = null;

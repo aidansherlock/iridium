@@ -6,7 +6,6 @@
 import {addSlot} from "../slots.js";
 import {esc, stamp, SPORT_NAMES} from "../core.js";
 
-const size = b => b >= 1e9 ? (b / 1e9).toFixed(2) + " GB" : b >= 1e6 ? (b / 1e6).toFixed(1) + " MB" : Math.round((b || 0) / 1e3) + " KB";
 const n = v => Number(v || 0).toLocaleString();
 
 addSlot("settings.health", h => {
@@ -21,8 +20,5 @@ addSlot("settings.health", h => {
     <div class="kv"><b>Status</b><span>${state} <small class="muted">public market data only · paper research · places nothing</small></span>
     <b>Last Snapshot</b><span>${o.last_snapshot ? esc(stamp(o.last_snapshot)) : "none yet"}</span>
     <b>Mode</b><span>${o.log_unmatched ? "All open game markets" : "Matched games only"}</span>
-    <b>Markets Logged</b><span>${n(o.markets_logged)} now · ${n(o.markets_tracked)} matched to a tracked game${o.why_none ? ` <small class="muted">${esc(o.why_none)}</small>` : ""}</span>
-    <b>Unmatched Games</b><span>${n(o.unmatched)}</span>
-    <b>Today (UTC)</b><span>${n(o.snapshots_today)} snapshots · ${n(o.trades_today)} trades · ${n(o.gaps_today)} gaps</span>
-    <b>File</b><span>${esc(o.file)} · ${size(o.db_bytes)}</span></div>${list}`;
+    <b>Markets Logged</b><span>${n(o.markets_logged)} now · ${n(o.markets_tracked)} matched to a tracked game${o.why_none ? ` <small class="muted">${esc(o.why_none)}</small>` : ""}</span></div>${list}`;
 });

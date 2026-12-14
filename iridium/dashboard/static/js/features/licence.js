@@ -8,8 +8,7 @@ import {addSlot} from "../slots.js";
 import {S, on, act, api, esc, modal, closeBtn} from "../core.js";
 
 const NOTICE = "For information only, with no promise of profit. 21 and over, or the legal age in your state. Gambling problem? Call or TEXT 1-800-GAMBLER.";
-addSlot("settings.support", st => `<div><span>Credits</span><b><button class="btn ghost sm" ${act("lic.open")}>Credits And Data Sources</button> <small>${st.license?.mode === "personal" ? "Personal mode · every source" : `Commercial mode${st.license?.gated?.length ? ` · ${st.license.gated.length} sources not used` : ""}`}</small></b></div>
-  <div><span>Notice</span><b><small data-notice="short">${esc(NOTICE)}</small></b></div>`);
+addSlot("settings.support", st => `<div><span>Credits</span><b><button class="btn ghost sm" ${act("lic.open")}>Credits And Data Sources</button> <small>${st.license?.mode === "personal" ? "Personal mode · every source" : `Commercial mode${st.license?.gated?.length ? ` · ${st.license.gated.length} sources not used` : ""}`}</small></b></div>`);
 
 on("lic.open", async () => {
   const d = await api("/api/licence");

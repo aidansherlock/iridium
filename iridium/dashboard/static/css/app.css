@@ -1661,3 +1661,8 @@ header.top:has(.selchip) .topbtn{min-width:0} .topbtn kbd{white-space:nowrap}   
 .lens .lplan,.drawer .lplan{margin:var(--s3) 20px 0} @media (max-width:1023px){ .lens .lplan,.drawer .lplan{margin:var(--s3) 14px 0} }
 /* Settings opens with a jump list: one link per section. A heading reached from it stops clear of the top bar. */
 .sjump{display:flex;flex-wrap:wrap;gap:var(--s1) var(--s4);margin-bottom:var(--gap)} [data-sj]{scroll-margin-top:88px}
+/* Data And Workspace: the words come first and the button closes the row, so every button sits on the right edge at its own width. */
+.srows.tail>div>b{flex-wrap:nowrap} .srows.tail>div>b>.btn{order:2;flex:none} .srows.tail>div>b>small{min-width:0}
+/* The key row: its label above, the field across the row, the button closing it, the note under. */
+.srows>div:has(>b>.keybox){flex-direction:column;align-items:stretch;gap:6px} .srows>div:has(>b>.keybox)>b{justify-content:flex-start;text-align:left}
+.srows>div>b>.keybox{flex-wrap:nowrap;justify-content:flex-start;width:100%} .srows>div>b>.keybox input{flex:1;width:auto}

@@ -30,6 +30,6 @@ def test_venue_scope_bar_has_no_label_and_keeps_its_name_for_screen_readers():
     assert ">Venue Scope</span>" not in opp and 'role="group" aria-label="Venue scope">' in opp
 
 
-def test_intro_has_no_sound_button_and_settings_keeps_the_choice():
+def test_intro_has_no_sound_button_and_settings_no_longer_offers_one():
     assert "intro-sound" not in read("index.html") and 'id="intro-skip"' in read("index.html")
-    assert "Intro Audio" in read("js/pages/settings.js")
+    assert "Intro Audio" not in read("js/pages/settings.js") and "Play On Launch" not in read("js/pages/settings.js")   # removed at Aidan's word, 14 December 2026: the cue stays off
