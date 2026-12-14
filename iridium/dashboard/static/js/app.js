@@ -68,8 +68,8 @@ const LEAGUE_PAGES = new Set(["opportunities", "markets", "research"]);
 // Three places to go: the desk, the record and settings. Every page lives in one of the first two, one click away on the
 // strip under the top bar; each page keeps its own address, so an old bookmark still opens it. A page marked true is in
 // its hub but off the lists: Overview still opens from its address, the command menu and G then H.
-const GROUPS = [{key: "opportunities", label: "Market Desk", nav: "Desk", pages: [["opportunities", "Contracts"], ["markets", "Markets"], ["research", "Research"], ["home", "Overview", true]]},
-  {key: "journal", label: "Record", short: "Tracker", pages: [["journal", "Bets"], ["performance", "Bankroll"], ["autopsy", "Autopsy"], ["record", "Track Record"]]}];
+const GROUPS = [{key: "opportunities", label: "Desk", pages: [["opportunities", "Contracts"], ["markets", "Markets"], ["research", "Research"], ["home", "Overview", true]]},
+  {key: "journal", label: "Record", pages: [["journal", "Bets"], ["performance", "Bankroll"], ["autopsy", "Autopsy"], ["record", "Track Record"]]}];
 const listed = g => g.pages.filter(p => !p[2]);
 const groupOf = page => GROUPS.find(g => g.pages.some(([k]) => k === page));
 const MOBILE = ["opportunities", "record", "journal", "settings"];   // desk, Record in the centre, tracker, settings
@@ -80,8 +80,8 @@ function renderNav() {
   const name = k => { const g = GROUPS.find(g => g.key === k); return g ? g.short || g.label : PAGES[k]; };
   // the sidebar lists every page under its hub, so each is one click away
   const row = ([k, label]) => `<a class="item" href="${hrefTo(k)}" ${k === page ? 'aria-current="page"' : ""}${GO_KEY[k] ? ` title="${label} · G then ${GO_KEY[k].toUpperCase()}" aria-keyshortcuts="g ${GO_KEY[k]}"` : ""}>${k === "record" ? ICON.ledger : ICON[k]}<span>${label}</span></a>`;
-  document.querySelector("nav.side .items").innerHTML = GROUPS.map(g => `<div class="navh">${g.nav || g.label}</div>` + listed(g).map(row).join("")).join("") + `<div class="sep"></div>` + row(["settings", "Settings"]) + navToggle();
-  document.getElementById("bottom-nav").innerHTML = MOBILE.map(k => k === "record" ? `<button type="button" class="rec" ${act("log.open", {environment: S.status?.environment || ""})} aria-label="Record a bet"><span class="ring">${ICON.record}</span><span>Record</span></button>`
+  document.querySelector("nav.side .items").innerHTML = GROUPS.map(g => `<div class="navh">${g.label}</div>` + listed(g).map(row).join("")).join("") + `<div class="sep"></div>` + row(["settings", "Settings"]) + navToggle();
+  document.getElementById("bottom-nav").innerHTML = MOBILE.map(k => k === "record" ? `<button type="button" class="rec" ${act("log.open", {environment: S.status?.environment || ""})} ><span class="ring">${ICON.record}</span><span>Add Bet</span></button>`
     : `<a href="${hrefTo(k)}" ${here(k) ? 'aria-current="page"' : ""}>${ICON[k]}<span>${name(k)}</span></a>`).join("");
   // the strip of pages inside the group; a game's own research page has its back link and needs none
   const sub = document.getElementById("subnav");

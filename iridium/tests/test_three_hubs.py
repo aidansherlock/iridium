@@ -7,7 +7,7 @@ read = lambda rel: (STATIC / rel).read_text(encoding="utf-8")
 
 def test_three_hubs_and_old_addresses():
     app, core = read("js/app.js"), read("js/core.js")
-    assert 'label: "Market Desk", nav: "Desk"' in app and 'label: "Record"' in app
+    assert 'label: "Desk", pages' in app and 'label: "Record", pages' in app
     assert '["home", "Overview", true]' in app and "listed(g).map(row)" in app          # Overview keeps its address but is off the lists
     assert '["journal", "Bets"], ["performance", "Bankroll"], ["autopsy", "Autopsy"]' in app
     for page in ("opportunities", "markets", "research", "home", "journal", "performance", "autopsy"):
