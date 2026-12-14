@@ -34,8 +34,7 @@ export function renderSettings(root) {
   const scope = prefs().boardScope || S.board?.scope || "";
   const sub = t => `<div class="muted small" style="margin-bottom:8px">${t}</div>`;
   const pctIn = (name, label, dflt) => `<label class="f">${label}<input name="${name}" type="number" inputmode="numeric" min="1" max="100" step="1" value="${Math.round(100 * (u[name] ?? dflt))}" required></label>`;
-  root.innerHTML = `<form id="setform" data-submit="st.savePage" novalidate>
-  <div class="sgrid" style="align-items:start">
+  root.innerHTML = `<div class="sgrid" style="align-items:start"><div class="scol"><form id="setform" class="scol" data-submit="st.savePage" novalidate>
     <div class="card sc"><div class="sh"><h2>Venues And Default Scope</h2></div>
       ${sub("Venue Preset")}
       <div class="vlist one" role="radiogroup" aria-label="Venue preset">${PRESETS.map(([k, , , long]) => `<label class="vrow"><input type="radio" name="venue_preset" value="${k}" ${preset === k ? "checked" : ""}><span>${esc(long)}</span></label>`).join("")}</div>
@@ -59,10 +58,9 @@ export function renderSettings(root) {
         ${slot("setup.more", u)}
       </div>
       <details class="sdet"><summary>How A Stake Is Sized</summary><div class="small">The suggested stake is ${esc(kellyTxt)} the full Kelly stake for the price and no-vig probability, capped at ${+(100 * (st.max_stake_pct ?? 0.03)).toFixed(1)}% of bankroll, then fitted under the caps above after what is already open. Bets on one game or one team share a cap. It is zero at or below the no-vig price and zero while the price or the reference is not current. ${st.sizing && (st.sizing.kelly_source === "starter" || st.sizing.max_source === "starter") ? "This is the starter size, half of Iridium's standard." : ""}</div></details></div>
-  </div>
   <div class="setup-actions" id="setbar" hidden><span class="small muted" id="setbar-note" role="status" style="margin-right:auto;align-self:center">Unsaved changes</span><button type="button" class="btn ghost" ${act("st.pageDiscard")}>Discard</button><button class="btn" id="setbar-save">Save Changes</button></div>
-  </form>
-  <div class="sgrid" style="margin-top:var(--gap)">
+  </form>${appearanceCard(u)}</div>
+  <div class="scol">
     <div class="card sc"><div class="sh"><h2>Data Feed And API Keys</h2>${st.live_possible ? `<span class="chip good">Licensed Feed Configured</span>` : `<span class="chip warn">Demo Mode</span>`}</div>
       <div class="srows"><div><span>Odds Feed</span><b>${st.live_possible ? "The Odds API key is saved" : "No API key"} <small>${st.live_possible ? "Scans can use live prices" : "Demo data only"}</small></b></div>
         ${slot("settings.data", st)}
@@ -88,7 +86,6 @@ export function renderSettings(root) {
         <label class="f">Minimum Edge Trigger (%)<input id="al-edge" type="number" inputmode="decimal" min="0" max="50" step="0.1" value="${esc(u.alert_min_edge ?? 2)}"></label></div>
       <div class="flex" style="margin-top:10px"><button class="btn ghost sm" ${act("st.alertSave")}>Save Alerts</button><button class="btn ghost sm" ${act("st.alertSend")}>Send Test Notification</button><span class="muted small" id="alert-out2" role="status"></span></div>
       <details class="sdet"><summary>Providers And Setup</summary><div class="small">Odds and prices: The Odds API (Pinnacle, US books, Kalshi and Polymarket as indicative prices through The Odds API, exchanges), each with the book's own update time. Records and player logs in a commercial build: nflverse, CollegeFootballData, CollegeBasketballData, Retrosheet and Lahman where those terms allow. ESPN, the MLB Stats API, the NHL API and Baseball Savant are not used in commercial mode. Player props are fetched per game on demand.<br><br>To run live, get a free key at the-odds-api.com and paste it into <b>Odds API Key</b> above, then Check And Save. There is no file to edit and no restart. Two things are still set in the <b>.env</b> file next to the app and need a restart: the alert channel (ntfy, Pushover or Telegram; alerts fire on eligibility changes only) and AUTO_RESCAN_MIN, which turns on automatic rescans.</div></details></div>
-    <div class="scol">${appearanceCard(u)}
     <div class="card sc"><div class="sh"><h2>Data And Workspace</h2></div>
       <div class="srows"><div><span>Backup</span><b><button class="btn ghost sm" ${act("st.backup")}>Back Up Now</button> <small>To data/backups · also before each schema upgrade</small></b></div>
         <div><span>Diagnostics</span><b><button class="btn ghost sm" ${act("st.diagnostics")}>View</button> <small>Credentials redacted · no bankroll, stakes or profit</small></b></div>
