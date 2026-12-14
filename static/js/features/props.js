@@ -34,16 +34,9 @@ addSlot("settings.scan", () => { loadBudget(); return `<div><span>Player Props</
 const secs = x => x == null ? "N/A" : (x < 90 ? `${Math.round(x)} s` : `${(x / 60).toFixed(1)} min`);
 addSlot("settings.health", h => {
   const p = h.props; if (!p) return "";
-  const st = p.staleness || {}, pr = p.presence || {}, cw = p.crosswalk || {}, cr = p.credits || {};
-  const leagues = Object.entries(pr.leagues || {});
-  const dropped = Object.entries(p.dropped || {});
-  const recent = (pr.recent || []).slice(0, 8);
+  const st = p.staleness || {}, cr = p.credits || {};
   return `<h3 style="margin:14px 0 6px">Player Props Feed</h3><div class="kv" data-part="prop-health">
     <b>Price Staleness</b><span data-part="staleness">${st.n ? `book clock to capture, last ${st.hours} h: p50 ${secs(st.p50_s)}, p90 ${secs(st.p90_s)} over ${st.n} prices${st.without_book_clock ? ` · ${st.without_book_clock} with no book clock` : ""}` : "no live prop prices captured in the last 24 h"}</span>
-    <b>Books And Markets</b><span data-part="presence">${leagues.length ? leagues.map(([lg, v]) => `${esc(lg.toUpperCase())}: ${v.books.length} book${v.books.length === 1 ? "" : "s"}, ${v.markets.length} market${v.markets.length === 1 ? "" : "s"} across ${v.events} game${v.events === 1 ? "" : "s"}${v.books_removed.length ? ` · <span class="warn">${v.books_removed.map(esc).join(", ")}</span>` : ""}`).join(" · ") : "no prop sweep recorded yet"}</span>
-    <b>Came And Went</b><span data-part="feed-events">${recent.length ? recent.map(e => `<div>· ${esc(e.note)}: <b>${esc(e.status)}</b> <span class="muted">(${esc(stamp(e.at))})</span></div>`).join("") : "nothing disappeared and no market opened in the last 48 h"}</span>
-    <b>Rows Dropped</b><span data-part="dropped">${dropped.length ? dropped.map(([k, v]) => `${esc(k.replace(/_/g, " "))} ${v}`).join(" · ") : "none: every outcome was stored"}</span>
-    <b>Unmatched Players</b><span data-part="unmatched">${cw.unmatched ?? 0} waiting for a link · ${cw.players ?? 0} players known</span>
     <b>Prop Credits</b><span data-part="prop-credits-health">${cr.calls_logged ? `estimated ${cr.estimated}, actual ${cr.actual} over the last ${cr.calls_logged} call${cr.calls_logged === 1 ? "" : "s"} · today ${cr.spent_today}${cr.automated ? ` of ${cr.daily_budget}` : " (automatic sweeps off)"}` : "no prop call logged yet"}</span></div>`;
 });
 
