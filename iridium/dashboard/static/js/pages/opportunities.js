@@ -50,7 +50,7 @@ const priceCell = (p, compact = false) => {
   return compact ? chip : chip + `<span class="sub">${esc(show.name || bookName(show.venue))}${show.raw_price != null ? " · " + amer(show.decimal) + " after fees" : ""}${!v && a ? " · not at your books" : ""}${lastObserved(p) ? " · last observed" : ""}</span>`;
 };
 // ---- the full table's cells: one matched contract per row; every figure names its unit, and a value that is not there says so
-const scopeTxt = p => { const c = p.contract || {}; return (!c.period || c.period === "full_game" ? "full game" : c.period) + (c.tie_rule === "push" && c.tie_probability > 0 ? ", tie pushes" : ""); };
+const scopeTxt = p => { const c = p.contract || {}; return (!c.period || c.period === "full_game" ? "Full Game" : c.period) + (c.tie_rule === "push" && c.tie_probability > 0 ? ", Tie Pushes" : ""); };
 /** The row's disclosure: a real button named for the contract. It opens the detail beside the list, whose Prices section leads with the Price Details receipt. */
 const rowBtn = p => { const open = O.open === p.selection_key && !isMobile(); return `<button type="button" class="rowbtn" aria-expanded="${open}"${open ? ' aria-controls="lens"' : ""} ${act("opp.toggle", p.selection_key)}><span class="sr-only">Price details: </span>${esc(selText(p))}<span class="sr-only">, ${esc(mktLabel(p.event.sport, p.market))}, ${esc(p.event.away)} at ${esc(p.event.home)}</span></button>`; };
 const contractCell = (p, compact) => `<th scope="row" class="contract">${rowBtn(p)} ${compact ? "" : `<span class="mk">${esc(mktLabel(p.event.sport, p.market))}</span>`}<span class="sub" title="${esc(p.event.away)} @ ${esc(p.event.home)}">${compact ? `${esc(abbr(p.event.away))} @ ${esc(abbr(p.event.home))} · ${esc(when(p.event.commence))}` : `${esc(abbr(p.event.away))} @ ${esc(abbr(p.event.home))} · ${esc(SPORT_NAMES[p.event.sport])} · ${esc(when(p.event.commence))} · ${esc(scopeTxt(p))}`}</span></th>`;
@@ -80,7 +80,7 @@ const stakeCellFull = p => { const pf = p.portfolio || {}; const r = (p.current?
 const clockTz = iso => new Date(iso).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}) + " " + tzName(iso);
 /** Quote age: the state as a word, the elapsed time, and under it the stored time it was read with its zone. The limit the policy applied is named when the quote is past it (it is always in Price Details). */
 const ageCellFull = p => { const o = p.current?.offer, v = p.best_venue; if (!v) return `<td class="muted">No quote</td>`; const st = o ? o.status : v.quote_status; const age = o?.verified_age_min ?? v.verified_age_min;
-  return `<td class="qa"><span class="age ${esc(st)}"><i></i>${esc(titleCase(st || "unknown"))}</span> <span class="tnum">${esc(ago(age))}</span><span class="sub">${v.captured_ts ? esc(clockTz(v.captured_ts)) : "no capture time"}${o && st !== "fresh" ? ` · limit ${Math.round(o.stale_after_min)} min` : ""}</span></td>`; };
+  return `<td class="qa"><span class="age ${esc(st)}"><i></i>${esc(titleCase(st || "unknown"))}</span> <span class="tnum">${esc(ago(age))}</span><span class="sub">${v.captured_ts ? esc(clockTz(v.captured_ts)) : "no capture time"}${o && st !== "fresh" ? ` · Limit ${Math.round(o.stale_after_min)} Min` : ""}</span></td>`; };
 const ageWords = p => { const o = p.current?.offer, v = p.best_venue, st = o ? o.status : v.quote_status, a = o?.verified_age_min ?? v.verified_age_min;
   return a == null ? "age unknown" : (st && st !== "fresh" ? st + ", " : "") + ageText(a); };
 const ageCell = (p, compact = false) => { const o = p.current?.offer; const v = p.best_venue; if (!v) return `<span class="muted">N/A</span>`; const st = o ? o.status : v.quote_status;
@@ -100,8 +100,8 @@ function dataState() {
 function portfolioCards() {
   const pf = S.board?.portfolio || {}; const st = S.status || {}; const bank = pf.bankroll ?? st.bankroll;
   return `<div class="pstrip" role="group" aria-label="Portfolio and data status">
-    <div class="pc lead ${pf.remaining != null && pf.remaining <= 0 ? "warn" : ""}" title="The total exposure limit, less what is really at risk and what this board would add"><div class="k">Risk Headroom Left</div><div class="v">${money(pf.remaining ?? 0)}</div><div class="s">of the ${money(pf.caps?.total ?? 0)} cap</div></div>
-    <div class="pc" title="Money really at risk: the pending bets in your journal${pf.scopes?.paper?.n ? `. Paper orders (${money(pf.scopes.paper.total)}) are kept apart and use none of it` : ""}"><div class="k">Actual Logged Risk</div><div class="v">${money(pf.open ?? 0)}</div><div class="s">${pf.open_positions || 0} pending bet${pf.open_positions === 1 ? "" : "s"}</div></div>
+    <div class="pc lead ${pf.remaining != null && pf.remaining <= 0 ? "warn" : ""}" title="The total exposure limit, less what is really at risk and what this board would add"><div class="k">Risk Headroom Left</div><div class="v">${money(pf.remaining ?? 0)}</div><div class="s">Of The ${money(pf.caps?.total ?? 0)} Cap</div></div>
+    <div class="pc" title="Money really at risk: the pending bets in your journal${pf.scopes?.paper?.n ? `. Paper orders (${money(pf.scopes.paper.total)}) are kept apart and use none of it` : ""}"><div class="k">Actual Logged Risk</div><div class="v">${money(pf.open ?? 0)}</div><div class="s">${pf.open_positions || 0} Pending Bet${pf.open_positions === 1 ? "" : "s"}</div></div>
     <div class="pc"><div class="k">Bankroll</div><div class="v">${money(bank)}</div><div class="s">1u ${money(st.user?.unit_size)}</div></div>
   </div>`;
 }
@@ -149,7 +149,7 @@ function toolbar(all) {
 }
 // Simple shows the scope tabs and the search; the two dropdowns and saved views join in Pro, or while one of them is filtering.
 const proOnly = () => simple() && !O.market && !O.venue ? "pro-only" : "";
-const secondaryFilters = venues => `<input type="search" placeholder="Search team, selection, venue" value="${esc(O.q)}" aria-label="Search" data-input="opp.q" style="min-width:200px">
+const secondaryFilters = venues => `<input type="search" placeholder="Search Team, Selection, Venue" value="${esc(O.q)}" aria-label="Search" data-input="opp.q" style="min-width:200px">
     <select class="${proOnly()}" aria-label="Market" data-change="opp.market"><option value="">All Markets</option>${["h2h", "spreads", "totals"].map(m => `<option value="${m}" ${O.market === m ? "selected" : ""}>${esc(mktLabel(S.league === "all" ? "" : S.league, m))}</option>`).join("")}</select>
     <select class="${proOnly()}" aria-label="Venue" data-change="opp.venue"><option value="">All Venues</option>${venues.map(v => `<option value="${esc(v)}" ${O.venue === v ? "selected" : ""}>${esc(bookName(v))}</option>`).join("")}</select>
     <div class="views ${proOnly()}" role="group" aria-label="Saved views">${O.views.map((v, i) => `<button class="chip outline" ${act("opp.view", i)}>${esc(v.name)}</button>`).join("")}<button class="btn link" ${act("opp.saveView")}>Save View</button></div>`;
@@ -162,13 +162,13 @@ function table(ps, compact) {
   const easy = !compact && simple();
   const head = compact
     ? `${th("", "Contract")}${th("", "Price")}${th("ev", "Net EV", "num")}${th("", "Status")}`
-    : easy ? `${th("time", "Contract", "", "sorts by kickoff")}${th("", "Best Price", "num", "venue")}${th("fair", "Fair Value", "num", "no-vig probability")}${th("ev", "Edge & Stake", "num", "after fees")}`
-    : `${O.cols.tier ? th("", "Tier") : ""}${th("time", "Contract", "", "sorts by kickoff")}${th("", "Venue")}${th("", "Price", "num", "odds")}${showSize ? th("size", "Size", "num", "shares") : ""}${th("fair", "No-Vig", "num", "probability")}${th("ev", "Net EV", "num", "% of stake")}${th("stake", "Stake", "num", "$ · % of bankroll")}${th("age", "Quote Age")}${O.cols.move ? th("score", "Move", "num", "0 to 100") : ""}${th("", "Status")}`;
+    : easy ? `${th("time", "Contract", "", "Sorts By Kickoff")}${th("", "Best Price", "num", "Venue")}${th("fair", "Fair Value", "num", "No-Vig Probability")}${th("ev", "Edge & Stake", "num", "After Fees")}`
+    : `${O.cols.tier ? th("", "Tier") : ""}${th("time", "Contract", "", "Sorts By Kickoff")}${th("", "Venue")}${th("", "Price", "num", "odds")}${showSize ? th("size", "Size", "num", "shares") : ""}${th("fair", "No-Vig", "num", "probability")}${th("ev", "Net EV", "num", "% Of Stake")}${th("stake", "Stake", "num", "$ · % Of Bankroll")}${th("age", "Quote Age")}${O.cols.move ? th("score", "Move", "num", "0 to 100") : ""}${th("", "Status")}`;
   const row = p => {
     const sel = O.open === p.selection_key;
     const evCls = p.best_venue ? (p.ev > 0 ? "pos" : (p.ev < 0 ? "neg" : "")) : "";
     const needs = p.min_price_american != null ? "needs " + esc(minus(p.min_price_american > 0 ? "+" + p.min_price_american : String(p.min_price_american))) + " or better" : "";
-    const evc = `<td class="num ${evCls}" data-cell><b>${p.best_venue ? minus(evPct(p.ev)) : "Unavailable"}</b><span class="sub">${p.best_venue ? "edge " + minus(ptsH(p.edge)) : needs}</span></td>`;
+    const evc = `<td class="num ${evCls}" data-cell><b>${p.best_venue ? minus(evPct(p.ev)) : "Unavailable"}</b><span class="sub">${p.best_venue ? "Edge " + minus(ptsH(p.edge)) : needs}</span></td>`;
     // Simple: the edge takes its colour only when a stake stands behind it; a blocked row says why in words
     const x = p.best_venue || p.best_anywhere, ok = actionable(p) && p.stake > 0;
     const cells = easy
@@ -181,7 +181,7 @@ function table(ps, compact) {
   };
   const nAll = (S.board?.picks || []).filter(p => inLeague(p.event.sport)).length;
   const planned = S.board?.portfolio?.planned ?? 0;
-  const caption = `<caption class="${compact ? "sr-only" : ""}">${ps.length} of ${nAll} contract${nAll === 1 ? "" : "s"} · one matched contract per row${planned > 0 ? ` · suggested stakes total ${money(planned)}, none of it at risk` : ""}${isDemo() ? ` · <b>Sample data</b>` : ""}</caption>`;
+  const caption = `<caption class="${compact ? "sr-only" : ""}">${ps.length} of ${nAll} contract${nAll === 1 ? "" : "s"} · one matched contract per row${planned > 0 ? ` · suggested stakes total ${money(planned)}, none of it at risk` : ""}${isDemo() ? ` · <b>Sample Data</b>` : ""}</caption>`;
   return `<div class="card flush lit hide-m"><div class="tblwrap" tabindex="0" role="region" aria-label="Contracts table, scrolls sideways when narrow"><table class="tbl desk ${compact ? "compact" : ""}" aria-label="Opportunities">${caption}<thead><tr>${head}</tr></thead><tbody>${ps.map(row).join("")}
       ${ps.length ? "" : `<tr><td colspan="12" class="empty">${emptyText()}</td></tr>`}
     </tbody></table></div></div>`;

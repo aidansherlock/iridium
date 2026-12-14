@@ -62,7 +62,7 @@ def test_the_copy_keeps_the_house_rules():
         assert "—" not in text, name
     # an exclamation point in anything a person reads: the page text, and the strings the script writes
     assert "!" not in re.sub(r"<!--|<!doctype", "", HTML) and not [s for s in re.findall(r'"[^"\n]*"', JS) if "!" in s]
-    assert "Synthetic demo data" in HTML
+    assert "Synthetic Demo Data" in HTML
     assert "Iridium is an informational market-analytics tool. It does not place trades and does not provide financial, investment, or legal advice." in HTML
     assert "<form" not in HTML and "checkout" not in JS.lower() and 'type="password"' not in HTML
     # plan data lives in one object, and every plan button goes to the beta invite

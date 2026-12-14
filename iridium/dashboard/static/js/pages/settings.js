@@ -75,7 +75,7 @@ export function renderSettings(root) {
       <div class="flex" style="margin-top:10px"><button class="btn ghost sm" ${act("st.all", true)}>All</button><button class="btn ghost sm" ${act("st.all", false)}>None</button></div>
       <div class="sgroup">Alerts</div>
       <div class="srows"><div><span>Push Alerts</span><b><label class="switch"><input type="checkbox" data-change="st.alert" ${saved.alert ? "checked" : ""}>After Each Scan</label> <button class="btn link" ${act("st.alertTest")}>Test</button><span class="muted small" id="alert-out"></span></b></div>
-        <div><span>Watch Alerts</span><b><label class="switch"><input type="checkbox" data-change="st.notifyWatches" ${u.notify_watches === false ? "" : "checked"}>When A Watch Triggers</label> <small>${st.watches_active || 0} active</small></b></div></div>
+        <div><span>Watch Alerts</span><b><label class="switch"><input type="checkbox" data-change="st.notifyWatches" ${u.notify_watches === false ? "" : "checked"}>When A Watch Triggers</label> <small>${st.watches_active || 0} Active</small></b></div></div>
       <div style="display:grid;gap:10px;margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
         <label class="f">Discord Webhook URL<input id="al-discord" type="password" autocomplete="off" spellcheck="false" placeholder="https://discord.com/api/webhooks/..." value="${esc(u.discord_webhook || "")}"></label>
         <label class="f">ntfy Topic Name<input id="al-ntfy" type="text" autocomplete="off" spellcheck="false" maxlength="64" value="${esc(u.ntfy_topic || "")}"></label>
@@ -83,14 +83,14 @@ export function renderSettings(root) {
       <div class="flex" style="margin-top:10px"><button class="btn ghost sm" ${act("st.alertSave")}>Save Alerts</button><button class="btn ghost sm" ${act("st.alertSend")}>Send Test Notification</button><span class="muted small" id="alert-out2" role="status"></span></div>
       <details class="sdet"><summary>Providers And Setup</summary><div class="small">Odds and prices: The Odds API (Pinnacle, US books, Kalshi and Polymarket as indicative prices through The Odds API, exchanges), each with the book's own update time. Records and player logs in a commercial build: nflverse, CollegeFootballData, CollegeBasketballData, Retrosheet and Lahman where those terms allow. ESPN, the MLB Stats API, the NHL API and Baseball Savant are not used in commercial mode. Player props are fetched per game on demand.<br><br>To run live, get a free key at the-odds-api.com and paste it into <b>Odds API Key</b> above, then Check And Save. There is no file to edit and no restart. Two things are still set in the <b>.env</b> file next to the app and need a restart: the alert channel (ntfy, Pushover or Telegram; alerts fire on eligibility changes only) and AUTO_RESCAN_MIN, which turns on automatic rescans.</div></details></div>
     <div class="card sc"><div class="sh"><h2>Data And Workspace</h2></div>
-      <div class="srows tail"><div><span>Backup</span><b><button class="btn ghost sm" ${act("st.backup")}>Back Up Now</button> <small>To data/backups · also before each schema upgrade</small></b></div>
-        <div><span>Diagnostics</span><b><button class="btn ghost sm" ${act("st.diagnostics")}>View</button> <small>Credentials redacted · no bankroll, stakes or profit</small></b></div>
-        <div><span>Feedback</span><b><button class="btn ghost sm" ${act("st.feedback")}>Send Feedback</button> <small>${st.contact_configured ? "Opens your mail app · nothing is sent automatically" : (st.support?.discord ? "Copies the diagnostics · post them in the beta Discord · nothing is sent automatically" : "No contact address configured (CONTACT_EMAIL)")}</small></b></div>
+      <div class="srows tail"><div><span>Backup</span><b><button class="btn ghost sm" ${act("st.backup")}>Back Up Now</button> <small>To data/backups · Also Before Each Schema Upgrade</small></b></div>
+        <div><span>Diagnostics</span><b><button class="btn ghost sm" ${act("st.diagnostics")}>View</button> <small>Credentials Redacted · No Bankroll, Stakes Or Profit</small></b></div>
+        <div><span>Feedback</span><b><button class="btn ghost sm" ${act("st.feedback")}>Send Feedback</button> <small>${st.contact_configured ? "Opens Your Mail App · Nothing Is Sent Automatically" : (st.support?.discord ? "Copies the diagnostics · post them in the beta Discord · nothing is sent automatically" : "No contact address configured (CONTACT_EMAIL)")}</small></b></div>
         ${slot("settings.support", st)}
         <div><span>UI Preferences</span><b><button class="btn ghost sm" ${act("ap.reset")}>Reset UI Preferences</button> <small>density, columns, Lens size, pins, saved views · never your records</small></b></div>
         <div><span>Policies</span><b><a class="btn link" href="/privacy" target="_blank" rel="noopener">Privacy</a><a class="btn link" href="/terms" target="_blank" rel="noopener">Terms</a><a class="btn link" href="/security" target="_blank" rel="noopener">Security</a></b></div>
-        <div><span>Version</span><b>${esc(st.version || "")} <small>schema v${st.schema_version ?? ""}</small></b></div>
-        ${(st.last_mode || st.mode) === "demo" ? `<div><span>Demo Dataset</span><b><button class="btn ghost sm" ${act("st.presentation", "seed")}>Seed</button> <button class="btn ghost sm" ${act("st.presentation", "reset")}>Reset</button> <small>${st.presentation?.seeded ? `Seeded ${esc(when(st.presentation.seeded_at))} · synthetic` : "Synthetic · demo environment only"}</small></b></div>` : ""}</div></div></div>
+        <div><span>Version</span><b>${esc(st.version || "")} <small>Schema v${st.schema_version ?? ""}</small></b></div>
+        ${(st.last_mode || st.mode) === "demo" ? `<div><span>Demo Dataset</span><b><button class="btn ghost sm" ${act("st.presentation", "seed")}>Seed</button> <button class="btn ghost sm" ${act("st.presentation", "reset")}>Reset</button> <small>${st.presentation?.seeded ? `Seeded ${esc(when(st.presentation.seeded_at))} · synthetic` : "Synthetic · Demo Environment Only"}</small></b></div>` : ""}</div></div></div>
   </div>
   <div class="card"><div class="sh"><h2>Data Health</h2><button class="btn ghost sm" ${act("st.health")}>Refresh</button></div><div id="health-body">${ST.health ? healthHtml(ST.health) : (ST.healthError ? errorBox(ST.healthError, "st.health") : skeleton(2))}</div>${errs}</div>
   <details class="card soft sdet"><summary><h2 style="display:inline;margin:0">Help</h2></summary><div class="small" style="line-height:1.8;margin-top:10px">
@@ -169,7 +169,7 @@ function estimateHtml(saved) {
   const e = ST.estimate; const key = saved.sports.join(",") + "|" + saved.mode;
   if (!e || ST.estimateKey !== key) return `<span class="muted">estimating…</span>`;
   if (e.error) return `<span class="miss">${esc(e.error)}</span>`;
-  if (e.mode !== "live") return `<span>0 Credits</span> <small>Demo · no API use</small>`;
+  if (e.mode !== "live") return `<span>0 Credits</span> <small>Demo · No API Use</small>`;
   return `<span class="${e.allowed ? "" : "warn"}">About ${e.total} Credits</span> <small>${e.n_leagues} league${e.n_leagues === 1 ? "" : "s"} × ${e.regions} regions × ${e.markets} markets + ${e.scores_credits} scores${e.remaining != null ? ` · ${e.remaining} left, reserve ${e.reserve}` : ""}${e.allowed ? "" : ` · <span class="warn">blocked by the reserve</span>`}</small>`;
 }
 async function loadEstimate(saved) {
@@ -190,7 +190,7 @@ function appearanceCard(u = {}) {
   const seg = (name, opts, cur) => `<div class="seg" role="group" aria-label="${esc(name)}">${opts.map(([k, l]) => `<button type="button" aria-pressed="${cur === k}" ${act("ap." + name, k)}>${l}</button>`).join("")}</div>`;
   return `<div class="card sc"><div class="sh"><h2>Display And Motion</h2></div><div class="srows">
     <div><span>Definitions</span><b><label class="switch"><input type="checkbox" data-change="ap.beginner" ${u.beginner_mode !== false ? "checked" : ""}>"?" Next To Metric Names</label></b></div>
-    <div><span>Background Light</span><b><label class="switch"><input type="checkbox" data-change="ap.ambient" ${p.ambient === "off" ? "" : "checked"}>Moving</label> <small>Off holds it still</small></b></div>
+    <div><span>Background Light</span><b><label class="switch"><input type="checkbox" data-change="ap.ambient" ${p.ambient === "off" ? "" : "checked"}>Moving</label> <small>Off Holds It Still</small></b></div>
     <div><span>Density</span><b>${seg("density", [["comfortable", "Comfortable"], ["compact", "Compact"]], p.density === "compact" ? "compact" : "comfortable")}</b></div>
     <div><span>Glow</span><b>${seg("glow", [["standard", "Standard"], ["subtle", "Subtle"], ["off", "Off"]], glow)}</b></div>
     <div><span>Motion</span><b>${seg("motion", [["auto", "Auto (System)"], ["full", "Full"], ["reduced", "Reduced"]], motionPref())}${motionPref() === "auto" && document.documentElement.dataset.motion === "reduced" ? " <small>System: reduced</small>" : ""}</b></div></div></div>`;

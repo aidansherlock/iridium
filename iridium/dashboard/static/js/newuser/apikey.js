@@ -1,5 +1,5 @@
 // ============================================================================
-// 4. Go live without editing a file. Setup and Settings > Data Connections have a "Paste your Odds API key" field. The
+// 4. Go live without editing a file. Setup and Settings > Data Connections have a "Paste Your Odds API Key" field. The
 // server checks the key with The Odds API (a request that costs no credits), saves it to the .env file on this computer
 // and switches to it without a restart (iridium/newuser/apikey.py). The key is typed into a password field, sent once to
 // this app's own server, and never shown again, logged or kept by the page.
@@ -8,7 +8,7 @@
 import {addSlot} from "../slots.js";
 import {S, on, act, post, toast, announce, loadStatus, emit, modal, closeDialogs} from "../core.js";
 
-const field = where => `<span class="keybox"><input type="password" data-nukey="${where}" aria-label="Odds API key" placeholder="Paste your Odds API key" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="80"><button type="button" class="btn ghost sm" aria-pressed="false" ${act("nu.keyShow", where)}>Show</button><button type="button" class="btn ghost sm" ${act("nu.keySave", where)}>Check And Save</button></span>`;
+const field = where => `<span class="keybox"><input type="password" data-nukey="${where}" aria-label="Odds API key" placeholder="Paste Your Odds API Key" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="80"><button type="button" class="btn ghost sm" aria-pressed="false" ${act("nu.keyShow", where)}>Show</button><button type="button" class="btn ghost sm" ${act("nu.keySave", where)}>Check And Save</button></span>`;
 const NOTE = "Saved only in the .env file on this computer. Sent only to The Odds API, to check it.";
 
 addSlot("setup.feed", u => u.setup_done || S.status?.live_possible ? "" : `<div class="nunote" style="grid-column:1/-1"><b>Have an Odds API key?</b> Optional: paste it to go live now, or do it later in Settings. A free key is at the-odds-api.com.<div style="margin-top:8px">${field("setup")}</div><small class="keynote">${NOTE}</small></div>`);
@@ -25,7 +25,7 @@ on("nu.keyShow", (where, btn) => { const i = document.querySelector(`input[data-
 on("nu.keySave", async (where, btn) => {
   const input = document.querySelector(`input[data-nukey="${where}"]`);
   const key = (input?.value || "").trim();
-  if (!key) { toast("Paste your Odds API key first.", true); input?.focus(); return; }
+  if (!key) { toast("Paste Your Odds API Key first.", true); input?.focus(); return; }
   if (busy) return;
   busy = true; btn.disabled = true; const label = btn.textContent; btn.textContent = "Checking…";
   try {
