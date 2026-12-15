@@ -3,7 +3,7 @@ from typing import Dict, List, Optional, Set
 
 SHARP_BOOKS = {"pinnacle"}
 SEMI_SHARP_BOOKS = {"betonlineag", "lowvig", "bookmaker", "circa", "betcris"}
-PREDICTION_MARKETS = {"kalshi", "polymarket"}
+PREDICTION_MARKETS = {"kalshi", "polymarket", "polymarket_us"}
 EXCHANGES = {"novig", "prophetx", "betopenly", "betfair_ex_uk", "betfair_ex_eu", "betfair_ex_au", "matchbook", "smarkets"}
 
 # The Odds API bookmaker keys -> the name a bettor knows them by.
@@ -14,7 +14,7 @@ BOOK_NAMES: Dict[str, str] = {
     "superbook": "SuperBook", "ballybet": "Bally Bet", "hardrockbet": "Hard Rock Bet", "fliff": "Fliff", "betparx": "betPARX",
     "windcreek": "Wind Creek", "circa": "Circa", "bookmaker": "Bookmaker", "betcris": "Betcris", "wynnbet": "WynnBET",
     "tipico_us": "Tipico", "twinspires": "TwinSpires", "sisportsbook": "SI Sportsbook", "barstool": "Barstool",
-    "kalshi": "Kalshi", "polymarket": "Polymarket", "novig": "Novig", "prophetx": "ProphetX", "betopenly": "BetOpenly",
+    "kalshi": "Kalshi", "polymarket": "Polymarket", "polymarket_us": "Polymarket US", "novig": "Novig", "prophetx": "ProphetX", "betopenly": "BetOpenly",
     "betfair_ex_uk": "Betfair Exchange", "betfair_ex_eu": "Betfair Exchange (EU)", "betfair_ex_au": "Betfair Exchange (AU)",
     "matchbook": "Matchbook", "smarkets": "Smarkets", "bet365": "bet365", "williamhill": "William Hill", "unibet_eu": "Unibet",
     "betsson": "Betsson", "nordicbet": "NordicBet", "marathonbet": "Marathon Bet", "onexbet": "1xBet", "sport888": "888sport",
@@ -37,7 +37,7 @@ POPULAR_BOOKS: List[str] = [
 # Where a venue takes customers. A reader in the United States can use the first two groups; the other two are named so the
 # board can leave them out of the plan (they stay visible as prices). A key that is in none of these lists is treated as
 # international: an unknown venue is never assumed to be one the reader can use.
-US_MARKETS: Set[str] = {"kalshi", "polymarket", "novig", "prophetx", "betopenly"}
+US_MARKETS: Set[str] = {"kalshi", "polymarket", "polymarket_us", "novig", "prophetx", "betopenly"}
 US_BOOKS: Set[str] = {"draftkings", "fanduel", "betmgm", "williamhill_us", "espnbet", "fanatics", "betrivers", "hardrockbet", "ballybet", "betparx", "fliff",
                       "pointsbetus", "unibet_us", "superbook", "windcreek", "circa", "wynnbet", "tipico_us", "twinspires", "sisportsbook", "barstool",
                       "demo_soft_a", "demo_soft_b", "demo_soft_c"}          # the demo books stand in for US sportsbooks

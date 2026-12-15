@@ -115,6 +115,8 @@ class Settings:
     # Polymarket charges taker fees on some sports markets; the rate is read from the venue when it publishes one.
     # With no published rate and nothing set here the fee is UNKNOWN, and an unknown fee is never treated as zero.
     polymarket_fee_rate: Optional[float] = field(default_factory=lambda: (_env_f("POLYMARKET_FEE_RATE", 0.0) if _env("POLYMARKET_FEE_RATE", "") else None))
+    # Polymarket US publishes its rate by 30-day volume (markets/fees.py); the default is the first tier, the dearest.
+    polymarket_us_fee_rate: float = field(default_factory=lambda: _env_f("POLYMARKET_US_FEE_RATE", 0.11))
     min_stake: float = field(default_factory=lambda: _env_f("MIN_STAKE", 1.0))                 # a stake below this is not a real order
     kalshi_min_qty: float = field(default_factory=lambda: _env_f("KALSHI_MIN_QTY", 1))
     polymarket_min_qty: float = field(default_factory=lambda: _env_f("POLYMARKET_MIN_QTY", 5))

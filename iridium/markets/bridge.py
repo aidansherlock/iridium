@@ -27,6 +27,7 @@ from ..core import kelly
 from ..markets import PREDICTION_MARKETS, book_class, book_name
 from ..markets.contracts import TIE_PAYOUT, fill_cost, push_probability, tie_probability
 from ..markets.contracts import settlement_divergence_warnings
+from ..markets.fees import polymarket_us_fee
 from ..markets.view import OutcomeView, age_status, freshness, freshness_limits
 from ..models import VenuePrice, utcnow
 
@@ -40,6 +41,8 @@ def contract_fee(venue: str, price: float, settings: Settings, contracts: float 
     if venue == "polymarket":
         rate = fee_rate if fee_rate is not None else settings.polymarket_fee_rate
         return ev_mod.polymarket_fee(price, contracts, rate)
+    if venue == "polymarket_us":
+        return polymarket_us_fee(price, contracts, fee_rate if fee_rate is not None else settings.polymarket_us_fee_rate)
     return 0.0
 
 

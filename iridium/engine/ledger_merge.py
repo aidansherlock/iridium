@@ -138,7 +138,7 @@ def _d_eff(r: Dict[str, Any]) -> Tuple[Optional[float], str, Optional[float], Op
     rate, mult = r.get("fee_rate"), r.get("fee_multiplier") or 1.0
     if r.get("venue") == "kalshi":
         fee = kalshi_fee(p, c, rate if rate is not None else 0.07, mult)
-    elif r.get("venue") == "polymarket":
+    elif r.get("venue") in ("polymarket", "polymarket_us"):
         fee = polymarket_fee(p, c, rate)
     else:
         fee = r.get("venue_fee")

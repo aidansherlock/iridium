@@ -291,7 +291,7 @@ def venue_fee(venue: str, price: float, settings: Any) -> Tuple[Optional[float],
     from ..markets.bridge import contract_fee
     if str(venue) not in ("kalshi", "polymarket", "polymarket_us"):
         return 0.0, True
-    fee = contract_fee("polymarket" if venue == "polymarket_us" else venue, price, settings, 100.0)
+    fee = contract_fee(venue, price, settings, 100.0)
     return (None, False) if fee is None else (fee / 100.0, True)
 
 

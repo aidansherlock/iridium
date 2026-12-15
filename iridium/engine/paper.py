@@ -43,7 +43,7 @@ def price_inputs(v, settings: Optional[Settings] = None) -> Dict[str, Optional[f
         return {"open_price_raw": v.decimal, "contracts": None, "fee_rate": 0.0, "fee_multiplier": None, "venue_fee": 0.0}
     rate = v.fee_rate
     if rate is None and settings is not None:
-        rate = settings.kalshi_fee_rate if v.venue == "kalshi" else (settings.polymarket_fee_rate if v.venue == "polymarket" else None)
+        rate = {"kalshi": settings.kalshi_fee_rate, "polymarket": settings.polymarket_fee_rate, "polymarket_us": settings.polymarket_us_fee_rate}.get(v.venue)
     return {"open_price_raw": v.raw_price, "contracts": v.fill_qty, "fee_rate": rate, "fee_multiplier": 1.0, "venue_fee": v.fee}
 
 
