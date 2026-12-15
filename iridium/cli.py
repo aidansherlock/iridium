@@ -22,6 +22,7 @@ import json
 import logging
 import sys
 import webbrowser
+from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from . import __product__, __version__
@@ -242,6 +243,34 @@ def cmd_props_seed(args, s: Settings) -> int:
     for sport in s.sports:
         n = proppipe.seed_licensed(store, s, sport, max_age_h=0.0)
         print(f"{sport}: {n} players added or updated" if n else f"{sport}: nothing to fetch (no licensed player table for this league, or the source is not allowed in this mode)")
+    return 0
+
+
+def cmd_import_trades(args, s: Settings) -> int:
+    """Read the user's own Kalshi or Polymarket US export into this computer's database. Prints counts and totals, never a trade."""
+    from .engine import reportcard, tradehistory
+    path = Path(args.file)
+    if not path.is_file():
+        print(f"No such file: {path}")
+        return 2
+    trades = tradehistory.parse(path.read_text(encoding="utf-8-sig", errors="replace"), path.name)
+    for w in trades["warnings"]:
+        print(w)
+    if not trades["fills"]:
+        return 2
+    store = Store(s.db_path)
+    n = tradehistory.save(store, trades, path.name)
+    print(f"{reportcard.VENUE[trades['venue']]}: {n['new_fills']} new fills, {n['known_fills']} already here.")
+    if args.fetch:
+        got = tradehistory.fetch_markets(store, s, progress=lambda done, total: print(f"\r{done} of {total} markets", end="", flush=True))
+        print(f"\n{got['refused'] or str(got['fetched']) + ' markets read, ' + str(got['failed']) + ' to ask again.'}")
+    c = reportcard.card(store, s, args.balance)
+    t, cash = c["totals"], c["cash"]
+    print(f"{t['known']} of {t['bets']} bets have a known result" + (f", together {t['pnl']:,.2f} dollars." if t["known"] else "."))
+    if cash and cash["unsettled"]:
+        print(f"Cash record: {cash['unsettled']} Kalshi bets have no result yet, so the balance cannot be worked out.")
+    elif cash:
+        print(f"Cash record: your trades imply a Kalshi balance of {cash['implied_balance']:,.2f} dollars" + (f"; the gap to yours is {cash['gap']:,.2f}." if cash["gap"] is not None else ". Compare it with your account."))
     return 0
 
 
@@ -543,6 +572,11 @@ def build_parser() -> argparse.ArgumentParser:
     rp.add_argument("--clv-only", action="store_true", help="leave the odds feed's prices out: times, game, side, CLV and result only")
     rp.set_defaults(fn=cmd_record_publish)
     sub.add_parser("props-seed", help="fetch the licensed player table for props now (the app never fetches it by itself)").set_defaults(fn=cmd_props_seed)
+    it = sub.add_parser("import-trades", help="read your own Kalshi or Polymarket US trade export into the report card (stays on this computer)")
+    it.add_argument("file", help="the CSV (or Kalshi fills JSON) you exported")
+    it.add_argument("--fetch", action="store_true", help="also ask the venues for results, start times and closing prices (personal mode only)")
+    it.add_argument("--balance", type=float, help="your Kalshi balance now, to check the total against")
+    it.set_defaults(fn=cmd_import_trades)
     nmp = sub.add_parser("names", help="team names a stats source spells differently: list the near misses, accept or reject each one")
     nmp.add_argument("--accept", type=int, nargs="*", default=[], metavar="N", help="the suggestion is the same team")
     nmp.add_argument("--reject", type=int, nargs="*", default=[], metavar="N", help="it is not; do not suggest it again")

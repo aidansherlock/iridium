@@ -40,6 +40,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import mimetypes
 import re
 import secrets
@@ -1505,9 +1506,9 @@ def register_routes(app: App) -> None:
 
     @app.route("POST", "/api/autopsy/import")
     def autopsy_import(params, q, body):
-        """Body {filename, content}: the text of the user's own Kalshi export (Activity CSV, positions CSV or saved fills JSON).
-        It is read and stored on this machine; no request is made to Kalshi or anyone else."""
-        from ..engine import autopsy
+        """Body {filename, content}: the text of the user's own Kalshi or Polymarket US export. It is read and stored on this machine;
+        no request is made to either venue or anyone else. Rows already known are not added again."""
+        from ..engine import autopsy, reportcard, tradehistory
         b = body if isinstance(body, dict) else {}
         content = b.get("content")
         if not isinstance(content, str) or not content.strip():
@@ -1515,19 +1516,72 @@ def register_routes(app: App) -> None:
         if len(content.encode("utf-8")) > AUTOPSY_MAX_BODY:
             raise HTTPError(413, f"That file is larger than {AUTOPSY_MAX_BODY // 1_000_000} MB. Export a shorter date range.")
         name = str(b.get("filename") or "")[:300]
-        parsed = autopsy.parse_kalshi_export(content, name)
-        if not parsed["fills"]:
-            raise HTTPError(400, parsed["warnings"][-1] if parsed["source_format"] == "unknown" else "That export has no fills in it: only cash movements or empty rows.")
-        bid = autopsy.save_batch(store, parsed, name)
-        return {"batch_id": bid, "summary": {k: parsed[k] for k in ("source_format", "row_count", "skipped_count", "unknown_unit_rows", "warnings")},
-                "autopsy": autopsy.analyze_batch(store, bid, settings)}
+        trades = tradehistory.parse(content, name)
+        if not trades["fills"]:
+            raise HTTPError(400, trades["warnings"][-1] if trades["source_format"] == "unknown" else "That export has no fills in it: only cash movements or empty rows.")
+        added = {**tradehistory.save(store, trades, name), "venue": trades["venue"]}
+        parsed, bid = trades.get("autopsy"), None             # the older fill detail reads Kalshi files only
+        if parsed:
+            mine = [b["id"] for b in autopsy.list_batches(store) if not b["is_demo"]]
+            bid = autopsy.save_batch(store, parsed, name) if added["new_fills"] or not mine else mine[0]
+        return {"batch_id": bid, "summary": {k: (parsed or trades).get(k, 0) for k in ("source_format", "row_count", "skipped_count", "unknown_unit_rows", "warnings")},
+                "autopsy": autopsy.analyze_batch(store, bid, settings) if bid else None, "trades": added, "card": reportcard.card(store, settings)}
+
+    asking: Dict[str, Any] = {"running": False, "done": 0, "total": 0, "last": None}     # the one request for results that can be under way
+
+    @app.route("GET", "/api/trades/card")
+    def trades_card(params, q, body):
+        """The report card of the user's own imported trades (?demo=1: the labelled sample). ?balance= is compared, never stored."""
+        from ..engine import reportcard
+        balance = qfloat(q, "balance")
+        if balance is not None and not math.isfinite(balance):
+            raise HTTPError(400, "balance must be a number")
+        if q.get("venue") not in (None, "", *reportcard.VENUE):
+            raise HTTPError(400, "venue must be kalshi or polymarket_us")
+        return reportcard.card(store, settings, balance, demo=q.get("demo") == "1", venue=q.get("venue") or None)
+
+    @app.route("GET", "/api/trades/fetch")
+    def trades_fetch_state(params, q, body):
+        return asking
+
+    @app.route("POST", "/api/trades/fetch")
+    def trades_fetch(params, q, body):
+        """Ask Kalshi and Polymarket US how the imported markets settled, when each game began and the last price before it. The market
+        names go to the venue that listed them; no amount, side or time of a trade does. Refused unless this copy is in personal mode."""
+        from ..data import sources
+        from ..engine import tradehistory
+        if not sources.direct_venue_allowed(settings):
+            raise HTTPError(403, sources.SOURCES["kalshi"].why)
+        if not asking["running"]:
+            asking.update(running=True, done=0, total=0, last=None)
+
+            def ask() -> None:
+                try:
+                    asking["last"] = tradehistory.fetch_markets(store, settings, progress=lambda done, total: asking.update(done=done, total=total))
+                except Exception as e:  # noqa: BLE001  the page reads the reason
+                    log.exception("asking the venues for results failed")
+                    asking["last"] = {"fetched": 0, "failed": asking["total"], "refused": str(e)}
+                finally:
+                    asking["running"] = False
+            threading.Thread(target=ask, name="iridium-trades", daemon=True).start()
+        return asking
+
+    @app.route("DELETE", "/api/trades")
+    def trades_forget(params, q, body):
+        """Delete every imported trade, cash row and file report from this computer."""
+        from ..engine import tradehistory
+        if asking["running"]:
+            raise HTTPError(409, "Iridium is still asking the venues for results. Try again when it is done.")
+        tradehistory.forget(store)
+        return {"ok": True}
 
     @app.route("POST", "/api/autopsy/demo")
     def autopsy_demo(params, q, body):
         """The labelled sample batch (made-up fills with their own made-up reference paths), created the first time it is asked for."""
-        from ..engine import autopsy
+        from ..engine import autopsy, reportcard, tradehistory
         bid = autopsy.seed_demo_autopsy(store)
-        return {"batch_id": bid, "demo": True, "autopsy": autopsy.analyze_batch(store, bid, settings)}
+        tradehistory.seed_demo(store)
+        return {"batch_id": bid, "demo": True, "autopsy": autopsy.analyze_batch(store, bid, settings), "card": reportcard.card(store, settings, demo=True)}
 
     @app.route("GET", "/api/autopsy")
     def autopsy_get(params, q, body):
