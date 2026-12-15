@@ -306,7 +306,9 @@ def what_if(ps: List[Pos], cap: Optional[float] = None) -> List[Dict[str, Any]]:
     if not done:
         return []
     cap = cap if cap is not None else median(p["stake"] for p in done)
-    first = {id(p) for g in _per_day(done).values() for p in g[:PER_DAY]}
+    from . import guard                                    # the rules themselves live there; this table only adds them up
+    tripped = {id(p): v for p, v in guard.replay(done, [])}
+    clear = lambda rule: lambda p: rule not in tripped.get(id(p), ())
 
     def kept(p: Pos) -> float:
         if not p["sold"] or p["payout"] is None:
@@ -314,10 +316,10 @@ def what_if(ps: List[Pos], cap: Optional[float] = None) -> List[Dict[str, Any]]:
         return p["pnl"] + sum(q * (p["payout"] - price) + fee for _, q, price, fee in p["closes"])
 
     rules: List[Tuple[str, str, Callable[[Pos], bool], Callable[[Pos], float]]] = [
-        ("no_parlays", "No Parlays", lambda p: p["market_type"] != "parlay", lambda p: 1.0),
+        ("no_parlays", "No Parlays", clear("parlays"), lambda p: 1.0),
         ("stake_cap", f"No Stake Above Your Usual ${cap:,.0f}", lambda p: True, lambda p: min(1.0, cap / p["stake"]) if p["stake"] else 1.0),
-        ("three_a_day", f"First {PER_DAY} Bets Of The Day Only", lambda p: id(p) in first, lambda p: 1.0),
-        ("no_live", "No Bets After The Start", lambda p: not p["live"], lambda p: 1.0)]
+        ("three_a_day", f"First {PER_DAY} Bets Of The Day Only", clear("budget"), lambda p: 1.0),
+        ("no_live", "No Bets After The Start", clear("live"), lambda p: 1.0)]
     actual = sum(p["pnl"] for p in done)
     row = lambda key, name, left, total: {"key": key, "name": name, "bets": left, "pnl": total, "change": total - actual, "hindsight": True}
     out = [row(k, name, sum(1 for p in done if keep(p)), sum(p["pnl"] * scale(p) for p in done if keep(p))) for k, name, keep, scale in rules]

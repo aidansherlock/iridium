@@ -17,7 +17,7 @@ def names_in(fixture):
 
 def test_schema_has_the_crosswalk_tables(tmp_path):
     st = Store(tmp_path / "x.sqlite")
-    assert st.schema_version() == SCHEMA_VERSION == 8
+    assert st.schema_version() == SCHEMA_VERSION == 9
     tables = {r[0] for r in st.query("SELECT name FROM sqlite_master WHERE type='table'")}
     assert {"players", "player_aliases", "player_unmatched"} <= tables
 

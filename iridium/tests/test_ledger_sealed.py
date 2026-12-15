@@ -19,6 +19,7 @@ def desk(tmp_path):
     store.execute("INSERT INTO paper_orders(created,environment,run_id,policy_version,sport,event_id,selection_key,market,side,venue,decimal,stake,status) "
                   "VALUES('2026-11-30T00:00:00+00:00','demo','demo','decision-policy/3','nba','e1','e1|h2h|Home|','h2h','Home','kalshi',2.0,10.0,'open')")
     store.execute("INSERT INTO tickets(created,environment,run_id,selection_key,cost,stake) VALUES('2026-11-30T00:00:00+00:00','demo','demo','e1|h2h|Home|',0.5,10.0)")
+    store.execute("INSERT INTO guard_log(at,environment,action,reason) VALUES('2026-11-30T00:00:00+00:00','demo','skipped','typed then')")
     for t in GRADED:
         assert store.execute(f"SELECT COUNT(*) AS n FROM {t}")[0]["n"] > 0, t
     return s, store
@@ -34,7 +35,7 @@ def one(store, table):
     ("signal_ledger", "pin_fair_at_fire", 0.99), ("signal_ledger", "fired_at", "2020-01-01T00:00:00+00:00"), ("signal_ledger", "score", 100.0),
     ("paper_orders", "decimal", 9.99), ("paper_orders", "stake", 999.0), ("paper_orders", "created", "2020-01-01T00:00:00+00:00"),
     ("quotes", "decimal", 9.99), ("quotes", "ts", "2020-01-01T00:00:00+00:00"), ("quotes", "status", "edited"),
-    ("tickets", "cost", 0.01), ("tickets", "stake", 999.0),
+    ("tickets", "cost", 0.01), ("tickets", "stake", 999.0), ("guard_log", "reason", "another"),
 ])
 def test_an_opening_field_cannot_be_changed(desk, table, field, value):
     _s, store = desk
@@ -44,7 +45,7 @@ def test_an_opening_field_cannot_be_changed(desk, table, field, value):
     assert one(store, table)[field] == row[field]
 
 
-@pytest.mark.parametrize("table", ["decisions", "signal_ledger", "paper_orders", "quotes", "tickets"])
+@pytest.mark.parametrize("table", ["decisions", "signal_ledger", "paper_orders", "quotes", "tickets", "guard_log"])
 def test_a_row_cannot_be_deleted(desk, table):
     _s, store = desk
     n = store.execute(f"SELECT COUNT(*) AS n FROM {table}")[0]["n"]

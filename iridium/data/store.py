@@ -45,7 +45,7 @@ from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 from ..models import Event, Quote, Snapshot, parse_iso, utcnow
 
-SCHEMA_VERSION = 8
+SCHEMA_VERSION = 9
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS events (
@@ -187,6 +187,10 @@ CREATE TABLE IF NOT EXISTS tickets (
   decision_id INTEGER, event_id TEXT, sport TEXT, commence TEXT, market TEXT, side TEXT, point REAL, venue TEXT, cost REAL NOT NULL, maker_price REAL,
   fair REAL, uncertainty REAL, score INTEGER, band TEXT, stake REAL, payload TEXT, UNIQUE(environment, run_id, selection_key)
 );
+CREATE TABLE IF NOT EXISTS guard_log (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, environment TEXT NOT NULL, action TEXT NOT NULL, rules TEXT NOT NULL DEFAULT '[]', reason TEXT,
+  amount REAL, ticket_id INTEGER, journal_id INTEGER, detail TEXT
+);
 CREATE TABLE IF NOT EXISTS maker_guards (
   id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'active', environment TEXT NOT NULL DEFAULT 'live',
   event_id TEXT NOT NULL, event_label TEXT, sport TEXT, commence TEXT, market TEXT NOT NULL, side TEXT NOT NULL, point REAL,
@@ -207,6 +211,7 @@ GRADED: Dict[str, Tuple[str, ...]] = {
     "paper_orders": ("status", "result", "profit", "settled_at", "result_version"),
     "quotes": (),
     "tickets": (),              # graded by its decision, never in its own row
+    "guard_log": (),            # what the user did about a ticket or a rule, and the reason typed at the time
     "prop_quotes": (),          # a prop price is a price: nothing in it is graded afterwards
 }
 
