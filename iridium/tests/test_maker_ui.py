@@ -7,6 +7,7 @@ import pytest
 
 STATIC = Path(__file__).resolve().parents[1] / "dashboard" / "static"
 MAKER, PAGE = STATIC / "js" / "features" / "makerdesk.js", STATIC / "js" / "pages" / "autopsy.js"
+CARD = STATIC / "js" / "pages" / "reportcard.js"
 
 
 def text(p: Path) -> str:
@@ -36,15 +37,21 @@ def test_the_autopsy_page_carries_its_labels(label):
     assert label in text(PAGE)
 
 
+@pytest.mark.parametrize("label", ["Report Card", "Kalshi Cash Check", "Matches Your Cash Record", "What Cost You Most", "Where The Money Went", "Your Price Against The Close", "Venue Close", "Pinnacle Close",
+                                   "Luck Or Edge", "Hindsight", "How Many Bets Until We Know", "Get Results", "Delete History", "Only market names are sent.", "This cannot be undone."])
+def test_the_report_card_carries_its_labels(label):
+    assert label in text(CARD)
+
+
 def test_numbers_come_from_the_server_never_from_the_page():
     """The page formats what the API sent. It holds no fee rate and no probability arithmetic of its own."""
-    for p in (MAKER, PAGE):
+    for p in (MAKER, PAGE, CARD):
         src = text(p)
         assert not re.search(r"0\.0175|0\.07\b|Math\.ceil", src), p.name
 
 
 def test_no_hype_and_no_em_dash_in_the_new_screens():
-    for p in (MAKER, PAGE):
+    for p in (MAKER, PAGE, CARD):
         src = text(p)
         assert "—" not in src and "–" not in src, p.name
         assert not re.search(r"\b(guaranteed|sharp money|verified picks|winning|winners?|profitable|beat the book|lock)\b", src, re.I), p.name

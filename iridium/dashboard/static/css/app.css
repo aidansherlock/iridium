@@ -1677,6 +1677,18 @@ header.top:has(.selchip) .topbtn{min-width:0} .topbtn kbd{white-space:nowrap}   
 #page .tile .l{font-weight:600;color:var(--t1)}
 /* Beside the open receipt the list keeps room for its last column (Status), however far the divider is dragged. */
 .lens-layout{grid-template-columns:minmax(min(35rem,55%),var(--lensw,46%)) minmax(0,1fr)}
+/* The Report Card: bars and ranges first, words second. */
+.rc-head{display:flex;align-items:center;gap:var(--s3);flex-wrap:wrap;margin-bottom:var(--s4)} .rc-head h2{margin:0} .rc-end{display:flex;gap:var(--s2);margin-left:auto;align-items:center}
+.rc-tiles .miss,.rc-grid .miss,.rc-cash .miss{color:var(--warn)}
+.rc-cash{display:flex;flex-wrap:wrap;gap:var(--s3) var(--s5);align-items:center} .rc-cash>div,.rc-cash>label{display:flex;flex-direction:column;gap:2px;font-size:var(--fs-12);color:var(--t3)} .rc-cash>div b{font-size:var(--fs-14);color:var(--t1);font-variant-numeric:tabular-nums} .rc-cash input{width:108px} .rc-cash>.chip{margin-left:auto}
+.grid.rc-grid{grid-template-columns:repeat(2,minmax(0,1fr))} .rc-grid{align-items:start} .rc-grid>div{display:grid;gap:var(--gap)} .rc-grid .card{margin:0} .rc-grid h2{display:flex;align-items:center;gap:var(--s2);margin:0 0 var(--s3)}
+.rc-leaks{list-style:none;margin:0;padding:0;display:grid;gap:var(--s4)} .rc-leaks .bar{margin:6px 0} .rc-leaks p{margin:0;font-size:var(--fs-13);color:var(--t2);line-height:1.45} .rc-leaks .rc-rule{color:var(--acc);font-weight:600;margin-top:2px}
+.rc-pick{margin-bottom:var(--s3)} .rc-bar{width:34%;min-width:90px} .rc-two{position:relative;height:8px} .rc-two::before{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;width:1px;background:var(--line2)} .rc-two i{position:absolute;top:0;bottom:0;border-radius:3px;background:var(--t3)} .rc-two i.pos{left:50%;background:var(--good)} .rc-two i.neg{right:50%;background:var(--bad)}
+.rc-line{display:grid;grid-template-columns:minmax(92px,1.1fr) minmax(80px,2fr) minmax(64px,auto) minmax(104px,1fr);gap:var(--s3);align-items:center;padding:var(--s2) 0;font-size:var(--fs-13);color:var(--t2)} .rc-line>b{text-align:right;font-variant-numeric:tabular-nums} .rc-line .sub{font-size:var(--fs-12)} .rc-line>span>.sub{display:block}
+.rc-range{position:relative;height:18px;background:var(--bg3);border-radius:var(--r0)} .rc-range i{position:absolute;top:5px;bottom:5px;border-radius:3px;background:var(--acc);opacity:.45} .rc-range u{position:absolute;top:0;bottom:0;width:1px;background:var(--t3)} .rc-range em{position:absolute;top:2px;bottom:2px;width:4px;margin-left:-2px;border-radius:2px;background:var(--t1)} .rc-range em.pos{background:var(--good)} .rc-range em.neg{background:var(--bad)}
+.rc-close+.rc-close{margin-top:var(--s4);padding-top:var(--s3);border-top:1px solid var(--line)} .rc-close>.sub{display:block}
+@media (max-width:1000px){ .grid.rc-grid{grid-template-columns:minmax(0,1fr)} }
+@media (max-width:640px){ .rc-end{margin-left:0} .rc-line{grid-template-columns:minmax(0,1fr) auto} .rc-line>.rc-range,.rc-line>.bar{grid-column:1/-1;grid-row:2} .rc-line>.sub:last-child{grid-column:1/-1} .rc-cash>.chip{margin-left:0} }
 /* The chart's hover box: four figures, label left and number right, small; it fades in and glides to the next point. */
 .octip{display:block;min-width:0;width:124px;padding:6px 9px;opacity:0;transform:translateY(4px);transition:opacity .16s ease,transform .16s ease,left .16s ease}
 .octip.on{opacity:1;transform:none} .octip>div{display:flex;justify-content:space-between;gap:10px} .octip>div>span{color:var(--t3)} .octip>div>b{font-size:var(--fs-12);font-weight:600;font-variant-numeric:tabular-nums}
