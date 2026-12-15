@@ -1,6 +1,6 @@
 // ============================================================================
-// motion: the slow drift of the page's two light sources, the handoff between pages, cards lifting in as they arrive or scroll into
-// view, the pointer response of game cards and buttons, and the short move into Game Research and back to the row it came from.
+// motion: the slow drift of the page's two light sources, the handoff between pages, cards lifting in as a page
+// arrives, the press of a card or button under a finger, and the short move into Game Research and back to the row it came from.
 //
 // It plays only when Settings > Motion resolves to Full (html[data-motion="full"], see applyAppearance in core.js). Reduced shows
 // every state at once and leaves the light at rest. Everything is driven with the Web Animations API and timers, not CSS
@@ -215,75 +215,33 @@ export function swap(draw) {
 }
 
 // ------------------------------------------------------------------ arriving on a page
-const LIFT = [{opacity: 0, transform: "translateY(20px)"}, {opacity: 1, transform: "none"}];
-const WIPE = "linear-gradient(90deg,#000 0 45%,transparent 60%)";
-let io = null;
+const LIFT = [{opacity: 0, transform: "translateY(10px)"}, {opacity: 1, transform: "none"}];
 /** The page's surfaces, in reading order: each card is one unit (a dense table moves as one surface); layout grids are opened up. */
 function units(el, out = []) {
   for (const c of el.children) { if (c.matches(".home, .hgrid, .grid")) units(c, out); else if (c.offsetParent !== null) out.push(c); }
   return out;
 }
-// Inside a surface, every row and box rises too, one after another just behind the surface itself (owner, 2 December 2026:
-// every element arrives in motion). Only the outermost of nested pieces moves, so nothing fades twice, and a long table stops
-// after ROWS rows: the rest are there with the card.
+// The pieces inside a surface arrive with it, so every element still comes in on the move, once.
 const RISE = [{opacity: 0, transform: "translateY(9px)"}, {opacity: 1, transform: "none"}];
-const PIECES = "tbody tr, .hrow, .tile, .erow, .lrow, .book, .cell, .tier, a.game, li, dl > div, h2, .btn, .chip, .seg, label.f";
-const ROWS = 28;
 function rise(el, delay) { el.animate(RISE, {duration: 300, delay, easing: OUT, fill: "backwards"}); }
-function riseInside(u, base) {
-  let k = 0;
-  for (const r of u.querySelectorAll(PIECES)) {
-    if (k >= ROWS) break;
-    const outer = r.parentElement && r.parentElement.closest(PIECES);
-    if ((outer && u.contains(outer) && outer !== u) || r.offsetParent === null) continue;
-    rise(r, base + 80 + k++ * 20);
-  }
-}
-/** The frame around the page: on the first arrival the navigation and the top bar's controls rise in; the league strip does on every arrival. */
+/** The frame around the page: on the first arrival the navigation, the top bar's controls and the league strip rise in. After that they stay put. */
 let framed = false;
 function riseFrame() {
-  const sel = framed ? "#subnav > *, #league-bar > *" : "nav.side a.item, .bottom a, header.top > *:not(#page-title), #subnav > *, #league-bar > *";
+  if (framed) return;
+  const sel = "nav.side a.item, .bottom a, header.top > *:not(#page-title), #subnav > *, #league-bar > *";
   framed = true;
   let k = 0;
   for (const r of document.querySelectorAll(sel)) if (r.offsetParent !== null) rise(r, Math.min(k++, 16) * 24);
 }
-function lift(el, delay) { el.classList.remove("rv-wait"); el.animate(LIFT, {duration: 320, delay, easing: OUT, fill: "backwards"}); riseInside(el, delay); }
-/** The page title sweeps in left to right. `delay` holds it back until the destination lands. */
-export function sweepTitle(delay = 0) {
-  const h = document.getElementById("page-title");
-  if (!h || !live()) return;
-  for (const a of h.getAnimations()) a.cancel();
-  const frames = [{maskPosition: "100% 0", webkitMaskPosition: "100% 0"}, {maskPosition: "0 0", webkitMaskPosition: "0 0"}];
-  Object.assign(h.style, {maskImage: WIPE, webkitMaskImage: WIPE, maskSize: "250% 100%", webkitMaskSize: "250% 100%", maskRepeat: "no-repeat", webkitMaskRepeat: "no-repeat"});
-  const a = h.animate(frames, {duration: 700, delay, easing: "cubic-bezier(.3,.6,.3,1)", fill: "both"});
-  const clear = () => { for (const k of ["maskImage", "webkitMaskImage", "maskSize", "webkitMaskSize", "maskRepeat", "webkitMaskRepeat"]) h.style[k] = ""; a.cancel(); };
-  a.onfinish = clear; a.oncancel = () => { for (const k of ["maskImage", "webkitMaskImage", "maskSize", "webkitMaskSize", "maskRepeat", "webkitMaskRepeat"]) h.style[k] = ""; };
-}
-/** Call when a different page has just been put on screen: cards in view lift in together, cards below the fold wait for their
- *  leading edge to enter the viewport and then stay settled. A re-render (new data, a filter) replaces the cards and they are simply there. */
+function lift(el, delay) { el.animate(LIFT, {duration: 280, delay, easing: OUT, fill: "backwards"}); }
+/** Call when a different page has just been put on screen: the cards in view lift in together. Cards below the fold are simply there:
+ *  nothing waits for a scroll. A re-render (new data, a filter) replaces the cards and they are simply there too. */
 export function arrive(page) {
-  if (io) io.disconnect();
-  io = null;
-  if (!live() || !("IntersectionObserver" in window)) return;
-  io = new IntersectionObserver(entries => {
-    for (const e of entries) {
-      if (!e.isIntersecting) continue;
-      io.unobserve(e.target);
-      if (e.boundingClientRect.top < window.innerHeight * 0.45) e.target.classList.remove("rv-wait");   // arrived in one jump (End, a fling): readable at once
-      else lift(e.target, 0);
-    }
-  }, {rootMargin: "0px 0px -8% 0px"});
+  if (!live()) return;
   riseFrame();
   let n = 0;
-  for (const u of units(page)) {
-    if (u.getBoundingClientRect().top < window.innerHeight * 0.92) lift(u, Math.min(n++, 7) * 30);          // the first card starts with the page; the last waits 210 ms, not 550
-    else { u.classList.add("rv-wait"); io.observe(u); }
-  }
+  for (const u of units(page)) if (u.getBoundingClientRect().top < window.innerHeight) lift(u, Math.min(n++, 5) * 30);
 }
-document.addEventListener("focusin", e => {                    // keyboard: a card that receives focus is shown, not animated
-  const u = e.target instanceof Element && e.target.closest(".rv-wait");
-  if (u) { if (io) io.unobserve(u); u.classList.remove("rv-wait"); }
-});
 
 // ------------------------------------------------------------------ press
 // Touch has no hover, so a card or button gives under the finger and comes back: a press and a release.

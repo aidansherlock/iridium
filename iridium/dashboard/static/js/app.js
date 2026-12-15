@@ -20,7 +20,7 @@ function quietUnavailable() {
   roots.forEach(r => new MutationObserver(queue).observe(r, {childList: true, subtree: true, characterData: true}));
   queue();
 }
-import {initMotion, handoff, isDetail, arrive, sweepTitle, returnFocus, returning, swap, swapClick, popDays, countRows} from "./motion.js";
+import {initMotion, handoff, isDetail, arrive, returnFocus, returning, swap, swapClick, popDays, countRows} from "./motion.js";
 import {diffBoards} from "./since.js";
 import {renderDock} from "./compare.js";
 import "./cmdk.js";
@@ -236,8 +236,7 @@ onRoute(r => { if (lastPage !== null) scrollMemo[lastPage] = window.scrollY;
   closeDialogs();
   const detail = isDetail(lastPage, key);
   holding = true; renderNav(); renderStatus();
-  const lead = handoff([document.getElementById("league-bar"), document.getElementById("page")], detail, () => land(parseRoute(), true, detail));
-  if (lead && !detail) sweepTitle(lead);
+  handoff([document.getElementById("league-bar"), document.getElementById("page")], detail, () => land(parseRoute(), true, detail));
 });
 const parseRoute = () => S.route;
 function land(r, moved, detail) { holding = false; const first = lastPage === null;      // the first paint arrives in motion too

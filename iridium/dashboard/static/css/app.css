@@ -105,7 +105,6 @@ html[data-glow="subtle"]{--glow:.45} html[data-glow="off"]{--glow:0}
   background:radial-gradient(min(900px,70vw) 640px at 8% 0%,rgba(34,211,238,.85),rgba(96,165,250,.35) 42%,transparent 78%),radial-gradient(min(900px,70vw) 640px at 92% 0%,rgba(167,139,250,.9),rgba(96,165,250,.3) 42%,transparent 78%);background-size:100vw 100vh;background-repeat:no-repeat;background-position:var(--ex,-200vw) var(--ey,0);
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}
 /* ------------------------------------------------------------------ motion (js/motion.js): cards waiting to lift, press and acknowledgement */
-html[data-motion="full"] .rv-wait{opacity:0}                    /* below the fold: lifts in when its leading edge enters the viewport */
 html[data-motion="full"] .btn:not(.link){position:relative;overflow:hidden}
 html[data-motion="full"] .btn:not(.link):active,html[data-motion="full"] .btn.pressed{transform:scale(.97)}
 html[data-motion="full"] a.game.pressed{transform:scale(.985)}
