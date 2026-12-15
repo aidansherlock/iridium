@@ -19,10 +19,11 @@ def test_scan_button_is_centred_and_larger_on_a_desk():
     assert "@media (min-width:761px){ .btn.scan{min-width:108px;padding:11px 24px;font-size:var(--fs-14)} }" in css
 
 
-def test_edge_ring_and_pointer_light_follow_the_cards_own_corner():
+def test_edge_ring_follows_the_cards_own_corner_and_no_light_chases_the_pointer_round_it():
     css = read("css/app.css")
     assert ".hcard::before,.hact::before,.hlist::before,.game::before,.card:not(.flush)::before{inset:-1px}" in css
-    assert "@supports (corner-shape:squircle){ .lit::after{corner-shape:squircle} .card.flush.lit::after{inset:0;border-radius:19px} }" in css
+    motion, core = read("js/motion.js"), read("js/core.js")      # 15 December 2026: no 3D tilt, no spot of light in a button, no ring that follows the pointer
+    assert ".lit::after" not in css and "--bx" not in css + motion and "--mx" not in css + core and "perspective(" not in motion
 
 
 def test_venue_scope_bar_has_no_label_and_keeps_its_name_for_screen_readers():

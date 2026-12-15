@@ -509,12 +509,6 @@ export function applyAppearance() {
   h.dataset.density = p.density === "compact" ? "compact" : "comfortable";
 }
 if (window.matchMedia) { try { window.matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", () => applyAppearance()); } catch (e) {} }
-// interaction light: the pointer's position along the border of a `.lit` surface (CSS draws the ring; nothing moves on content)
-(function interactionLight() {
-  let raf = null, pending = null;
-  const apply = () => { raf = null; const [el, x, y] = pending; pending = null; const b = el.getBoundingClientRect(); el.style.setProperty("--mx", (x - b.left).toFixed(0) + "px"); el.style.setProperty("--my", (y - b.top).toFixed(0) + "px"); };
-  document.addEventListener("pointermove", e => { if (e.pointerType === "touch") return; const el = e.target.closest && e.target.closest(".lit"); if (!el) return; pending = [el, e.clientX, e.clientY]; if (!raf) raf = requestAnimationFrame(apply); }, {passive: true});
-})();
 /** Copy text to the clipboard with a visible confirmation (works although page text is not selectable). */
 export async function copyText(text, what = "Copied") {
   try { await navigator.clipboard.writeText(text); }

@@ -107,8 +107,6 @@ html[data-glow="subtle"]{--glow:.45} html[data-glow="off"]{--glow:0}
 /* ------------------------------------------------------------------ motion (js/motion.js): cards waiting to lift, press and acknowledgement */
 html[data-motion="full"] .rv-wait{opacity:0}                    /* below the fold: lifts in when its leading edge enters the viewport */
 html[data-motion="full"] .btn:not(.link){position:relative;overflow:hidden}
-html[data-motion="full"] .btn:not(.link)::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(110px circle at var(--bx,50%) var(--by,50%),rgba(34,211,238,.30),rgba(167,139,250,.14) 50%,transparent 72%)}
-@media (hover:hover){html[data-motion="full"] .btn:not(.link):hover::after{opacity:1}}
 html[data-motion="full"] .btn:not(.link):active,html[data-motion="full"] .btn.pressed{transform:scale(.97)}
 html[data-motion="full"] a.game.pressed{transform:scale(.985)}
 .ack{box-shadow:0 0 0 1px rgba(191,228,255,.9),0 0 0 5px rgba(191,228,255,.16) !important}   /* a game was just chosen here: acknowledged at once, before the page changes */
@@ -546,14 +544,7 @@ body:has(#intro.out) .app,body:has(#intro.out) .bottom,body:has(#intro.out) #doc
    Light communicates interaction and selection only; results, eligibility and data quality keep
    their semantic colours (good / bad / warn) and explicit labels.
    ============================================================================ */
-/* interaction light: a restrained highlight that follows the pointer along the border of a selected / hovered surface.
-   The ring is drawn by a masked pseudo-element BEHIND the content (pointer-events none), so numbers stay crisp. */
 .lit{position:relative}
-.lit::after{content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;padding:1px;z-index:0;
-  background:radial-gradient(190px circle at var(--mx,-999px) var(--my,-999px),rgba(103,232,249,calc(.95*var(--glow))),rgba(167,139,250,calc(.4*var(--glow))) 42%,transparent 72%);
-  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;
-  opacity:0;transition:opacity var(--base)}
-.lit:hover::after,.lit.sel::after,.lit:focus-within::after{opacity:1}
 .lit>*{position:relative;z-index:1}
 /* selection light: a fine illuminated edge on the active tab, selected opportunity, focused research panel */
 .league[aria-pressed="true"]{box-shadow:none}
@@ -1560,7 +1551,6 @@ body:has(#intro.run:not(.out)) .app{animation:irPre .01s linear 3.4s forwards}
 /* The light that follows the pointer along a card's edge is drawn on the card's own corner shape. It was a round ring on a
    continuous corner, so an arc showed inside the corner as the pointer came near. On the contracts table, which clips its
    edge, the light runs just inside the border. */
-@supports (corner-shape:squircle){ .lit::after{corner-shape:squircle} .card.flush.lit::after{inset:0;border-radius:19px} }
 /* Scan: a larger button with its word centred in every state. Phones keep the compact one, centred. */
 .btn.scan{display:inline-flex;align-items:center;justify-content:center;gap:8px}
 @media (min-width:761px){ .btn.scan{min-width:108px;padding:11px 24px;font-size:var(--fs-14)} }

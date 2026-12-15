@@ -312,47 +312,8 @@ document.addEventListener("focusin", e => {                    // keyboard: a ca
   if (u) { if (io) io.unobserve(u); u.classList.remove("rv-wait"); }
 });
 
-// ------------------------------------------------------------------ pointer response
-// A game card turns a little toward the pointer and eases level when the pointer leaves (its lit edge already follows the pointer).
-// The turn is sized so a card's edge travels about as far as a small tile's would: a wide card turns less.
-const tilts = new Map();
-let tiltRaf = 0, tiltLast = 0, over = null;
-function tiltFrame(now) {
-  const dt = Math.min(0.05, (now - tiltLast) / 1000), k = (1 - Math.pow(0.001, dt)) * 0.5;    // most of the way in about 0.3 s, no overshoot
-  tiltLast = now;
-  let moving = false;
-  for (const [el, s] of tilts) {
-    s.x += (s.tx - s.x) * k; s.y += (s.ty - s.y) * k; s.h += (s.th - s.h) * k; s.p += (s.tp - s.p) * Math.min(1, k * 3);
-    const rest = Math.abs(s.tx - s.x) + Math.abs(s.ty - s.y) + Math.abs(s.th - s.h) + Math.abs(s.tp - s.p) < 0.04;
-    if (rest && !s.th) { el.style.transform = ""; tilts.delete(el); continue; }                 // level again: nothing left on the element
-    el.style.transform = `perspective(900px) rotateX(${s.x.toFixed(2)}deg) rotateY(${s.y.toFixed(2)}deg) translateZ(${(s.h * 4).toFixed(1)}px) scale(${(1 - s.p * 0.015).toFixed(4)})`;
-    if (!rest) moving = true;
-  }
-  tiltRaf = moving ? requestAnimationFrame(tiltFrame) : 0;       // no frames are requested once everything has settled
-}
-function wake() { if (!tiltRaf) { tiltLast = performance.now(); tiltRaf = requestAnimationFrame(tiltFrame); } }
-function release(el) { const s = tilts.get(el); if (s) { s.tx = s.ty = s.th = s.tp = 0; wake(); } }
-function onPointer(e) {
-  const t = e.target instanceof Element ? e.target : null;
-  const btn = t && t.closest(".btn");
-  if (btn) { const r = btn.getBoundingClientRect(); btn.style.setProperty("--bx", (e.clientX - r.left).toFixed(0) + "px"); btn.style.setProperty("--by", (e.clientY - r.top).toFixed(0) + "px"); }
-  const card = t && e.pointerType !== "touch" && motionOn() ? t.closest("a.game") : null;      // touch gets a press instead (below)
-  if (over && over !== card) release(over);
-  over = card;
-  if (!card) return;
-  const r = card.getBoundingClientRect(), px = (e.clientX - r.left) / r.width - 0.5, py = (e.clientY - r.top) / r.height - 0.5;
-  const max = Math.min(5, Math.max(1.2, Math.asin(Math.min(1, 5.6 / (r.width / 2))) * 180 / Math.PI));
-  let s = tilts.get(card);
-  if (!s) tilts.set(card, s = {x: 0, y: 0, h: 0, p: 0, tx: 0, ty: 0, th: 0, tp: 0});
-  s.ty = px * 2 * max; s.tx = -py * 2 * max * 0.7; s.th = 1;
-  if (e.type === "pointerdown") s.tp = 1;
-  wake();
-}
-document.addEventListener("pointermove", onPointer, {passive: true});
-document.addEventListener("pointerdown", onPointer, {passive: true});
-document.addEventListener("pointerup", () => { const s = over && tilts.get(over); if (s) { s.tp = 0; wake(); } }, {passive: true});
-root.addEventListener("pointerleave", () => { if (over) { release(over); over = null; } });
-// Touch has no hover to turn toward, so a card or button gives under the finger and comes back: a press and a release.
+// ------------------------------------------------------------------ press
+// Touch has no hover, so a card or button gives under the finger and comes back: a press and a release.
 const PRESSABLE = ".btn, .topbtn, .seg button, .tabs button, .tab, .chipbtn, button.chip, .league, nav.side a.item, .bottom a, .bottom .rec";
 let pressed = null;
 document.addEventListener("pointerdown", e => {
