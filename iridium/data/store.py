@@ -45,7 +45,7 @@ from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 from ..models import Event, Quote, Snapshot, parse_iso, utcnow
 
-SCHEMA_VERSION = 7
+SCHEMA_VERSION = 8
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS events (
@@ -182,6 +182,11 @@ CREATE TABLE IF NOT EXISTS trade_markets (
   venue TEXT NOT NULL, market_id TEXT NOT NULL, title TEXT, payout_yes REAL, result_from TEXT, settled_ts TEXT, start_ts TEXT, start_from TEXT,
   venue_bid REAL, venue_ask REAL, venue_close_ts TEXT, legs INTEGER, fetched_at TEXT, PRIMARY KEY(venue, market_id)
 );
+CREATE TABLE IF NOT EXISTS tickets (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, created TEXT NOT NULL, scan_id INTEGER, environment TEXT NOT NULL, run_id TEXT NOT NULL, selection_key TEXT NOT NULL,
+  decision_id INTEGER, event_id TEXT, sport TEXT, commence TEXT, market TEXT, side TEXT, point REAL, venue TEXT, cost REAL NOT NULL, maker_price REAL,
+  fair REAL, uncertainty REAL, score INTEGER, band TEXT, stake REAL, payload TEXT, UNIQUE(environment, run_id, selection_key)
+);
 CREATE TABLE IF NOT EXISTS maker_guards (
   id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'active', environment TEXT NOT NULL DEFAULT 'live',
   event_id TEXT NOT NULL, event_label TEXT, sport TEXT, commence TEXT, market TEXT NOT NULL, side TEXT NOT NULL, point REAL,
@@ -201,6 +206,7 @@ GRADED: Dict[str, Tuple[str, ...]] = {
     "signal_ledger": ("close_status", "close_reason", "close_ts", "close_fair", "clv_points", "graded_at", "result", "rules_version", "result_version"),
     "paper_orders": ("status", "result", "profit", "settled_at", "result_version"),
     "quotes": (),
+    "tickets": (),              # graded by its decision, never in its own row
     "prop_quotes": (),          # a prop price is a price: nothing in it is graded afterwards
 }
 

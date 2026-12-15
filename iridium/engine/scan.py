@@ -529,6 +529,12 @@ def run_scan(settings: Settings, store: Store, sport_keys: Optional[List[str]] =
             "my_books": getattr(settings, "my_books", []), "kelly_fraction": settings.kelly_fraction}
     finished = utcnow()
     res = ScanResult(started, finished, mode, sport_keys, events_out, all_signals, board, gc, gr, errors, credits, user, scan_id, settlement, health)
+    try:
+        from . import ticket as ticket_mod
+        ticket_mod.save(store, json.loads(json.dumps(res.to_dict(), default=str)), settings, finished)
+    except Exception as e:                          # a ticket that cannot be written never costs the scan
+        log.exception("tickets failed")
+        errors.append(f"tickets: {e}")
     store.close_scan(scan_id, finished, len(events_out), len(all_signals), len(board.picks), errors, credits)
     # atomic publish: the whole snapshot lands in one write, tagged by scan id, only once it is complete
     store.meta_set(f"scan:{environment}:last_json", json.dumps(res.to_dict(), default=str))

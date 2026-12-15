@@ -145,6 +145,7 @@ class Journal:
 
     def save_settings(self, patch: Dict[str, Any]) -> Dict[str, Any]:
         cur = self.settings()
+        before = dict(cur)
         for k, v in patch.items():
             if k not in DEFAULT_SETTINGS:
                 continue
@@ -171,6 +172,8 @@ class Journal:
             if k == "display_name":
                 v = str(v or "").strip()[:40]
             cur[k] = v
+        if "bankroll" in patch and (cur["bankroll"] != before["bankroll"] or not before["setup_done"]):
+            self.store.meta_set("bankroll_set_at", utcnow().isoformat())      # bets settled after this move it (engine/ticket.day_bankroll)
         self.store.meta_set("user_settings", json.dumps(cur))
         return cur
 
