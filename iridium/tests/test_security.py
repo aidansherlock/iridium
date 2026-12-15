@@ -147,7 +147,7 @@ def test_exported_cells_cannot_be_spreadsheet_formulas():
 # ---------------------------------------------------------------- a repeated create never makes a second record
 def _bet(port, app, key=None, stake=5):
     h = {"X-Iridium-Token": app.token, "Content-Type": "application/json", **({"Idempotency-Key": key} if key else {})}
-    body = json.dumps({"market": "h2h", "side": "Home", "odds_american": -110, "stake": stake, "environment": "demo", "event_label": "A @ B"}).encode()
+    body = json.dumps({"market": "h2h", "side": "Home", "odds_american": -110, "stake": stake, "environment": "demo", "event_label": "A @ B", "guard_reason": "past the bet budget on purpose"}).encode()
     return call(port, "POST", "/api/journal", {**h, "Content-Length": str(len(body))}, body)
 
 

@@ -761,9 +761,29 @@ def register_routes(app: App) -> None:
         return Response(raw=journal.export_csv(c["entries"]).encode("utf-8"), content_type="text/csv; charset=utf-8",
                         headers={"Content-Disposition": "attachment; filename=iridium-journal.csv"})
 
+    def guard_entry(body: Dict[str, Any]) -> tuple:
+        """(the environment a bet belongs to, its checked fields), by the journal's own rules."""
+        v = journal.validate(body, float(journal.settings().get("unit_size") or 0) or 1.0)
+        event = store.get_event(v["event_id"]) if v["event_id"] else None
+        return (event.environment if event is not None else str(body.get("environment") or "live").lower()), v
+
     @app.route("POST", "/api/journal")
     def add_journal(params, q, body):
-        row = journal.add(body or {})
+        """Write down a bet. One being placed now is read against Session Guard first: when it trips a rule the answer is 409 with the
+        rules, and the same bet goes through once `guard_reason` says why. Both the rules and the reason are kept."""
+        from ..engine import guard
+        from ..engine.scan import apply_user_settings
+        from ..models import utcnow
+        body, now = body or {}, utcnow()
+        env, v = guard_entry(body)
+        new, tripped = guard.is_new_bet(body, env, now) and v["stake"] > 0, []
+        if new:
+            tripped = guard.check(store, apply_user_settings(settings, store), env, body, v["stake"], now)
+            if tripped and not guard.typed(body.get("guard_reason")):
+                return Response({"detail": f"Session Guard: {tripped[0]['text']} To record it anyway, type why.", "guard": tripped}, 409)
+        row = journal.add(body)
+        if new:
+            guard.log(store, env, "took", [t["rule"] for t in tripped], str(body.get("guard_reason") or "") if tripped else "", v["stake"], guard.ticket_of(store, env, v["selection_key"]), row["id"])
         return {"ok": True, "entry": row, "summary": journal.summary(journal.entries(limit=5000, environment=row.get("environment"))).to_dict()}
 
     @app.route("POST", "/api/journal/auto-settle")
@@ -1115,7 +1135,10 @@ def register_routes(app: App) -> None:
         last = app.need_last()
         b = project_board_scope(last["board"], mine_now, store, now, scope)
         last = {**last, "board": b}
-        bank = ticket_mod.day_bankroll(store, mine_now, last.get("environment") or app.environment(q), now)["amount"]
+        from ..engine import guard
+        here = last.get("environment") or app.environment(q)
+        bank = ticket_mod.day_bankroll(store, mine_now, here, now)["amount"]
+        shut = guard.closed(store, mine_now, here, now)
         for p in b.get("picks", []):
             d = dict(p)
             d["current"] = project_status(d, mine_now, now)
@@ -1127,7 +1150,7 @@ def register_routes(app: App) -> None:
             d["all_venues"] = [venue_now(v, settings, now, mts) for v in d.get("all_venues") or []]
             counts[d["current"]["eligibility"]] = counts.get(d["current"]["eligibility"], 0) + 1
             # one stake on every screen: the ticket's. The saved decision and the paper order keep the stake their own policy gave.
-            t = ticket_mod.build(last, mine_now, d["selection_key"], now, bank=bank)
+            t = guard.apply(ticket_mod.build(last, mine_now, d["selection_key"], now, bank=bank), shut)
             d["stake"], d["kelly_pct"] = t["stake"]["amount"], t["stake"]["pct"] or 0.0
             d["ticket"] = {"score": t["score"]["passed"], "of": t["score"]["of"], "eligible": t["eligible"], "verdict": t["verdict"], "note": t["stake"]["note"]}
             picks.append(d)
@@ -1398,7 +1421,7 @@ def register_routes(app: App) -> None:
     def ticket_one(params, q, body):
         """One contract as a ticket (?selection_key=&venue=&size=&scope=): what it costs at this size, up to what price it is worth
         taking, the best resting price, the score and the suggested stake. Read from the last scan; nothing is asked of a venue."""
-        from ..engine import ticket
+        from ..engine import guard, ticket
         try:
             size = float(q["size"]) if q.get("size") else None
         except ValueError:
@@ -1414,13 +1437,92 @@ def register_routes(app: App) -> None:
             raise HTTPError(400, "That venue does not quote this contract.")
         board = ticket.scoreboard(store, last.get("environment") or app.environment(q))
         band = next(b for b in board["bands"] if b["band"] == t["score"]["band"])
+        guard.apply(t, guard.closed(store, mine, last.get("environment") or app.environment(q), now))
         return {**t, "score": {**t["score"], "graded": band["graded"], "needed": board["needed"], "unproven": band["unproven"]}, "bankroll": bank}
+
+    @app.route("POST", "/api/ticket/action")
+    def ticket_action(params, q, body):
+        """What the user did with a ticket: {selection_key, action: skipped or posted, reason}. Kept beside the ticket, which is graded either way."""
+        from ..engine import guard
+        body, env = body or {}, app.environment(q)
+        if body.get("action") not in ("skipped", "posted"):
+            raise HTTPError(400, "The action is skipped or posted.")
+        tid = guard.ticket_of(store, env, body.get("selection_key"))
+        if tid is None:
+            raise HTTPError(404, "There is no saved ticket for that selection.")
+        shut = [t["rule"] for t in guard.closed(store, settings, env)] if body["action"] == "posted" else []
+        if shut and not guard.typed(body.get("reason")):
+            raise HTTPError(409, "Session Guard has the day closed. To note the bid anyway, type why.")
+        guard.log(store, env, body["action"], shut, body.get("reason") or "", ticket_id=tid)
+        return {"ok": True}
+
+    # ---------------------------------------------------------------- Session Guard (engine/guard.py): all of it stays on this computer
+    @app.route("GET", "/api/guard")
+    def guard_day(params, q, body):
+        """The day so far, the user's rules and which of them close it. ?full=1 adds the imported history through the default rules and the week."""
+        from ..engine import guard, ticket
+        from ..engine.scan import apply_user_settings
+        from ..models import utcnow
+        env, now, mine = app.environment(q), utcnow(), guard.rules(store)
+        bank = ticket.day_bankroll(store, apply_user_settings(settings, store), env, now)["amount"]
+        state = guard.today(store, env, now, bank)
+        out = {"environment": env, "rules": mine, "defaults": guard.DEFAULTS, "names": guard.RULES, "state": {k: v for k, v in state.items() if k != "wins"}, "closed": guard.evaluate(state, mine),
+               "unknown": guard.unknown(state, mine), "live_needed": guard.LIVE_RECORD}
+        if q.get("full") == "1":
+            from ..alerts.push import Notifier
+            own = guard.own_record(store, env)
+            out.update(own=[r for r in own["rules"] if r["n"]], kept=own["kept"], all=own["all"], mirror=guard.mirror(store, env, now, bank), channels=Notifier(settings, store).channels())
+        return out
+
+    @app.route("POST", "/api/guard/rules")
+    def guard_rules(params, q, body):
+        """Change rules: {rules: {name: value}, reason}. Tightening one is free; loosening one takes a typed reason."""
+        from ..engine import guard
+        patch = (body or {}).get("rules")
+        if not isinstance(patch, dict):
+            raise HTTPError(400, "Send the rules to change.")
+        try:
+            return {"rules": guard.save_rules(store, patch, (body or {}).get("reason") or "", app.environment(q))}
+        except ValueError as e:
+            raise HTTPError(400, str(e))
+
+    @app.route("POST", "/api/guard/deposit")
+    def guard_deposit(params, q, body):
+        """Note a deposit made today, for the second-deposit rule."""
+        from ..engine import guard
+        amount = (body or {}).get("amount")
+        if isinstance(amount, bool) or not isinstance(amount, (int, float)) or not 0 < amount <= 1e7:
+            raise HTTPError(400, "Enter the amount you deposited.")
+        guard.log(store, app.environment(q), "deposit", amount=float(amount))
+        return {"ok": True}
+
+    @app.route("POST", "/api/guard/stopped")
+    def guard_stopped(params, q, body):
+        """The user read the rule and did not place the bet. Nothing goes in the journal; the choice is kept."""
+        from ..engine import guard
+        from ..engine.scan import apply_user_settings
+        body = body or {}
+        env, v = guard_entry(body)
+        tripped = guard.check(store, apply_user_settings(settings, store), env, body, v["stake"])
+        guard.log(store, env, "stopped", [t["rule"] for t in tripped], body.get("guard_reason") or "", v["stake"], guard.ticket_of(store, env, v["selection_key"]),
+                  detail={k: v[k] for k in ("selection_key", "odds_decimal", "venue")})
+        return {"ok": True}
+
+    @app.route("POST", "/api/guard/mirror/send")
+    def guard_mirror_send(params, q, body):
+        """Send the week to the user's own phone channel. Counts and points only: the message crosses someone else's server."""
+        from ..alerts.push import Notifier
+        from ..engine import guard
+        notifier = Notifier(settings, store)
+        if not notifier.channels():
+            raise HTTPError(400, "Set an ntfy topic in Settings first.")
+        return {"sent": notifier.send("Iridium: your week", guard.mirror_text(guard.mirror(store, app.environment(q))))}
 
     @app.route("POST", "/api/parlay")
     def parlay_check(params, q, body):
         """A parlay quote beside its legs: {legs: [selection keys], price: dollars per $1} or {ticker: a Kalshi combo, price}. The ticker
         form asks Kalshi which legs it has, so it is refused unless this copy is in personal mode."""
-        from ..engine import ticket
+        from ..engine import guard, ticket
         body = body or {}
         legs, price, missing = body.get("legs"), body.get("price"), []
         if isinstance(price, bool) or not isinstance(price, (int, float)) or not 0.0 < price < 1.0:
@@ -1442,7 +1544,12 @@ def register_routes(app: App) -> None:
         if not isinstance(legs, list) or not all(isinstance(x, str) for x in legs):
             raise HTTPError(400, "Choose the legs from the board.")
         try:
-            return ticket.parlay(last, mine, legs, float(price), now, bank=bank["amount"])
+            r = ticket.parlay(last, mine, legs, float(price), now, bank=bank["amount"])
+            here = last.get("environment") or app.environment(q)
+            r["guard"] = guard.evaluate(guard.today(store, here, now, bank["amount"]), guard.rules(store), {"stake": None, "live": False, "kind": "parlay", "short": False})
+            if r["guard"] and r["fair"] is not None:
+                r.update(stake=0.0, note=r["guard"][0]["text"])
+            return r
         except KeyError:
             raise HTTPError(404, "One of those legs is not on the current board.")
         except ValueError as e:

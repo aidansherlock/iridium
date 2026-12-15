@@ -272,23 +272,28 @@ def build(last: Dict[str, Any], settings: Settings, key: str, now: Optional[date
 
 
 # ------------------------------------------------------------------ saved, then graded
-def save(store: Any, last: Dict[str, Any], settings: Settings, now: Optional[datetime] = None, stakes: Optional[Dict[str, float]] = None) -> int:
+def save(store: Any, last: Dict[str, Any], settings: Settings, now: Optional[datetime] = None, stakes: Optional[Dict[str, float]] = None, closed: Sequence[Dict[str, Any]] = ()) -> int:
     """Keep the first ticket of every contract this scan found worth taking. Returns how many were new. `stakes`, when given, is
-    filled with every contract's ticket stake, for the alert that follows the scan."""
+    filled with every contract's ticket stake, for the alert that follows the scan. `closed` is why Session Guard has the day shut,
+    if it has: the ticket is kept with its own stake and marked blocked, so the rule can be graded, and the alert suggests nothing."""
+    from . import guard
     now, env, new = now or utcnow(), last["environment"], 0
     bank = day_bankroll(store, settings, env, now)["amount"]
     for pick in last["board"]["picks"]:
         t = build(last, settings, pick["selection_key"], now, bank=bank)
         if stakes is not None:
-            stakes[pick["selection_key"]] = t["stake"]["amount"]
+            stakes[pick["selection_key"]] = 0.0 if closed else t["stake"]["amount"]
         if t["reasons"]:
             continue
         with store.tx() as c:
-            new += c.execute("INSERT OR IGNORE INTO tickets(created,scan_id,environment,run_id,selection_key,decision_id,event_id,sport,commence,market,side,point,venue,cost,maker_price,fair,uncertainty,score,band,stake,payload) "
+            row = c.execute("INSERT OR IGNORE INTO tickets(created,scan_id,environment,run_id,selection_key,decision_id,event_id,sport,commence,market,side,point,venue,cost,maker_price,fair,uncertainty,score,band,stake,payload) "
                              "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                              (now.isoformat(), last.get("scan_id"), env, env, pick["selection_key"], pick.get("decision_id"), pick["event"]["id"], pick["event"]["sport"], pick.get("commence"), pick["market"], pick["side"],
                               pick.get("point"), t["venue"], t["price"]["cost"], (t["maker"] or {}).get("price"), t["reference"]["fair"], t["reference"]["uncertainty"], t["score"]["passed"], t["score"]["band"],
-                              t["stake"]["amount"], json.dumps(t))).rowcount
+                              t["stake"]["amount"], json.dumps(t)))
+        new += row.rowcount
+        if row.rowcount and closed:
+            guard.log(store, env, "blocked", [x["rule"] for x in closed], ticket_id=row.lastrowid)
     return new
 
 

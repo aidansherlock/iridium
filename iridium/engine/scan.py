@@ -531,8 +531,9 @@ def run_scan(settings: Settings, store: Store, sport_keys: Optional[List[str]] =
     finished = utcnow()
     res = ScanResult(started, finished, mode, sport_keys, events_out, all_signals, board, gc, gr, errors, credits, user, scan_id, settlement, health)
     try:
+        from . import guard
         from . import ticket as ticket_mod
-        ticket_mod.save(store, json.loads(json.dumps(res.to_dict(), default=str)), settings, finished, res.ticket_stakes)
+        ticket_mod.save(store, json.loads(json.dumps(res.to_dict(), default=str)), settings, finished, res.ticket_stakes, guard.closed(store, settings, environment, finished))
     except Exception as e:                          # a ticket that cannot be written never costs the scan
         log.exception("tickets failed")
         errors.append(f"tickets: {e}")
@@ -549,7 +550,20 @@ def run_scan(settings: Settings, store: Store, sport_keys: Optional[List[str]] =
     except Exception:
         pass
     weekly_ledger_export(store, settings, environment)
+    weekly_mirror(store, settings, environment)
     return res
+
+
+def weekly_mirror(store: Store, settings: Settings, environment: str) -> bool:
+    """After a LIVE scan, send the week's Session Guard summary to the user's own phone channel, if they asked for it. Counts only."""
+    from ..alerts.push import Notifier
+    from . import guard
+    try:
+        notifier = Notifier(settings, store)
+        return bool(notifier.channels()) and guard.push_weekly(store, environment, notifier.send)
+    except Exception:
+        log.exception("weekly mirror failed")
+        return False
 
 
 def weekly_ledger_export(store: Store, settings: Settings, environment: str) -> Optional[Dict[str, Any]]:
