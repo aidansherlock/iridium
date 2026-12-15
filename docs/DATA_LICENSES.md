@@ -33,6 +33,7 @@ Set it in `.env`. With no setting the mode is `commercial`.
 | **stats.nba.com** | `stats.nba.com` | nothing (never used) | not allowed: no request in commercial mode | none required | n/a | see the terms review notes | 2026-11-19 |
 | **Kalshi (direct API)** | `api.elections.kalshi.com`, `assets.kalshi.com` | market list and order book for a bound contract; settlement-rule PDFs are cited at assets.kalshi.com and are not fetched in commercial mode | needs written permission: off in commercial mode | none required | n/a | see the terms review notes | 2026-11-19 |
 | **Polymarket (Gamma and CLOB APIs)** | `gamma-api.polymarket.com`, `clob.polymarket.com` | market list and order book for a bound market | needs written permission: off in commercial mode | none required | n/a | see the terms review notes | 2026-11-19 |
+| **Polymarket US (public market API)** | `gateway.polymarket.us` | results, start times and pre-start prices of markets in your own imported history | needs written permission: off in commercial mode | none required | n/a | terms not read yet, see the question below | 2026-12-15 |
 | **Your alert service (Discord, ntfy, Pushover, Telegram)** | `discord.com`, `discordapp.com`, `ntfy.sh`, `api.pushover.net`, `api.telegram.org` | nothing: Iridium sends your own alert text to the service you configured | your own outbound service (not a data source) | none required | n/a | see the terms review notes | 2026-11-19 |
 | **Anthropic API (optional AI explanations, your own key)** | `api.anthropic.com` | nothing: when you add your own key, a packet of derived numbers (never your stake or bankroll) is sent and a written explanation comes back | your own outbound service (not a data source) | none required | n/a | see the terms review notes | 2026-11-19 |
 
@@ -44,6 +45,17 @@ Notes:
 * Kalshi and Polymarket prices that arrive **through The Odds API** (region `us_ex`) are shown in both modes, labelled indicative. An indicative price never carries a stake.
 * Alerts (Discord, ntfy, Pushover, Telegram) and the optional AI explanation (Anthropic, your own key) send your own text out; they bring no data in. They are listed so that every host in the code has a row. Whether the AI explanation should stay on in the paid build is an open decision for the owner.
 * Never used: stats.nba.com, and any direct scraping of a sportsbook site.
+
+## Open question for Aidan: results and closing prices for the Report Card (15 December 2026)
+
+The Report Card reads a file the user exported. That needs no permission from a venue and works in both modes. What is missing from the file (how older markets settled, when a game began, the last price before it) comes from Kalshi's and Polymarket US's public market APIs, and only in personal mode. Before that goes into the paid product, someone has to read both venues' terms by hand and answer:
+
+1. May a paid, locally run product call these public market endpoints on behalf of a user, for markets in that user's own history?
+2. May it store the results and prices on the user's computer, and show figures worked out from them?
+3. Is written permission needed, or a commercial data agreement, and what does it cost?
+4. Does either venue treat grading a user's trades as a competing or restricted use?
+
+Nothing here decides the answer. Until it is answered, the paid build leaves those figures unknown.
 
 ## What the interface does when a source is gated
 

@@ -14,7 +14,7 @@ seed_demo_autopsy()     a labelled sample batch (is_demo = 1) that carries its o
                         and no price, so it can never be mistaken for, or grade, a real record.
 
 Layouts (header names are matched without regard to case, spaces or underscores):
-  activity_csv         Type, Ticker | Market_Ticker, Direction, Action, Contracts | Quantity, Price_In_Cents, Fee_In_Dollars,
+  activity_csv         Kalshi's "Recent Activity" file as it downloads (_recent_activity), or the older layout: Type, Ticker | Market_Ticker, Direction, Action, Contracts | Quantity, Price_In_Cents, Fee_In_Dollars,
                        Profit_In_Dollars, Created. Trade rows are fills; a settlement row's price is read as what one contract of
                        its Direction paid; deposits, withdrawals and credits are counted as skipped.
   positions_2026_csv   market_ticker, side, quantity_fp, entry_price_dollars, open_fees_dollars, open_timestamp (+ closing columns)
@@ -200,13 +200,33 @@ def _parse_csv(text: str, out: Dict[str, Any]) -> None:
         return
     if "type" in heads and heads & {"price_in_cents", "fee_in_dollars", "profit_in_dollars"}:
         out["source_format"] = "activity_csv"
-        _activity(rows, out)
+        (_recent_activity if {"order_type", "amount_in_dollars"} <= heads else _activity)(rows, out)
     elif heads & {"entry_price_dollars", "quantity_fp", "open_fees_dollars"}:
         out["source_format"] = "positions_2026_csv"
         _positions(rows, heads, out)
     elif heads & {"entry_price_cents", "open_fees_cents", "average_price", "avg_price"}:
         out["source_format"] = "positions_2025_csv"
         _positions(rows, heads, out)
+
+
+def _recent_activity(rows: List[Dict[str, str]], out: Dict[str, Any]) -> None:
+    """Kalshi's "Recent Activity" file. Price_In_Cents is always the Yes price; a sale is written as a buy of the other side; on a Trade row
+    Amount_In_Dollars is the contract count; an Order row repeats its Trade rows."""
+    paid = {r["market_ticker"]: ({"yes": 1.0, "no": 0.0}.get(r.get("result", "").lower()), _ts(r.get("original_date"))) for r in rows if r.get("type") == "Settlement" and r.get("market_ticker")}
+    out["cash"] = []
+    for i, r in enumerate(rows):
+        kind, side = r.get("type", "").lower(), r.get("direction", "").lower()
+        if kind == "trade" and r.get("market_ticker"):
+            yes, (payout, settled) = _num(r.get("price_in_cents")), paid.get(r["market_ticker"], (None, None))
+            price = None if yes is None or side not in ("yes", "no") else _price((yes if side == "yes" else 100.0 - yes) / 100.0)
+            f = _fill(_uid(i, r), _ts(r.get("original_date")), r["market_ticker"], side, "buy", _num(r.get("amount_in_dollars")), price, _num(r.get("fee_in_dollars")), r,
+                      {"taker": True, "maker": False}.get(r.get("order_type", "").lower()), payout if payout is None or side == "yes" else 1.0 - payout)
+            f["settled_ts"] = settled
+            out["fills"].append(f)
+        elif kind != "order":
+            out["skipped_count"] += 1
+            if kind in ("deposit", "withdrawal", "credit") and r.get("status", "Applied") in ("", "Applied"):
+                out["cash"].append({"kind": kind, "amount": _num(r.get("amount_in_dollars")), "fee": _num(r.get("fee_in_dollars")), "ts": _ts(r.get("original_date"))})
 
 
 def _activity(rows: List[Dict[str, str]], out: Dict[str, Any]) -> None:

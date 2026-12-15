@@ -1,0 +1,12 @@
+type,Status,Amount_In_Dollars,Original_Date,Traded_Time,Last_Updated,Deposit_Type,Fee_In_Dollars,Market_Title,Market_Ticker,Market_Id,Filled,Remaining,Direction,Order_Type,Price_In_Cents,No_Contracts_Owned,No_Contracts_Average_Price_In_Cents,Yes_Contracts_Owned,Yes_Contracts_Average_Price_In_Cents,Result,Profit_In_Dollars,Credit_Reason,Credit_Type,Introducing_Broker
+Withdrawal,Applied,50,2026-05-04T12:00:00.000Z,,,,NaN,,,,,,,,,,,,,,,,,
+Credit,Applied,5,2026-05-04T11:00:00.000Z,,,,,,,,,,,,,,,,,,,promo,,
+Trade,,"1,000",2026-05-03T04:05:00.000Z,,,,0,,KXBTC15M-26MAY030015-15,00000000-0000-0000-0000-000000000000,,,Yes,Maker,5,,,,,,,,,
+Settlement,,,2026-05-03T02:30:00.000Z,,,,,,KXMLBGAME-26MAY021905CCCDDD-CCC,,,,,,,50,30,0,,no,34.26,,,
+Trade,,50,2026-05-02T20:00:00.000Z,,,,0.32,,KXMVECROSSCATEGORY-S0000000000001-AAAA,00000000-0000-0000-0000-000000000000,,,Yes,Taker,10,,,,,,,,,
+Trade,,50,2026-05-02T20:00:00.000Z,,,,0.32,,KXMVECROSSCATEGORY-S0000000000001-AAAA,00000000-0000-0000-0000-000000000000,,,Yes,Taker,10,,,,,,,,,
+Trade,,50,2026-05-02T19:00:00.000Z,,,,0.74,,KXMLBGAME-26MAY021905CCCDDD-CCC,00000000-0000-0000-0000-000000000000,,,No,Taker,70,,,,,,,,,
+Order,Filled,50,2026-05-02T19:00:00.000Z,,,,,,KXMLBGAME-26MAY021905CCCDDD-CCC,,50,0,No,Taker,70,,,,,,,,,
+Trade,,60,2026-05-02T03:00:00.000Z,,,,1.05,,KXMLBSPREAD-26MAY012210AAABBB-AAA2,00000000-0000-0000-0000-000000000000,,,No,Taker,50,,,,,,,,,
+Trade,,100,2026-05-01T22:00:00.000Z,,,,1.68,,KXMLBSPREAD-26MAY012210AAABBB-AAA2,00000000-0000-0000-0000-000000000000,,,Yes,Taker,40,,,,,,,,,
+Deposit,Applied,200,2026-05-01T12:00:00.000Z,,,debit,4,,,,,,,,,,,,,,,,,

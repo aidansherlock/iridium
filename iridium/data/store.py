@@ -45,7 +45,7 @@ from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 from ..models import Event, Quote, Snapshot, parse_iso, utcnow
 
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 7
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS events (
@@ -170,6 +170,17 @@ CREATE TABLE IF NOT EXISTS imported_fills (
   id INTEGER PRIMARY KEY AUTOINCREMENT, batch_id INTEGER NOT NULL, fill_uid TEXT NOT NULL, fill_ts TEXT, ticker TEXT NOT NULL, series TEXT,
   market_kind TEXT NOT NULL, side TEXT, action TEXT, contracts REAL, price_dollars REAL, fee_dollars REAL, fee_role TEXT NOT NULL,
   settled_payout REAL, realized_pnl REAL, raw_json TEXT, UNIQUE(batch_id, fill_uid)
+);
+CREATE TABLE IF NOT EXISTS trade_fills (
+  uid TEXT PRIMARY KEY, venue TEXT NOT NULL, market_id TEXT NOT NULL, event TEXT, market_type TEXT, sport TEXT, side TEXT, action TEXT, price REAL,
+  contracts REAL, cost REAL, fee REAL, role TEXT, ts TEXT, filename TEXT, imported_at TEXT, is_demo INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS trade_cash (
+  uid TEXT PRIMARY KEY, venue TEXT NOT NULL, kind TEXT NOT NULL, amount REAL, fee REAL, ts TEXT, is_demo INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS trade_markets (
+  venue TEXT NOT NULL, market_id TEXT NOT NULL, title TEXT, payout_yes REAL, result_from TEXT, settled_ts TEXT, start_ts TEXT, start_from TEXT,
+  venue_bid REAL, venue_ask REAL, venue_close_ts TEXT, legs INTEGER, fetched_at TEXT, PRIMARY KEY(venue, market_id)
 );
 CREATE TABLE IF NOT EXISTS maker_guards (
   id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'active', environment TEXT NOT NULL DEFAULT 'live',

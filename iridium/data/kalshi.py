@@ -25,7 +25,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from ..markets.contracts import TIE_LOSS, TIE_WIN, bind, kalshi_asks, tie_probability
 from ..models import Event, Quote, parse_iso, utcnow
 from . import names as nm
-from .http import Http
+from .http import Http, HttpError
 from .store import Store
 
 log = logging.getLogger("iridium.kalshi")
@@ -251,6 +251,37 @@ class Kalshi:
     def props_for_game(self, game_event_ticker: str, prop_markets: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         code = self.game_code(game_event_ticker)
         return [m for m in prop_markets if code and self.game_code(self.event_key(m)) == code]
+
+    # -------------------------------------------------- the owner's own past trades (engine/tradehistory.py)
+    def past_markets(self, tickers: List[str]) -> Dict[str, Dict[str, Any]]:
+        """{ticker: market} for up to 40 tickers: the live list first, then the archive Kalshi moves older markets to."""
+        out: Dict[str, Dict[str, Any]] = {}
+        for path in ("markets", "historical/markets"):
+            left = [t for t in tickers if t not in out]
+            if left:
+                out.update({m["ticker"]: m for m in (self.http.get_json(f"{self.base}/{path}", {"tickers": ",".join(left), "limit": 200}) or {}).get("markets") or []})
+        return out
+
+    def game_start(self, event_ticker: str) -> Optional[str]:
+        """The start of the game an event is about, or None when it is not a game. (A market's occurrence_datetime is the expected END.)"""
+        for m in (self.http.get_json(f"{self.base}/milestones", {"limit": 5, "related_event_ticker": event_ticker}) or {}).get("milestones") or []:
+            if str(m.get("type") or "").endswith(("_game", "_match", "_singles", "_doubles", "_multi_leg")) and m.get("start_date"):
+                return m["start_date"]
+        return None
+
+    def last_quote(self, ticker: str, start_ts: int, end_ts: int) -> Optional[Tuple[float, float, int]]:
+        """(Yes bid, Yes ask, time) at the last one-minute candle that ended inside the window."""
+        params = {"start_ts": start_ts, "end_ts": end_ts, "period_interval": 1}
+        try:
+            data = self.http.get_json(f"{self.base}/series/{ticker.split('-')[0]}/markets/{ticker}/candlesticks", params)
+        except HttpError as e:
+            if e.status != 404:
+                raise
+            data = self.http.get_json(f"{self.base}/historical/markets/{ticker}/candlesticks", params)
+        close = lambda c, side: next((float(c[side][k]) for k in ("close_dollars", "close") if (c.get(side) or {}).get(k) is not None), None)
+        rows = [(close(c, "yes_bid"), close(c, "yes_ask"), int(c["end_period_ts"])) for c in (data or {}).get("candlesticks") or []]
+        rows = [r for r in rows if r[0] is not None and r[1] is not None and start_ts <= r[2] <= end_ts]
+        return max(rows, key=lambda r: r[2]) if rows else None
 
     def settled_result(self, ticker: str) -> Optional[str]:
         """"yes" / "no" for a settled market, else None. For the owner's own record: an outside check on a grade, never the stat."""

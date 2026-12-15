@@ -1,0 +1,7 @@
+time_et,platform,market,event,side,action,price,contracts,cost,fees,maker_taker,result,payout,realized_pnl,market_slug,order_id,trade_id
+2026-06-10 18:00:00,Polymarket US,Market aec,Event,Yes,buy,0.40,100,41.2,1.2,taker,,,,aec-mlb-aaa-bbb-2026-06-10,o1,t1
+2026-06-10 20:00:00,Polymarket US,Market aec,Event,Yes,sell,0.50,50,24.375,0.625,taker,,,3.775,aec-mlb-aaa-bbb-2026-06-10,o2,t2
+2026-06-10 23:00:00,Polymarket US,Market aec,Event,,settle,1,50,20.6,,,won,50,29.4,aec-mlb-aaa-bbb-2026-06-10,,t3
+2026-06-20 12:00:00,Polymarket US,Market atc,Event,No,buy,0.30,20,6.21,0.21,taker,,,,atc-fwc-xxx-yyy-2026-06-20-xxx,o4,t4
+2026-06-20 23:00:00,Polymarket US,Market atc,Event,,settle,0,20,6.21,,,lost,0,-6.21,atc-fwc-xxx-yyy-2026-06-20-xxx,,t5
+2026-06-21 12:00:00,Polymarket US,Market cao,Event,Yes,buy,0.20,10,2.1,0.1,taker,,,,caoc-b000000000000001,o6,t6

@@ -73,6 +73,8 @@ _S = [
            why="Kalshi's API agreement limits it to a member's own trading; showing it to users needs Kalshi's written permission"),
     Source("polymarket", "Polymarket (Gamma and CLOB APIs)", ("gamma-api.polymarket.com", "clob.polymarket.com"), "market list and order book for a bound market", NEEDS_PERMISSION,
            why="showing Polymarket's API data to users needs Polymarket's written permission"),
+    Source("polymarket_us", "Polymarket US (public market API)", ("gateway.polymarket.us",), "results, start times and pre-start prices of markets in your own imported history", NEEDS_PERMISSION,
+           why="using Polymarket US's API data in a paid product needs Polymarket's written permission"),
     Source("alerts", "Your alert service (Discord, ntfy, Pushover, Telegram)", ("discord.com", "discordapp.com", "ntfy.sh", "api.pushover.net", "api.telegram.org"),
            "nothing: Iridium sends your own alert text to the service you configured", USER_OUTBOUND),
     Source("analyst", "Anthropic API (optional AI explanations, your own key)", ("api.anthropic.com",),
