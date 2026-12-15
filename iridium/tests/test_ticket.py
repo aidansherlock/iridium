@@ -132,7 +132,8 @@ def test_without_a_bankroll_no_stake_is_suggested():
     assert t["stake"]["amount"] == 0 and t["stake"]["note"] == "Set your bankroll to see a stake." and t["price"]["cost"]
 
 
-def test_the_bankroll_is_the_stated_one_moved_only_by_bets_settled_before_today(tmp_path):
+def test_the_bankroll_is_the_stated_one_moved_only_by_bets_settled_before_today(tmp_path, monkeypatch):
+    monkeypatch.delenv("BANKROLL", raising=False)                                                            # the owner's .env may state one
     st = Store(tmp_path / "a.sqlite")
     j = Journal(st)
     assert T.day_bankroll(st, settings(), "live", NOW)["amount"] is None                                     # nothing stated yet
