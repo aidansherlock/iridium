@@ -6,6 +6,27 @@ This release works through the audit brief (`Iridium_Quant_Product_Audit_AI_Brie
 
 ---
 
+## The Bet Ticket (15 December 2026, branch `feat/edge-guard-1215`)
+
+Edge Guard, phase 2. Price Details opens on a ticket: is this contract still worth taking, up to what price, and for how much.
+
+| Change | What it does | Where |
+|---|---|---|
+| Ticket | The fill for your size walked through the stored order book, the fee, the edge after both, and the break-even price. It says "not eligible" and why when the reference is stale, the book is thin or unread, the fee is unknown or the game has started. | `engine/ticket.py`, `features/ticket.js` |
+| Resting price | The highest whole-cent bid that is still positive, and the fee it saves. For Kalshi it also gives the bid for a series that charges makers. | `engine/ticket.py` |
+| Score | Six checks, counted, with no weights. An unknown is not a pass. "Unproven" until its band has 200 graded tickets. | `engine/ticket.py` |
+| Stake | Quarter Kelly on the edge after costs, shrunk by the doubt in the reference, under your max bet and exposure limits. The bankroll is read at 6 AM Eastern, so a win today cannot raise the next stake today. | `engine/ticket.py`, `journal.py` |
+| Saved tickets | The first ticket of every contract a scan finds worth taking, in a sealed `tickets` table (schema 8). | `data/store.py`, `engine/scan.py` |
+| Ticket Score Bands | Tickets, the share that beat Pinnacle's close after the fee, and the average with its range, by band. Posted bids sit beside prices taken. | `pages/performance.js` |
+| Parlay Check | The legs multiplied beside the quote. No stake when legs share a game. | `engine/ticket.py` |
+| Max bet above 5% | Takes the word RAISE, and each raise is logged. | `server.py`, `newuser/sizing.js` |
+
+**One stake on screen.** The board, the panel and the phone alert show the ticket's stake. Saved decisions and paper orders keep the stake their own policy gave, so the record before and after this change is comparable.
+
+**What is not true yet.** No ticket has been graded. The age allowance (half a point at the reference's age limit) and the six score limits are stated choices, not fitted ones. The doubt is small near an even price, because the power and Shin methods agree there. A bid counts as reached only when a later scan recorded an ask at or below it, so sparse scans miss some fills. Polymarket parlay ids do not name their legs, so those are chosen by hand.
+
+---
+
 ## The Report Card (15 December 2026, branch `feat/edge-guard-1215`)
 
 Edge Guard, phase 1. Drop in a Kalshi or Polymarket US export and the Autopsy page opens on a Report Card of the whole history.
