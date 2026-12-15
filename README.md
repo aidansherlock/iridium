@@ -60,6 +60,7 @@ Command line (same features, for scripts and Task Scheduler):
 python -m iridium scan            run a scan (add --alert to push new picks to your phone; --live refuses to run without a key)
 python -m iridium serve --open    run the dashboard with a console window
 python -m iridium settle          grade signals, decisions and journal entries from final scores
+python -m iridium import-trades FILE  read your own Kalshi or Polymarket US export into the Report Card
 python -m iridium backup FILE     copy the database safely
 python -m iridium migrate         upgrade an older database (legacy rows are tagged, never rewritten)
 python -m iridium doctor          check keys, connectivity and the schema version

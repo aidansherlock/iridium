@@ -6,6 +6,25 @@ This release works through the audit brief (`Iridium_Quant_Product_Audit_AI_Brie
 
 ---
 
+## The Report Card (15 December 2026, branch `feat/edge-guard-1215`)
+
+Edge Guard, phase 1. Drop in a Kalshi or Polymarket US export and the Autopsy page opens on a Report Card of the whole history.
+
+| Change | What it does | Where |
+|---|---|---|
+| One trade table | Both venues' exports read into `trade_fills`, `trade_cash` and `trade_markets` (schema 7). Safe to import again. | `engine/tradehistory.py`, `data/store.py` |
+| Results and closes | How each market settled, when the game began, and the venue's last price at least one minute before. Personal mode only. | `data/kalshi.py`, `data/polymarket_us.py` |
+| Grades | Price against the venue's close and against Pinnacle's, before and after the fee; profit by nine groupings. Each with its count and range. | `engine/reportcard.py` |
+| Three tests | Luck or edge (2,000 replays at the price paid), one rule on (hindsight), and how many bets until we know. | `engine/reportcard.py` |
+| What cost you most | The five dearest of eleven patterns, with the evidence and a rule for each. They overlap. | `engine/reportcard.py` |
+| Cash check | What the Kalshi balance should be from deposits, withdrawals, fees and trades, beside the balance you type. It is not stored. | `pages/reportcard.js` |
+| Real Kalshi layout | The Recent Activity CSV is read as Kalshi writes it. Before, its Order rows were counted as trades and its times were lost. | `engine/autopsy.py` |
+| Polymarket US fee | Priced as a prediction market with its published taker fee. Before, it was treated as a sportsbook with none. | `markets/fees.py` |
+
+**What is not true yet.** A betting day runs from 6 AM to 6 AM Eastern. Pinnacle closes cover only games Iridium recorded, moneylines on Kalshi. A bet with no known start or close is left ungraded. The two venues' terms have not been read for this use: see the open question in `DATA_LICENSES.md`.
+
+---
+
 ## The plain landing page and three finishing features (13 December 2026, branch `redesign/landing-declutter`)
 
 Two briefs from Aidan of 13 December 2026, one commit per section or feature.

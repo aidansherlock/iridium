@@ -47,7 +47,8 @@ All browser checks ran on demo data. Nothing in this document was checked agains
 
 - [ ] **Live feed check.** Run one scan with a real key on the owner's machine and read the board, a receipt and the
       credits count. Every check so far used demo data.
-- [ ] **Real export check.** The execution autopsy has not read a real Kalshi export. The settlement warnings are
+- [x] **Real export check.** On 15 December 2026 the importer read the owner's real Kalshi and Polymarket US exports. The
+      Kalshi total is within $15 of the cash record; the rest of that gap is not explained. The settlement warnings are
       general wording.
 - [ ] **Privacy, Terms, Risk and Security pages.** They are marked "Draft for review". Counsel has not read them.
 - [ ] **Front door.** `/` opens the desk. Decide whether a tester should land on `/landing` first.
