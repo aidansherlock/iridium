@@ -1,6 +1,6 @@
 # Migration notes: older databases
 
-Iridium uses database schema **version 8** (v8 added the sealed `tickets` table; v4 added `paper_orders.tie_rule` and the paper-order ledger; v5 added the `watches` table; v6 added the player-prop tables listed below; v7 added `trade_fills`, `trade_cash` and `trade_markets` for imported trades). A database made by an earlier version is upgraded in place the first time this build opens it (or by `python -m iridium migrate`). The upgrade only **adds** columns and tables and tags rows; it never deletes, rewrites or reinterprets historical values under new rules.
+Iridium uses database schema **version 9** (v9 added the sealed `guard_log` table; v8 added the sealed `tickets` table; v4 added `paper_orders.tie_rule` and the paper-order ledger; v5 added the `watches` table; v6 added the player-prop tables listed below; v7 added `trade_fills`, `trade_cash` and `trade_markets` for imported trades). A database made by an earlier version is upgraded in place the first time this build opens it (or by `python -m iridium migrate`). The upgrade only **adds** columns and tables and tags rows; it never deletes, rewrites or reinterprets historical values under new rules.
 
 ## The automatic backup
 

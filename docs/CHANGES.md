@@ -6,6 +6,24 @@ This release works through the audit brief (`Iridium_Quant_Product_Audit_AI_Brie
 
 ---
 
+## Session Guard (15 December 2026, branch `feat/edge-guard-1215`)
+
+Edge Guard, phase 3. Your own rules, read against the day so far, while it is happening. It advises. It never places, changes or cancels anything, and every rule can be gone past with a typed reason.
+
+| Change | What it does | Where |
+|---|---|---|
+| The day | Bets, money risked, result, deposits, time since the last result and your usual stake, from the journal and any imported trades. A bet in both is counted once. Days run 6 AM to 6 AM Eastern. | `engine/guard.py` |
+| Nine rules | Three bets a day; an hour's pause after a win over 5% of bankroll; stop at 5% down; a stake over twice your 30-day median asks why; none after the start; 6 AM to midnight; parlays off; crypto markets under an hour off; a second deposit closes the day. Each is editable. | `engine/guard.py`, `pages/guard.js` |
+| A closed day | The board, the ticket, the parlay check and the phone alert suggest no stake, and say which rule and why. | `server.py`, `engine/ticket.py`, `engine/scan.py` |
+| Going past a rule | Record Bet names the rule and asks why. The bet is kept once a reason is typed, or Do Not Place It notes that you walked away. Loosening a rule also takes a reason. | `server.py`, `logform.js` |
+| The log | What you did with each ticket (took, posted, skipped, stopped) and each changed rule, in a sealed `guard_log` table (schema 9). | `data/store.py` |
+| This Week | What the stopped and skipped tickets would have returned, what the overrides did return, the week's tickets against Pinnacle's close, and the costliest pattern. It can go to your phone, with counts only. | `engine/guard.py` |
+| One set of rules | The Report Card's what-if table now asks the same rules the live day does. Its figures did not change. | `engine/reportcard.py` |
+
+**What is not true yet.** No ticket has been blocked, skipped or overridden on live data, so the rules have no forward record. The history under the rules is hindsight: it assumes every other bet would have been the same. The 50 settled live bets that the After The Start switch needs is a stated number, not a fitted one. A ticket nobody acted on counts as skipped once its game starts. The costliest pattern is read by the default rules, whatever yours are set to. The two bankroll rules cannot be read without a bankroll, and they say so. Only Kalshi exports a cash record, so over a history those two rules leave Polymarket US bets out.
+
+---
+
 ## The Bet Ticket (15 December 2026, branch `feat/edge-guard-1215`)
 
 Edge Guard, phase 2. Price Details opens on a ticket: is this contract still worth taking, up to what price, and for how much.

@@ -96,7 +96,7 @@ Cached rows record what was observed, when it was observed, when it was fetched,
 
 ## Storage
 
-Everything lives in one SQLite file (`data/iridium.sqlite`, schema version 8): the bet tickets each scan saved, events (with environment, provider IDs and game number), every quote with its three clocks, results, the signal ledger, frozen decisions, scans, settlements, journal entries with their corrections, a stats cache, and for props: the player crosswalk (`players`, `player_aliases`, `player_unmatched`), every prop quote (`prop_quotes`), versioned official stats and grades (`prop_results`, `prop_grades`) and what each sweep carried (`feed_presence`, `feed_events`). Imported trades are in `trade_fills`, `trade_cash` and `trade_markets`; Delete History on the Autopsy page removes them. `python -m iridium backup FILE` copies it safely; see MIGRATION.md for older files.
+Everything lives in one SQLite file (`data/iridium.sqlite`, schema version 9): the bet tickets each scan saved, what you did about them and why (`guard_log`), events (with environment, provider IDs and game number), every quote with its three clocks, results, the signal ledger, frozen decisions, scans, settlements, journal entries with their corrections, a stats cache, and for props: the player crosswalk (`players`, `player_aliases`, `player_unmatched`), every prop quote (`prop_quotes`), versioned official stats and grades (`prop_results`, `prop_grades`) and what each sweep carried (`feed_presence`, `feed_events`). Imported trades are in `trade_fills`, `trade_cash` and `trade_markets`; Delete History on the Autopsy page removes them. `python -m iridium backup FILE` copies it safely; see MIGRATION.md for older files.
 
 ## Privacy
 
