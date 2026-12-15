@@ -75,7 +75,7 @@ def by_event(b):
 def test_every_book_in_the_directory_has_a_group():
     rows = {r["key"]: r for r in markets.book_directory()}
     assert {r["group"] for r in rows.values()} == {"us_markets", "us_books", "offshore", "international"}
-    for key, group in {"kalshi": "us_markets", "polymarket": "us_markets", "novig": "us_markets", "prophetx": "us_markets", "betopenly": "us_markets",
+    for key, group in {"kalshi": "us_markets", "polymarket": "us_markets", "polymarket_us": "us_markets", "novig": "us_markets", "prophetx": "us_markets", "betopenly": "us_markets",
                        "draftkings": "us_books", "fanduel": "us_books", "betmgm": "us_books", "williamhill_us": "us_books", "espnbet": "us_books",
                        "fanatics": "us_books", "betrivers": "us_books", "hardrockbet": "us_books", "ballybet": "us_books", "betparx": "us_books", "fliff": "us_books",
                        "bovada": "offshore", "betonlineag": "offshore", "lowvig": "offshore", "betus": "offshore", "mybookieag": "offshore",
@@ -86,7 +86,7 @@ def test_every_book_in_the_directory_has_a_group():
 
 
 def test_books_for_scope():
-    us_markets = {"kalshi", "polymarket", "novig", "prophetx", "betopenly"}
+    us_markets = {"kalshi", "polymarket", "polymarket_us", "novig", "prophetx", "betopenly"}
     assert markets.books_for_scope("us_markets", []) == us_markets
     us_all = markets.books_for_scope("us_all", [])
     assert us_all is not None and us_markets < us_all and {"draftkings", "fanduel", "betmgm"} <= us_all
