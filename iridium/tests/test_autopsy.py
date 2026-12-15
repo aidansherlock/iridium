@@ -317,7 +317,7 @@ def test_the_report_groups_gap_and_drift_by_order_role():
     assert "by_role" in js and "Drift To Close" in js and "No Close" in js
 
 
-def test_the_role_table_rises_and_counts_up_once_per_report():
+def test_the_role_table_rises_once_per_report_and_never_shows_a_figure_it_did_not_compute():
     import pathlib
     static = pathlib.Path(__file__).resolve().parents[1] / "dashboard" / "static" / "js"
     motion, page, app = ((static / n).read_text(encoding="utf-8") for n in ("motion.js", "pages/autopsy.js", "app.js"))

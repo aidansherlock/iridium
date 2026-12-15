@@ -104,56 +104,29 @@ export function riseBars(root, key) {
   });
 }
 
-// ------------------------------------------------------------------ calendar days pop in
-// When the Journal's calendar shows a different month or year (or the page is opened), its days pop in one after another in date
-// order and each settled day's figure counts up from zero to its value. `key` names what the calendar shows: a re-render of the
-// same month (a day picked, new data) leaves it standing. Pass no root to forget it, so coming back to the page plays again.
+// ------------------------------------------------------------------ calendar days arrive
+// When the Journal's calendar shows a different month or year (or the page is opened), its days fade up one after another in date
+// order, each with its figure already right. `key` names what the calendar shows: a re-render of the same month (a day picked, new
+// data) leaves it standing. Pass no root to forget it, so coming back to the page plays again.
 let daysSeen = null;
 export function popDays(root, key) {
   if (!root) { daysSeen = null; return; }
   if (key === daysSeen) return;
   daysSeen = key;
   if (!live()) return;
-  root.querySelectorAll(".cal .day:not(.pad)").forEach((el, i) => {
-    const delay = i * 18;
-    el.animate([{opacity: 0, transform: "scale(.6)"}, {transform: "scale(1.06)", offset: .7}, {transform: "none"}], {duration: 340, delay, easing: OUT, fill: "backwards"});
-    const b = el.querySelector("b"), end = b ? b.textContent : "", v = parseFloat(end);
-    if (!b || !isFinite(v)) return;                                   // "open" and quiet days have no figure to count
-    const sign = end[0], t0 = performance.now() + delay;
-    const tick = now => {
-      if (!b.isConnected) return;
-      const k = Math.min(1, Math.max(0, (now - t0) / 600));
-      b.textContent = k < 1 ? sign + (Math.abs(v) * (1 - Math.pow(1 - k, 3))).toFixed(2) : end;      // always ends on the exact figure drawn
-      if (k < 1) requestAnimationFrame(tick);
-    };
-    b.textContent = sign + "0.00"; requestAnimationFrame(tick);
-  });
+  root.querySelectorAll(".cal .day:not(.pad)").forEach((el, i) => el.animate([{opacity: 0, transform: "scale(.94)"}, {opacity: 1, transform: "none"}], {duration: 240, delay: i * 12, easing: OUT, fill: "backwards"}));
 }
 
-// ------------------------------------------------------------------ a table's rows rise and its figures count up
-// For a small summary table that appears with a report (the Autopsy's order-role table): each row rises in turn and every signed
-// figure in it counts up from zero to the value drawn. `key` names the report: a redraw of the same one leaves it standing.
+// ------------------------------------------------------------------ a table's rows rise
+// For a small summary table that appears with a report (the Autopsy's order-role table): each row rises in turn, its figures
+// already right (it once counted them up, hence the name). `key` names the report: a redraw of the same one leaves it standing.
 let rowsSeen = null;
 export function countRows(root, key) {
   if (!root) { rowsSeen = null; return; }
   if (key === rowsSeen) return;
   rowsSeen = key;
   if (!live()) return;
-  root.querySelectorAll("tbody tr").forEach((tr, i) => {
-    const delay = 120 + i * 90;
-    tr.animate([{opacity: 0, transform: "translateY(9px)"}, {opacity: 1, transform: "none"}], {duration: 300, delay, easing: OUT, fill: "backwards"});
-    tr.querySelectorAll("td.num > b").forEach(b => {
-      const end = b.textContent, m = end.match(/^(\D*)(\d+(?:\.(\d+))?)(.*)$/); if (!m) return;      // "Unknown" has nothing to count
-      const v = parseFloat(m[2]), dp = (m[3] || "").length, t0 = performance.now() + delay;
-      const tick = now => {
-        if (!b.isConnected) return;
-        const k = Math.min(1, Math.max(0, (now - t0) / 600));
-        b.textContent = k < 1 ? m[1] + (v * (1 - Math.pow(1 - k, 3))).toFixed(dp) + m[4] : end;       // always ends on the exact figure drawn
-        if (k < 1) requestAnimationFrame(tick);
-      };
-      b.textContent = m[1] + (0).toFixed(dp) + m[4]; requestAnimationFrame(tick);
-    });
-  });
+  root.querySelectorAll("tbody tr").forEach((tr, i) => tr.animate([{opacity: 0, transform: "translateY(9px)"}, {opacity: 1, transform: "none"}], {duration: 300, delay: 120 + i * 60, easing: OUT, fill: "backwards"}));
 }
 
 // ------------------------------------------------------------------ reflective edges

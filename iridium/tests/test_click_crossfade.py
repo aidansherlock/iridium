@@ -23,10 +23,10 @@ def test_the_fade_is_short():
     assert "::view-transition-old(root),::view-transition-new(root){animation-duration:180ms;animation-timing-function:ease-out}" in read("css/app.css")
 
 
-def test_the_journal_calendar_pops_its_days_in_and_counts_their_figures_up():
+def test_the_journal_calendar_brings_its_days_in_with_their_figures_already_right():
     motion, journal, app = read("js/motion.js"), read("js/pages/journal.js"), read("js/app.js")
     assert "export function popDays(root, key)" in motion
     assert "if (!live()) return;" in motion.split("export function popDays")[1].split("export function")[0]      # Motion reduced: the days are simply there
-    assert ": end;" in motion.split("export function popDays")[1].split("// ----")[0]                              # the count always ends on the exact figure drawn
+    assert "textContent" not in motion.split("export function popDays")[1].split("// ----")[0]      # 15 December 2026: no figure counts up from zero, so no wrong figure is ever on screen
     assert "popDays(root, `${J.range}|${J.year}|${J.month}`);" in journal
     assert 'if (page !== "journal") popDays(null);' in app

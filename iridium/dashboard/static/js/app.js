@@ -205,8 +205,8 @@ function renderPage() {
   if (holding) { renderNav(); renderStatus(); return; }
   renderNav(); renderLeagueBar(); renderStatus();
   const page = S.route.page;
-  if (page !== "autopsy") countRows(null);              // and the Autopsy's role table counts up again
-  if (page !== "journal") popDays(null);                // leaving the Journal: its calendar pops in again when it is next opened
+  if (page !== "autopsy") countRows(null);              // and the Autopsy's role table rises again
+  if (page !== "journal") popDays(null);                // leaving the Journal: its calendar arrives again when it is next opened
   const waited = !!root.querySelector(".skpage");      // a placeholder is on screen: when the real page replaces it, it rises in like any arrival
   try {
     if (page === "home") renderHome(root);
