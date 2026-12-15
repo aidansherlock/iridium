@@ -82,6 +82,7 @@ class ScanResult:
     scan_id: Optional[int] = None
     settlement: Dict[str, Any] = field(default_factory=dict)
     data_health: Dict[str, Any] = field(default_factory=dict)
+    ticket_stakes: Dict[str, float] = field(default_factory=dict)      # what the screen and the alert suggest, by selection
 
     @property
     def environment(self) -> str:
@@ -531,7 +532,7 @@ def run_scan(settings: Settings, store: Store, sport_keys: Optional[List[str]] =
     res = ScanResult(started, finished, mode, sport_keys, events_out, all_signals, board, gc, gr, errors, credits, user, scan_id, settlement, health)
     try:
         from . import ticket as ticket_mod
-        ticket_mod.save(store, json.loads(json.dumps(res.to_dict(), default=str)), settings, finished)
+        ticket_mod.save(store, json.loads(json.dumps(res.to_dict(), default=str)), settings, finished, res.ticket_stakes)
     except Exception as e:                          # a ticket that cannot be written never costs the scan
         log.exception("tickets failed")
         errors.append(f"tickets: {e}")

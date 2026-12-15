@@ -272,12 +272,15 @@ def build(last: Dict[str, Any], settings: Settings, key: str, now: Optional[date
 
 
 # ------------------------------------------------------------------ saved, then graded
-def save(store: Any, last: Dict[str, Any], settings: Settings, now: Optional[datetime] = None) -> int:
-    """Keep the first ticket of every contract this scan found worth taking. Returns how many were new."""
+def save(store: Any, last: Dict[str, Any], settings: Settings, now: Optional[datetime] = None, stakes: Optional[Dict[str, float]] = None) -> int:
+    """Keep the first ticket of every contract this scan found worth taking. Returns how many were new. `stakes`, when given, is
+    filled with every contract's ticket stake, for the alert that follows the scan."""
     now, env, new = now or utcnow(), last["environment"], 0
     bank = day_bankroll(store, settings, env, now)["amount"]
     for pick in last["board"]["picks"]:
         t = build(last, settings, pick["selection_key"], now, bank=bank)
+        if stakes is not None:
+            stakes[pick["selection_key"]] = t["stake"]["amount"]
         if t["reasons"]:
             continue
         with store.tx() as c:

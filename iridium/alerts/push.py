@@ -89,16 +89,18 @@ def maker_bid(p: Pick, taker_rate: float = 0.07) -> Optional[int]:
     return bid if bid is not None and ask_cents - MAKER_NEAR_CENTS <= bid < ask_cents else None
 
 
-def format_pick(p: Pick) -> str:
+def format_pick(p: Pick, stake: Optional[float] = None) -> str:
+    """One pick as a line. `stake` is the ticket's; without one the line shows the stake the entry policy gave."""
     what = p.side
     if p.market == "spreads" and p.point is not None:
         what += f" {p.point:+g}"
     elif p.market == "totals" and p.point is not None:
         what += f" {p.point:g}"
     venue = f" @ {p.best_venue.venue} {fmt_american(p.best_venue.decimal)}" if p.best_venue else ""
-    stake = f" | stake ${p.stake:,.2f}" if p.stake > 0 else " | no stake"
+    amount = p.stake if stake is None else stake
+    said = f" | stake ${amount:,.2f}" if amount > 0 else " | no stake"
     return (f"[{p.tier}] {p.event.sport.upper()} {p.event.away} @ {p.event.home}: {what}{venue} | fair {100*p.fair_prob:.0f}% "
-            f"EV {100*p.ev:+.1f}% | confluence {p.confluence:.0f} | PSR {p.psr:.0f}{stake}")
+            f"EV {100*p.ev:+.1f}% | confluence {p.confluence:.0f} | PSR {p.psr:.0f}{said}")
 
 
 class Notifier:
@@ -168,7 +170,7 @@ class Notifier:
             results["none"] = "no alert channel configured (add a Discord webhook or an ntfy topic in Settings)"
         return results
 
-    def alert_board(self, picks: List[Pick], all_picks: Optional[List[Pick]] = None) -> Dict[str, Any]:
+    def alert_board(self, picks: List[Pick], all_picks: Optional[List[Pick]] = None, stakes: Optional[Dict[str, float]] = None) -> Dict[str, Any]:
         """Alert on TRANSITIONS, once each: a selection becoming eligible (at or above ALERT_MIN_TIER, with a movement score of
         ALERT_MIN_PSR or more and a net edge at or above the user's minimum), a Kalshi resting bid worth posting (maker_bid), and a selection that was
         alerted leaving eligibility or materially changing (stake or price moved by 25% or more). Every alert key expires at
@@ -224,7 +226,7 @@ class Notifier:
             return {"sent": 0, "makers": 0, "left": len(gone), "channels": self.channels()}
         game = lambda p: f"{p.event.away} @ {p.event.home}"
         maker_line = lambda p, bid: f"Post Limit <= {bid}c on Kalshi, {p.side}: keeps {100 * MAKER_ALERT_EV:.0f}% if this series charges no maker fee (not known here)"
-        body = "\n".join([format_pick(p) for p in fresh[:12]] + [f"{game(p)}: {maker_line(p, bid)}" for p, bid in makers[:8]] + gone[:8])
+        body = "\n".join([format_pick(p, None if stakes is None else stakes.get(p.selection, 0.0)) for p in fresh[:12]] + [f"{game(p)}: {maker_line(p, bid)}" for p, bid in makers[:8]] + gone[:8])
         title = f"Iridium: {len(fresh)} new signal{'s' if len(fresh) != 1 else ''}" + (f", {len(makers)} resting bid{'s' if len(makers) != 1 else ''}" if makers else "") + (f", {len(gone)} left" if gone else "")
         embeds = ([discord_embed(f"[IRIDIUM] Benchmark Signal: {game(p)}", signal_fields(p, taker_recipe(p), now), now) for p in fresh] +
                   [discord_embed(f"[IRIDIUM] Resting Maker Alert: {game(p)}", signal_fields(p, maker_line(p, bid), now), now) for p, bid in makers])

@@ -83,7 +83,7 @@ def cmd_scan(args, s: Settings) -> int:
         return 0
     _print_scan(res)
     if args.alert:
-        out = Notifier(s, store).alert_board(res.board.eligible, res.board.picks)
+        out = Notifier(s, store).alert_board(res.board.eligible, res.board.picks, res.ticket_stakes)
         print("alerts:", out)
     return 0
 
@@ -96,7 +96,7 @@ def _print_scan(res) -> None:
     b = res.board
     print(f"\nBET BOARD  A:{b.tier_counts.get('A',0)}  B:{b.tier_counts.get('B',0)}  C:{b.tier_counts.get('C',0)}" + (f"   ({b.note})" if b.note else ""))
     for p in b.picks:
-        print("  " + format_pick(p))
+        print("  " + format_pick(p, res.ticket_stakes.get(p.selection, 0.0)))
     pins = sorted([x for x in res.signals if x.family == "pinnacle"], key=lambda x: -x.score)[:10]
     print("\nTOP PINNACLE MOVES (movement score, descriptive)")
     for x in pins:

@@ -233,7 +233,7 @@ class App:
             try:
                 res = scan_mod.run_scan(self.settings, self.store, sports, mode) if mode == "live" else scan_mod.run_scan(self.settings, self.store, sports, mode, provider=scan_mod.make_provider("demo", self.store, self.settings))
                 self.state["last"] = res.to_dict()
-                alerts = Notifier(self.settings, self.store).alert_board(res.board.eligible, res.board.picks)
+                alerts = Notifier(self.settings, self.store).alert_board(res.board.eligible, res.board.picks, res.ticket_stakes)
                 from ..engine import watch as watch_mod
                 watches = watch_mod.check(self.store, self.state["last"], self.settings, notify=True, user=self.journal.settings())
                 from ..engine import maker_guards as guards_mod
@@ -1058,7 +1058,7 @@ def register_routes(app: App) -> None:
                 d = res.to_dict()
                 state["last"] = d
                 state["errors"] = res.errors
-                alerts = Notifier(settings, store).alert_board(res.board.eligible, res.board.picks) if q.get("alert") in ("1", "true") else None
+                alerts = Notifier(settings, store).alert_board(res.board.eligible, res.board.picks, res.ticket_stakes) if q.get("alert") in ("1", "true") else None
                 watches = watch_mod.check(store, d, settings, notify=q.get("alert") in ("1", "true"), user=journal.settings())
                 from ..engine import maker_guards as guards_mod
                 guards = guards_mod.evaluate_guards(store, settings, notify=q.get("alert") in ("1", "true"))     # resting bids the user asked to have watched

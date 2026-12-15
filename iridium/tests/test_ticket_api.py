@@ -92,3 +92,30 @@ def test_a_ticket_says_unproven_until_its_band_has_enough_graded(desk, monkeypat
     real = ticket.scoreboard
     monkeypatch.setattr(ticket, "scoreboard", lambda *a: {**real(*a), "bands": [{**b, "graded": 200, "unproven": False} for b in real(*a)["bands"]]})
     assert c.get(url).json()["score"]["unproven"] is False
+
+
+def test_the_phone_alert_carries_the_ticket_stake_and_none_when_there_is_no_ticket(tmp_path):
+    from iridium.alerts.push import format_pick
+    s = Settings(db_path=tmp_path / "a.sqlite", demo=True, odds_api_key="", max_stake_pct=0.03)
+    st = Store(s.db_path)
+    res = run_scan(s, st, mode="demo")
+    staked_ = [p for p in res.board.picks if res.ticket_stakes[p.selection] > 0]
+    assert staked_ and set(res.ticket_stakes) == {p.selection for p in res.board.picks}
+    for p in staked_:
+        assert res.ticket_stakes[p.selection] <= p.stake + 0.01 and f"stake ${res.ticket_stakes[p.selection]:,.2f}" in format_pick(p, res.ticket_stakes[p.selection])
+    assert "no stake" in format_pick(staked_[0], 0.0)
+
+
+def test_alert_board_sends_the_stake_it_is_given(tmp_path, monkeypatch):
+    from iridium.alerts import push
+    s = Settings(db_path=tmp_path / "b.sqlite", demo=True, odds_api_key="")
+    st = Store(s.db_path)
+    res = run_scan(s, st, mode="demo")
+    p = next(p for p in res.board.picks if p.stake > 0)
+    p.eligibility, p.psr, p.ev, p.tier, sent = "eligible", 90.0, 0.05, "A", []
+    monkeypatch.setattr(push.Notifier, "channels", lambda self: ["test"])
+    monkeypatch.setattr(push.Notifier, "send", lambda self, title, body, *a, **k: sent.append(body))
+    push.Notifier(s, st).alert_board([p], [p], stakes={p.selection: 1.23})
+    assert len(sent) == 1 and "stake $1.23" in sent[0]
+    push.Notifier(s, Store(tmp_path / "c.sqlite")).alert_board([p], [p], stakes={})
+    assert "no stake" in sent[1]
