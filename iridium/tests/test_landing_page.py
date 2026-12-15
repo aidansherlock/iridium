@@ -79,11 +79,12 @@ def test_the_page_brings_no_colour_of_its_own_uses_one_family_and_follows_the_mo
     assert CSS.count("color:var(--volt-ink)") == 1 and ".lp-signin{" in CSS.split("color:var(--volt-ink)")[0].splitlines()[-1]     # Sign in is the one lime control
     for token in ("var(--acc3)", "var(--acc2)", "var(--volt)", "var(--bg0)"):
         assert token in CSS, token
-    # the three lights stay in place and pulse; none of them travels
-    assert "lpDrift" not in CSS and CSS.count("lpPulse") == 4
+    # the three lights drift around their places and do not breathe; below the hero nothing waits for a scroll (15 December 2026)
+    assert "lpPulse" not in CSS and CSS.count("lpWanderA") == 3 and CSS.count("lpWanderB") == 2
+    assert '".lp-hero > *"' in JS and ".lp-sec:not(#faq) > h2" not in JS and JS.count("new IntersectionObserver") == 1 and "seen.observe(receipt)" in JS
     # motion follows the app's own Motion setting; when it is reduced the light is still and nothing rises
-    assert "@media print{ .lp-rv{opacity:1 !important;transform:none !important;transition:none !important}" in CSS     # a printed page shows every block without a scroll
-    assert "html.lp-still .lp-g i{animation:none !important}" in CSS and "html.lp-still body,html.lp-still .lp-rv{transition:none}" in CSS
+    assert "lp-rv" not in CSS + JS     # no block is ever hidden, on screen or on paper
+    assert "html.lp-still .lp-g i{animation:none !important}" in CSS and "html.lp-still body{transition:none}" in CSS
     assert 'prefs.motion === "reduced" || (prefs.motion === "auto" && window.matchMedia("(prefers-reduced-motion: reduce)").matches)' in JS
     assert "<script src=\"/static/js/landing.js\" defer></script>" in HTML and HTML.count("<script") == 1     # no inline script: the CSP would refuse it
 
@@ -99,11 +100,11 @@ def test_landing_text_is_not_selectable_but_the_contact_address_is(tmp_path):
 
 
 def test_plan_cards_glow_in_their_own_colour_and_sign_in_glows_near_the_pointer():
-    """Owner, 13 December 2026: the tier cards are back with their colour, lift and glow, the section is centred, and the lime Sign in glows again."""
-    assert "--pc:var(--acc3)" in CSS and '.lp-plan[data-plan="iridium"]{--pc:var(--volt)' in CSS and '.lp-plan[data-plan="osmium"]{--pc:var(--acc2)' in CSS and "scale(1.015)" in CSS and ".lp-plan:hover::after" in CSS
+    """Owner, 13 December 2026: the tier cards are back with their colour and glow (the lift left on 15 December 2026: the card is not a link), the section is centred, and the lime Sign in glows again."""
+    assert "--pc:var(--acc3)" in CSS and '.lp-plan[data-plan="iridium"]{--pc:var(--volt)' in CSS and '.lp-plan[data-plan="osmium"]{--pc:var(--acc2)' in CSS and "scale(1.015)" not in CSS and ".lp-plan:hover::after" in CSS
     assert "#plans{text-align:center}" in CSS and ".lp-beta{flex-direction:column;align-items:center" in CSS
     assert "opacity:calc(.6*var(--near))" in CSS and 'setProperty("--near"' in JS and "if (queued || still) return;" in JS
-    assert "html.lp-still .lp-plan:hover,html.lp-still .lp-plan:focus-within{transform:none}" in CSS     # the Motion setting still stops the lift
+    assert "html.lp-still .lp-plan::after{transition:none}" in CSS     # the Motion setting still stops the fade
     # no badge and no chip anywhere on the page
     assert "Recommended" not in JS and "feat: true" not in JS and "chip" not in HTML + JS and "lp-kicker" not in HTML + CSS
     # labels are written in the case they are shown in
