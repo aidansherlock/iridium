@@ -20,6 +20,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from ..config import Settings
 from ..core import devig, kelly
+from ..core.ev import kalshi_maker_fee
 from ..core.odds import american_to_decimal, decimal_to_american
 from ..markets import book_name, bridge
 from ..markets.contracts import TIE_PAYOUT, push_probability
@@ -124,7 +125,7 @@ def _since_move(pick: Dict[str, Any], now: datetime) -> Tuple[Optional[float], O
 
 
 def _cents(x: float) -> str:
-    return f"{round(100 * x, 1):g}c"
+    return f"{round(100 * x, 1):g}¢"
 
 
 def _american(x: float) -> str:
@@ -138,7 +139,10 @@ def _break_even(v: VenuePrice, p: float, qty: float, fill: Optional[float], sett
             want += 1
         return {"price": want, "text": f"Worth taking at {_american(want)} or better; now {_american(decimal_to_american(v.decimal))}"}
     n = max(1.0, qty)
-    best = next((c / 100.0 for c in range(99, 0, -1) if c / 100.0 + (bridge.contract_fee(v.venue, c / 100.0, settings, n, v.fee_rate) or 0.0) / n < p), None)
+    fees = {c: bridge.contract_fee(v.venue, c / 100.0, settings, n, v.fee_rate) for c in range(99, 0, -1)}
+    if None in fees.values():
+        return {"price": None, "text": "Break-even unknown, because the venue's fee is unknown"}
+    best = next((c / 100.0 for c, fee in fees.items() if c / 100.0 + fee / n < p), None)
     if best is None:
         return {"price": None, "text": "Not worth taking at any price"}
     return {"price": best, "text": f"Worth taking at {_cents(best)} or better" + (f"; now {_cents(fill)}" if fill else "")}
@@ -237,9 +241,12 @@ def build(last: Dict[str, Any], settings: Settings, key: str, now: Optional[date
         out["edge"] = {"points": edge, "dollars": None if edge is None else round(edge * (qty if contract else shown["total_debit"] / cost) * (1.0 if contract else 1.0 - p_push), 2)}
         out["break_even"] = _break_even(v, p, qty or 1.0, shown["avg_price"], settings)
         if contract and ask:
-            rest = next((c / 100.0 for c in range(round(100 * ask + 0.49) - 1, 0, -1) if c / 100.0 < min(p, ask)), None)
+            # most Kalshi series charge a resting order nothing, but the feed does not say which: the bid for one that does is beside it
+            n, below = max(1.0, qty or 1.0), range(round(100 * ask + 0.49) - 1, 0, -1)
+            highest = lambda mult: next((c / 100.0 for c in below if c / 100.0 < ask and c / 100.0 + kalshi_maker_fee(c / 100.0, n, multiplier=mult) / n < p), None)
+            rest = highest(0.0)
             if rest and shown["fee_known"]:
-                out["maker"] = {"price": rest, "fee_saved": shown["fee"], "quantity": qty, "keeps": round(p - rest, 6)}
+                out["maker"] = {"price": rest, "fee_saved": shown["fee"], "quantity": qty, "price_if_fee": highest(1.0) if v.venue == "kalshi" else None, "keeps": round(p - rest, 6)}
 
     edge = out["edge"].get("points")
     blocked = list(reasons)

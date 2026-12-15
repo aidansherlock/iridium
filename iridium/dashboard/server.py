@@ -1412,7 +1412,9 @@ def register_routes(app: App) -> None:
             raise HTTPError(404, "That selection is not on the current board.")
         if q.get("venue") and q["venue"] not in {v["venue"] for v in t["venues"]}:
             raise HTTPError(400, "That venue does not quote this contract.")
-        return {**t, "bankroll": bank}
+        board = ticket.scoreboard(store, last.get("environment") or app.environment(q))
+        band = next(b for b in board["bands"] if b["band"] == t["score"]["band"])
+        return {**t, "score": {**t["score"], "graded": band["graded"], "needed": board["needed"], "unproven": band["unproven"]}, "bankroll": bank}
 
     @app.route("POST", "/api/parlay")
     def parlay_check(params, q, body):

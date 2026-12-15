@@ -81,3 +81,14 @@ def test_a_kalshi_combo_is_read_leg_by_leg_in_personal_mode(desk, monkeypatch):
     r = c.post("/api/parlay", {"ticker": "kxmve-1", "price": 0.3}).json()
     assert r["fair"] is None and r["stake"] == 0 and len(r["unmatched"]) == 2 and "2 of 2 legs" in r["note"]
     assert c.post("/api/parlay", {"ticker": "KXMVE-2", "price": 0.3}).status_code == 404
+
+
+def test_a_ticket_says_unproven_until_its_band_has_enough_graded(desk, monkeypatch):
+    from iridium.engine import ticket
+    c, _ = desk
+    url = "/api/ticket?selection_key=" + quote(staked(c)["selection_key"])
+    s = c.get(url).json()["score"]
+    assert s["unproven"] is True and s["graded"] == 0 and s["needed"] == 200
+    real = ticket.scoreboard
+    monkeypatch.setattr(ticket, "scoreboard", lambda *a: {**real(*a), "bands": [{**b, "graded": 200, "unproven": False} for b in real(*a)["bands"]]})
+    assert c.get(url).json()["score"]["unproven"] is False

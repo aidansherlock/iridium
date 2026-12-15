@@ -51,7 +51,7 @@ def scan(*games):
 
 
 def build(*a, s=None, bank=1000.0, venue=None, size=None, **kw):
-    return T.build(scan(game(*a, **kw)), s or settings(), KEY, NOW, venue=venue, size=size, bank=bank)
+    return T.build(scan(game(*a, **({"venue": venue} if venue == "polymarket" else {}), **kw)), s or settings(), KEY, NOW, venue=venue, size=size, bank=bank)
 
 
 # ---- price, fee, fill, break-even --------------------------------------------------------------------------------------
@@ -62,7 +62,7 @@ def test_the_base_case_by_hand():
     assert t["price"]["quantity"] == 21 and t["price"]["fee"] == A(0.37) and t["price"]["total"] == A(10.87)
     assert t["price"]["ask"] == A(0.50) and t["price"]["fill"] == A(0.50) and t["price"]["cost"] == A(10.87 / 21, abs=1e-5)
     assert t["edge"]["points"] == A(0.540278 - 10.87 / 21, abs=1e-5) and t["edge"]["dollars"] == A(21 * 0.540278 - 10.87, abs=0.01)
-    assert t["break_even"]["price"] == A(0.52) and t["break_even"]["text"] == "Worth taking at 52c or better; now 50c"
+    assert t["break_even"]["price"] == A(0.52) and t["break_even"]["text"] == "Worth taking at 52¢ or better; now 50¢"
     assert t["stake"]["amount"] == A(10.87)
 
 
@@ -75,7 +75,14 @@ def test_the_fill_walks_the_book_for_the_size_asked():
 def test_a_price_past_the_break_even_is_not_worth_taking_and_has_no_stake():
     t = build(asks=((0.54, 1000.0),))
     assert t["edge"]["points"] < 0 and t["stake"]["amount"] == 0 and "nonpositive_net_ev" in t["reasons"]
-    assert t["break_even"]["text"].endswith("now 54c")
+    assert t["break_even"]["text"].endswith("now 54¢")
+
+
+def test_an_unknown_fee_leaves_the_break_even_the_edge_and_the_stake_unknown_not_free():
+    t = build(venue="polymarket", s=settings(polymarket_fee_rate=None))
+    assert "fee_unknown" in t["reasons"] and not t["eligible"] and t["stake"]["amount"] == 0
+    assert t["break_even"]["price"] is None and "unknown" in t["break_even"]["text"] and "or better" not in t["break_even"]["text"]
+    assert t["edge"]["points"] is None and t["price"]["cost"] is None and t["maker"] is None
 
 
 def test_a_sportsbook_price_has_no_fee_and_an_american_break_even():
@@ -143,7 +150,9 @@ def test_the_bankroll_is_the_stated_one_moved_only_by_bets_settled_before_today(
 def test_the_resting_price_is_the_best_one_that_is_still_positive_and_below_the_ask():
     t = build()                                                  # 54c would still pay, but it would cross a 50c ask
     assert t["maker"]["price"] == A(0.49) and t["maker"]["fee_saved"] == A(0.37)
-    assert build(asks=((0.60, 1000.0),))["maker"]["price"] == A(0.54)
+    wide = build(asks=((0.60, 1000.0),))["maker"]
+    assert wide["price"] == A(0.54) and wide["price_if_fee"] == A(0.53)     # 0.0175 x .54 x .46 = 0.43c a contract: 54c would cost 54.4c or more against 54.03c
+    assert t["maker"]["price_if_fee"] == A(0.49)                             # room to spare: the fee changes nothing
 
 
 # ---- the score ----------------------------------------------------------------------------------------------------------
