@@ -4,23 +4,23 @@
 // Change the venue or the size and it is worked out again. Iridium never places the order.
 // The parlay check under it multiplies the legs' no-vig probabilities and shows what a quote keeps (POST /api/parlay).
 // ============================================================================
-import {addSlot} from "../slots.js";
+import {addSlot, slot} from "../slots.js";
 import {S, api, post, esc, act, on, pct, money, minus, amer, fmtPt, ageText, toast} from "../core.js";
 
 const cache = new Map(), asked = new Map();
-const scanOf = p => p.selection_key + "|" + (S.status?.last_scan || "") + "|" + (S.board?.scope || "");
+const scanOf = p => p.selection_key + "|" + (S.status?.last_scan || "") + "|" + (S.board?.scope || "") + "|" + (S.guardTick || 0);
 const c1 = x => x == null ? "Unknown" : `${+(100 * x).toFixed(1)}¢`;
 const points = x => x == null ? "Unknown" : `${x < 0 ? "−" : "+"}${Math.abs(100 * x).toFixed(1)} pts`;
 const fact = (label, value, sub = "", cls = "", box = "") => `<div class="${box}"><b>${label}</b><span class="${cls}">${value}</span>${sub ? `<small>${sub}</small>` : ""}</div>`;
 
 function body(t) {
   const x = t.price, r = t.reference, s = t.score, m = t.maker, contract = x.kind === "contract";
-  const state = !t.eligible ? "warn" : t.stake.amount > 0 ? "ok" : "";
+  const state = !t.eligible || t.guard?.length ? "warn" : t.stake.amount > 0 ? "ok" : "";
   const form = `<form class="watchform tk-form" data-submit="ticket.price" aria-label="Price another venue or size"><input type="hidden" name="key" value="${esc(t.selection_key)}">
     <label><span>Venue</span><select name="venue">${t.venues.filter(v => v.venue !== "pinnacle" || v.venue === t.venue).map(v => `<option value="${esc(v.venue)}" ${v.venue === t.venue ? "selected" : ""}>${esc(v.name)}</option>`).join("")}</select></label>
     <label><span>Size In Dollars</span><input name="size" type="number" min="1" max="1000000" step="any" inputmode="decimal" value="${esc(x.asked ?? "")}"></label>
     <button type="submit" class="btn ghost sm">Price It</button></form>`;
-  return `<div class="tk-head"><b>${esc(minus(t.break_even?.text || "No Price On This Contract"))}</b><span class="chip ${state}">${esc(t.verdict)}</span></div>
+  return `<div class="tk-head"><b>${esc(minus(t.break_even?.text || "No Price On This Contract"))}</b><span class="chip ${state}">${esc(t.guard?.length && t.eligible ? `Session Guard: ${t.guard[0].name}` : t.verdict)}</span></div>
     <div class="facts tk-facts">
       ${fact("Suggested Stake", money(t.stake.amount, 2), esc(t.stake.note || (t.stake.pct ? `${pct(t.stake.pct, 2)} of ${money(t.stake.bankroll)} · Cap ${pct(t.stake.cap_pct, 1)}` : "")), t.stake.amount > 0 ? "pos" : "")}
       ${fact("Edge After Costs", points(t.edge.points), t.edge.dollars == null ? "" : `${minus(money(t.edge.dollars, 2))} on ${money(x.total, 2)}`, t.edge.points > 0 ? "pos" : t.edge.points < 0 ? "neg" : "miss")}
@@ -30,7 +30,7 @@ function body(t) {
     </div>
     <div class="tk-score"><div class="flex between"><b>Score ${s.passed} Of ${s.of}</b><span class="chip ${s.unproven ? "warn" : ""}">${s.unproven ? "Unproven · " : ""}${s.graded} Of ${s.needed} Graded</span></div>
       <ul>${s.checks.map(k => `<li class="${k.pass === true ? "pos" : k.pass === false ? "neg" : "muted"}"><i aria-hidden="true"></i>${esc(k.label)}<span class="sr-only">: ${k.pass === true ? "yes" : k.pass === false ? "no" : "unknown"}</span></li>`).join("")}</ul></div>
-    ${form}`;
+    ${form}${slot("ticket.foot", t)}`;
 }
 const draw = (k, html) => { for (const el of document.querySelectorAll("[data-ticket]")) if (el.dataset.ticket === k) el.innerHTML = html; };
 const failed = (e, key) => `<div class="errbox" role="alert">The ticket could not be worked out: ${esc(e.message)} <button type="button" class="btn ghost sm" ${act("ticket.retry", key)}>Retry</button></div>`;

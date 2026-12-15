@@ -105,9 +105,9 @@ export async function api(path, opts) {
   let r;
   try { r = await fetch(path, opts); } finally { if (read) syncing(-1); }
   if (!r.ok) {
-    let m = r.statusText;
-    try { m = (await r.json()).detail || m; } catch (e) {}
-    const err = new Error(m); err.status = r.status; throw err;
+    let m = r.statusText, d = null;
+    try { d = await r.json(); m = d.detail || m; } catch (e) {}
+    const err = new Error(m); err.status = r.status; err.data = d; throw err;
   }
   if (read) S.syncedAt = Date.now();        // the screen last matched the server's record now (the "Synced" note in the top bar)
   const ct = r.headers.get("content-type") || "";
