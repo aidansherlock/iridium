@@ -1697,3 +1697,11 @@ header.top:has(.selchip) .topbtn{min-width:0} .topbtn kbd{white-space:nowrap}   
 .mkfacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:var(--s2) var(--s4);margin-top:var(--s4);padding:var(--s3) 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .mkfacts>div{display:flex;flex-direction:column;gap:2px;min-width:0} .mkfacts span{font-size:var(--fs-12);color:var(--t3)} .mkfacts b{font-size:var(--fs-13);font-weight:600;overflow-wrap:anywhere}
 .mkparts{display:grid;grid-template-columns:max-content minmax(60px,1fr) max-content;gap:6px var(--s3);align-items:center;font-size:var(--fs-12)} .mkparts span{color:var(--t2)} .mkparts b{font-weight:500;color:var(--t3);text-align:right;font-variant-numeric:tabular-nums}
+
+/* The bet ticket (js/features/ticket.js) */
+.tk{padding:14px 20px;border-bottom:1px solid var(--line)} .tk h3{margin:0 0 var(--s3)}
+.tk-head{display:flex;flex-wrap:wrap;gap:var(--s2) var(--s3);align-items:center;margin-bottom:var(--s3)} .tk-head>b{font-size:var(--fs-16);color:var(--t1)} .tk-head .chip{white-space:normal}
+.tk-facts{gap:var(--s3) var(--s4)} .tk-facts div span{font-size:var(--fs-16);font-weight:600} .tk-facts small{display:block;color:var(--text-context);line-height:1.4;margin-top:2px}
+.tk-score{margin-top:var(--s4)} .tk-score ul{list-style:none;margin:var(--s2) 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s2) var(--s4);font-size:var(--fs-12)} .tk-score li{color:var(--t2)} .tk-score li i{display:block;height:4px;margin-bottom:4px;border-radius:3px;background:var(--line2)} .tk-score li.pos i{background:var(--good)} .tk-score li.neg i{background:var(--bad)}
+.watchform.tk-form{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;margin-top:var(--s4)} .watchform.tk-legs{grid-template-columns:repeat(2,minmax(0,1fr));margin:0 0 var(--s3)} .watchform.tk-legs button{justify-self:end}
+@media (max-width:600px){ .tk{padding:12px 14px} .watchform.tk-form{grid-template-columns:1fr 1fr} .watchform.tk-form button{grid-column:2;justify-self:end} .watchform.tk-legs{grid-template-columns:minmax(0,1fr)} }

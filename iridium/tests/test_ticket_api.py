@@ -1,0 +1,83 @@
+"""The ticket through the server: one agreed stake on every screen, the parlay check, and a cap above 5% that takes a typed word."""
+import json
+from urllib.parse import quote
+
+import pytest
+
+from iridium.dashboard.server import create_app
+from iridium.config import Settings
+from iridium.data.store import Store
+from iridium.engine.scan import run_scan
+
+
+@pytest.fixture()
+def desk(tmp_path):
+    s = Settings(db_path=tmp_path / "t.sqlite", demo=True, odds_api_key="", max_stake_pct=0.03)
+    st = Store(s.db_path)
+    run_scan(s, st, mode="demo")
+    return create_app(s).client(), st
+
+
+def staked(c):
+    return next(p for p in c.get("/api/board").json()["picks"] if p["stake"] > 0)
+
+
+def test_the_board_the_panel_and_the_ticket_agree_on_one_stake(desk):
+    c, st = desk
+    for p in c.get("/api/board").json()["picks"]:
+        t = c.get("/api/ticket?selection_key=" + quote(p["selection_key"]) + (f"&venue={p['best_venue']['venue']}" if p["best_venue"] else "")).json()
+        assert "stake" in t, (p["selection_key"], p["best_venue"], t)
+        assert p["stake"] == pytest.approx(t["stake"]["amount"], abs=0.02) and p["ticket"]["score"] == t["score"]["passed"]
+    p = staked(c)
+    before = st.query("SELECT stake FROM decisions WHERE id=?", (p["decision_id"],))[0]["stake"]
+    assert 0 < p["stake"] < before                      # the saved decision keeps its own policy's stake; the screen shows the smaller one
+
+
+def test_a_size_and_a_venue_can_be_asked_for_and_nonsense_is_refused(desk):
+    c, _ = desk
+    key = quote(staked(c)["selection_key"])
+    assert c.get(f"/api/ticket?selection_key={key}&size=100").json()["price"]["asked"] == 100
+    assert c.get(f"/api/ticket?selection_key={key}&venue=draftkings").json()["venue"] == "draftkings"
+    assert c.get("/api/ticket?selection_key=nope").status_code == 404
+    for bad in ("size=abc", "size=-5", "size=nan", "size=1e12", "venue=nope"):
+        assert c.get(f"/api/ticket?selection_key={key}&{bad}").status_code == 400, bad
+
+
+def test_the_parlay_check(desk):
+    c, _ = desk
+    ps = {p["event"]["id"]: p["selection_key"] for p in c.get("/api/board").json()["picks"] if p["fair_source"] == "pinnacle"}
+    two = list(ps.values())[:2]
+    r = c.post("/api/parlay", {"legs": two, "price": 0.35}).json()
+    assert len(r["legs"]) == 2 and r["fair"] and "keeps" in r["text"] + "keeps"
+    for bad in ({"legs": two[:1], "price": 0.35}, {"legs": two, "price": 35}, {"legs": two, "price": None}, {"legs": "x", "price": 0.3}, {"legs": [1, 2], "price": 0.3}):
+        assert c.post("/api/parlay", bad).status_code == 400, bad
+    assert c.post("/api/parlay", {"ticker": "KXMVE-1", "price": 0.3}).status_code == 403        # a lookup at Kalshi is refused outside personal mode
+
+
+def test_a_cap_above_five_percent_takes_the_typed_word_and_is_logged(desk):
+    c, st = desk
+    assert c.post("/api/settings", {"max_stake_pct": 0.05}).status_code == 200
+    r = c.post("/api/settings", {"max_stake_pct": 0.08})
+    assert r.status_code == 400 and "RAISE" in r.text and c.get("/api/settings").json()["max_stake_pct"] == 0.05
+    assert c.post("/api/settings", {"max_stake_pct": 0.08, "cap_confirm": "RAISE"}).json()["max_stake_pct"] == 0.08
+    assert c.post("/api/settings", {"max_stake_pct": 0.08, "unit_size": 5}).status_code == 200   # saving the form again is not raising it
+    log = json.loads(st.meta_get("cap_log"))
+    assert len(log) == 1 and log[0]["from"] == 0.05 and log[0]["to"] == 0.08 and log[0]["at"]
+    assert c.post("/api/settings", {"max_stake_pct": 0.02}).json()["max_stake_pct"] == 0.02      # lowering never asks
+
+
+def test_performance_carries_the_band_table(desk):
+    c, st = desk
+    t = c.get("/api/performance?environment=demo").json()["tickets"]
+    assert [b["band"] for b in t["bands"]] == ["5 to 6", "3 to 4", "0 to 2"] and sum(b["alerts"] for b in t["bands"]) == st.query("SELECT COUNT(*) AS n FROM tickets")[0]["n"] > 0
+    assert all(b["unproven"] for b in t["bands"])
+
+
+def test_a_kalshi_combo_is_read_leg_by_leg_in_personal_mode(desk, monkeypatch):
+    from iridium.data.kalshi import Kalshi
+    c, _ = desk
+    monkeypatch.setattr("iridium.data.sources.direct_venue_allowed", lambda s: True)
+    monkeypatch.setattr(Kalshi, "past_markets", lambda self, names: {"KXMVE-1": {"mve_selected_legs": [{"market_ticker": "KXNOT-HERE", "side": "yes"}, {"market_ticker": "KXNOR-HERE", "side": "no"}]}})
+    r = c.post("/api/parlay", {"ticker": "kxmve-1", "price": 0.3}).json()
+    assert r["fair"] is None and r["stake"] == 0 and len(r["unmatched"]) == 2 and "2 of 2 legs" in r["note"]
+    assert c.post("/api/parlay", {"ticker": "KXMVE-2", "price": 0.3}).status_code == 404

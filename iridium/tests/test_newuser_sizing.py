@@ -89,7 +89,7 @@ def test_the_starter_size_is_what_a_new_desks_scan_actually_stakes_with(tmp_path
     # The demo slate is seeded by the date. The bankroll is large so the venue's minimum order never hides a small stake
     # (at 1,000 the 2026-11-16 slate sized nothing); a day whose slate has no edge at all skips the comparison, visibly.
     s, st = desk(tmp_path, bankroll=BANK)
-    run_scan(s, st, ["nba", "nhl", "nfl", "mlb"], mode="demo", log_to_ledger=False, settle=False)
+    plan = run_scan(s, st, ["nba", "nhl", "nfl", "mlb"], mode="demo", log_to_ledger=False, settle=False).to_dict()["board"]["picks"]
     c = create_app(s).client()
     board = c.get("/api/board").json()
     assert c.get("/api/status").json()["last_user"]["kelly_fraction"] == 0.125
@@ -103,14 +103,15 @@ def test_the_starter_size_is_what_a_new_desks_scan_actually_stakes_with(tmp_path
         free = [p for p in picks if float(p.get("stake") or 0) > 0 and (p.get("portfolio") or {}).get("full_kelly") and p["portfolio"].get("binding") is None]
         return [p["kelly_pct"] / p["portfolio"]["full_kelly"] for p in free]
 
-    assert fractions(staked) and all(f == pytest.approx(0.125) for f in fractions(staked))      # every row at one-eighth Kelly
+    assert fractions(plan) and all(f == pytest.approx(0.125) for f in fractions(plan))          # the scan's plan: every row at one-eighth Kelly
+    assert all(f <= 0.125 + 1e-9 for f in fractions(staked))                                    # the screen shows the ticket's stake, never more
     # The standard size sizes every row at twice that share. The stakes themselves are not compared row by row: each demo
     # scan draws a new price tick, so a row with a thin edge can have a smaller edge, and a smaller stake, the second time
     # (2026-11-27: Colorado's edge went from 0.42% to 0.13% between the two scans and its stake from 75.92 to 47.61).
     Journal(st).save_settings({"setup_done": True, "bankroll": BANK, "kelly_fraction": 0.25, "max_stake_pct": 0.03})
-    run_scan(s, st, ["nba", "nhl", "nfl", "mlb"], mode="demo", log_to_ledger=False, settle=False)
+    plan = run_scan(s, st, ["nba", "nhl", "nfl", "mlb"], mode="demo", log_to_ledger=False, settle=False).to_dict()["board"]["picks"]
     again = [p for p in create_app(s).client().get("/api/board").json()["picks"] if float(p.get("stake") or 0) > 0]
-    assert fractions(again) and all(f == pytest.approx(0.25) for f in fractions(again))
+    assert fractions(plan) and all(f == pytest.approx(0.25) for f in fractions(plan))
     assert max(float(p["stake"]) for p in again) <= BANK * 0.03 + 0.01
 
 

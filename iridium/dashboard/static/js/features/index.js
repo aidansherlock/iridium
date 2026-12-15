@@ -26,3 +26,6 @@ import "./props.js";
 
 // -- maker desk: the limit plan and cancel guards in Price Details, the guards panel, its settings
 import "./makerdesk.js";
+
+// -- edge guard: the bet ticket and the parlay check in Price Details
+import "./ticket.js";

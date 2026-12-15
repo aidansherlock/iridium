@@ -219,7 +219,7 @@ export function lensSummary(p) {
   const stakeOk = actionable(p) && p.stake > 0;
   const port = S.board?.portfolio || {};
   // the receipt opens with one sentence a person can act on, or the reason there is nothing to act on
-  const why = REASON_TEXT[(cur?.reasons || p.reason_codes || [])[0]];
+  const why = REASON_TEXT[(cur?.reasons || p.reason_codes || [])[0]] || p.ticket?.note || p.ticket?.verdict;
   const line = stakeOk ? `${stateOf(p) === "research_only" ? "Research only, not a recommendation. " : ""}Plan: ${stakeTxt(p.stake)} on ${esc(selText(p))} at ${esc(priceTxt(v))} or better, at ${esc(v.name || bookName(v.venue))}. You place the order yourself. Iridium never places orders.`
     : `No stake on this contract. ${esc(why || "No reason was recorded.")}`;
   return `<div class="card soft small lplan" role="status">${line}</div><div class="lsum" aria-label="Decision summary">

@@ -704,7 +704,22 @@ def register_routes(app: App) -> None:
 
     @app.route("POST", "/api/settings")
     def post_settings(params, q, body):
-        return journal.save_settings(body or {})
+        from ..engine.scan import apply_user_settings
+        from ..models import utcnow
+        body = body or {}
+        was = apply_user_settings(settings, store).max_stake_pct
+        try:
+            cap = float(body.get("max_stake_pct") or 0)
+        except (TypeError, ValueError):
+            cap = 0.0                                               # not a number: save_settings ignores it
+        raised = cap > max(0.05, was)
+        if raised and body.get("cap_confirm") != "RAISE":
+            raise HTTPError(400, "A max bet above 5% of bankroll needs the word RAISE typed beside it. Nothing was saved.")
+        saved = journal.save_settings(body)
+        if raised and saved["max_stake_pct"] == round(cap, 4):
+            log_ = json.loads(store.meta_get("cap_log") or "[]")
+            store.meta_set("cap_log", json.dumps(log_ + [{"at": utcnow().isoformat(), "from": was, "to": saved["max_stake_pct"]}]))
+        return saved
 
     @app.route("GET", "/api/books")
     def books(params, q, body):
@@ -1096,7 +1111,11 @@ def register_routes(app: App) -> None:
         scope = str(q.get("scope") or "auto")
         if scope != "auto" and scope not in SCOPES:
             raise HTTPError(400, "unknown venue scope (one of " + ", ".join(SCOPES) + ")")
-        b = project_board_scope(app.need_last()["board"], mine_now, store, now, scope)
+        from ..engine import ticket as ticket_mod
+        last = app.need_last()
+        b = project_board_scope(last["board"], mine_now, store, now, scope)
+        last = {**last, "board": b}
+        bank = ticket_mod.day_bankroll(store, mine_now, last.get("environment") or app.environment(q), now)["amount"]
         for p in b.get("picks", []):
             d = dict(p)
             d["current"] = project_status(d, mine_now, now)
@@ -1107,7 +1126,16 @@ def register_routes(app: App) -> None:
                 d[k] = venue_now(d.get(k), settings, now, mts)
             d["all_venues"] = [venue_now(v, settings, now, mts) for v in d.get("all_venues") or []]
             counts[d["current"]["eligibility"]] = counts.get(d["current"]["eligibility"], 0) + 1
+            # one stake on every screen: the ticket's. The saved decision and the paper order keep the stake their own policy gave.
+            t = ticket_mod.build(last, mine_now, d["selection_key"], now, bank=bank)
+            d["stake"], d["kelly_pct"] = t["stake"]["amount"], t["stake"]["pct"] or 0.0
+            d["ticket"] = {"score": t["score"]["passed"], "of": t["score"]["of"], "eligible": t["eligible"], "verdict": t["verdict"], "note": t["stake"]["note"]}
             picks.append(d)
+        plan = b.get("portfolio")
+        if plan and plan.get("caps"):
+            planned = round(sum(p["stake"] for p in picks), 2)
+            b["portfolio"] = {**plan, "planned": planned, "remaining": round(max(0.0, plan["caps"]["total"] - plan["open"] - planned), 2),
+                              "scopes": {**plan["scopes"], "planned": {**plan["scopes"]["planned"], "total": planned}}}
         from ..engine import tier
         env = app.environment(q)
         picks, delayed = tier.split(picks, tier.first_calls(store, env) if settings.tier == "trace" else {}, now, settings.tier, env)
@@ -1199,6 +1227,7 @@ def register_routes(app: App) -> None:
         """Three scopes, never blended: paper orders (unique positions under the entry policy), signal grading, your journal.
         Decision observations are listed separately so repeated scans can never inflate the paper sample."""
         from ..engine import paper as paper_mod
+        from ..engine import ticket
         from ..signals.ledger import Ledger
         env = app.environment(q)
         sport = q.get("sport") or None
@@ -1213,6 +1242,7 @@ def register_routes(app: App) -> None:
             "recommendations": paper,
             "observations": {"n": len(elig), "rows": elig[:200], "note": "Every scan writes one decision observation per priced selection; observations are evidence of what was seen, not bets."},
             "signals": {"overall": led.overall(sport), "by_rating": led.by_rating(sport), "bands": led.bands(sport), "by_tier": led.by_tier(sport)},
+            "tickets": ticket.scoreboard(store, env, sport),
             "journal": journal.cohort(sport=sport, environment=env, since=q.get("since") or None, until=q.get("until") or None)["summary"],
             "range": {"since": q.get("since") or None, "until": q.get("until") or None, "applies_to": ["journal"], "note": "Paper orders and signals are reported for the whole environment; the date range filters your bets by placement date."},
         }
@@ -1349,6 +1379,72 @@ def register_routes(app: App) -> None:
             return w
         except KeyError:
             raise HTTPError(404, "That selection is not on the current board.")
+
+    def ticket_desk(q: Dict[str, str]) -> tuple:
+        """What a ticket is worked out from: the last scan read for the venues in scope, the user's settings and the day's bankroll."""
+        from ..engine import ticket
+        from ..engine.board import project_board_scope
+        from ..engine.scan import apply_user_settings
+        from ..markets import SCOPES
+        from ..models import utcnow
+        mine, now, last = apply_user_settings(settings, store), utcnow(), app.need_last()
+        scope = str(q.get("scope") or "auto")
+        if scope != "auto" and scope not in SCOPES:
+            raise HTTPError(400, "unknown venue scope (one of " + ", ".join(SCOPES) + ")")
+        return ({**last, "board": project_board_scope(last["board"], mine, store, now, scope)}, mine, now,
+                ticket.day_bankroll(store, mine, last.get("environment") or app.environment(q), now))
+
+    @app.route("GET", "/api/ticket")
+    def ticket_one(params, q, body):
+        """One contract as a ticket (?selection_key=&venue=&size=&scope=): what it costs at this size, up to what price it is worth
+        taking, the best resting price, the score and the suggested stake. Read from the last scan; nothing is asked of a venue."""
+        from ..engine import ticket
+        try:
+            size = float(q["size"]) if q.get("size") else None
+        except ValueError:
+            raise HTTPError(400, "The size must be an amount in dollars.")
+        if size is not None and not 1.0 <= size <= 1e6:
+            raise HTTPError(400, "The size must be between $1 and $1,000,000.")
+        last, mine, now, bank = ticket_desk(q)
+        try:
+            t = ticket.build(last, mine, str(q.get("selection_key") or ""), now, venue=q.get("venue") or None, size=size, bank=bank["amount"])
+        except KeyError:
+            raise HTTPError(404, "That selection is not on the current board.")
+        if q.get("venue") and q["venue"] not in {v["venue"] for v in t["venues"]}:
+            raise HTTPError(400, "That venue does not quote this contract.")
+        return {**t, "bankroll": bank}
+
+    @app.route("POST", "/api/parlay")
+    def parlay_check(params, q, body):
+        """A parlay quote beside its legs: {legs: [selection keys], price: dollars per $1} or {ticker: a Kalshi combo, price}. The ticker
+        form asks Kalshi which legs it has, so it is refused unless this copy is in personal mode."""
+        from ..engine import ticket
+        body = body or {}
+        legs, price, missing = body.get("legs"), body.get("price"), []
+        if isinstance(price, bool) or not isinstance(price, (int, float)) or not 0.0 < price < 1.0:
+            raise HTTPError(400, "Enter the quoted price in cents, from 1 to 99.")
+        last, mine, now, bank = ticket_desk(q)
+        if body.get("ticker"):
+            from ..data import sources
+            if not sources.direct_venue_allowed(settings):
+                raise HTTPError(403, sources.SOURCES["kalshi"].why)
+            from ..data.kalshi import Kalshi
+            name = str(body["ticker"]).strip().upper()[:120]
+            found = Kalshi().past_markets([name]).get(name)
+            if not found:
+                raise HTTPError(404, "Kalshi has no market with that ticker.")
+            legs, missing = ticket.kalshi_legs(last, found)
+            if missing:
+                return {"legs": [], "unmatched": missing, "fair": None, "keeps": None, "stake": 0.0, "text": "", "correlated": False, "quote": price,
+                        "note": f"{len(missing)} of {len(missing) + len(legs)} legs are not on this board, so the parlay is not priced."}
+        if not isinstance(legs, list) or not all(isinstance(x, str) for x in legs):
+            raise HTTPError(400, "Choose the legs from the board.")
+        try:
+            return ticket.parlay(last, mine, legs, float(price), now, bank=bank["amount"])
+        except KeyError:
+            raise HTTPError(404, "One of those legs is not on the current board.")
+        except ValueError as e:
+            raise HTTPError(400, str(e))
 
     @app.route("GET", "/api/history")
     def history(params, q, body):
