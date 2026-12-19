@@ -109,3 +109,24 @@ def test_the_replayed_slate_seals_no_stake_outside_the_us_venues(scanned):
     for table in ("paper_orders", "decisions"):
         outside = [r["venue"] for r in store.query(f"SELECT venue FROM {table} WHERE stake > 0") if r["venue"] not in US_BOOKS | US_MARKETS]
         assert outside == [], table
+
+
+# ------------------------------------------------------------------ item D: the tripwire needs no registry
+def test_three_books_of_one_group_all_far_above_the_reference_get_no_stake():
+    from iridium.markets import bridge
+    # NBA is in no registry entry. Three international books sit 9% above Pinnacle's no-vig price on the same side:
+    prices = {"sport888": 2.00, "williamhill": 1.99, "betsson": 1.98, "draftkings": 1.75}
+    assert bridge.suspect_groups(_side(prices)) == {"international"}
+    r = _priced(prices, my_books=["sport888", "draftkings"])
+    assert r["stake"] == 0 and r["best"].venue == "draftkings"            # the group is withheld; the other venue is judged on its own price
+    r = _priced(prices, my_books=["sport888"])
+    assert r["stake"] == 0 and r["reasons"] == ["settlement_suspect"] and "possibly a different settlement rule" in r["stake_note"]
+
+
+def test_two_books_or_a_small_gap_do_not_trip_it():
+    from iridium.markets import bridge
+    assert bridge.suspect_groups(_side({"sport888": 2.00, "williamhill": 1.99, "draftkings": 1.75})) == set()                    # two books
+    assert bridge.suspect_groups(_side({"sport888": 1.87, "williamhill": 1.86, "betsson": 1.86})) == set()                       # 2.9% and under
+    assert bridge.suspect_groups(_side({"sport888": 2.00, "draftkings": 2.00, "bovada": 2.00})) == set()                         # three groups, one book each
+    r = _priced({"sport888": 2.00, "williamhill": 1.99, "draftkings": 1.75}, my_books=["sport888"])
+    assert r["stake"] > 0

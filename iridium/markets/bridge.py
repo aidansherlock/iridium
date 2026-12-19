@@ -24,7 +24,7 @@ from typing import Any, Dict, List, Optional
 from ..config import Settings
 from ..core import ev as ev_mod
 from ..core import kelly
-from ..markets import PREDICTION_MARKETS, US_BOOKS, US_MARKETS, book_class, book_name
+from ..markets import PREDICTION_MARKETS, US_BOOKS, US_MARKETS, book_class, book_name, venue_group
 from ..markets.contracts import TIE_PAYOUT, fill_cost, push_probability, tie_probability
 from ..markets.contracts import settlement_divergence_warnings
 from ..markets.fees import polymarket_us_fee
@@ -135,6 +135,22 @@ def allowed(venues: List[VenuePrice], settings: Settings) -> List[VenuePrice]:
     return [v for v in venues if v.venue in allow]
 
 
+# The tripwire, for a rule nobody has read yet: when this many books of ONE venue group each price the same side of the same
+# line more than this far above the reference's no-vig price, the group is probably pricing a different bet. Aidan chose the
+# gap on 19 December 2026 from docs/audit/SETTLEMENT-BASIS-2026-12.md (it is a frozen rule: ask before changing it).
+TRIPWIRE_GAP, TRIPWIRE_BOOKS = 0.03, 3
+GROUP_LABELS = {"us_markets": "US market", "us_books": "US sportsbook", "offshore": "offshore", "international": "international"}
+
+
+def suspect_groups(ov: OutcomeView) -> set:
+    """Venue groups whose books sit together, far above a Pinnacle reference, on this side of this line."""
+    if ov.fair is None or ov.fair_source != "pinnacle":
+        return set()
+    far = {q.book for q in ov.quotes if q.status == "open" and q.decimal * float(ov.fair) - 1.0 > TRIPWIRE_GAP}
+    groups = [venue_group(b) for b in far]
+    return {g for g in set(groups) if groups.count(g) >= TRIPWIRE_BOOKS}
+
+
 def usable(v: VenuePrice) -> bool:
     return v.quote_status == "fresh" and v.fee_known
 
@@ -204,20 +220,24 @@ def best_for(ov: OutcomeView, settings: Settings, now: Optional[datetime] = None
         v.settlement_basis = settlement.basis(v.venue, sport, market) if sport else ""
     in_scope = allowed(all_v, settings)
     # a venue that settles on another period of play than the reference prices a different bet: shown, never sized
-    mine = [v for v in in_scope if not sport or settlement.comparable(v.venue, sport, market)]
+    suspect = suspect_groups(ov)
+    mine = [v for v in in_scope if (not sport or settlement.comparable(v.venue, sport, market)) and venue_group(v.venue) not in suspect]
     other_rule = [v for v in in_scope if v not in mine]
     result["allowed"] = mine
-    if result["best_anywhere"] is not None and ov.fair is not None and result["best_anywhere"].decimal > 1.0 and (not sport or settlement.comparable(result["best_anywhere"].venue, sport, market)):
+    if result["best_anywhere"] is not None and ov.fair is not None and result["best_anywhere"].decimal > 1.0 and (not sport or settlement.comparable(result["best_anywhere"].venue, sport, market)) and venue_group(result["best_anywhere"].venue) not in suspect_groups(ov):
         result["ev_anywhere"] = _ev_and_plan(ov, result["best_anywhere"], settings, p_tie, three_way, p_push)["ev"]
     good = [v for v in mine if usable(v)]
     if other_rule and other_rule[0].decimal > (good[0].decimal if good else 0.0):
         top = other_rule[0]
+        read_rule = not sport or settlement.comparable(top.venue, sport, market)
         what = {settlement.REGULATION: "settles on regulation time only", settlement.INCL_OT: "counts overtime"}.get(top.settlement_basis, "has not had its settlement rule read")
-        result["price_note"] = f"{book_name(top.venue)} shows a higher price, but it {what} and the reference price does not: a different bet, so it is not compared."
+        result["price_note"] = (f"{TRIPWIRE_BOOKS} or more {GROUP_LABELS[venue_group(top.venue)]} venues all price this side more than {100 * TRIPWIRE_GAP:.0f}% above the reference: "
+                                f"possibly a different settlement rule, so {book_name(top.venue)} is not compared." if read_rule else
+                                f"{book_name(top.venue)} shows a higher price, but it {what} and the reference price does not: a different bet, so it is not compared.")
     if not good:
         best_any = result["best_anywhere"]
         if other_rule and not mine:
-            reasons.append("settlement_basis")
+            reasons.append("settlement_basis" if sport and not settlement.comparable(other_rule[0].venue, sport, market) else "settlement_suspect")
             result["best"] = other_rule[0]
             result["stake_note"] = result["price_note"]
         elif mine:

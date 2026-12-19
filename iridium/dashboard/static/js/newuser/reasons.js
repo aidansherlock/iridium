@@ -30,6 +30,7 @@ const SAY = {
   fee_unknown: p => `${p.best_venue ? esc(bookName(p.best_venue.venue)) + "'s" : "The venue's"} fee is unknown, so the real price is too`,
   contract_mismatch: () => "This venue settles the bet differently",
   settlement_basis: () => "This venue settles on a different part of the game",
+  settlement_suspect: () => "Several similar venues are far off the reference, which usually means a different rule",
   settlement_unknown: () => "How this venue settles a tie is not published",
   market_suspended: () => "The book has paused this market",
   below_minimum: () => "The stake would be under the minimum bet",

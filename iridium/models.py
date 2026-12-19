@@ -215,6 +215,7 @@ REASON_TEXT = {
     "synthetic_data": "Demo data: research only, never a real recommendation.",
     "exposure_limit": "Portfolio exposure limit reached for this event, team or venue.",
     "settlement_basis": "This venue settles the bet on a different period of play than the reference price (regulation time only against overtime included), or its rule has not been read. The two prices are different bets, so no stake is shown.",
+    "settlement_suspect": "Three or more venues of one group all price this side far above the reference price. That pattern usually means they settle the bet by a different rule, so no stake is shown until the rule is read.",
     "settlement_unknown": "How the venue contract settles a tie or push is not known for this line, so the two prices cannot be compared.",
     "source_failed": "The data source for this league failed on the last scan; this is the last valid observation, kept and marked stale.",
     "line_changed": "The line changed after the price was captured; the comparison is no longer valid.",
