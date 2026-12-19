@@ -27,7 +27,7 @@ Fixed in advance:
 
 - **The registry is frozen for this test at publication.** A rule read later is reported as a note. It does not move a row in or out.
 - **Dedupe.** Section 4's dedupe runs first, unchanged. If the representative order of a key is not comparable, the key is not comparable, even when another tester's order on the same key is. (Decision for Aidan: the alternative is to let the earliest comparable order represent the key. This draft keeps the published dedupe untouched.)
-- **The software changed on the same day** (policy version `decision-policy/4`): it no longer sizes or opens such an order. Rows record their policy version, and section 5's rule that every version is part of the product stands.
+- **The software changed on the same day** (policy version `decision-policy/4`): it no longer sizes or opens such an order. Rows record their policy version, and the pre-registration's rule that testers' versions are part of the product being tested stands.
 
 ## 3. Reporting
 
