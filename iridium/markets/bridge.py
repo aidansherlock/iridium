@@ -24,7 +24,7 @@ from typing import Any, Dict, List, Optional
 from ..config import Settings
 from ..core import ev as ev_mod
 from ..core import kelly
-from ..markets import PREDICTION_MARKETS, book_class, book_name
+from ..markets import PREDICTION_MARKETS, US_BOOKS, US_MARKETS, book_class, book_name
 from ..markets.contracts import TIE_PAYOUT, fill_cost, push_probability, tie_probability
 from ..markets.contracts import settlement_divergence_warnings
 from ..markets.fees import polymarket_us_fee
@@ -123,6 +123,10 @@ def allowed(venues: List[VenuePrice], settings: Settings) -> List[VenuePrice]:
     mine = set(my_books(settings))
     if mine:
         return [v for v in venues if v.venue.lower() in mine]
+    # no list of your own: a stake (and so a sealed paper order) needs a venue a reader in the United States can use, the
+    # same set the board reads with by default (engine.board.resolve_scope). The best price anywhere is still recorded.
+    if not getattr(settings, "all_venues", False):       # set only by the board's read-time "All Global" scope: a view, never sealed
+        venues = [v for v in venues if v.venue.lower() in US_MARKETS | US_BOOKS]
     allow = set(settings.venues)
     if "all" in allow or not allow:
         return venues
@@ -235,6 +239,9 @@ def best_for(ov: OutcomeView, settings: Settings, now: Optional[datetime] = None
         elif best_any is not None and (my_books(settings) or limited_books(settings)):
             reasons.append("no_price_at_my_books")
             result["stake_note"] = f"None of your sportsbooks price this side right now. Best price anywhere is {book_name(best_any.venue)}" + (", which you marked as limited." if best_any.venue.lower() in limited_books(settings) else ".")
+        elif best_any is not None:
+            reasons.append("no_price_at_my_books")
+            result["stake_note"] = f"No US venue prices this side right now. Best price anywhere is {book_name(best_any.venue)}; add it under My Venues to have it sized."
         else:
             reasons.append("no_price")
             result["stake_note"] = "No price on this side right now."

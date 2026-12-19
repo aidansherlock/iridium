@@ -71,3 +71,41 @@ def test_the_price_is_still_shown_and_the_reason_is_given(scanned):
         assert shown["pinnacle"].settlement_basis == "incl_ot"
         assert p.best_venue is None or p.best_venue.venue not in APART
         assert p.stake == 0 or p.best_venue.venue not in APART
+
+
+# ------------------------------------------------------------------ item C: the venue scope applies to what gets sealed
+def _side(prices, fair=0.55):
+    from iridium.markets.view import OutcomeView
+    now = utcnow()
+    return OutcomeView("Home", None, fair=fair, fair_source="pinnacle", ref_ts=now, quotes=[Quote(b, "h2h", "Home", d, None, now, now) for b, d in prices.items()])
+
+
+def _priced(prices, **user):
+    from iridium.markets import bridge
+    s = Settings(odds_api_key="")
+    for k, v in user.items():
+        setattr(s, k, v)
+    return bridge.best_for(_side(prices), s, utcnow(), utcnow() + timedelta(hours=5), "nba")
+
+
+def test_with_no_list_of_your_own_a_stake_needs_a_us_venue():
+    r = _priced({"williamhill": 2.10, "draftkings": 1.70})                 # the only price with value is at a UK book
+    assert r["best_anywhere"].venue == "williamhill"                        # the decision still records the best price anywhere
+    assert r["stake"] == 0 and (r["best"] is None or r["best"].venue == "draftkings")
+    r = _priced({"williamhill": 2.10})
+    assert r["stake"] == 0 and r["reasons"] == ["no_price_at_my_books"] and "My Venues" in r["stake_note"]
+
+
+def test_a_us_venue_with_value_is_still_sized_and_a_named_book_is_the_readers_choice():
+    r = _priced({"williamhill": 2.10, "draftkings": 2.00})
+    assert r["best"].venue == "draftkings" and r["stake"] > 0
+    r = _priced({"williamhill": 2.10, "draftkings": 1.70}, my_books=["williamhill"])
+    assert r["best"].venue == "williamhill" and r["stake"] > 0
+
+
+def test_the_replayed_slate_seals_no_stake_outside_the_us_venues(scanned):
+    from iridium.markets import US_BOOKS, US_MARKETS
+    store, _res = scanned
+    for table in ("paper_orders", "decisions"):
+        outside = [r["venue"] for r in store.query(f"SELECT venue FROM {table} WHERE stake > 0") if r["venue"] not in US_BOOKS | US_MARKETS]
+        assert outside == [], table

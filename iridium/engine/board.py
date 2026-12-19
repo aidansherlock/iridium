@@ -372,7 +372,7 @@ def project_status(d: Dict[str, Any], settings: Settings, now: Optional[datetime
 
 
 # ---------------------------------------------------------------- read-time venue scope
-# The scan stores each contract with every venue's price. Which venues count toward the plan is the reader's choice and can
+# The scan stores each contract with every venue's price and seals a stake only in the reader's own scope. Which venues count toward the plan is the reader's choice and can
 # change after the scan, so the board is re-read for that choice from the stored prices: the best venue in scope, the stake
 # at that price, the plan under the caps. Nothing is fetched and nothing stored is changed: the sealed decision is the scan's.
 PROJECTED = ("best_venue", "ev", "edge", "kelly_pct", "stake", "tier", "eligibility", "reason_codes", "reasons", "price_note", "portfolio", "contract", "explanation")
@@ -438,7 +438,8 @@ def _stored_pick(d: Dict[str, Any], settings: Settings, now: datetime) -> Pick:
 def project_board_scope(board_dict: Dict[str, Any], settings_now: Settings, store: Any, now: datetime, scope: Optional[str] = "auto") -> Dict[str, Any]:
     """The stored board as it reads for one venue scope: each contract's best venue among the venues in scope, its stake at
     that price, and the plan those stakes make under the risk caps. A new dict; `board_dict` and the database are not
-    touched and no request is made. "all" is the board as the scan left it."""
+    touched and no request is made. The scan itself seals a stake only at a venue in the reader's list, or with no list at a
+    US venue; "all" re-reads the same stored prices with every venue in play.""" 
     import copy
     from ..markets import SCOPE_LABELS, SCOPES, books_for_scope
     from . import portfolio as portfolio_mod
@@ -448,10 +449,9 @@ def project_board_scope(board_dict: Dict[str, Any], settings_now: Settings, stor
     out["scope"] = eff
     out["available_scopes"] = [{"key": k, "label": SCOPE_LABELS[k]} for k in SCOPES]
     allowed = books_for_scope(eff, mine)
-    if allowed is None:
-        return out
     scoped = copy.copy(settings_now)
-    scoped.my_books = sorted(allowed)                    # type: ignore[attr-defined]
+    scoped.my_books = sorted(allowed) if allowed is not None else []     # type: ignore[attr-defined]
+    scoped.all_venues = allowed is None                  # type: ignore[attr-defined]  "All Global": every venue, as a view of the stored prices
     stored = list(board_dict.get("picks") or [])
     picks = [_stored_pick(d, scoped, now) for d in stored]
     order = {"A": 0, "B": 1, "C": 2}

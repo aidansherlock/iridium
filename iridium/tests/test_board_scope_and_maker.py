@@ -106,7 +106,7 @@ def test_each_scope_takes_its_own_best_venue_and_sizes_the_stake_at_that_price()
     s = settings()
     b = board_of([game(1, PRICES)], s)
     stored = b["picks"][0]
-    assert stored["best_venue"]["venue"] == "onexbet"                      # the scan allowed every venue
+    assert stored["best_venue"]["venue"] == "draftkings"                   # with no list of its own the scan seals a stake at a US venue only
     p = stored["fair_prob"]
     for scope, venue, d in (("all", "onexbet", 2.60), ("us_all", "draftkings", 2.34), ("us_markets", "betopenly", 2.30)):
         out = project(b, s, scope)
@@ -216,11 +216,14 @@ def test_the_board_route_takes_a_scope_and_spends_nothing(desk):
     assert wire == []                                                    # commercial mode, and any mode: reading a scope asks nobody
 
 
-def test_all_global_is_the_board_as_the_scan_left_it():
+def test_all_global_reads_every_venue_from_the_stored_prices_and_the_scan_seals_none_of_it():
     s = settings()
     b = board_of([game(1, PRICES), game(2, {"onexbet": 3.20})], s)
-    out = project(b, s, "all")
-    assert out["picks"] == b["picks"] and out["portfolio"] == b["portfolio"]
+    sealed = {p["event"]["id"]: p for p in b["picks"]}
+    assert sealed["g2"]["stake"] == 0 and sealed["g2"]["reason_codes"] == ["no_price_at_my_books"]     # priced only outside the US venues: recorded, not sized
+    out = {p["event"]["id"]: p for p in project(b, s, "all")["picks"]}
+    assert out["g1"]["best_venue"]["venue"] == "onexbet" and out["g2"]["best_venue"]["venue"] == "onexbet" and out["g2"]["stake"] > 0
+    assert {p["event"]["id"]: p for p in b["picks"]} == sealed                                         # the stored board is untouched
 
 
 def test_a_contract_with_an_undeclared_settlement_still_reads_unverified():
