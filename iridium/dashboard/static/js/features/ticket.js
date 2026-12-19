@@ -21,11 +21,12 @@ function body(t) {
     <label><span>Size In Dollars</span><input name="size" type="number" min="1" max="1000000" step="any" inputmode="decimal" value="${esc(x.asked ?? "")}"></label>
     <button type="submit" class="btn ghost sm">Price It</button></form>`;
   return `<div class="tk-head"><b>${esc(minus(t.break_even?.text || "No Price On This Contract"))}</b><span class="chip ${state}">${esc(t.guard?.length && t.eligible ? `Session Guard: ${t.guard[0].name}` : t.verdict)}</span></div>
+    ${t.recheck ? `<p class="small" role="note"><b>Recheck: a gap of 10 points or more.</b> Check the lineup, the age of both prices and the settlement rules before sizing.</p>` : ""}
     <div class="facts tk-facts">
       ${fact("Suggested Stake", money(t.stake.amount, 2), esc(t.stake.note || (t.stake.pct ? `${pct(t.stake.pct, 2)} of ${money(t.stake.bankroll)} · Cap ${pct(t.stake.cap_pct, 1)}` : "")), t.stake.amount > 0 ? "pos" : "")}
-      ${fact("Edge After Costs", points(t.edge.points), t.edge.dollars == null ? "" : `${minus(money(t.edge.dollars, 2))} on ${money(x.total, 2)}`, t.edge.points > 0 ? "pos" : t.edge.points < 0 ? "neg" : "miss")}
+      ${fact("Edge After Costs", points(t.edge.points), `${t.edge.dollars == null ? "" : `${minus(money(t.edge.dollars, 2))} on ${money(x.total, 2)} · `}Room For Error ${points(t.edge.room)}`, t.edge.points > 0 ? "pos" : t.edge.points < 0 ? "neg" : "miss")}
       ${fact("You Pay", contract ? c1(x.cost) : minus(amer(x.decimal)), !contract ? "No fee on top" : x.fee == null ? `Ask ${c1(x.ask)} · Fee unknown` : `${Math.round(x.quantity)} contracts at ${c1(x.fill)} · Fee ${money(x.fee, 2)}`)}
-      ${fact(r.source === "pinnacle" ? "Pinnacle No-Vig" : "No Pinnacle Price", pct(r.fair), `${r.age_min == null ? "Age unknown" : r.age_min < 1 ? "Just now" : `${esc(ageText(r.age_min))} old`} · Doubt ${r.uncertainty == null ? "unknown" : `${(100 * r.uncertainty).toFixed(1)} pts`}${r.power == null ? "" : `<br>Power ${pct(r.power)} · Shin ${pct(r.shin)}`}`)}
+      ${fact(r.source === "pinnacle" ? "Pinnacle No-Vig" : "No Pinnacle Price", pct(r.fair), `${r.age_min == null ? "Age unknown" : r.age_min < 1 ? "Just now" : `${esc(ageText(r.age_min))} old`} · Doubt ${r.uncertainty == null ? "unknown" : `${(100 * r.uncertainty).toFixed(1)} pts`}${r.power == null ? "" : `<br>Proportional ${pct(r.proportional)} · Power ${pct(r.power)} · Shin ${pct(r.shin)}`}`)}
       ${m ? fact("Or Post A Bid At", c1(m.price), `Saves ${money(m.fee_saved, 2)} in fees${t.venue === "kalshi" ? ` where makers pay none${m.price_if_fee !== m.price ? `; ${m.price_if_fee == null ? "no bid works" : c1(m.price_if_fee)} where they pay` : ""}` : ""}. Posted bids fill less often when you are right.`, "", "wide") : ""}
     </div>
     <div class="tk-score"><div class="flex between"><b>Score ${s.passed} Of ${s.of}</b><span class="chip ${s.unproven ? "warn" : ""}">${s.unproven ? "Unproven · " : ""}${s.graded} Of ${s.needed} Graded</span></div>

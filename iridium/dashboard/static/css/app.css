@@ -1716,3 +1716,11 @@ header.top:has(.selchip) .topbtn{min-width:0} .topbtn kbd{white-space:nowrap}   
 @media (min-width:641px){ .gd .rc-what{grid-template-columns:minmax(92px,1.1fr) minmax(80px,2fr) minmax(64px,auto)} }
 .gd>.small{margin:var(--s4) 0 0}
 @media (max-width:600px){ .gd-n input,.gd-c select,.gd-c .switch,.gd-dep input,.gd-did input{min-height:44px} .gd-rules li{flex-wrap:wrap;gap:var(--s2) var(--s3)} .gd-rules li>div:first-child{flex:1 1 150px;min-width:0} .gd-c{margin-left:auto} .gd-n input{width:64px} .gd .btn{min-height:44px} .watchform.gd-did{grid-template-columns:1fr 1fr} .gd-did label{grid-column:1/-1} }
+
+/* risk meters and the maker desk's inventory bar: a status word every time, never colour alone */
+.bar.warn i{background:var(--warn)} .bar.acc i{background:var(--acc)}
+.mk-inv{display:flex;align-items:center;flex-wrap:wrap;gap:var(--s2) var(--s3)} .mk-inv .bar{flex:1 1 60px;min-width:40px;max-width:260px}
+.rmeters{margin:var(--s3) 0} .rmeters>summary{cursor:pointer;display:flex;align-items:center;gap:var(--s2);min-height:32px;font-size:var(--fs-13);color:var(--t2)}
+.rm{display:grid;gap:var(--s3) var(--s4);grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-top:var(--s2)}
+.rm .k{font-size:var(--fs-12);color:var(--t2)} .rm .v{font-size:var(--fs-13);color:var(--t1);font-variant-numeric:lining-nums tabular-nums;margin:2px 0 6px} .rm .bar{min-width:0}
+.rmeters p{margin:var(--s2) 0 0}

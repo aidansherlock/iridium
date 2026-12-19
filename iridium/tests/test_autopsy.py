@@ -163,11 +163,15 @@ def test_combo_split_and_price_bucket_calibration(store):
     assert (r["straight"]["fills"], r["straight"]["volume"], r["straight"]["fees"]) == (4, A(142.5), A(3.46))
     assert (r["straight"]["realized_pnl"], r["straight"]["pnl_n"]) == (A(98.25), 2)        # two of the four are settled
     rows = {b["bucket"]: b for b in r["calibration"]}
-    assert list(rows) == ["1-20c", "21-40c", "41-60c", "61-80c", "81-99c"]
-    mid = rows["41-60c"]
+    assert list(rows) == ["Under 10c", "10-19c", "20-29c", "30-49c", "50-69c", "70c+"]
+    mid = rows["50-69c"]
     assert (mid["n"], mid["actual_win_rate"], mid["avg_entry_all_in"], mid["fee_drag_pts"]) == (2, 1.0, A(0.50875), A(0.00875))
     assert mid["win_interval"] == {"lo": 0.3424, "hi": 1.0}                                # Wilson 95% for 2 of 2
-    assert (rows["1-20c"]["n"], rows["1-20c"]["actual_win_rate"], rows["1-20c"]["win_interval"]) == (0, None, None)   # the combo is not a straight fill
+    # two fills at 50c call for one win and both won; fees 1.75 + 0; P&L 48.25 + 50.00
+    assert (mid["expected_wins"], mid["wins"], mid["fees"], mid["realized_pnl"], mid["pnl_n"]) == (A(1.0), 2, A(1.75), A(98.25), 2)
+    low = rows["10-19c"]
+    assert (low["n"], low["actual_win_rate"], low["win_interval"]) == (0, None, None)   # the combo is not a straight fill
+    assert (low["expected_wins"], low["fees"], low["realized_pnl"]) == (None, None, None)                          # an empty bucket is unknown, not zero
 
 
 def test_a_settlement_between_a_cent_and_99_cents_is_flagged(store):
@@ -177,7 +181,7 @@ def test_a_settlement_between_a_cent_and_99_cents_is_flagged(store):
     assert "not legal or tax advice" in an["note"]
     assert report(store, ACTIVITY)["settlement_anomalies"]["count"] == 0
     cal = {b["bucket"]: b for b in r["combos"]["calibration"]}
-    assert cal["61-80c"]["n"] == 0                                                         # a split is neither a win nor a loss
+    assert cal["50-69c"]["n"] == 0                                                         # a split is neither a win nor a loss
 
 
 def test_with_nothing_recorded_every_fill_is_unknown_not_graded(store):
@@ -323,3 +327,23 @@ def test_the_role_table_rises_once_per_report_and_never_shows_a_figure_it_did_no
     motion, page, app = ((static / n).read_text(encoding="utf-8") for n in ("motion.js", "pages/autopsy.js", "app.js"))
     assert "export function countRows(root, key)" in motion and "if (!live()) return;" in motion.split("export function countRows")[1].split("export ")[0]
     assert 'class="xa-roles"' in page and "countRows(roles," in page and 'if (page !== "autopsy") countRows(null)' in app
+
+
+def test_the_cost_bridge_is_reference_value_less_price_less_fees_over_fills_with_all_three_known(store):
+    ev = game(store)
+    for when in (at(17, 0), at(18, 0)):
+        pinnacle(store, ev, when, 0.60)
+    r, log = graded(store, [
+        fill("A", BOS, "2026-11-30T17:30:00+00:00", 0.57, 1.75),                  # 100 contracts: paid 57.00, fee 1.75
+        fill("B", BOS, "2026-11-30T17:40:00+00:00", 0.58, 0.0, contracts=50.0),   # 50 contracts: paid 29.00, no fee
+        fill("C", BOS, "2026-11-30T17:45:00+00:00", 0.58, None)])                 # fee unknown: left out, never counted as free
+    b, ref = r["bridge"], 100 * log["A"]["entry_fair"] + 50 * log["B"]["entry_fair"]
+    assert (b["n"], b["entries"]) == (2, 3) and log["A"]["entry_fair"] == A(0.60, abs=0.005)
+    assert (b["reference_value"], b["price_paid"], b["fees"]) == (A(ref, abs=0.01), A(86.00), A(1.75))
+    assert b["edge_before_fees"] == A(ref - 86.00, abs=0.01) and b["net_after_fees"] == A(ref - 87.75, abs=0.01)
+    assert "not the result" in b["note"]
+
+
+def test_the_cost_bridge_is_unknown_when_nothing_is_matched(store):
+    b = report(store, ACTIVITY)["pinnacle"]["bridge"]
+    assert b["n"] == 0 and b["reference_value"] is None and b["net_after_fees"] is None

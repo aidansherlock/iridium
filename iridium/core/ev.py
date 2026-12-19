@@ -238,6 +238,37 @@ def maker_limit_plan(p_fair_decided: float, contracts: float = 100.0, min_ev: fl
                           (implied_to_american(trigger) if trigger is not None else None), tie_rule, p_tie, p_push)
 
 
+def inventory_lean_pts(current_exposure: float, exposure_cap: float, max_lean_pts: float = 0.03,
+                       reduce_threshold: float = 0.70) -> Optional[Tuple[float, bool]]:
+    """How far, in probability points, a resting bid leans down as money already at risk on the game fills its cap, and whether
+    the game is in reducing mode (at or over `reduce_threshold` of the cap). The lean climbs to 60% of the maximum at the
+    threshold, steepens past it, and never passes the maximum. None when the exposure or the cap is not a usable number."""
+    if current_exposure < 0.0 or exposure_cap <= 0.0:
+        return None
+    util = min(1.5, current_exposure / exposure_cap)
+    if util <= reduce_threshold:
+        lean = max_lean_pts * (util / reduce_threshold) * 0.6
+    else:
+        lean = max_lean_pts * (0.6 + 0.4 * min(1.0, (util - reduce_threshold) / (1.0 - reduce_threshold)) * 1.5)
+    return round(min(lean, max_lean_pts), 6), util >= reduce_threshold
+
+
+def unwind_maker_ask_cents(p_fair_decided: float, inventory_lean: float = 0.0, reducing: bool = False, contracts: float = 100.0,
+                           maker_mult: float = 0.0, maker_rate: float = MAKER_RATE, min_exit_edge_pts: float = 0.005) -> Optional[int]:
+    """The lowest whole-cent resting ask (1..99) at which selling a held YES share nets at least fair value plus the exit edge,
+    less the inventory lean, after the maker fee. The ask never goes under fair value, except in reducing mode, where it may
+    give up half the lean. None when the inputs are not usable or no whole cent reaches the bound. A resting ask may not fill."""
+    if not 0.0 < p_fair_decided < 1.0 or contracts <= 0.0 or inventory_lean < 0.0:
+        return None
+    floor = p_fair_decided - 0.5 * inventory_lean if reducing else p_fair_decided
+    bound = max(p_fair_decided + min_exit_edge_pts - inventory_lean, floor)
+    for c in range(1, 100):
+        px = c / 100.0
+        if px - kalshi_maker_fee(px, contracts, maker_rate, maker_mult) / contracts >= bound - 1e-9:
+            return c
+    return None
+
+
 def sportsbook_after_tax_breakeven(decimal_odds: float, marginal_tax_rate: float, loss_deduction_cap: float = 0.90) -> Dict[str, float]:
     """Arithmetic only, general information and not tax or legal advice: the win probability at which a sportsbook bet breaks
     even after tax for a bettor who itemises, when winnings are taxed at `marginal_tax_rate` and only `loss_deduction_cap` of

@@ -106,6 +106,7 @@ function receiptHtml(p) {
   const mp = p.maker_plan;
   const row = (k, val) => `<div><dt>${k}</dt><dd>${val}</dd></div>`;
   const n = Math.round(mp.contracts || 0), z = mp.maker_zero, t = mp.maker_fee_tier, u = S.status?.user || {};
+  const cons = mp.reference_kind === "sharp_consensus", refName = cons ? `the ${mp.reference_books}-book consensus` : "Pinnacle";
   const mine = G.data ? [...G.data.triggered, ...G.data.active].filter(g => sameSel(g, p)) : [];
   const guards = mine.map(g => `<div class="mk-mine">${pill(g)} <span>${cents(g.limit_price_cents)} × ${Math.round(g.contracts)} · trigger ${trig(g.cancel_trigger_prob, g.cancel_trigger_american)}</span>${closeBtns(g)}</div>`).join("");
   let rows;
@@ -115,17 +116,26 @@ function receiptHtml(p) {
     const bid = (x, label) => x.target_maker_bid_cents == null ? `<span class="mk-l"><span class="miss">No whole-cent bid clears ${pct(mp.min_ev)}</span> <small>${label}</small></span>`
       : `<span class="mk-l"><span class="numeric">${cents(x.target_maker_bid_cents)}</span> <small>${label} · Maker EV ${evp(x.maker_ev)} · ${(100 * x.maker_all_in_cost).toFixed(2)}¢ all-in</small></span>`;
     const saved = (x, label) => x.fee_saved_total == null ? "" : `<span class="mk-l"><span class="numeric">${minus(money(x.fee_saved_total, 2))}</span> <small>per ${n} contracts, ${label} · a taker pays ${money(x.taker_fee_at_same_price, 2)} at that price for ${evp(x.taker_ev_at_same_price)}</small></span>`;
-    const cancel = (x, label) => x.cancel_trigger_prob == null ? "" : `<span class="mk-l">Cancel if Pinnacle drops below <span class="numeric">${trig(x.cancel_trigger_prob, x.cancel_trigger_american)}</span> <small>${label}</small></span>`;
-    rows = row("Target Maker Bid", bid(z, "no maker fee (M&nbsp;=&nbsp;0)") + bid(t, "maker fee tier (M&nbsp;=&nbsp;1)") + `<small>the highest whole-cent bid that keeps ${pct(mp.min_ev)} after its fee, for ${n} contracts, against Pinnacle no-vig ${pct(mp.fair_prob)}${z.taker_max_ask_cents != null ? ` · a taker order clears the same bar only at ${cents(z.taker_max_ask_cents)} or under` : ""}</small>`)
+    const cancel = (x, label) => x.cancel_trigger_prob == null ? "" : `<span class="mk-l">${cons ? `Cancel if ${esc(refName)} drops below` : "Cancel if Pinnacle drops below"} <span class="numeric">${trig(x.cancel_trigger_prob, x.cancel_trigger_american)}</span> <small>${label}</small></span>`;
+    rows = row("Target Maker Bid", bid(z, "no maker fee (M&nbsp;=&nbsp;0)") + bid(t, "maker fee tier (M&nbsp;=&nbsp;1)") + `<small>the highest whole-cent bid that keeps ${pct(mp.min_ev)} after its fee, for ${n} contracts, against ${refName} no-vig ${pct(mp.fair_prob)}${z.taker_max_ask_cents != null ? ` · a taker order clears the same bar only at ${cents(z.taker_max_ask_cents)} or under` : ""}</small>`)
       + row("Fee Saved vs Taker", (saved(z, "M&nbsp;=&nbsp;0") + saved(t, "M&nbsp;=&nbsp;1")) || `<span class="miss">unavailable</span>`)
       + row("Cancel Trigger", (cancel(z, "M&nbsp;=&nbsp;0") + cancel(t, "M&nbsp;=&nbsp;1") || `<span class="miss">unavailable</span>`) + `<small>Cancel ${Math.round(u.maker_pre_tipoff_cancel_min ?? 10)} min before start · at the trigger the resting bid is worth 0% after its fee${mp.tie_rule ? ` · tie rule: ${esc(mp.tie_rule)}` : ""}</small>`);
+    if (mp.inventory_lean_pts != null) {
+      const leanC = x => x.target_maker_bid_cents != null && x.skewed_maker_bid_cents != null ? x.target_maker_bid_cents - x.skewed_maker_bid_cents : 0;
+      const rest = (x, label) => `<span class="mk-l">${x.skewed_maker_bid_cents == null ? `<span class="miss">N/A</span>` : `<span class="numeric">${cents(x.skewed_maker_bid_cents)}</span>`} <small>${label}${leanC(x) > 0 ? ` · (${minus("-" + leanC(x))}¢ inventory lean)` : ""}</small></span>`;
+      const ask = (x, label) => `<span class="mk-l">${x.unwind_maker_ask_cents == null ? `<span class="miss">N/A</span>` : `<span class="numeric">${cents(x.unwind_maker_ask_cents)}</span>`} <small>${label}</small></span>`;
+      const util = mp.inventory_utilization || 0, state = util <= 0 ? "FLAT" : mp.reducing_risk ? "REDUCING RISK" : "WITHIN LIMITS";
+      rows += row("Target Resting Bid", rest(z, "M&nbsp;=&nbsp;0") + rest(t, "M&nbsp;=&nbsp;1") + `<small>Ref: ${cons ? `CONSENSUS (${mp.reference_books} books)` : "PINNACLE"} · the target bid, leaned down as your pending bets on this game fill its cap</small>`)
+        + row("Unwind Resting Ask", ask(z, "M&nbsp;=&nbsp;0") + ask(t, "M&nbsp;=&nbsp;1") + `<small>the lowest resting ask that works a held YES share flat at fair value or better after the maker fee · a resting order may not fill</small>`)
+        + row("Game Inventory", `<span class="mk-inv"><span class="bar ${mp.reducing_risk ? "warn" : "acc"}" role="img" aria-label="${Math.round(100 * util)}% of the game cap used"><i style="width:${Math.min(100, Math.round(100 * util))}%"></i></span><span class="chip ${mp.reducing_risk ? "warn" : "outline"}">${state}</span></span><small><span class="numeric">${money(mp.game_exposure)}</span> of the <span class="numeric">${money(mp.game_cap)}</span> game cap in pending journal bets (${Math.round(100 * util)}%)</small>`);
+    }
   }
   rows += row("Cancel Guard", `${guards}${armForm(p, mp)}`);
   const warn = p.settlement_warnings || [];
   const rules = warn.length ? `<div class="mk-rules${warn.some(w => w.severity === "warn") ? " has-warn" : ""}" role="note" aria-labelledby="mk-rules-h"><h4 id="mk-rules-h" class="mk-h">Settlement Rules Check</h4><ul>${warn.map(w => `<li><span class="chip ${w.severity === "warn" ? "warn" : "outline"}">${w.severity === "warn" ? "Check" : "Note"}</span><span><b>${esc(w.title)}.</b> ${esc(w.detail)}</span></li>`).join("")}</ul><p class="muted xs">${esc(warn[0].disclaimer)}</p></div>` : "";
   const tb = p.tax_breakeven;
   const tax = tb ? `<p class="mk-tax muted xs">Sportsbook breakeven after the 90% loss cap: <span class="numeric">${pct(tb.post_tax_be)}</span> at ${minus(amer(tb.decimal_odds))} and a ${Math.round(100 * tb.marginal_tax_rate)}% marginal rate (${pct(tb.pre_tax_be)} before tax), on ${esc(tb.basis)}. ${esc(tb.note)}</p>` : "";
-  return `<h4 class="mk-h">Maker Limit Plan <span class="muted">resting bid on Kalshi · from Pinnacle no-vig and the published fee schedule</span></h4><dl class="facts receipt mk-plan">${rows}</dl>${rules}${tax}`;
+  return `<h4 class="mk-h">Maker Limit Plan <span class="muted">resting bid on Kalshi · from ${cons ? `a ${mp.reference_books}-book consensus (not Pinnacle)` : "Pinnacle no-vig"} and the published fee schedule</span></h4><dl class="facts receipt mk-plan">${rows}</dl>${rules}${tax}`;
 }
 
 // ---------------------------------------------------------------- Settings > Edit

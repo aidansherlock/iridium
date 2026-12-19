@@ -253,3 +253,20 @@ def test_sportsbook_after_tax_breakeven():
     for args in ((1.0, 0.24), (2.0, 1.0), (2.0, -0.1), (2.0, 0.24, 1.5)):
         with pytest.raises(ValueError):
             ev.sportsbook_after_tax_breakeven(*args)
+
+
+# ---- inventory lean and the unwind ask (maker desk) ----------------------------------------------------------------
+def test_inventory_lean_by_hand():
+    assert ev.inventory_lean_pts(0.0, 50.0) == (0.0, False)
+    assert ev.inventory_lean_pts(25.0, 50.0) == (A(0.03 * (0.5 / 0.7) * 0.6, abs=1e-6), False)     # half used: 1.29 points
+    assert ev.inventory_lean_pts(40.0, 50.0) == (A(0.024), True)             # 80% used: 0.03 x (0.6 + 0.4 x (1/3) x 1.5)
+    assert ev.inventory_lean_pts(50.0, 50.0) == (A(0.03), True)              # the formula gives 0.036; the lean never passes its maximum
+    assert ev.inventory_lean_pts(-1.0, 50.0) is None and ev.inventory_lean_pts(10.0, 0.0) is None
+
+
+def test_unwind_ask_by_hand():
+    assert ev.unwind_maker_ask_cents(0.55) == 56                             # flat: fair 55c plus the 0.5 point exit edge, next whole cent
+    assert ev.unwind_maker_ask_cents(0.55, 0.024, True) == 54                # reducing: floor is fair less half the lean, 53.8c
+    assert ev.unwind_maker_ask_cents(0.55, 0.012, False) == 55               # not reducing: never under fair
+    assert ev.unwind_maker_ask_cents(0.999) is None                          # no whole cent reaches it
+    assert ev.unwind_maker_ask_cents(1.2) is None

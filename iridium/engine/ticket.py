@@ -35,6 +35,7 @@ MOVE_POINTS, STEP_POINTS = 0.01, 0.005  # a move that counts over the window, an
 MOVE_MINUTES, START_MINUTES = 60, 360
 BANDS = ((5, "5 to 6"), (3, "3 to 4"), (0, "0 to 2"))
 PROVEN_AT = 200
+RECHECK_POINTS = 0.10                  # an edge this wide is more often a stale price, a lineup change or another rule than a gift
 REASONS = {
     "event_started": "the game has started", "reference_stale": "the Pinnacle price is stale", "reference_expired": "the Pinnacle price is far too old",
     "reference_unknown": "the age of the Pinnacle price is unknown", "no_pinnacle_reference": "there is no Pinnacle price for this line", "quote_not_current": "the venue's price is not current",
@@ -96,8 +97,8 @@ def _methods(pick: Dict[str, Any], sides: Dict[str, Any]) -> Optional[Dict[str, 
     if pick.get("point") is not None and mine.get("point") is not None and abs(float(mine["point"]) - float(pick["point"])) > 1e-9:
         return None
     i, implied = list(pins).index(pick["side"]), [1.0 / q["decimal"] for q in pins.values()]
-    out = {m: devig.devig(implied, m)[i] for m in ("power", "shin")}
-    return out if min(abs(v - float(pick["fair_prob"])) for v in (*out.values(), devig.devig(implied, "multiplicative")[i])) < 0.005 else None
+    out = {name: devig.devig(implied, m)[i] for name, m in (("power", "power"), ("shin", "shin"), ("proportional", "multiplicative"))}
+    return out if min(abs(v - float(pick["fair_prob"])) for v in out.values()) < 0.005 else None
 
 
 def _second_source(sides: Dict[str, Any], side: str, point: Optional[float], cost: Optional[float]) -> Optional[bool]:
@@ -184,7 +185,7 @@ def build(last: Dict[str, Any], settings: Settings, key: str, now: Optional[date
         elif ref.get("age_min") is not None and ref.get("stale_after_min"):
             doubt = abs(methods["power"] - methods["shin"]) + AGE_POINTS * max(0.0, ref["age_min"]) / ref["stale_after_min"]
     out["reference"] = {"source": pick.get("fair_source"), "fair": float(pick["fair_prob"]), "status": ref.get("status"), "age_min": ref.get("age_min"), "uncertainty": doubt, "method": settings.devig_method,
-                        "power": (methods or {}).get("power"), "shin": (methods or {}).get("shin")}
+                        "power": (methods or {}).get("power"), "shin": (methods or {}).get("shin"), "proportional": (methods or {}).get("proportional")}
 
     fair, amount, shown, p, thin = float(pick["fair_prob"]), 0.0, {}, float(pick["fair_prob"]), False
     if row is None:
@@ -249,6 +250,9 @@ def build(last: Dict[str, Any], settings: Settings, key: str, now: Optional[date
                 out["maker"] = {"price": rest, "fee_saved": shown["fee"], "quantity": qty, "price_if_fee": highest(1.0) if v.venue == "kalshi" else None, "keeps": round(p - rest, 6)}
 
     edge = out["edge"].get("points")
+    # how far the reference can fall before the edge is no larger than its doubt; a very wide edge is flagged, never sized up or down here
+    out["edge"]["room"] = edge - doubt if edge is not None and doubt is not None else None
+    out["recheck"] = edge is not None and edge >= RECHECK_POINTS
     blocked = list(reasons)
     if edge is not None and edge <= 0:
         reasons.append("nonpositive_net_ev")

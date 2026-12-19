@@ -457,11 +457,16 @@ def project_board_scope(board_dict: Dict[str, Any], settings_now: Settings, stor
     order = {"A": 0, "B": 1, "C": 2}
     ranked = sorted(picks, key=lambda p: (0 if p.eligibility in ("eligible", "research_only") else 1, order[p.tier], -p.ev, -p.confluence))     # the order the scan plans in
     env = picks[0].event.environment if picks else "live"
-    summary = portfolio_mod.allocate(ranked, scoped, portfolio_mod.open_exposure(store, env) if store is not None else {})
+    open_now = portfolio_mod.open_exposure(store, env) if store is not None else {}
+    summary = portfolio_mod.allocate(ranked, scoped, open_now)
     rows = []
     for d, p in zip(stored, picks):
         pd = p.to_dict()
         offer = {k: v for k, v in (pd.get("freshness") or {}).items() if k == "offer"}        # the reference keeps the scan's own age: project_status ages it from there
         rows.append({**d, **{k: pd[k] for k in PROJECTED}, "freshness": {**{k: v for k, v in (d.get("freshness") or {}).items() if k != "offer"}, **offer}})
+    for r in rows:                                       # the maker plan keeps the scan's prices; only its lean follows the journal as it is now
+        if (r.get("maker_plan") or {}).get("status") == "ok":
+            r["maker_plan"] = copy.deepcopy(r["maker_plan"])
+            bridge.apply_inventory(r["maker_plan"], float((open_now.get("by_event") or {}).get((r.get("event") or {}).get("id"), 0.0)), summary["caps"]["event"], scoped)
     out["picks"], out["portfolio"] = rows, summary
     return out

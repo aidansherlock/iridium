@@ -29,3 +29,9 @@ import "./makerdesk.js";
 
 // -- edge guard: the bet ticket and the parlay check in Price Details
 import "./ticket.js";
+
+// -- overlapping totals in Price Details
+import "./middles.js";
+
+// -- three risk meters in the Risk tab and under the board's portfolio summary
+import "./riskmeters.js";

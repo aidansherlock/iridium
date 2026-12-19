@@ -341,7 +341,7 @@ on("lens.watch.cancel", id => {
 function riskTab(p, w, d = null) {
   const stakeOk = actionable(p) && p.stake > 0;
   return `<section class="lq" aria-label="Risk"><div data-part="constraints">${constraints(p, w, d)}</div>
-    <div data-part="watches">${watchBox(p, d)}</div>${snapshotBox(p)}
+    <div data-part="watches">${watchBox(p, d)}</div>${snapshotBox(p)}${slot("lens.risk", p)}
     <details class="deep"><summary>Sizing Inputs</summary><div class="dbody"><div class="kv"><b>${T("fair", "No-Vig Probability")}</b><span>${pct(p.fair_prob)} · ${esc(p.fair_source === "pinnacle" ? "Pinnacle" : p.fair_source)}, ${esc(S.status?.devig_method || "power")} devig</span><b>${T("edge", "Edge (pp)")}</b><span>${p.best_venue ? ptsH(p.edge) : "N/A"}</span><b>${T("ev", "EV (%)")}</b><span>${p.best_venue ? evPctC(p.ev) + " after fees" : "N/A"}</span><b>Model</b><span>${p.model_prob != null ? pct(p.model_prob) + " · Experimental, Never Sizes A Stake" : "none"}</span><b>${T("kelly", "Suggested Stake")}</b><span>${pct(p.kelly_pct, 2)} of bankroll${stakeOk ? " (" + units(p.stake) + ")" : ""} · ${esc(kellyX())}, ${esc(maxBetPct())} max bet, then the exposure limits</span></div></div></details>
     <details class="deep"><summary>How This Was Built</summary><div class="dbody"><div class="explain">${esc((p.explanation || []).join("\n"))}</div></div></details></section>`;
 }

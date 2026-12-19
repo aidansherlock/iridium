@@ -27,6 +27,7 @@ from ..core import kelly
 from ..markets import PREDICTION_MARKETS, book_class, book_name
 from ..markets.contracts import TIE_PAYOUT, fill_cost, push_probability, tie_probability
 from ..markets.contracts import settlement_divergence_warnings
+from ..markets.consensus import devigged_consensus_reference
 from ..markets.fees import polymarket_us_fee
 from ..markets.view import OutcomeView, age_status, freshness, freshness_limits
 from ..models import VenuePrice, utcnow
@@ -190,7 +191,7 @@ def best_for(ov: OutcomeView, settings: Settings, now: Optional[datetime] = None
                                  "stake_note": "", "price_note": "", "ev_anywhere": None, "reasons": reasons,
                                  "min_price_decimal": (1.0 / ov.fair) if ov.fair else None, "freshness": {"reference": _reference(ov, settings, now, mts)},
                                  "full_kelly": 0.0, "quantity": None}
-    result["maker_plan"] = maker_plan(ov, settings, result["freshness"]["reference"]["status"], p_tie, p_push)
+    result["maker_plan"] = maker_plan(ov, settings, result["freshness"]["reference"]["status"], p_tie, p_push, now, mts)
     result["settlement_warnings"] = settlement_divergence_warnings(sport, ov_market(ov), result["maker_plan"]["tie_rule"], three_way) if sport else []
     all_v = venue_prices(ov, settings, now, commence)
     result["all"], result["best_anywhere"] = all_v, (all_v[0] if all_v else None)
@@ -297,19 +298,33 @@ def best_for(ov: OutcomeView, settings: Settings, now: Optional[datetime] = None
 
 
 # ------------------------------------------------------------------ the maker desk: a resting bid on Kalshi, planned beside the taker price
-def maker_plan(ov: OutcomeView, settings: Settings, reference_status: str, p_tie: float = 0.0, p_push: float = 0.0) -> Dict[str, Any]:
+def maker_plan(ov: OutcomeView, settings: Settings, reference_status: str, p_tie: float = 0.0, p_push: float = 0.0,
+               now: Optional[datetime] = None, mts: Optional[float] = None) -> Dict[str, Any]:
     """The resting-bid plan for a YES share of this side on Kalshi, for a series with no maker fee (`maker_zero`) and for one
     that charges it (`maker_fee_tier`), at the user's default order size and edge buffer (core.ev.maker_limit_plan).
 
     Nothing is read from Kalshi: the inputs are Pinnacle's no-vig probability and Kalshi's published fee schedule, so this
     works in commercial licence mode with no Kalshi quote at all. It is "unknown" with a reason, never a number, when the
-    reference is missing, not Pinnacle's or not fresh, or when the line can tie or push and no tie rule is declared."""
+    reference is missing, not Pinnacle's or not fresh, or when the line can tie or push and no tie rule is declared.
+
+    When Pinnacle is missing or not fresh, a gated consensus of at least three fresh low-hold books (markets.consensus) may
+    stand in. It is labelled `sharp_consensus`, never Pinnacle, and the required edge is one point wider."""
     from dataclasses import asdict
     contracts = float(getattr(settings, "maker_default_contracts", 0) or 100.0)
     min_ev = float(getattr(settings, "maker_min_ev_pct", 1.5)) / 100.0
     tie_rule = next((q.tie_rule for q in ov.quotes if q.book == "kalshi" and q.tie_rule in TIE_PAYOUT and q.tie_rule != "na"), None)
     out: Dict[str, Any] = {"status": "unknown", "reason": None, "venue": "kalshi", "contracts": contracts, "min_ev": min_ev, "fair_prob": ov.fair,
-                           "fair_source": ov.fair_source, "tie_rule": tie_rule, "p_tie": p_tie, "p_push": p_push, "maker_zero": None, "maker_fee_tier": None}
+                           "fair_source": ov.fair_source, "tie_rule": tie_rule, "p_tie": p_tie, "p_push": p_push, "maker_zero": None, "maker_fee_tier": None,
+                           "reference_kind": "pinnacle", "reference_books": None}
+    if now is not None and (ov.fair_source != "pinnacle" or reference_status != "fresh"):
+        states = [(a, o, freshness(a, now, settings, mts), freshness(o, now, settings, mts)) for a, o in ov.ref_books
+                  if book_class(a.book) != "sharp" and "indicative" not in (a.verification, o.verification)]
+        cons = devigged_consensus_reference([{"book": a.book, "d_side": a.decimal, "d_other": o.decimal, "clock_error": fa.get("clock_error") or fo.get("clock_error"),
+                                              "status": "fresh" if fa["status"] == fo["status"] == "fresh" else "stale"} for a, o, fa, fo in states])
+        if cons is not None:
+            ov = OutcomeView(ov.name, ov.point, fair=cons["p_fair"], fair_source="pinnacle", quotes=ov.quotes)     # priced below as the reference, labelled as a consensus
+            reference_status, min_ev = "fresh", min_ev + cons["extra_sigma_buffer"]
+            out.update({"fair_prob": cons["p_fair"], "fair_source": "consensus", "min_ev": min_ev, "reference_kind": cons["reference_kind"], "reference_books": cons["n_books"]})
     if ov.fair is None or not 0.0 < float(ov.fair) < 1.0:
         out["reason"] = "missing_inputs"
     elif ov.fair_source != "pinnacle":
@@ -324,6 +339,29 @@ def maker_plan(ov: OutcomeView, settings: Settings, reference_status: str, p_tie
                                                       tie_rule=tie_rule, p_tie=p_tie, p_push=p_push))
         out["status"] = "ok"
     return out
+
+
+def apply_inventory(plan: Dict[str, Any], exposure: float, cap: float, settings: Settings) -> None:
+    """Lean an `ok` maker plan against the money already at risk on its game: the skewed resting bid (never above the plain
+    target), the resting ask that would work a held share flat, and how full the game's cap is. Changes `plan` in place.
+    The stake and its caps are untouched. An unknown stays unknown: no lean is applied to a plan that has no bid."""
+    lean = ev_mod.inventory_lean_pts(float(exposure or 0.0), float(cap or 0.0))
+    if plan.get("status") != "ok" or lean is None:
+        return
+    pts, reducing = lean
+    p, void = float(plan["fair_prob"]), float(plan.get("p_tie") or 0.0) + float(plan.get("p_push") or 0.0)
+    plan.update({"inventory_utilization": round(exposure / cap, 4), "reducing_risk": reducing, "inventory_lean_pts": pts, "game_exposure": round(exposure, 2), "game_cap": round(cap, 2)})
+    for key, mult in (("maker_zero", 0.0), ("maker_fee_tier", 1.0)):
+        x = plan.get(key) or {}
+        target = x.get("target_maker_bid_cents")
+        skewed = target
+        if target is not None and pts > 0 and p - pts > 0:
+            leaned = ev_mod.maker_limit_plan(p - pts, float(plan["contracts"]), float(plan["min_ev"]), mult, taker_rate=settings.kalshi_fee_rate,
+                                             tie_rule=plan.get("tie_rule"), p_tie=float(plan.get("p_tie") or 0.0), p_push=float(plan.get("p_push") or 0.0)).target_maker_bid_cents
+            skewed = None if leaned is None else min(target, leaned)
+        x["skewed_maker_bid_cents"] = skewed
+        # ponytail: the unwind ask is only worked out for a line that cannot tie or push; add the tie cash flow if such lines need it
+        x["unwind_maker_ask_cents"] = ev_mod.unwind_maker_ask_cents(p, pts, reducing, float(plan["contracts"]), mult) if void <= 0 else None
 
 
 def ov_market(ov: OutcomeView) -> str:

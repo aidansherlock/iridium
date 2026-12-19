@@ -263,3 +263,24 @@ def test_stored_scans_replayed_never_suggest_a_stake_on_stale_or_thin_inputs(tmp
                 if t["price"].get("kind") == "contract" and not t["price"].get("available"):
                     assert t["stake"]["amount"] == 0
     assert staked                                                # the check means nothing if no ticket ever had a stake
+
+
+# ---- the three no-vig methods, the room for error and the large-gap recheck ---------------------------------------------
+def test_the_reference_shows_all_three_no_vig_methods_by_hand():
+    # 1/1.80 = 0.555556 and 1/2.10 = 0.476190 add to 1.031746, so proportional is 0.555556 / 1.031746 = 0.538462
+    r = build()["reference"]
+    assert r["proportional"] == A(0.538462, abs=1e-6) and r["power"] == A(0.540278, abs=1e-6) and r["shin"] == A(0.539683, abs=1e-6)
+    assert build(pin=(1.80, None))["reference"]["proportional"] is None
+
+
+def test_the_room_for_error_is_the_edge_less_the_doubt_and_unknown_without_the_doubt():
+    # edge 0.540278 - 10.87 / 21 = 0.022659; doubt |0.540278 - 0.539683| + 0.005 x 1/30 = 0.000762; room 0.021897
+    t = build()
+    assert t["edge"]["room"] == A(0.021897, abs=2e-6) and t["recheck"] is False
+    assert build(pin=(1.80, None))["edge"]["room"] is None
+
+
+def test_a_gap_of_ten_points_or_more_asks_for_a_recheck_and_changes_no_stake():
+    wide, near = build(asks=((0.40, 1000.0),)), build(asks=((0.50, 1000.0),))
+    assert wide["edge"]["points"] >= 0.10 and wide["recheck"] is True and near["recheck"] is False
+    assert wide["eligible"] and wide["reasons"] == [] and wide["stake"]["amount"] > near["stake"]["amount"]

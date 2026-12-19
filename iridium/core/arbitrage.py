@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Optional, Sequence
 
 from .odds import decimal_to_implied
 
@@ -115,3 +115,31 @@ def find_middle(over: Leg, under: Leg) -> MiddleResult:
     p_under = decimal_to_implied(under.decimal_odds)
     worst = (p_over + p_under) - 1.0
     return MiddleResult(True, lo, hi, window, worst, f"Over {lo} ({over.book}) / Under {hi} ({under.book}): both win on {window}")
+
+
+MIDDLE_NOTE = "Requires simultaneous fills on both venues; a partial fill leaves directional exposure. Stake limits and a moved line can undo it."
+_PUSH_OK = ("push", "na")
+
+
+def evaluate_middle(over_decimal: float, over_point: float, under_decimal: float, under_point: float, period_a: str = "full_game", period_b: str = "full_game",
+                    tie_rule_a: Optional[str] = None, tie_rule_b: Optional[str] = None, zone_prob_fair: Optional[float] = None) -> Optional[Dict[str, Any]]:
+    """An Over at a lower total and an Under at a higher one, per 1 unit of total outlay, split so that either leg paying alone
+    returns the same amount R = d1 x d2 / (d1 + d2). Outside the window the result is R - 1; inside it both legs pay, 2R - 1.
+    The break-even chance of landing inside is (1 - R) / R, and 0 when R is 1 or more.
+
+    None when the two legs cannot be compared: different periods, no whole total strictly between the lines (223.5 and 224 overlap
+    only on a refund, which is not a window), a price of 1.0 or less, or a whole-number line whose leg does not refund on that exact total (a rule that is not given is not assumed)."""
+    d1, d2, lo, hi = float(over_decimal), float(under_decimal), float(over_point), float(under_point)
+    window = [float(x) for x in range(math.floor(lo) + 1, math.ceil(hi))]
+    if period_a != period_b or not window or d1 <= 1.0 or d2 <= 1.0:
+        return None
+    lo_whole, hi_whole = lo == math.floor(lo), hi == math.floor(hi)
+    if (lo_whole and tie_rule_a not in _PUSH_OK) or (hi_whole and tie_rule_b not in _PUSH_OK):
+        return None
+    s1, s2, r = d2 / (d1 + d2), d1 / (d1 + d2), d1 * d2 / (d1 + d2)
+    outside, inside = r - 1.0, 2.0 * r - 1.0
+    ev = None if zone_prob_fair is None else zone_prob_fair * inside + (1.0 - zone_prob_fair) * outside   # ponytail: the exact-line push states are not weighted; add them with a score distribution
+    return {"stake_over": s1, "stake_under": s2, "outside_net": outside, "middle_net": inside, "breakeven_zone_prob": (0.0 if r >= 1.0 else (1.0 - r) / r),
+            "window": window,
+            "push_low_net": (s1 + r - 1.0 if lo_whole else None), "push_high_net": (s2 + r - 1.0 if hi_whole else None),      # one leg refunded, the other pays
+            "zone_prob_fair": zone_prob_fair, "middle_ev": ev, "note": MIDDLE_NOTE}

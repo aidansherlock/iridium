@@ -135,3 +135,33 @@ def test_best_for_carries_the_warnings():
     r = bridge.best_for(view(0.60, book(1.70)), settings(), NOW, START, "mlb")
     assert {"mlb_postponement", "summary_not_full_rules"} <= {w["code"] for w in r["settlement_warnings"]}
     assert bridge.best_for(view(0.60, book(1.70)), settings(), NOW, START)["settlement_warnings"] == []     # no sport named: nothing to say
+
+
+# ---- the gated consensus reference and the inventory lean ---------------------------------------------------------
+def _pair(name, d):
+    t = NOW - timedelta(minutes=1)
+    return Quote(name, "h2h", "Boston Celtics", d, None, t, t), Quote(name, "h2h", "New York Knicks", d, None, t, t)
+
+
+def test_three_fresh_low_hold_books_stand_in_for_a_missing_pinnacle():
+    ov = view(0.50, book(1.91), source="consensus")
+    ov.ref_books = [_pair("draftkings", 1.91), _pair("fanduel", 1.92), _pair("betmgm", 1.93)]
+    mp = plan(ov)
+    assert (mp["status"], mp["reference_kind"], mp["reference_books"], mp["fair_source"]) == ("ok", "sharp_consensus", 3, "consensus")
+    assert mp["min_ev"] == pytest.approx(0.025)                               # the 1.5% buffer, one point wider
+    assert mp["maker_zero"]["target_maker_bid_cents"] == 48                   # 50 / 1.025 = 48.78c, so 48c is the highest whole cent
+    ov.ref_books = ov.ref_books[:2]
+    assert plan(ov)["reason"] == "no_pinnacle_reference"                      # two books are not a consensus
+
+
+def test_the_bid_leans_against_money_already_on_the_game():
+    flat, full = plan(view(0.55, book(1.70))), plan(view(0.55, book(1.70)))
+    bridge.apply_inventory(flat, 0.0, 50.0, settings())
+    bridge.apply_inventory(full, 40.0, 50.0, settings())
+    z0, z1 = flat["maker_zero"], full["maker_zero"]
+    assert (flat["inventory_lean_pts"], flat["reducing_risk"], z0["skewed_maker_bid_cents"], z0["unwind_maker_ask_cents"]) == (0.0, False, 54, 56)
+    assert full["inventory_lean_pts"] == pytest.approx(0.024) and full["reducing_risk"] is True and full["inventory_utilization"] == 0.8
+    assert (z1["target_maker_bid_cents"], z1["skewed_maker_bid_cents"], z1["unwind_maker_ask_cents"]) == (54, 51, 54)   # 52.6 / 1.015 = 51.82c
+    unknown = plan(view(0.60, book(1.70)), sport="nfl")
+    bridge.apply_inventory(unknown, 40.0, 50.0, settings())
+    assert "inventory_lean_pts" not in unknown                                # an unknown plan stays unknown

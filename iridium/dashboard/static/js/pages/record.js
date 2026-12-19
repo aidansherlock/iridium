@@ -3,7 +3,7 @@
 // One figure leads: how often the price paid beat the Pinnacle close, with its sample size. It is a record of price,
 // never of profit, and a close that did not qualify reads "Unavailable", never 0.
 // ============================================================================
-import {S, sportName, esc, act, pct, pts, ptsH, dshort, fmtPt, mktLabel, titleCase, api, latest, isStale, skel, errorBox, on, emit, demoBanner, bookName, roveTabs} from "../core.js";
+import {S, sportName, esc, act, pct, pts, ptsH, dshort, fmtPt, mktLabel, titleCase, api, latest, isStale, skel, errorBox, on, emit, demoBanner, bookName, roveTabs, minus} from "../core.js";
 
 export const R = {sport: "", data: null, error: null, loading: false};
 const TABS = [["", "All Settled Signals"], ["nba", "NBA Ledger"], ["nfl", "NFL Ledger"]];
@@ -27,11 +27,14 @@ export function renderRecord(root) {
   const label = real.sample ? `<p class="muted" style="margin-bottom:10px"><b>Synthetic demo data.</b> A sample of what a graded record looks like. None of these calls was made.</p>` : "";
   const range = s.first ? `${dshort(s.first)} To ${dshort(s.last)}` : "no calls yet";
   const brier = s.brier_n ? `${s.brier_entry.toFixed(4)}` : "Unavailable";
+  // the average against its own noise, and the wins the prices paid called for: both read "Unavailable" until there is enough to say
+  const t = s.clv_t && s.clv_t.t != null ? `t ${minus(s.clv_t.t.toFixed(2))} Over ${s.clv_t.n} Calls · 2.33 Is The Usual Bar` : "t Unavailable: too few graded calls";
+  const pw = s.price_wins, wins = pw && pw.n ? `${pw.actual_wins} Wins Against ${pw.expected_wins.toFixed(2)} The Prices Called For (n ${pw.n})` : "Wins Against Price: Unavailable";
   const tiles = `<div class="tiles">
     <div class="tile hero"><div class="v">${s.beat_rate == null ? "Unavailable" : pct(s.beat_rate)}</div><div class="l">Beat The Close</div><div class="s">${s.graded_close ? `${s.beat_close} of ${s.graded_close} Graded Calls${ci ? ` · 95% Range ${pct(ci.lo, 0)} To ${pct(ci.hi, 0)}` : ""}` : "no call has a qualified close yet"}</div></div>
     <div class="tile"><div class="v">${s.graded_close}</div><div class="l">Graded Signals (n)</div><div class="s">${s.calls} Calls · ${s.open} Still Open · ${esc(range)}</div></div>
-    <div class="tile"><div class="v">${s.avg_clv_points == null ? "Unavailable" : ptsH(s.avg_clv_points)}</div><div class="l">Average CLV</div><div class="s">Close Minus The Price Paid, After Fees</div></div>
-    <div class="tile"><div class="v">${brier}</div><div class="l">Brier Score</div><div class="s">${s.brier_n ? `Pinnacle Close On The Same ${s.brier_n} Games: ${s.brier_close.toFixed(4)} · Lower Is Closer` : "no decided game has both prices yet"}</div></div></div>`;
+    <div class="tile"><div class="v">${s.avg_clv_points == null ? "Unavailable" : ptsH(s.avg_clv_points)}</div><div class="l">Average CLV</div><div class="s">Close Minus The Price Paid, After Fees · ${t}</div></div>
+    <div class="tile"><div class="v">${brier}</div><div class="l">Brier Score</div><div class="s">${s.brier_n ? `Pinnacle Close On The Same ${s.brier_n} Games: ${s.brier_close.toFixed(4)} · Lower Is Closer` : "no decided game has both prices yet"} · ${wins}</div></div></div>`;
   const tabs = `<div class="subtabs" role="tablist" aria-label="Ledger">${TABS.map(([k, l]) => `<button role="tab" aria-selected="${R.sport === k}" tabindex="${R.sport === k ? 0 : -1}" ${act("rec.sport", k)}>${l}</button>`).join("")}<span class="grow"></span>${real.sample ? "" : `<a class="btn ghost sm" href="/api/public-record.csv?environment=${esc(d.environment)}${R.sport ? "&sport=" + R.sport : ""}" download>Export CSV</a>`}</div>`;
   const rows = d.rows.map(r => { const res = RESULT[r.result];
     return `<tr><td>${stamp(r.signal_at)}</td><td>${esc(r.event)}<div class="sub">${esc(sportName(r.sport))} · ${esc(mktLabel(r.sport, r.market))}</div></td><td>${esc(r.side)}${esc(fmtPt(r.market, r.point))}</td>

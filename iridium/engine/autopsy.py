@@ -38,7 +38,7 @@ from ..models import parse_iso, utcnow
 SERIES = ("KXMVE", "KXNCAAF", "KXNCAAMB", "KXWNBA", "KXNBA", "KXNFL", "KXNHL", "KXMLB")
 SERIES_SPORT = {"KXNBA": "nba", "KXNFL": "nfl", "KXNHL": "nhl", "KXMLB": "mlb", "KXNCAAF": "ncaaf", "KXNCAAMB": "ncaamb", "KXWNBA": "wnba"}
 COMBO_MARKS = ("MULTIGAME", "PARLAY", "COMBO")        # ponytail: the markers seen so far; add one when a new multi-leg series appears
-BUCKETS = ((20, "1-20c"), (40, "21-40c"), (60, "41-60c"), (80, "61-80c"), (99, "81-99c"))
+BUCKETS = ((9, "Under 10c"), (19, "10-19c"), (29, "20-29c"), (49, "30-49c"), (69, "50-69c"), (99, "70c+"))
 PICK_OFF_PTS = 0.015                                  # 1.5 points of probability
 ENTRY_WINDOW, POST_FROM, POST_TO = timedelta(minutes=60), timedelta(minutes=1), timedelta(minutes=15)
 DEMO_LABEL = "DEMO DATA"
@@ -424,9 +424,13 @@ def _combo_bucket(fills: List[Dict[str, Any]]) -> Dict[str, Any]:
         costed = [f for f in fs if f["fee_dollars"] is not None and f["contracts"]]
         wins = sum(1 for f in fs if f["settled_payout"] == 1.0)
         drag = sum(f["fee_dollars"] / f["contracts"] for f in costed) / len(costed) if costed else None
+        paid = [f for f in fs if f["realized_pnl"] is not None]
         table.append({"bucket": name, "n": len(fs), "wins": wins, "actual_win_rate": (wins / len(fs) if fs else None), "win_interval": _wilson(wins, len(fs)),
                       "avg_entry_all_in": (sum(f["price_dollars"] + f["fee_dollars"] / f["contracts"] for f in costed) / len(costed) if costed else None),
-                      "fee_drag_pts": drag, "fee_known_n": len(costed)})
+                      "fee_drag_pts": drag, "fee_known_n": len(costed),
+                      # the wins the prices called for: each fill counts its own price, so four fills at 25c call for one win
+                      "expected_wins": (sum(f["price_dollars"] for f in fs) if fs else None), "fees": (_total(costed, "fee_dollars") if costed else None),
+                      "realized_pnl": (_total(paid, "realized_pnl") if paid else None), "pnl_n": len(paid)})
         lo = hi
     return {"combo": side("combo"), "straight": side("straight"), "calibration": table,
             "note": "Breakeven is the average all-in entry price (price plus fee per contract): the win rate a bucket needs to pay for itself. "
@@ -573,8 +577,17 @@ def _pinnacle_bucket(store: Any, fills: List[Dict[str, Any]], settings: Any) -> 
     by_role = [{"role": name, "count": len(rows), "gap": avg(rows, "gap"), "drift": avg(rows, "drift"), "markout": avg(rows, "markout")}
                for name, rows in ((name, [r for r in log if r["fee_role"] in keys]) for name, keys in roles) if rows]
     picked = [r for r in log if r["picked_off"]]
+    # the cost bridge, in dollars, over the fills whose reference, price and fee are all known. The venue's own spread at the fill
+    # is not recorded, so it sits inside the price paid and is not shown as a stage of its own.
+    known = [r for r in log if r["entry_fair"] is not None and r["all_in"] is not None and r["contracts"]]
+    ref, cost = sum(r["entry_fair"] * r["contracts"] for r in known), sum(r["price_dollars"] * r["contracts"] for r in known)
+    fee = sum((r["all_in"] - r["price_dollars"]) * r["contracts"] for r in known)
+    bridge = {"n": len(known), "entries": len(entries), "reference_value": (round(ref, 2) if known else None), "price_paid": (round(cost, 2) if known else None),
+              "edge_before_fees": (round(ref - cost, 2) if known else None), "fees": (round(fee, 2) if known else None), "net_after_fees": (round(ref - cost - fee, 2) if known else None),
+              "note": "What Pinnacle's no-vig price said the contracts were worth at each fill, less what was paid, less the fees. It is the expected value at the fill, "
+                      "not the result. The venue's own spread at the fill is not recorded: it is inside the price paid."}
     out = {"graded_fills": len(entries), "matched_count": len(log), "unmatched_count": len(entries) - len(log), "unmatched_reasons": why,
-           "clean": group([r for r in log if not r["picked_off"]]), "picked_off": group(picked), "by_role": by_role, "log": log[:500], "note": UNKNOWN_NOTE,
+           "clean": group([r for r in log if not r["picked_off"]]), "picked_off": group(picked), "by_role": by_role, "bridge": bridge, "log": log[:500], "note": UNKNOWN_NOTE,
            "basis": "CLV is Pinnacle's last no-vig probability before the start, less the all-in entry price. A fill is marked picked off when Pinnacle was more than "
                     "1.5 points under the fill price at the fill, fell 1.5 points or more in the 15 minutes after it, or the fill came after the start. "
                     "A fill after the start has no closing line, so it carries no CLV. CLV splits into the gap at the fill (Pinnacle then, less the all-in price) "

@@ -109,7 +109,7 @@ function mobileStrip() {
   const ds = dataState(); const mode = S.status?.last_mode || S.status?.mode || "";
   const pf = S.board?.portfolio || {}; const cur = S.board?.current_counts || {};
   return (ds[0] || S.scanErrors?.length ? `<div class="mstrip ${ds[0]}" role="group" aria-label="Environment and data status"><span>Scan ${esc(ds[1])}</span>${S.scanErrors?.length ? `<span class="warn">${S.scanErrors.length} Warning${S.scanErrors.length === 1 ? "" : "s"}</span>` : ""}${ds[0] === "stale" || ds[0] === "warn" ? `<button class="btn link" style="padding:0;margin-left:auto" ${act("scan.run")}>Scan Now</button>` : ""}</div>` : "") + `
-    <details class="psum"><summary><span>Bankroll <b>${money(pf.bankroll ?? S.status?.bankroll)}</b></span><span class="sep muted">·</span><span>Risk Headroom <b>${money(pf.remaining ?? 0)}</b></span><span class="o">Details</span></summary>${portfolioCards()}${rescanBanner()}</details>`;
+    <details class="psum"><summary><span>Bankroll <b>${money(pf.bankroll ?? S.status?.bankroll)}</b></span><span class="sep muted">·</span><span>Risk Headroom <b>${money(pf.remaining ?? 0)}</b></span><span class="o">Details</span></summary>${portfolioCards()}${slot("opp.risk")}${rescanBanner()}</details>`;
 }
 
 // ---- the venue scope: which venues count toward the plan. Changing it re-reads the last scan's stored prices; no request leaves the machine.
@@ -223,7 +223,7 @@ export function renderOpportunities(root) {
   const lensMode = O.open && !isMobile() && all.some(p => p.selection_key === O.open);
   const list = lensMode ? `<div class="lens-layout" style="--lensw:${O.lensW}%"><div class="lens-list">${table(ps, true)}</div><div style="position:relative;min-width:0"><div class="lens-resize" role="separator" aria-orientation="vertical" aria-label="Resize the list" aria-valuenow="${Math.round(O.lensW)}" aria-valuemin="24" aria-valuemax="60" tabindex="0" title="Drag, or use the arrow keys"></div><div class="lens lit focus" id="lens" tabindex="-1" aria-label="Iridium Lens"></div></div></div>`
     : table(ps, false) + cards(ps, evs);
-  root.innerHTML = slot("opp.top") + (isMobile() ? mobileStrip() + degradedBanner() : demoBanner() + rescanBanner() + portfolioCards()) + delayNote() + sincePanel() + tourStrip() + capNotice(all) + `<div class="opp-controls">${scopeBar()}${toolbar(all)}</div>` + (evs.length ? list : leagueEmpty());
+  root.innerHTML = slot("opp.top") + (isMobile() ? mobileStrip() + degradedBanner() : demoBanner() + rescanBanner() + portfolioCards() + slot("opp.risk")) + delayNote() + sincePanel() + tourStrip() + capNotice(all) + `<div class="opp-controls">${scopeBar()}${toolbar(all)}</div>` + (evs.length ? list : leagueEmpty());
   O.rendered = true;
   if (lensMode) { const ll = root.querySelector(".lens-list"); if (ll) ll.scrollTop = listScroll; mountLens(document.getElementById("lens"), O.open); }
   flashChanged(root);

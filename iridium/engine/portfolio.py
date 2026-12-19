@@ -27,6 +27,7 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional
 
 from ..config import Settings
+from ..core import risk_shock
 from ..markets import book_class, bridge
 from ..models import Pick
 
@@ -67,6 +68,11 @@ def open_exposure(store, environment: str) -> Dict[str, Any]:
     try:
         _tally(out, store.query("SELECT event_id, side, venue, stake, market FROM journal WHERE result='PENDING' AND environment=?", (environment,)))
         _tally(paper, store.query("SELECT event_id, side, venue, stake, market FROM paper_orders WHERE status='open' AND environment=? AND run_id=?", (environment, environment)))
+        out["positions"] = [{"event_id": r["event_id"], "market": r["market"], "stake": r["stake"], "odds_decimal": r["odds_decimal"], "p_entry": r["fair_prob"],
+                             "direction": None if r["prop_player"] else {"over": 1, "under": -1}.get(str(r["side"] or "").lower()) if r["market"] == "totals"
+                             else (1 if r["side"] and r["side"] == r["home"] else -1 if r["side"] and r["side"] == r["away"] else None)}
+                            for r in store.query("SELECT j.event_id, j.market, j.side, j.stake, j.odds_decimal, j.fair_prob, j.prop_player, e.home, e.away FROM journal j "
+                                                 "LEFT JOIN events e ON e.id = j.event_id WHERE j.result='PENDING' AND j.environment=?", (environment,))]
     except Exception:
         pass
     out["paper"] = {"total": round(float(paper["total"]), 2), "n": paper["n"], "by_event": paper["by_event"], "by_team": paper["by_team"], "by_venue": paper["by_venue"]}
@@ -115,6 +121,8 @@ def allocate(picks: List[Pick], settings: Settings, open_: Optional[Dict[str, An
     binding_counts: Dict[str, int] = {}
     min_stake = float(getattr(settings, "min_stake", 1.0))
     for p in picks:
+        if p.maker_plan:
+            bridge.apply_inventory(p.maker_plan, float((open_.get("by_event") or {}).get(p.event.id, 0.0)), caps["event"], settings)
         want = float(p.portfolio.get("unconstrained_stake", p.stake) or 0.0)
         p.portfolio["unconstrained_stake"] = want
         p.portfolio["exposure_before"] = round(used_total, 2)
@@ -195,4 +203,4 @@ def allocate(picks: List[Pick], settings: Settings, open_: Optional[Dict[str, An
                        "paper": {"total": round(float(paper.get("total") or 0.0), 2), "n": int(paper.get("n") or 0), "label": "Paper: open simulated orders; no real capital"},
                        "planned": {"total": round(planned, 2), "label": "Planned: the stakes on this board, in board order"}},
             "planned": round(planned, 2), "remaining": round(max(0.0, caps["total"] - used_total), 2),
-            "binding_counts": binding_counts, "dependence": "conservative: bets on one game or one team share a single cap"}
+            "binding_counts": binding_counts, "meters": risk_shock.evaluate_portfolio_shocks(open_.get("positions") or [], bank, caps), "dependence": "conservative: bets on one game or one team share a single cap"}

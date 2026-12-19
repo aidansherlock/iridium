@@ -1213,6 +1213,15 @@ def register_routes(app: App) -> None:
                     out.append({"event": e["event"], **s})
         return out
 
+    @app.route("GET", "/api/middles")
+    def middles_route(params, q, body):
+        """Overlapping totals in the last scan (?event_id=): an Over at one book under an Under at another. Read from stored prices."""
+        from ..engine import middles
+        e = next((e for e in app.need_last()["events"] if e["event"]["id"] == q.get("event_id")), None)
+        if e is None:
+            raise HTTPError(404, "That game is not in the last scan.")
+        return {"event_id": e["event"]["id"], "middles": middles.for_markets(e.get("markets") or {})}
+
     @app.route("GET", "/api/ledger")
     def ledger(params, q, body):
         from ..signals.ledger import Ledger
@@ -1250,7 +1259,7 @@ def register_routes(app: App) -> None:
         """Three scopes, never blended: paper orders (unique positions under the entry policy), signal grading, your journal.
         Decision observations are listed separately so repeated scans can never inflate the paper sample."""
         from ..engine import paper as paper_mod
-        from ..engine import ticket
+        from ..engine import pass_audit, ticket
         from ..signals.ledger import Ledger
         env = app.environment(q)
         sport = q.get("sport") or None
@@ -1266,6 +1275,7 @@ def register_routes(app: App) -> None:
             "observations": {"n": len(elig), "rows": elig[:200], "note": "Every scan writes one decision observation per priced selection; observations are evidence of what was seen, not bets."},
             "signals": {"overall": led.overall(sport), "by_rating": led.by_rating(sport), "bands": led.bands(sport), "by_tier": led.by_tier(sport)},
             "tickets": ticket.scoreboard(store, env, sport),
+            "pass_audit": pass_audit.cohorts(store, env, sport),
             "journal": journal.cohort(sport=sport, environment=env, since=q.get("since") or None, until=q.get("until") or None)["summary"],
             "range": {"since": q.get("since") or None, "until": q.get("until") or None, "applies_to": ["journal"], "note": "Paper orders and signals are reported for the whole environment; the date range filters your bets by placement date."},
         }

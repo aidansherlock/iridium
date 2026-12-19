@@ -14,6 +14,7 @@ import hashlib
 import io
 from typing import Any, Dict, List, Optional
 
+from ..core import stats
 from ..data.store import Store
 from ..models import parse_iso
 from ..signals.ledger import _wilson
@@ -72,6 +73,9 @@ def summarize(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
         "pushes": sum(1 for r in rows if r["result"] == "PUSH"),
         "graded_close": len(clv), "beat_close": beat, "beat_rate": (beat / len(clv)) if clv else None, "beat_interval": _wilson(beat, len(clv)),
         "avg_clv_points": (sum(clv) / len(clv)) if clv else None,
+        # is the average CLV far enough from zero, and how many wins the prices paid called for (iridium/core/stats.py)
+        "clv_t": stats.sample_t_stat(clv),
+        "price_wins": stats.expected_vs_actual_wins([(r["entry_cost"], 1 if r["result"] == "WIN" else 0) for r in rows if r["result"] in ("WIN", "LOSS")]),
         "brier_n": len(decided), "brier_entry": brier("reference_fair"), "brier_close": brier("close_fair"),
         "first": (stamps[0] if stamps else None), "last": (stamps[-1] if stamps else None),
     }

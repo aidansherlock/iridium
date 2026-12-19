@@ -3,7 +3,7 @@
 // Recommendations (the board's own eligible decisions, paper results), Signals (movement scores
 // graded by close and result), Your Bets (the journal summary). Never blended into one number.
 // ============================================================================
-import {S, SPORTS, SPORT_NAMES, esc, act, pct, signed, pts, money, when, dshort, abbr, fmtPt, mktLabel, T, titleCase, api, latest, isStale, skel, errorBox, on, emit, demoBanner, post, toast, bookName, ptsH, PP, C, roveTabs} from "../core.js";
+import {S, SPORTS, SPORT_NAMES, esc, act, pct, signed, pts, money, when, dshort, abbr, fmtPt, mktLabel, T, titleCase, api, latest, isStale, skel, errorBox, on, emit, demoBanner, post, toast, bookName, ptsH, PP, C, roveTabs, minus} from "../core.js";
 import {slot} from "../slots.js";
 
 export const P = {scope: "signals", env: null, sport: "", since: "", until: "", data: null, error: null, loading: false, extra: {}};
@@ -124,6 +124,13 @@ function recommendations(d) {
     <details class="card soft"><summary style="cursor:pointer"><b>${T("observations", "Decision Observations")} · ${o.n || 0}</b></summary><div class="tblwrap" style="margin-top:10px"><table class="tbl compact"><thead><tr><th>Seen</th><th>Selection</th><th class="num">Price</th><th class="num">No-Vig</th><th class="num">Net EV</th><th class="num">Stake</th><th>Status</th></tr></thead><tbody>
       ${(o.rows || []).slice(0, 100).map(x => `<tr><td class="muted">${esc(when(x.created))}</td><td><b>${esc(x.side)}${esc(fmtPt(x.market, x.point))}</b><span class="sub">${esc(SPORT_NAMES[x.sport] || x.sport)} · ${esc(x.selection_key || "")}</span></td><td class="num">${x.decimal ? esc(String(Number(x.decimal).toFixed(3))) : "N/A"}<span class="sub">${esc(x.venue ? bookName(x.venue) : "")}</span></td><td class="num">${pct(x.fair_prob)}</td><td class="num ${x.ev > 0 ? "pos" : "neg"}">${signed(x.ev)}</td><td class="num">${money(x.stake)}</td><td><span class="elig ${esc(x.eligibility)}">${esc(x.eligibility.replace("_", " "))}</span></td></tr>`).join("") || `<tr><td colspan="7" class="empty">No observations.</td></tr>`}</tbody></table></div></details>`;
 }
+// The desk's calls, split by whether a bet was logged on them: did your own choosing beat the calls you let go.
+function passAudit(a) {
+  if (!a) return "";
+  const na = "Unavailable", row = c => { const w = c.price_wins || {};
+    return `<tr><td>${esc(c.cohort)}</td><td class="num">${c.n}</td><td class="num">${w.expected_wins == null ? na : w.expected_wins.toFixed(2)}</td><td class="num">${w.n ? w.actual_wins : na}</td><td class="num">${c.beat_rate == null ? na : pct(c.beat_rate, 0)}<div class="sub">n ${c.graded_close}</div></td><td class="num">${c.avg_clv_points == null ? na : minus(pts(c.avg_clv_points))}<div class="sub">${c.clv_t && c.clv_t.t != null ? `t ${minus(c.clv_t.t.toFixed(2))}` : "t unavailable"}</div></td></tr>`; };
+  return `<div class="card" style="margin-top:14px"><h2>Passed vs Taken</h2><div class="tblwrap" tabindex="0" role="group" aria-label="Passed and taken calls"><table class="tbl compact keep"><thead><tr><th>Cohort</th><th class="num">Calls (n)</th><th class="num">Expected Wins</th><th class="num">Actual Wins</th><th class="num">Beat Close</th><th class="num">Average CLV</th></tr></thead><tbody>${a.cohorts.map(row).join("")}</tbody></table></div><p class="muted small" style="margin-top:8px">${esc(a.note)}</p></div>`;
+}
 function journalScope(d) {
   const j = d.journal || {};
   const range = j.first_date ? `${esc(dshort(j.first_date))} To ${esc(dshort(j.last_date))}` : "No Bets Yet";
@@ -132,7 +139,7 @@ function journalScope(d) {
     <div class="tile"><div class="v">${j.win_rate != null ? pct(j.win_rate, 0) : "N/A"}</div><div class="l">Win Rate</div><div class="s">${j.win_interval ? "95% Range " + pct(j.win_interval.lo, 0) + " To " + pct(j.win_interval.hi, 0) : "Nothing Settled"}</div></div>
     <div class="tile"><div class="v ${j.max_drawdown ? "neg" : ""}">${j.max_drawdown ? money(-j.max_drawdown) : "$0"}</div><div class="l">${T("drawdown", "Max Drawdown")}</div></div>
     <div class="tile"><div class="v">${money(j.exposure)}</div><div class="l">${T("exposure", "Open Exposure")}</div><div class="s">${j.pending || 0} Pending Bet${j.pending === 1 ? "" : "s"}</div></div></div>
-    <a class="btn ghost sm" href="#/journal">Open Journal</a>`;
+    ${passAudit(d.pass_audit)}<a class="btn ghost sm" href="#/journal">Open Journal</a>`;
 }
 const reload = async () => { P.extra = {}; await loadPerformance(); emit(); };
 on("pf.reload", reload);

@@ -46,6 +46,7 @@ class OutcomeView:
     n_books: int = 0
     ref_ts: Optional[datetime] = None       # the source clock of the price(s) behind `fair` (the OLDEST contributor)
     ref_clock_known: bool = True            # False when a contributor carried no provider clock
+    ref_books: List[Tuple[Quote, Quote]] = field(default_factory=list)   # (this side, other side) per sportsbook at the main line
 
     @property
     def edge_at_best(self) -> Optional[float]:
@@ -178,6 +179,10 @@ def build(snapshot: Snapshot, market: str, devig_method: str = "power", three_wa
                     fair = s.fair(devig_method)
                 except ValueError:
                     fair = [None] * len(s.quotes)  # type: ignore
+                if len(s.quotes) == 2 and cls != "prediction":
+                    a, b = s.quotes
+                    views[a.outcome].ref_books.append((a, b))
+                    views[b.outcome].ref_books.append((b, a))
                 for q, f in zip(s.quotes, fair):
                     v = views[q.outcome]
                     v.quotes.append(q)
