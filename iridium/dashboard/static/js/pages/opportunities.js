@@ -66,11 +66,11 @@ const sizeCell = p => { const v = p.best_venue; if (!v) return `<td class="num m
   if (v.verification !== "book_read" || v.size == null) return `<td class="num"><span class="warn">Not read</span><span class="sub">indicative price</span></td>`;
   return `<td class="num">${Math.round(v.size)}<span class="sub">${v.partial ? "fills " + Math.round(v.fill_qty || 0) + " of " + Math.round(p.portfolio?.quantity || 0) : (p.portfolio?.quantity ? "wants " + Math.round(p.portfolio.quantity) : "on the book")}</span></td>`; };
 // a stake that cannot be worked out (a stale, unverified or unpriced quote) is unavailable, which is not the same as a stake of $0
-const NO_STAKE = ["quote_stale", "quote_expired", "quote_clock_unknown", "quote_clock_error", "quote_unverified", "reference_stale", "reference_expired", "reference_clock_unknown", "fee_unknown", "settlement_unknown", "source_failed", "no_price", "no_price_at_my_books"];
+const NO_STAKE = ["quote_stale", "quote_expired", "quote_clock_unknown", "quote_clock_error", "quote_unverified", "reference_stale", "reference_expired", "reference_clock_unknown", "fee_unknown", "settlement_unknown", "settlement_basis", "source_failed", "no_price", "no_price_at_my_books"];
 const noStake = p => !(actionable(p) && p.stake > 0);
 // why a stake is missing, in two words, most telling reason first (the codes arrive in alphabetical order)
 const WHY = [["event_started", "Game Started"], ["market_suspended", "Suspended"], ["quote_expired", "Expired Quote"], ["quote_stale", "Stale Quote · Rescan"], ["quote_unverified", "Indicative Quote"],
-  ["quote_clock_unknown", "No Quote Time"], ["quote_clock_error", "Clock Error"], ["fee_unknown", "Fee Unknown"], ["settlement_unknown", "Settlement Unknown"], ["reference_expired", "Reference Expired"],
+  ["quote_clock_unknown", "No Quote Time"], ["quote_clock_error", "Clock Error"], ["fee_unknown", "Fee Unknown"], ["settlement_unknown", "Settlement Unknown"], ["settlement_basis", "Different Rule"], ["reference_expired", "Reference Expired"],
   ["reference_stale", "Reference Stale"], ["reference_clock_unknown", "No Reference Time"], ["no_price_at_my_books", "Not In Scope"], ["no_price", "No Price"], ["exposure_limit", "Paused · Risk Cap Reached"],
   ["insufficient_depth", "Thin Book"], ["below_minimum", "Under Minimum"], ["nonpositive_net_ev", "No Edge"]];
 const whyNoStake = p => { const rs = p.current?.reasons || p.reason_codes || []; const hit = WHY.find(([code]) => rs.includes(code)); return hit ? hit[1] : titleCase(REASON_SHORT[rs[0]] || "no stake"); };

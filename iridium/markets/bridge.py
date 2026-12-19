@@ -28,6 +28,7 @@ from ..markets import PREDICTION_MARKETS, book_class, book_name
 from ..markets.contracts import TIE_PAYOUT, fill_cost, push_probability, tie_probability
 from ..markets.contracts import settlement_divergence_warnings
 from ..markets.fees import polymarket_us_fee
+from . import settlement
 from ..markets.view import OutcomeView, age_status, freshness, freshness_limits
 from ..models import VenuePrice, utcnow
 
@@ -194,14 +195,28 @@ def best_for(ov: OutcomeView, settings: Settings, now: Optional[datetime] = None
     result["settlement_warnings"] = settlement_divergence_warnings(sport, ov_market(ov), result["maker_plan"]["tie_rule"], three_way) if sport else []
     all_v = venue_prices(ov, settings, now, commence)
     result["all"], result["best_anywhere"] = all_v, (all_v[0] if all_v else None)
-    mine = allowed(all_v, settings)
+    market = ov_market(ov)
+    for v in all_v:
+        v.settlement_basis = settlement.basis(v.venue, sport, market) if sport else ""
+    in_scope = allowed(all_v, settings)
+    # a venue that settles on another period of play than the reference prices a different bet: shown, never sized
+    mine = [v for v in in_scope if not sport or settlement.comparable(v.venue, sport, market)]
+    other_rule = [v for v in in_scope if v not in mine]
     result["allowed"] = mine
-    if result["best_anywhere"] is not None and ov.fair is not None and result["best_anywhere"].decimal > 1.0:
+    if result["best_anywhere"] is not None and ov.fair is not None and result["best_anywhere"].decimal > 1.0 and (not sport or settlement.comparable(result["best_anywhere"].venue, sport, market)):
         result["ev_anywhere"] = _ev_and_plan(ov, result["best_anywhere"], settings, p_tie, three_way, p_push)["ev"]
     good = [v for v in mine if usable(v)]
+    if other_rule and other_rule[0].decimal > (good[0].decimal if good else 0.0):
+        top = other_rule[0]
+        what = {settlement.REGULATION: "settles on regulation time only", settlement.INCL_OT: "counts overtime"}.get(top.settlement_basis, "has not had its settlement rule read")
+        result["price_note"] = f"{book_name(top.venue)} shows a higher price, but it {what} and the reference price does not: a different bet, so it is not compared."
     if not good:
         best_any = result["best_anywhere"]
-        if mine:
+        if other_rule and not mine:
+            reasons.append("settlement_basis")
+            result["best"] = other_rule[0]
+            result["stake_note"] = result["price_note"]
+        elif mine:
             top = mine[0]
             code = {"stale": "quote_stale", "expired": "quote_expired", "unknown": "quote_clock_unknown", "unverified": "quote_unverified", "suspended": "market_suspended"}.get(top.quote_status, "quote_stale")
             if top.clock_error:
@@ -260,7 +275,7 @@ def best_for(ov: OutcomeView, settings: Settings, now: Optional[datetime] = None
     plan = ep["plan"]
     result["freshness"]["offer"] = {"status": best.quote_status, "price_age_min": best.price_age_min, "verified_age_min": best.verified_age_min, "verification": best.verification, "clock_error": best.clock_error or None}
     best_any = result["best_anywhere"]
-    if best_any is not None and best_any.venue != best.venue and best_any.decimal > best.decimal + 1e-9 and usable(best_any):
+    if best_any is not None and best_any.venue != best.venue and best_any.decimal > best.decimal + 1e-9 and usable(best_any) and not result["price_note"]:
         gap = (best_any.decimal - best.decimal) / best.decimal
         result["price_note"] = f"{book_name(best_any.venue)} has a better price ({gap*100:.1f}% more payout); it is not one of your books."
     result["settlement"] = {"tie_probability": p_tie, "push_probability": p_push, "venue_tie_rule": best.tie_rule if best.raw_price is not None else "push",

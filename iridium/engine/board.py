@@ -42,7 +42,7 @@ from . import explain as explain_mod
 POLICY_VERSION = "decision-policy/3"
 EXPIRE_CODES = {"quote_expired", "reference_expired", "event_started"}
 STALE_CODES = {"quote_stale", "reference_stale", "source_failed"}
-UNVERIFIED_CODES = {"quote_clock_unknown", "quote_clock_error","quote_unverified", "reference_clock_unknown", "fee_unknown", "contract_mismatch", "settlement_unknown"}
+UNVERIFIED_CODES = {"quote_clock_unknown", "quote_clock_error","quote_unverified", "reference_clock_unknown", "fee_unknown", "contract_mismatch", "settlement_unknown", "settlement_basis"}
 PRICE_CODES = {"nonpositive_net_ev", "no_price", "no_price_at_my_books", "insufficient_depth", "below_minimum", "exposure_limit"}
 
 
@@ -360,7 +360,7 @@ def project_status(d: Dict[str, Any], settings: Settings, now: Optional[datetime
             reasons.append("reference_clock_unknown")
         out["reference"] = {"status": rst, "age_min": (round(age, 1) if age is not None else None), "stale_after_min": round(stale, 1), "expire_after_min": round(expire, 1)}
     for code in d.get("reason_codes") or []:
-        if code in PRICE_CODES or code in ("missing_inputs", "market_suspended", "settlement_unknown", "contract_mismatch"):
+        if code in PRICE_CODES or code in ("missing_inputs", "market_suspended", "settlement_unknown", "contract_mismatch", "settlement_basis"):
             reasons.append(code)                          # the last two are facts about the contract: time does not settle them
     elig = eligibility_from(reasons, started, bool(v), float(d.get("stake") or 0), float(d.get("ev") or 0))
     if elig == "eligible" and d.get("eligibility") == "research_only":

@@ -1,0 +1,73 @@
+"""A price that settles under another rule than the reference is shown, never sized, never opened as a paper order.
+
+The slate is six real NHL games as the live scan of 27 November 2026 priced them (docs/audit/SETTLEMENT-BASIS-2026-12.md):
+five European books priced Over 6.5 at 2.05 to 2.27 while Pinnacle and every US book priced it at 1.80 to 1.93, because their
+total stops at 60 minutes and Pinnacle's counts overtime. Before the fix that scan opened six paper orders at those books."""
+import json
+from datetime import timedelta
+from pathlib import Path
+
+import pytest
+
+from iridium.config import Settings
+from iridium.data.providers import Provider
+from iridium.data.store import Store
+from iridium.engine import scan
+from iridium.models import Event, Quote, Snapshot, parse_iso, utcnow
+from iridium.stats.profile import TeamProfile
+
+SLATE = json.loads((Path(__file__).parent / "fixtures" / "nhl_slate_2026_11_27.json").read_text(encoding="utf-8"))
+APART = {"onexbet", "unibet_nl", "marathonbet", "coolbet", "tipico_de"}
+
+
+class Replay(Provider):
+    """The stored slate, with every clock moved so that the scan moment is now."""
+    name = "replay"
+
+    def __init__(self, store, drop=()):
+        self.store, self.drop = store, set(drop)
+        self.shift = utcnow() - parse_iso(SLATE["scan_at"])
+        self.rows = {e["id"]: e for e in SLATE["events"]}
+
+    def events(self, sport):
+        return [Event(e["id"], "nhl", e["league"], e["home"], e["away"], parse_iso(e["commence"]) + self.shift, "live") for e in SLATE["events"]] if sport == "nhl" else []
+
+    def capture(self, event):
+        ts = parse_iso(SLATE["scan_at"]) + self.shift
+        quotes = [Quote(book, market, outcome, dec, point, (parse_iso(src) + self.shift) if src else None, ts, tie_rule=tie)
+                  for _ts, book, market, outcome, dec, point, src, tie in self.rows[event.id]["quotes"] if book not in self.drop]
+        snap = Snapshot(event, ts, quotes)
+        self.store.save_snapshot(snap)
+        return snap
+
+    def profiles(self, event):
+        today = utcnow().date()
+        return TeamProfile("nhl", event.home, today, today, source="none"), TeamProfile("nhl", event.away, today, today, source="none")
+
+
+@pytest.fixture()
+def scanned(tmp_path):
+    s = Settings(db_path=tmp_path / "d.sqlite", demo=False, odds_api_key="")
+    store = Store(s.db_path)
+    return store, scan.run_scan(s, store, ["nhl"], "live", provider=Replay(store))
+
+
+def test_the_six_real_games_open_no_paper_order_at_a_book_that_stops_at_sixty_minutes(scanned):
+    store, res = scanned
+    orders = [dict(r) for r in store.query("SELECT venue, market, side FROM paper_orders")]
+    assert [o for o in orders if o["venue"] in APART] == []
+    staked = [dict(r) for r in store.query("SELECT venue FROM decisions WHERE stake > 0")]
+    assert [d for d in staked if d["venue"] in APART] == []
+
+
+def test_the_price_is_still_shown_and_the_reason_is_given(scanned):
+    _store, res = scanned
+    overs = [p for p in res.board.picks if p.market == "totals" and p.side == "Over"]
+    assert len(overs) == 6
+    for p in overs:
+        shown = {v.venue: v for v in p.all_venues}
+        assert APART & set(shown), "the regulation-time prices stay on the screen"
+        assert all(shown[b].settlement_basis in ("regulation", "unknown") for b in APART & set(shown))
+        assert shown["pinnacle"].settlement_basis == "incl_ot"
+        assert p.best_venue is None or p.best_venue.venue not in APART
+        assert p.stake == 0 or p.best_venue.venue not in APART
