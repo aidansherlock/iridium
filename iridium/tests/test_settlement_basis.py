@@ -130,3 +130,8 @@ def test_two_books_or_a_small_gap_do_not_trip_it():
     assert bridge.suspect_groups(_side({"sport888": 2.00, "draftkings": 2.00, "bovada": 2.00})) == set()                         # three groups, one book each
     r = _priced({"sport888": 2.00, "williamhill": 1.99, "draftkings": 1.75}, my_books=["sport888"])
     assert r["stake"] > 0
+
+
+def test_decisions_made_under_the_new_rules_carry_their_own_policy_version(scanned):
+    store, _res = scanned
+    assert {r["policy_version"] for r in store.query("SELECT policy_version FROM decisions")} == {"decision-policy/4"}

@@ -256,7 +256,7 @@ class Pick:
     eligibility: str = "watch_price"
     reason_codes: List[str] = field(default_factory=list)
     min_price_decimal: Optional[float] = None    # the price at which EV turns positive (fair odds)
-    policy_version: str = "decision-policy/3"
+    policy_version: str = "decision-policy/4"
     decision_id: Optional[int] = None
     freshness: Dict[str, Any] = field(default_factory=dict)    # offer / reference status, ages and the limits that applied
     portfolio: Dict[str, Any] = field(default_factory=dict)    # unconstrained Kelly vs approved stake, binding constraint, budget left
