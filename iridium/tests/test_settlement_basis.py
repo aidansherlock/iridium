@@ -135,3 +135,26 @@ def test_two_books_or_a_small_gap_do_not_trip_it():
 def test_decisions_made_under_the_new_rules_carry_their_own_policy_version(scanned):
     store, _res = scanned
     assert {r["policy_version"] for r in store.query("SELECT policy_version FROM decisions")} == {"decision-policy/4"}
+
+
+# ------------------------------------------------------------------ a game that has started is not scanned
+def test_a_game_already_being_played_writes_nothing_to_the_ledger(tmp_path):
+    """On 21 November 2026 a scan priced two NBA games 26 and 56 minutes after tip-off: live book prices beside Pinnacle's
+    read as 100% edges and 23 signal rows were sealed for games that could never be close-graded."""
+    s = Settings(db_path=tmp_path / "d.sqlite", demo=False, odds_api_key="")
+    store = Store(s.db_path)
+    live_id = SLATE["events"][0]["id"]
+
+    class InPlay(Replay):
+        def events(self, sport):
+            evs = super().events(sport)
+            for e in evs:
+                if e.id == live_id:
+                    e.commence = utcnow() - timedelta(minutes=26)
+            return evs
+
+    res = scan.run_scan(s, store, ["nhl"], "live", provider=InPlay(store))
+    for table in ("signal_ledger", "decisions", "quotes", "model_forecasts"):
+        assert store.query(f"SELECT COUNT(*) FROM {table} WHERE event_id=?", (live_id,))[0][0] == 0, table
+    assert store.query("SELECT COUNT(DISTINCT event_id) FROM signal_ledger")[0][0] == 5        # the other five games are scanned as before
+    assert res.data_health["sports"]["nhl"]["started"] == 1 and res.data_health["sports"]["nhl"]["analysed"] == 5

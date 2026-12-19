@@ -482,6 +482,9 @@ def run_scan(settings: Settings, store: Store, sport_keys: Optional[List[str]] =
             sh["status"] = "no_events"
         for ev in events:
             try:
+                if ev.commence <= now:                             # in play: live book prices beside a pregame reference are not one market
+                    sh["started"] = int(sh.get("started", 0)) + 1   # nothing is captured, logged or decided for it
+                    continue
                 ev.environment = environment
                 snap = provider.capture(ev)
                 if snap is None:
