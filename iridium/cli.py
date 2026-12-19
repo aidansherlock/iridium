@@ -305,12 +305,19 @@ def cmd_ledger_merge(args, s: Settings) -> int:
     since = parse_iso(args.since) if args.since else None
     try:
         rows = lm.load(args.paths)
-        sel, summary = lm.merge(rows, since=since, exclude_installs=[x for x in (args.exclude_installs or "").split(",") if x])
+        sel, summary = lm.merge(rows, since=since, exclude_installs=[x for x in (args.exclude_installs or "").split(",") if x], both_rules=args.both_rules)
     except ValueError as e:                             # a line or a row the merge cannot use: name it and write nothing
         print(f"Ledger merge stopped. {e}")
         return 2
     paths = lm.write(sel, summary, args.out)
     print(f"{summary['orders']} orders from {summary['installs']} installs -> {summary['distinct_selections']} distinct selections {summary['by_status']}")
+    if args.both_rules:
+        b = summary["both_rules"]
+        for name in ("original", "corrected"):
+            r = b[name]
+            mean = "no graded selection" if r["mean_clv_points"] is None else f"mean CLV {100 * r['mean_clv_points']:+.2f} points"
+            print(f"  {name} rule: {r['graded']} graded, coverage {'unknown' if r['close_coverage'] is None else format(r['close_coverage'], '.0%')}, {mean}")
+        print(f"  not comparable under the corrected rule: {b['not_comparable']}")
     for k, v in paths.items():
         print(f"  {k}: {v}")
     return 0
@@ -586,6 +593,7 @@ def build_parser() -> argparse.ArgumentParser:
     lmg.add_argument("--out", required=True, help="folder for ledger_selections.csv/.json and the summary")
     lmg.add_argument("--since", help="ISO time the pre-registration was published; earlier orders are excluded")
     lmg.add_argument("--exclude-installs", help="comma list of install ids (author and company installs)")
+    lmg.add_argument("--both-rules", action="store_true", help="also report each selection under the corrected settlement rule of addendum 2")
     lmg.set_defaults(fn=cmd_ledger_merge)
     bt = sub.add_parser("backtest", help="replay history and grade Pinnacle signals (its own run id; never touches live evidence)")
     bt.add_argument("--hours", type=float, default=3.0, help="evaluate signals as of N hours before start")
