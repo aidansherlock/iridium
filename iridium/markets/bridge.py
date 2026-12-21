@@ -398,7 +398,7 @@ def quote_at_size(v: VenuePrice, budget: float, settings: Settings, fair: float,
     p_void = min(1.0, p_tie + p_push)
     # the largest whole quantity whose all-in debit fits: walk down from the depth-limited upper bound
     upper = min(available, budget / max(1e-9, asks[0][0]))
-    qty = float(int(upper))
+    qty = float(int(upper + 1e-9))                       # 1.2 / 0.2 is 5.999... in floating point: that is 6 contracts, and the debit check below still holds
     fee = None
     while qty >= 1.0:
         fl = fill_cost(asks, qty)

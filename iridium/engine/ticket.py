@@ -189,6 +189,7 @@ def build(last: Dict[str, Any], settings: Settings, key: str, now: Optional[date
                         "power": (methods or {}).get("power"), "shin": (methods or {}).get("shin")}
 
     fair, amount, shown, p, thin = float(pick["fair_prob"]), 0.0, {}, float(pick["fair_prob"]), False
+    staked: Dict[str, Any] = {}                                          # the order the suggested stake itself buys (not the size typed in to look at)
     if row is None:
         reasons.append("no_price")
     else:
@@ -227,7 +228,8 @@ def build(last: Dict[str, Any], settings: Settings, key: str, now: Optional[date
             if want >= budget - 0.005:
                 break
             budget = want
-        amount = float(quote(budget)["total_debit"]) if budget > 0 else 0.0
+        staked = quote(budget) if budget > 0 else {}
+        amount = float(staked.get("total_debit") or 0.0)
         ask_for = float(size) if size else (budget or float(getattr(settings, "unit_size", 0) or 10.0))
         shown = quote(ask_for)
         if contract:
@@ -270,7 +272,7 @@ def build(last: Dict[str, Any], settings: Settings, key: str, now: Optional[date
         amount = 0.0
     elif not bank:
         amount, note = 0.0, "Set your bankroll to see a stake."
-    elif amount < settings.min_stake or (out["price"]["kind"] == "contract" and amount / out["price"]["cost"] < float(getattr(settings, f"{venue}_min_qty", 0) or 0)):
+    elif amount < settings.min_stake or not staked.get("min_qty_ok", True):
         amount, note = 0.0, "The stake would be below the smallest order."
     out["stake"] = {"amount": round(amount, 2), "pct": round(amount / bank, 5) if bank else None, "bankroll": bank, "cap_pct": settings.max_stake_pct, "kelly_fraction": settings.kelly_fraction, "note": note}
     move, since = _since_move(pick, now)

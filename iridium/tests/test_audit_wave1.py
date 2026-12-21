@@ -150,3 +150,23 @@ def test_a_ticket_never_stakes_more_than_the_plan_approved():
     # Kalshi at 0.50: 3 contracts cost 1.50 plus a fee of ceil(0.07 x 3 x 0.5 x 0.5 x 100) / 100 = 0.06, so 1.56. A 4th (2.07) would not fit 2.00.
     assert t["stake"]["amount"] == 1.56
     assert TT.build(portfolio={"approved_stake": 0.0, "room_left": {"total": 100.0}})["stake"]["amount"] == 0      # nothing approved: nothing staked
+
+
+# ------------------------------------------------------------------ C7, I-1: the order size is counted on the order itself
+def test_a_budget_that_buys_a_whole_number_of_contracts_buys_all_of_them():
+    # 1.20 at 0.20 with no fee is exactly 6 contracts (1.2 / 0.2 is 5.999... in floating point, which used to buy 5)
+    from iridium.markets import bridge
+    from iridium.models import VenuePrice
+    q = bridge.quote_at_size(VenuePrice(venue="polymarket", decimal=5.0, raw_price=0.20, size=1000.0, fee_rate=0.0), 1.20, Settings(odds_api_key=""), 0.30)
+    assert (q["quantity"], q["total_debit"]) == (6.0, 1.20)
+
+
+def test_the_smallest_order_is_checked_on_the_stake_not_on_the_size_typed_in():
+    # Kalshi minimum 5 contracts. The plan allows 2.60: 5 contracts at 0.50 = 2.50 plus a fee of ceil(0.07 x 5 x 0.25 x 100) / 100 = 0.09, so 2.59.
+    # Asking to see a 6.00 order walks into the 0.52 level; that display price used to be divided into the stake (2.59 / 0.529 = 4.9 "contracts").
+    from iridium.tests import test_ticket as TT
+    t = TT.build(asks=((0.50, 5.0), (0.52, 1000.0)), s=TT.settings(kalshi_min_qty=5), size=6.0, portfolio={"approved_stake": 2.60})
+    assert t["reasons"] == [] and t["stake"]["amount"] == 2.59
+    # and 4 contracts (approved 2.10: 2.00 + 0.07) is under the minimum, whatever size is typed
+    t = TT.build(asks=((0.50, 5.0), (0.52, 1000.0)), s=TT.settings(kalshi_min_qty=5), size=2.6, portfolio={"approved_stake": 2.10})
+    assert t["stake"]["amount"] == 0 and "smallest order" in t["stake"]["note"]
