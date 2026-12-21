@@ -61,3 +61,13 @@ def test_totals_and_the_pending_list_cover_more_than_5000_rows(j):
     assert (co["n"], co["summary"]["profit"], co["summary"]["pending"], co["summary"]["exposure"]) == (5002, 5001.0, 1, 50.0)
     assert len(co["entries"]) == 5000 and co["entries_shown"] == 5000              # the table is capped and says so; the totals are not
     assert [r["event_id"] for r in j.entries(limit=None, environment="live") if r["result"] == "PENDING"] == ["old"]     # what settle_from_results walks
+
+
+# ------------------------------------------------------------------ T3: a stress scenario counts real stakes only
+def test_a_paper_order_is_not_added_to_what_a_losing_game_costs(j):
+    from iridium.engine import research
+    bet(j, event_id="g1")                                                   # 100 really at risk on the game
+    j.store.execute("INSERT INTO paper_orders(created,environment,run_id,policy_version,sport,event_id,selection_key,market,side,venue,decimal,stake,status) "
+                    "VALUES('2026-12-01T00:00:00+00:00','live','live','decision-policy/5','nba','g1','g1|h2h|Home|','h2h','Home','draftkings',2.0,100.0,'open')")
+    out = research.portfolio(j.store, "live", 1000.0, {"max_exposure_pct": 0.15})
+    assert out["open_total"] == 100.0 and max(s["loss"] for s in out["scenarios"]) == 100.0       # not 200: the paper order is no money
