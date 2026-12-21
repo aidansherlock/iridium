@@ -215,8 +215,10 @@ def build(last: Dict[str, Any], settings: Settings, key: str, now: Optional[date
         # the stake and its price depend on each other: start at the cap and step down until the order fits its own answer
         cap = settings.max_stake_pct * bank if bank else 0.0
         plan = pick.get("portfolio") or {}
-        if "approved_stake" in plan:                                     # what the board's exposure limits still allow on this contract
-            cap = min(cap, float(plan["approved_stake"] or 0.0) + min((plan.get("room_left") or {"none": 0.0}).values()))
+        if "approved_stake" in plan:                                     # what the board's exposure limits allow on this contract
+            # the plan's own amount and no more: the room left over belongs to the whole board, and handing it to every
+            # ticket let the stakes on screen add up past the cap beside them
+            cap = min(cap, float(plan["approved_stake"] or 0.0))
         budget = cap
         for _ in range(12):
             q = quote(budget)

@@ -139,3 +139,14 @@ def test_a_stake_under_the_smallest_order_is_zero_everywhere():
     pick, _last, _s, _now = desk({"draftkings": 2.10}, market="h2h", sport="nba", user_limits=VENUE_5,
                                  open_={"total": 49.4, "n": 1, "by_event": {}, "by_team": {}, "by_venue": {"draftkings": 49.4}})
     assert pick.stake == 0 and pick.portfolio["approved_stake"] == 0 and "exposure_limit" in pick.reason_codes
+
+
+# ------------------------------------------------------------------ C4: ticket stakes stay inside the plan the cap was drawn from
+def test_a_ticket_never_stakes_more_than_the_plan_approved():
+    # The plan approved 2.00 for this contract and 100 of room is left over. The room belongs to the whole board, so three
+    # tickets that each claimed it would total far more than the cap on screen. Each ticket stops at its own 2.00.
+    from iridium.tests import test_ticket as TT
+    t = TT.build(portfolio={"approved_stake": 2.0, "room_left": {"total": 100.0, "event": 4.0}})
+    # Kalshi at 0.50: 3 contracts cost 1.50 plus a fee of ceil(0.07 x 3 x 0.5 x 0.5 x 100) / 100 = 0.06, so 1.56. A 4th (2.07) would not fit 2.00.
+    assert t["stake"]["amount"] == 1.56
+    assert TT.build(portfolio={"approved_stake": 0.0, "room_left": {"total": 100.0}})["stake"]["amount"] == 0      # nothing approved: nothing staked
