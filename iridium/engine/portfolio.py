@@ -150,6 +150,15 @@ def allocate(picks: List[Pick], settings: Settings, open_: Optional[Dict[str, An
             quote = _requote(p, approved, settings, {k: caps["venue"] - v for k, v in used_venue.items()})
             if quote is not None:
                 venue = p.best_venue.venue if p.best_venue else venue
+                if quote.get("venue_changed_from") and venue:
+                    # the stake moved to a better price: it is cut to the room THAT venue has, and the pick's figures describe that venue
+                    room["venue"] = caps["venue"] - used_venue.get(venue, 0.0)
+                    if quote.get("kind") != "contract":
+                        fits = round(max(0.0, min(approved, float(quote["total_debit"]), room["venue"])), 2)
+                        if fits + 1e-9 < approved:
+                            approved, binding, tight = fits, "venue", "venue"
+                        if quote.get("ev") is not None:
+                            p.ev, p.edge = float(quote["ev"]), float(quote["edge"])
                 if quote.get("kind") == "contract":
                     if quote.get("quantity", 0) <= 0 or not quote.get("fee_known", True):
                         approved = 0.0
@@ -170,8 +179,10 @@ def allocate(picks: List[Pick], settings: Settings, open_: Optional[Dict[str, An
                             approved = 0.0
                             p.reason_codes = sorted(set(p.reason_codes + ["nonpositive_net_ev"]))
                     p.portfolio["quantity"] = quote.get("quantity")
+        if approved < min_stake:
+            approved = 0.0                                              # under the smallest order: nothing is approved, on every field
         p.portfolio.update({"approved_stake": approved, "binding": binding, "quote": quote,
-                            "room_left": {k: round(max(0.0, v - approved), 2) for k, v in room.items() if v != float("inf")},
+                            "room_left": {k: round(max(0.0, v - approved), 2) for k, v in room.items() if v != float("inf")},      # room is the final venue's
                             "caps": {k: round(v, 2) for k, v in caps.items()}})
         if binding:
             binding_counts[binding] = binding_counts.get(binding, 0) + 1

@@ -108,3 +108,34 @@ def test_settings_that_cannot_be_read_size_nothing():
     assert s.settings_unread is True
     pick, _last, _s, _now = desk({"draftkings": 2.06}, settings_unread=True)
     assert pick.stake == 0 and "exposure_unknown" in pick.reason_codes
+
+
+# ------------------------------------------------------------------ P0-2: the stake fits the venue it ends at
+VENUE_5 = {"max_venue_exposure_pct": 0.05}       # venue cap 5% of 1,000 = 50
+
+
+def replan(pick, s, first, open_):
+    """Plan this pick again as if the scan had first priced it at `first` (the allocator re-chooses the venue at the final size)."""
+    pick.best_venue = next(v for v in pick.all_venues if v.venue == first)
+    pick.stake, pick.portfolio, pick.eligibility = 7.08, {}, "eligible"
+    return portfolio.allocate([pick], s, open_)
+
+
+def test_a_better_price_with_less_room_gets_the_smaller_amount():
+    # NBA moneyline, fair 0.50. First priced at FanDuel 2.06: EV 3.0%, 0.25 x 0.03 / 1.06 of 1,000 = 7.08.
+    # DraftKings 2.10 is the better price (EV 5.0%) but 46 of its 50 cap is in use: 4.00 of room.
+    # The rule Aidan chose: the better price at the smaller amount. DraftKings, 4.00, its venue ends at exactly 50.
+    pick, _last, s, _now = desk({"fanduel": 2.06, "draftkings": 2.10}, market="h2h", sport="nba", user_limits=VENUE_5)
+    summary = replan(pick, s, "fanduel", {"total": 46.0, "n": 1, "by_event": {}, "by_team": {}, "by_venue": {"draftkings": 46.0}})
+    assert (pick.best_venue.venue, pick.stake) == ("draftkings", 4.0)
+    assert round(pick.ev, 4) == 0.05 and round(pick.edge, 4) == round(0.5 - 1 / 2.10, 4)       # the venue it ends at, not the first one
+    plan = pick.portfolio
+    assert plan["approved_stake"] == 4.0 and plan["binding"] == "venue" and plan["room_left"]["venue"] == 0.0 and plan["quote"]["total_debit"] == 4.0
+    assert summary["planned"] == 4.0 and summary["remaining"] == 100.0                           # 150 - 46 - 4
+
+
+def test_a_stake_under_the_smallest_order_is_zero_everywhere():
+    # 49.40 of DraftKings' 50 in use: 0.60 of room, under the 1.00 minimum order. No stake, and no approved amount left behind.
+    pick, _last, _s, _now = desk({"draftkings": 2.10}, market="h2h", sport="nba", user_limits=VENUE_5,
+                                 open_={"total": 49.4, "n": 1, "by_event": {}, "by_team": {}, "by_venue": {"draftkings": 49.4}})
+    assert pick.stake == 0 and pick.portfolio["approved_stake"] == 0 and "exposure_limit" in pick.reason_codes
