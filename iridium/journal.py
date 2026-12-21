@@ -387,9 +387,12 @@ class Journal:
             return str(r["settled_at"])[:10]
         return r.get("placed_on")
 
-    def entries(self, limit: int = 500, sport: Optional[str] = None, environment: Optional[str] = None,
+    TABLE_ROWS = 5000        # ponytail: the newest rows a screen is sent; every total is computed over all rows. Page the table if anyone scrolls this far.
+
+    def entries(self, limit: Optional[int] = 500, sport: Optional[str] = None, environment: Optional[str] = None,
                 since: Optional[str] = None, until: Optional[str] = None, market: Optional[str] = None, basis: str = "placed") -> List[Dict[str, Any]]:
-        """ONE cohort query used by every summary, chart, calendar, table and export."""
+        """ONE cohort query used by every summary, chart, calendar, table and export. `limit=None` reads every row: totals and
+        settlement must, or the oldest bets drop out of the record and an old pending bet is never settled."""
         basis = basis if basis in self.BASES else "placed"
         col = "COALESCE(substr(settled_at,1,10), placed_on)" if basis == "settled" else "placed_on"
         q, args = "SELECT * FROM journal WHERE 1=1", []
@@ -409,7 +412,7 @@ class Journal:
             q += f" AND {col}<=?"
             args.append(until)
         q += f" ORDER BY {col} DESC, id DESC LIMIT ?"
-        args.append(limit)
+        args.append(-1 if limit is None else limit)
         rows = [_row(r) for r in self.store.query(q, args)]
         for r in rows:
             r["basis_date"] = self.basis_date(r, basis)
@@ -418,12 +421,12 @@ class Journal:
     def cohort(self, sport: Optional[str] = None, environment: Optional[str] = None, since: Optional[str] = None, until: Optional[str] = None,
                market: Optional[str] = None, year: Optional[int] = None, month: Optional[int] = None, basis: str = "placed") -> Dict[str, Any]:
         basis = basis if basis in self.BASES else "placed"
-        rows = self.entries(limit=5000, sport=sport, environment=environment, since=since, until=until, market=market, basis=basis)
+        rows = self.entries(limit=None, sport=sport, environment=environment, since=since, until=until, market=market, basis=basis)
         today = date.today()
         y, m = (year or today.year), (month or today.month)
         return {
             "filters": {"sport": sport, "environment": environment, "since": since, "until": until, "market": market, "basis": basis},
-            "settings": self.settings(), "entries": rows, "summary": self.summary(rows, basis).to_dict(), "daily": self.daily(rows, basis),
+            "settings": self.settings(), "entries": rows[:self.TABLE_ROWS], "entries_shown": min(len(rows), self.TABLE_ROWS), "summary": self.summary(rows, basis).to_dict(), "daily": self.daily(rows, basis),
             "curve": self.curve(rows, basis), "breakdown": self.breakdown(rows), "month": self.month(y, m, rows, basis),
             "corrections": self.corrections(limit=50), "n": len(rows),
         }
@@ -433,7 +436,7 @@ class Journal:
         from .signals.ledger import grade_side
         from . import sports
         n = 0
-        for row in self.entries(limit=5000, environment=environment):
+        for row in self.entries(limit=None, environment=environment):
             if row["result"] != "PENDING" or not row.get("event_id") or row["market"] == "prop":
                 continue
             res = self.store.get_result(row["event_id"])
@@ -451,7 +454,7 @@ class Journal:
 
     # ------------------------------------------------------------------ analysis
     def summary(self, rows: Optional[List[Dict[str, Any]]] = None, basis: str = "placed") -> JournalSummary:
-        rows = rows if rows is not None else self.entries(limit=5000)
+        rows = rows if rows is not None else self.entries(limit=None)
         settled = [r for r in rows if r["result"] in ("WIN", "LOSS", "PUSH")]
         wins = sum(1 for r in settled if r["result"] == "WIN")
         losses = sum(1 for r in settled if r["result"] == "LOSS")
@@ -489,7 +492,7 @@ class Journal:
                               _wilson(wins, decided), (dates[0] if dates else None), (dates[-1] if dates else None))
 
     def daily(self, rows: Optional[List[Dict[str, Any]]] = None, basis: str = "placed") -> List[Dict[str, Any]]:
-        rows = rows if rows is not None else self.entries(limit=5000)
+        rows = rows if rows is not None else self.entries(limit=None)
         by: Dict[str, Dict[str, Any]] = {}
         for r in rows:
             day = self.basis_date(r, basis) or ""
@@ -515,7 +518,7 @@ class Journal:
         return out
 
     def breakdown(self, rows: Optional[List[Dict[str, Any]]] = None) -> Dict[str, List[Dict[str, Any]]]:
-        rows = rows if rows is not None else self.entries(limit=5000)
+        rows = rows if rows is not None else self.entries(limit=None)
         settled = [r for r in rows if r["result"] in ("WIN", "LOSS", "PUSH")]
 
         def bucket_psr(v):
@@ -567,7 +570,7 @@ class Journal:
         }
 
     def month(self, year: int, month: int, rows: Optional[List[Dict[str, Any]]] = None, basis: str = "placed") -> Dict[str, Any]:
-        base = rows if rows is not None else self.entries(limit=5000)
+        base = rows if rows is not None else self.entries(limit=None)
         rows = [r for r in base if (self.basis_date(r, basis) or "").startswith(f"{year:04d}-{month:02d}")]
         daily = {d["date"]: d for d in self.daily(rows, basis)}
         s = self.summary(rows, basis)

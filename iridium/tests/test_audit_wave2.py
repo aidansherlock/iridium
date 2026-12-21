@@ -48,3 +48,16 @@ def test_the_edit_dialogs_rounded_price_is_not_a_price_change(j):
     # a real price change still recomputes: -105 is 1 + 100/105 = 1.952381, and 100 x 0.952381 = 95.24
     j.update(rid, {"odds_decimal": 1 + 100 / 105}, note="wrong price")
     assert j.get(rid)["profit"] == 95.24
+
+
+# ------------------------------------------------------------------ P1-2: totals and settling read every row, not the newest 5,000
+def test_totals_and_the_pending_list_cover_more_than_5000_rows(j):
+    rows = [("2026-06-01T00:00:00+00:00", "2026-06-01", "live", f"e{i}", "h2h", "Home", 2.0, 1.0, "WIN", 1.0, "draftkings") for i in range(5001)]
+    with j.store.tx() as c:
+        c.execute("INSERT INTO journal(placed_at,placed_on,environment,event_id,market,side,odds_decimal,stake,result,venue) VALUES('2025-01-01T00:00:00+00:00','2025-01-01','live','old','h2h','Home',2.0,50,'PENDING','draftkings')")
+        c.executemany("INSERT INTO journal(placed_at,placed_on,environment,event_id,market,side,odds_decimal,stake,result,profit,venue) VALUES(?,?,?,?,?,?,?,?,?,?,?)", rows)
+    co = j.cohort(environment="live")
+    # 5,001 wins of 1.00 each = 5,001.00; the bet from January 2025 is still pending and still counted
+    assert (co["n"], co["summary"]["profit"], co["summary"]["pending"], co["summary"]["exposure"]) == (5002, 5001.0, 1, 50.0)
+    assert len(co["entries"]) == 5000 and co["entries_shown"] == 5000              # the table is capped and says so; the totals are not
+    assert [r["event_id"] for r in j.entries(limit=None, environment="live") if r["result"] == "PENDING"] == ["old"]     # what settle_from_results walks

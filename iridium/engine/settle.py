@@ -155,7 +155,7 @@ def regrade_event(store: Store, settings: Settings, event_id: str, note: str = "
         paper_mod.settle(store, env, regrade=True)
     from ..journal import Journal
     j = Journal(store)
-    for row in j.entries(limit=5000):
+    for row in j.entries(limit=None):
         if row.get("event_id") != event_id or row["market"] == "prop" or row["result"] not in ("WIN", "LOSS", "PUSH"):
             continue
         g = grade_side(row["market"], row["side"], row.get("point"), ev.home, ev.away, res[0], res[1], spec.three_way)
