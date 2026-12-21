@@ -42,6 +42,7 @@ REASONS = {
     "settlement_unknown": "the venue's tie rule is unknown", "uncertainty_unknown": "Pinnacle's other side is missing, so the reference cannot be checked",
     "settlement_basis": "this venue settles the bet on a different period of play than the reference, or its rule has not been read",
     "settlement_suspect": "several venues of this kind price this side far above the reference, which usually means a different settlement rule",
+    "exposure_unknown": "your open bets or your saved limits could not be read",
     "no_price": "no venue quotes this contract", "nonpositive_net_ev": "the price is past the break-even", "inside_uncertainty": "the edge is smaller than the doubt in the reference",
 }
 
@@ -175,6 +176,8 @@ def build(last: Dict[str, Any], settings: Settings, key: str, now: Optional[date
     mts, ref = status["minutes_to_start"], status.get("reference") or {}
     if mts is not None and mts <= 0:
         reasons.append("event_started")
+    if (pick.get("portfolio") or {}).get("binding") == "exposure_unknown":
+        reasons.append("exposure_unknown")                               # the room under the limits is unknown: not eligible, and never sealed as a ticket
     methods, doubt = _methods(pick, sides), None
     if pick.get("fair_source") != "pinnacle":
         reasons.append("no_pinnacle_reference")

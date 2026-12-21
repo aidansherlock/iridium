@@ -170,3 +170,22 @@ def test_the_smallest_order_is_checked_on_the_stake_not_on_the_size_typed_in():
     # and 4 contracts (approved 2.10: 2.00 + 0.07) is under the minimum, whatever size is typed
     t = TT.build(asks=((0.50, 5.0), (0.52, 1000.0)), s=TT.settings(kalshi_min_qty=5), size=2.6, portfolio={"approved_stake": 2.10})
     assert t["stake"]["amount"] == 0 and "smallest order" in t["stake"]["note"]
+
+
+# ------------------------------------------------------------------ found by the independent review of this wave
+def test_unknown_exposure_is_said_on_the_ticket_the_live_view_and_the_plan():
+    from iridium.engine.board import project_status
+    from iridium.tests import test_ticket as TT
+    t = TT.build(portfolio={"approved_stake": 0.0, "binding": "exposure_unknown"})
+    assert t["eligible"] is False and "exposure_unknown" in t["reasons"] and t["stake"]["amount"] == 0 and "Worth taking" not in t["verdict"]
+    pick, last, s, now = desk({"draftkings": 2.06}, open_={"unknown": True, "total": None, "n": None})
+    assert "exposure_unknown" in project_status(last["board"]["picks"][0], s, now)["reasons"]       # the label survives the read at `now`
+    assert pick.portfolio["exposure_before"] is None and pick.portfolio["exposure_after"] is None     # unknown, not 0.00
+
+
+def test_a_stake_does_not_move_to_a_venue_too_full_to_take_the_smallest_order():
+    # FanDuel 2.06 takes the whole 7.08. DraftKings 2.10 is the better price but has 0.50 of room, under the 1.00 minimum:
+    # moving there would turn a fundable stake into none. It stays at FanDuel.
+    pick, _last, s, _now = desk({"fanduel": 2.06, "draftkings": 2.10}, market="h2h", sport="nba", user_limits=VENUE_5)
+    replan(pick, s, "fanduel", {"total": 49.5, "n": 1, "by_event": {}, "by_team": {}, "by_venue": {"draftkings": 49.5}})
+    assert (pick.best_venue.venue, pick.stake) == ("fanduel", 7.08)

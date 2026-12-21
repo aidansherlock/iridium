@@ -78,7 +78,7 @@ def open_exposure(store, environment: str) -> Dict[str, Any]:
     return out
 
 
-def _requote(p: Pick, budget: float, settings: Settings, caps_room_venue: Dict[str, float]) -> Optional[Dict[str, Any]]:
+def _requote(p: Pick, budget: float, settings: Settings, caps_room_venue: Dict[str, float], min_stake: float = 0.0) -> Optional[Dict[str, Any]]:
     """The order `budget` buys for this pick, at the best venue AT THAT SIZE among the usable venues the user can use.
     Returns None for a pick without a priced venue."""
     if p.best_venue is None or p.fair_prob is None:
@@ -93,7 +93,10 @@ def _requote(p: Pick, budget: float, settings: Settings, caps_room_venue: Dict[s
         same_line.append(p.best_venue)
     quotes = []
     for v in same_line:
-        q = bridge.quote_at_size(v, min(budget, caps_room_venue.get(v.venue, float("inf"))), settings, float(p.fair_prob), p_tie, p_push)
+        fits = min(budget, caps_room_venue.get(v.venue, float("inf")))
+        if v is not p.best_venue and fits < min(budget, min_stake):
+            continue                                        # too full to take the smallest order: moving there would leave no stake at all
+        q = bridge.quote_at_size(v, fits, settings, float(p.fair_prob), p_tie, p_push)
         if q.get("ev") is not None and q.get("quantity", 0) > 0:
             quotes.append((q, v))
     if not quotes:
@@ -124,9 +127,10 @@ def allocate(picks: List[Pick], settings: Settings, open_: Optional[Dict[str, An
     for p in picks:
         want = float(p.portfolio.get("unconstrained_stake", p.stake) or 0.0)
         p.portfolio["unconstrained_stake"] = want
-        p.portfolio["exposure_before"] = round(used_total, 2)
+        seen = None if open_.get("unknown") else round(used_total, 2)      # what is at risk so far; unknown stays unknown
+        p.portfolio["exposure_before"] = seen
         if p.eligibility not in ("eligible", "research_only") or want <= 0:
-            p.portfolio.update({"approved_stake": 0.0, "binding": None, "exposure_after": round(used_total, 2)})
+            p.portfolio.update({"approved_stake": 0.0, "binding": None, "exposure_after": seen})
             continue
         if unread:
             p.stake, p.kelly_pct, p.eligibility = 0.0, 0.0, "watch_price"
@@ -147,7 +151,7 @@ def allocate(picks: List[Pick], settings: Settings, open_: Optional[Dict[str, An
         quote = None
         if approved >= min_stake:
             # one reconciled quote at the FINAL size: quantity, fee at that quantity, total debit, EV; the venue is re-chosen at this size
-            quote = _requote(p, approved, settings, {k: caps["venue"] - v for k, v in used_venue.items()})
+            quote = _requote(p, approved, settings, {k: caps["venue"] - v for k, v in used_venue.items()}, min_stake)
             if quote is not None:
                 venue = p.best_venue.venue if p.best_venue else venue
                 if quote.get("venue_changed_from") and venue:
@@ -217,7 +221,7 @@ def allocate(picks: List[Pick], settings: Settings, open_: Optional[Dict[str, An
             "exposure_unknown": unread,
             "open": None if open_.get("unknown") else round(actual_total, 2), "open_positions": None if open_.get("unknown") else int(open_.get("n") or 0), "scope": "actual",
             "scopes": {"actual": {"total": None if open_.get("unknown") else round(actual_total, 2), "n": None if open_.get("unknown") else int(open_.get("n") or 0), "label": "Actual: pending bets in your journal"},
-                       "paper": {"total": None if paper.get("total") is None and paper else round(float(paper.get("total") or 0.0), 2), "n": paper.get("n") if paper else 0, "label": "Paper: open simulated orders; no real capital"},
+                       "paper": {"total": None if paper.get("total") is None and paper else round(float(paper.get("total") or 0.0), 2), "n": (paper.get("n") if paper else 0), "label": "Paper: open simulated orders; no real capital"},
                        "planned": {"total": round(planned, 2), "label": "Planned: the stakes on this board, in board order"}},
             "planned": round(planned, 2), "remaining": None if unread else round(max(0.0, caps["total"] - used_total), 2),
             "binding_counts": binding_counts, "dependence": "conservative: bets on one game or one team share a single cap"}

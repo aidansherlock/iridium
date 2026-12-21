@@ -360,7 +360,7 @@ def project_status(d: Dict[str, Any], settings: Settings, now: Optional[datetime
             reasons.append("reference_clock_unknown")
         out["reference"] = {"status": rst, "age_min": (round(age, 1) if age is not None else None), "stale_after_min": round(stale, 1), "expire_after_min": round(expire, 1)}
     for code in d.get("reason_codes") or []:
-        if code in PRICE_CODES or code in ("missing_inputs", "market_suspended", "settlement_unknown", "contract_mismatch", "settlement_basis", "settlement_suspect"):
+        if code in PRICE_CODES or code in ("missing_inputs", "market_suspended", "settlement_unknown", "contract_mismatch", "settlement_basis", "settlement_suspect", "exposure_unknown"):
             reasons.append(code)                          # the last two are facts about the contract: time does not settle them
     elig = eligibility_from(reasons, started, bool(v), float(d.get("stake") or 0), float(d.get("ev") or 0))
     if elig == "eligible" and d.get("eligibility") == "research_only":
