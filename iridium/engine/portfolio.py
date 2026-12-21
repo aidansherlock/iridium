@@ -82,7 +82,7 @@ def _requote(p: Pick, budget: float, settings: Settings, caps_room_venue: Dict[s
     p_tie = float(contract.get("tie_probability") or 0.0)
     from ..markets.contracts import push_probability
     p_push = push_probability(p.event.sport, p.market, p.point)
-    same_line = [v for v in bridge.allowed(p.all_venues, settings) if bridge.usable(v) and (v.point is None or p.point is None or abs(float(v.point) - float(p.point)) < 1e-9)
+    same_line = [v for v in bridge.allowed(p.all_venues, settings) if bridge.usable(v) and not v.not_sized and (v.point is None or p.point is None or abs(float(v.point) - float(p.point)) < 1e-9)
                  and (v.raw_price is None or v.tie_rule == p.best_venue.tie_rule or (p_tie + p_push) == 0)]
     if p.best_venue not in same_line:
         same_line.append(p.best_venue)

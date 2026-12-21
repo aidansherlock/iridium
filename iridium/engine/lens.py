@@ -14,7 +14,7 @@ from typing import Any, Dict, List, Optional
 
 from ..config import Settings
 from ..core.odds import decimal_to_american
-from ..markets import bridge, book_name
+from ..markets import bridge, book_name, settlement
 from ..markets.contracts import TIE_PAYOUT, push_probability
 from ..markets.view import OutcomeView
 from ..models import VenuePrice, parse_iso, utcnow
@@ -51,8 +51,9 @@ def whatif(last: Dict[str, Any], settings: Settings, selection_key: str) -> Dict
                         quote_status=v.get("quote_status") or "fresh", verification=v.get("verification") or "feed", size=v.get("size"), fill_qty=v.get("fill_qty"), partial=bool(v.get("partial")),
                         tie_rule=v.get("tie_rule"), fee_known=bool(v.get("fee_known", True)), price_age_min=v.get("price_age_min"), verified_age_min=v.get("verified_age_min"), status_reason=v.get("status_reason") or "")
         same = _same_contract(pick, v)
+        not_sized = v.get("not_sized") or ("" if settlement.comparable(str(v["venue"]), sport, pick["market"]) else "settlement_basis")
         ep = bridge._ev_and_plan(ov, vp, settings, p_tie, three_way, p_push) if vp.decimal and vp.decimal > 1.0 else {"ev": None, "edge": None, "plan": None}
-        plan = ep["plan"]
+        plan = None if not_sized else ep["plan"]             # a price on another settlement rule is shown, never sized
         cost = (1.0 / vp.decimal) if vp.decimal and vp.decimal > 1.0 else None
         if vp.raw_price is not None:
             tie_pay = TIE_PAYOUT.get(vp.tie_rule or "loss")
@@ -65,7 +66,7 @@ def whatif(last: Dict[str, Any], settings: Settings, selection_key: str) -> Dict
             "venue": vp.venue, "name": book_name(vp.venue), "decimal": vp.decimal, "american": decimal_to_american(vp.decimal) if vp.decimal and vp.decimal > 1 else None,
             "raw_price": vp.raw_price, "cost": round(cost, 4) if cost else None, "fee": vp.fee, "fee_known": vp.fee_known, "size": vp.size, "fill_qty": vp.fill_qty, "partial": vp.partial,
             "verification": vp.verification, "quote_status": vp.quote_status, "status_reason": vp.status_reason, "price_age_min": vp.price_age_min, "verified_age_min": vp.verified_age_min,
-            "source_ts": v.get("source_ts"), "captured_ts": v.get("captured_ts"), "point": vp.point, "tie_rule": vp.tie_rule, "same_contract": same, "mine": (not mine) or vp.venue in mine,
+            "source_ts": v.get("source_ts"), "captured_ts": v.get("captured_ts"), "point": vp.point, "tie_rule": vp.tie_rule, "same_contract": same, "not_sized": not_sized, "settlement_basis": v.get("settlement_basis") or "", "mine": (not mine) or vp.venue in mine,
             "ev": (round(ep["ev"], 4) if ep["ev"] is not None else None), "edge": (round(ep["edge"], 4) if ep["edge"] is not None else None),
             "kelly_pct": (round(plan.recommended, 4) if plan else 0.0), "stake": (round(plan.stake, 2) if plan else 0.0), "full_kelly": (round(plan.full_kelly, 4) if plan else 0.0),
             "breakeven_cost": round(be, 4), "breakeven_raw": (round(be_raw, 4) if be_raw is not None else None),

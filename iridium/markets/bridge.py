@@ -216,20 +216,23 @@ def best_for(ov: OutcomeView, settings: Settings, now: Optional[datetime] = None
     all_v = venue_prices(ov, settings, now, commence)
     result["all"], result["best_anywhere"] = all_v, (all_v[0] if all_v else None)
     market = ov_market(ov)
+    # a venue that settles on another period of play than the reference prices a different bet: shown, never sized. The verdict
+    # is written on the price itself (not_sized), so the allocator's re-quote, the ticket and the Lens all read this one answer.
+    suspect = suspect_groups(ov)
     for v in all_v:
         v.settlement_basis = settlement.basis(v.venue, sport, market) if sport else ""
+        v.not_sized = ("settlement_basis" if sport and not settlement.comparable(v.venue, sport, market) else
+                       "settlement_suspect" if venue_group(v.venue) in suspect else "")
     in_scope = allowed(all_v, settings)
-    # a venue that settles on another period of play than the reference prices a different bet: shown, never sized
-    suspect = suspect_groups(ov)
-    mine = [v for v in in_scope if (not sport or settlement.comparable(v.venue, sport, market)) and venue_group(v.venue) not in suspect]
+    mine = [v for v in in_scope if not v.not_sized]
     other_rule = [v for v in in_scope if v not in mine]
     result["allowed"] = mine
-    if result["best_anywhere"] is not None and ov.fair is not None and result["best_anywhere"].decimal > 1.0 and (not sport or settlement.comparable(result["best_anywhere"].venue, sport, market)) and venue_group(result["best_anywhere"].venue) not in suspect_groups(ov):
+    if result["best_anywhere"] is not None and ov.fair is not None and result["best_anywhere"].decimal > 1.0 and not result["best_anywhere"].not_sized:
         result["ev_anywhere"] = _ev_and_plan(ov, result["best_anywhere"], settings, p_tie, three_way, p_push)["ev"]
     good = [v for v in mine if usable(v)]
     if other_rule and other_rule[0].decimal > (good[0].decimal if good else 0.0):
         top = other_rule[0]
-        read_rule = not sport or settlement.comparable(top.venue, sport, market)
+        read_rule = top.not_sized != "settlement_basis"
         what = {settlement.REGULATION: "settles on regulation time only", settlement.INCL_OT: "counts overtime"}.get(top.settlement_basis, "has not had its settlement rule read")
         result["price_note"] = (f"{TRIPWIRE_BOOKS} or more {GROUP_LABELS[venue_group(top.venue)]} venues all price this side more than {100 * TRIPWIRE_GAP:.0f}% above the reference: "
                                 f"possibly a different settlement rule, so {book_name(top.venue)} is not compared." if read_rule else
@@ -237,7 +240,7 @@ def best_for(ov: OutcomeView, settings: Settings, now: Optional[datetime] = None
     if not good:
         best_any = result["best_anywhere"]
         if other_rule and not mine:
-            reasons.append("settlement_basis" if sport and not settlement.comparable(other_rule[0].venue, sport, market) else "settlement_suspect")
+            reasons.append(other_rule[0].not_sized)
             result["best"] = other_rule[0]
             result["stake_note"] = result["price_note"]
         elif mine:

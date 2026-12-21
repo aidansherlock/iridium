@@ -22,7 +22,7 @@ from ..config import Settings
 from ..core import devig, kelly
 from ..core.ev import kalshi_maker_fee
 from ..core.odds import american_to_decimal, decimal_to_american
-from ..markets import book_name, bridge
+from ..markets import book_name, bridge, settlement
 from ..markets.contracts import TIE_PAYOUT, push_probability
 from ..models import VenuePrice, utcnow
 from .board import project_status
@@ -40,6 +40,8 @@ REASONS = {
     "reference_unknown": "the age of the Pinnacle price is unknown", "no_pinnacle_reference": "there is no Pinnacle price for this line", "quote_not_current": "the venue's price is not current",
     "book_not_read": "the venue's order book was not read", "insufficient_depth": "the order book is too thin for this size", "fee_unknown": "the venue's fee is unknown",
     "settlement_unknown": "the venue's tie rule is unknown", "uncertainty_unknown": "Pinnacle's other side is missing, so the reference cannot be checked",
+    "settlement_basis": "this venue settles the bet on a different period of play than the reference, or its rule has not been read",
+    "settlement_suspect": "several venues of this kind price this side far above the reference, which usually means a different settlement rule",
     "no_price": "no venue quotes this contract", "nonpositive_net_ev": "the price is past the break-even", "inside_uncertainty": "the edge is smaller than the doubt in the reference",
 }
 
@@ -191,6 +193,10 @@ def build(last: Dict[str, Any], settings: Settings, key: str, now: Optional[date
         reasons.append("no_price")
     else:
         sport = pick["event"]["sport"]
+        # the scan's own verdict on this price; a board stored before the verdict existed is looked up in the registry
+        not_sized = row.get("not_sized") or ("" if settlement.comparable(str(row["venue"]), sport, pick["market"]) else "settlement_basis")
+        if not_sized:
+            reasons.append(not_sized)
         contract = row.get("raw_price") is not None
         depth = [(float(a[0]), float(a[1])) for a in row.get("depth") or []]
         ask = (min(depth)[0] if depth else float(row["raw_price"])) if contract else None

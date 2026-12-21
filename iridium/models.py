@@ -189,6 +189,7 @@ class VenuePrice:
     fee_rate: Optional[float] = None     # the venue's published taker rate for this market, when known
     clock_error: str = ""                # set when the book clock is later than our capture / evaluation time, or the capture is after the evaluation time
     settlement_basis: str = ""           # incl_ot | regulation | unknown (markets/settlement.py); "" when the market was not looked up
+    not_sized: str = ""                  # the reason code when this price is shown but never sized (settlement_basis | settlement_suspect); "" otherwise
 
 
 # Eligibility states for a recommendation (the audit's economic eligibility)
