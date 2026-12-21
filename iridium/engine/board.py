@@ -39,7 +39,7 @@ from ..signals.scoring import Confluence
 from ..sports.base import ModelOutput, SportSpec
 from . import explain as explain_mod
 
-POLICY_VERSION = "decision-policy/4"     # /4 (19 December 2026): settlement basis, the US venue scope on sealed stakes, the group tripwire
+POLICY_VERSION = "decision-policy/5"     # /5 (21 December 2026): the settlement verdict holds through the re-quote, unread exposure sizes nothing, a stake fits its final venue. /4 (19 December 2026): settlement basis, US venue scope, group tripwire
 EXPIRE_CODES = {"quote_expired", "reference_expired", "event_started"}
 STALE_CODES = {"quote_stale", "reference_stale", "source_failed"}
 UNVERIFIED_CODES = {"quote_clock_unknown", "quote_clock_error","quote_unverified", "reference_clock_unknown", "fee_unknown", "contract_mismatch", "settlement_unknown", "settlement_basis", "settlement_suspect", "exposure_unknown"}
