@@ -62,14 +62,19 @@ def open_exposure(store, environment: str) -> Dict[str, Any]:
     """Money at risk right now, by scope. The top-level figures ARE the actual scope (pending journal bets); the paper scope
     rides along under `paper` for display and is never part of the allocation."""
     out: Dict[str, Any] = _empty()
-    out["scope"] = "actual"
     paper: Dict[str, Any] = _empty()
     try:
         _tally(out, store.query("SELECT event_id, side, venue, stake, market FROM journal WHERE result='PENDING' AND environment=?", (environment,)))
+    except Exception as e:
+        # a read that failed is not "nothing at risk": the total is unknown, and allocate() sizes nothing until it is read
+        out = {**_empty(), "total": None, "n": None, "unknown": True, "error": type(e).__name__}
+    try:
         _tally(paper, store.query("SELECT event_id, side, venue, stake, market FROM paper_orders WHERE status='open' AND environment=? AND run_id=?", (environment, environment)))
+        paper["total"] = round(float(paper["total"]), 2)
     except Exception:
-        pass
-    out["paper"] = {"total": round(float(paper["total"]), 2), "n": paper["n"], "by_event": paper["by_event"], "by_team": paper["by_team"], "by_venue": paper["by_venue"]}
+        paper = {**_empty(), "total": None, "n": None}
+    out["scope"] = "actual"
+    out["paper"] = paper
     return out
 
 
@@ -106,6 +111,8 @@ def allocate(picks: List[Pick], settings: Settings, open_: Optional[Dict[str, An
     bank = float(settings.bankroll or 0)
     caps = {"total": bank * lim["max_exposure_pct"], "event": bank * lim["max_event_exposure_pct"], "team": bank * lim["max_team_exposure_pct"], "venue": bank * lim["max_venue_exposure_pct"]}
     open_ = open_ or {}
+    # unknown is not zero: with the open bets or the user's own limits unread, no pick is sized
+    unread = bool(open_.get("unknown") or getattr(settings, "settings_unread", False))
     actual_total = float(open_.get("total") or 0.0)
     used_total = actual_total
     used_event = dict(open_.get("by_event") or {})
@@ -120,6 +127,12 @@ def allocate(picks: List[Pick], settings: Settings, open_: Optional[Dict[str, An
         p.portfolio["exposure_before"] = round(used_total, 2)
         if p.eligibility not in ("eligible", "research_only") or want <= 0:
             p.portfolio.update({"approved_stake": 0.0, "binding": None, "exposure_after": round(used_total, 2)})
+            continue
+        if unread:
+            p.stake, p.kelly_pct, p.eligibility = 0.0, 0.0, "watch_price"
+            p.reason_codes = sorted(set(p.reason_codes + ["exposure_unknown"]))
+            p.explanation.insert(-1, "Note: your open bets or your saved limits could not be read, so no stake is sized. Scan again once the database answers.")
+            p.portfolio.update({"approved_stake": 0.0, "binding": "exposure_unknown", "exposure_after": None})
             continue
         team = p.side if p.market in ("h2h", "spreads") else None
         venue = p.best_venue.venue if p.best_venue else None
@@ -190,9 +203,10 @@ def allocate(picks: List[Pick], settings: Settings, open_: Optional[Dict[str, An
             used_venue[venue] = used_venue.get(venue, 0.0) + approved
     paper = open_.get("paper") or {}
     return {"bankroll": bank, "limits": lim, "caps": {k: round(v, 2) for k, v in caps.items()},
-            "open": round(actual_total, 2), "open_positions": int(open_.get("n") or 0), "scope": "actual",
-            "scopes": {"actual": {"total": round(actual_total, 2), "n": int(open_.get("n") or 0), "label": "Actual: pending bets in your journal"},
-                       "paper": {"total": round(float(paper.get("total") or 0.0), 2), "n": int(paper.get("n") or 0), "label": "Paper: open simulated orders; no real capital"},
+            "exposure_unknown": unread,
+            "open": None if open_.get("unknown") else round(actual_total, 2), "open_positions": None if open_.get("unknown") else int(open_.get("n") or 0), "scope": "actual",
+            "scopes": {"actual": {"total": None if open_.get("unknown") else round(actual_total, 2), "n": None if open_.get("unknown") else int(open_.get("n") or 0), "label": "Actual: pending bets in your journal"},
+                       "paper": {"total": None if paper.get("total") is None and paper else round(float(paper.get("total") or 0.0), 2), "n": paper.get("n") if paper else 0, "label": "Paper: open simulated orders; no real capital"},
                        "planned": {"total": round(planned, 2), "label": "Planned: the stakes on this board, in board order"}},
-            "planned": round(planned, 2), "remaining": round(max(0.0, caps["total"] - used_total), 2),
+            "planned": round(planned, 2), "remaining": None if unread else round(max(0.0, caps["total"] - used_total), 2),
             "binding_counts": binding_counts, "dependence": "conservative: bets on one game or one team share a single cap"}

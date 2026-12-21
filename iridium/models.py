@@ -215,6 +215,7 @@ REASON_TEXT = {
     "missing_inputs": "Required inputs are missing for this game.",
     "synthetic_data": "Demo data: research only, never a real recommendation.",
     "exposure_limit": "Portfolio exposure limit reached for this event, team or venue.",
+    "exposure_unknown": "Your open bets or your saved limits could not be read, so the room under your limits is unknown and no stake is sized.",
     "settlement_basis": "This venue settles the bet on a different period of play than the reference price (regulation time only against overtime included), or its rule has not been read. The two prices are different bets, so no stake is shown.",
     "settlement_suspect": "Three or more venues of one group all price this side far above the reference price. That pattern usually means they settle the bet by a different rule, so no stake is shown until the rule is read.",
     "settlement_unknown": "How the venue contract settles a tie or push is not known for this line, so the two prices cannot be compared.",

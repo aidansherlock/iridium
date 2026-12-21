@@ -293,6 +293,8 @@ def execution(store: Store, environment: str, close_window_min: float = 180.0) -
 def portfolio(store: Store, environment: str, bankroll: float, limits: Dict[str, float]) -> Dict[str, Any]:
     from .portfolio import open_exposure
     ex = open_exposure(store, environment)
+    if ex.get("unknown"):
+        raise OSError("open bets could not be read")      # the page shows its error state; a zero here would read as no risk
     rows = [dict(r) for r in store.query("SELECT id, event_id, event_label, side, market, venue, stake, odds_decimal, commence FROM journal WHERE result='PENDING' AND environment=?", (environment,))]
     rows += [dict(r, event_label=None, odds_decimal=r["decimal"], commence=None, paper=True) for r in store.query("SELECT id, event_id, side, market, venue, stake, decimal FROM paper_orders WHERE status='open' AND environment=? AND run_id=?", (environment, environment))]
     by_event: Dict[str, float] = {}

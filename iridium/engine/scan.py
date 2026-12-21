@@ -129,6 +129,7 @@ def apply_user_settings(settings: Settings, store: Store) -> Settings:
     try:
         u = Journal(store).settings()
     except Exception:
+        s.settings_unread = True      # type: ignore[attr-defined]  # the user's bankroll, books and limits are unknown: portfolio.allocate sizes nothing
         return s
     if u.get("setup_done"):
         try:

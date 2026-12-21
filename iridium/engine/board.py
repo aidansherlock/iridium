@@ -42,7 +42,7 @@ from . import explain as explain_mod
 POLICY_VERSION = "decision-policy/4"     # /4 (19 December 2026): settlement basis, the US venue scope on sealed stakes, the group tripwire
 EXPIRE_CODES = {"quote_expired", "reference_expired", "event_started"}
 STALE_CODES = {"quote_stale", "reference_stale", "source_failed"}
-UNVERIFIED_CODES = {"quote_clock_unknown", "quote_clock_error","quote_unverified", "reference_clock_unknown", "fee_unknown", "contract_mismatch", "settlement_unknown", "settlement_basis", "settlement_suspect"}
+UNVERIFIED_CODES = {"quote_clock_unknown", "quote_clock_error","quote_unverified", "reference_clock_unknown", "fee_unknown", "contract_mismatch", "settlement_unknown", "settlement_basis", "settlement_suspect", "exposure_unknown"}
 PRICE_CODES = {"nonpositive_net_ev", "no_price", "no_price_at_my_books", "insufficient_depth", "below_minimum", "exposure_limit"}
 
 

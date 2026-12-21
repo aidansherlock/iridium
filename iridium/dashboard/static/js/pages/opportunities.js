@@ -66,11 +66,11 @@ const sizeCell = p => { const v = p.best_venue; if (!v) return `<td class="num m
   if (v.verification !== "book_read" || v.size == null) return `<td class="num"><span class="warn">Not read</span><span class="sub">indicative price</span></td>`;
   return `<td class="num">${Math.round(v.size)}<span class="sub">${v.partial ? "fills " + Math.round(v.fill_qty || 0) + " of " + Math.round(p.portfolio?.quantity || 0) : (p.portfolio?.quantity ? "wants " + Math.round(p.portfolio.quantity) : "on the book")}</span></td>`; };
 // a stake that cannot be worked out (a stale, unverified or unpriced quote) is unavailable, which is not the same as a stake of $0
-const NO_STAKE = ["quote_stale", "quote_expired", "quote_clock_unknown", "quote_clock_error", "quote_unverified", "reference_stale", "reference_expired", "reference_clock_unknown", "fee_unknown", "settlement_unknown", "settlement_basis", "settlement_suspect", "source_failed", "no_price", "no_price_at_my_books"];
+const NO_STAKE = ["quote_stale", "quote_expired", "quote_clock_unknown", "quote_clock_error", "quote_unverified", "reference_stale", "reference_expired", "reference_clock_unknown", "fee_unknown", "settlement_unknown", "settlement_basis", "settlement_suspect", "exposure_unknown", "source_failed", "no_price", "no_price_at_my_books"];
 const noStake = p => !(actionable(p) && p.stake > 0);
 // why a stake is missing, in two words, most telling reason first (the codes arrive in alphabetical order)
 const WHY = [["event_started", "Game Started"], ["market_suspended", "Suspended"], ["quote_expired", "Expired Quote"], ["quote_stale", "Stale Quote · Rescan"], ["quote_unverified", "Indicative Quote"],
-  ["quote_clock_unknown", "No Quote Time"], ["quote_clock_error", "Clock Error"], ["fee_unknown", "Fee Unknown"], ["settlement_unknown", "Settlement Unknown"], ["settlement_basis", "Different Rule"], ["settlement_suspect", "Possible Different Rule"], ["reference_expired", "Reference Expired"],
+  ["quote_clock_unknown", "No Quote Time"], ["quote_clock_error", "Clock Error"], ["fee_unknown", "Fee Unknown"], ["settlement_unknown", "Settlement Unknown"], ["settlement_basis", "Different Rule"], ["settlement_suspect", "Possible Different Rule"], ["exposure_unknown", "Exposure Unknown"], ["reference_expired", "Reference Expired"],
   ["reference_stale", "Reference Stale"], ["reference_clock_unknown", "No Reference Time"], ["no_price_at_my_books", "Not In Scope"], ["no_price", "No Price"], ["exposure_limit", "Paused · Risk Cap Reached"],
   ["insufficient_depth", "Thin Book"], ["below_minimum", "Under Minimum"], ["nonpositive_net_ev", "No Edge"]];
 const whyNoStake = p => { const rs = p.current?.reasons || p.reason_codes || []; const hit = WHY.find(([code]) => rs.includes(code)); return hit ? hit[1] : titleCase(REASON_SHORT[rs[0]] || "no stake"); };
@@ -100,8 +100,8 @@ function dataState() {
 function portfolioCards() {
   const pf = S.board?.portfolio || {}; const st = S.status || {}; const bank = pf.bankroll ?? st.bankroll;
   return `<div class="pstrip" role="group" aria-label="Portfolio and data status">
-    <div class="pc lead ${pf.remaining != null && pf.remaining <= 0 ? "warn" : ""}" title="The total exposure limit, less what is really at risk and what this board would add"><div class="k">Risk Headroom Left</div><div class="v">${money(pf.remaining ?? 0)}</div><div class="s">Of The ${money(pf.caps?.total ?? 0)} Cap</div></div>
-    <div class="pc" title="Money really at risk: the pending bets in your journal${pf.scopes?.paper?.n ? `. Paper orders (${money(pf.scopes.paper.total)}) are kept apart and use none of it` : ""}"><div class="k">Actual Logged Risk</div><div class="v">${money(pf.open ?? 0)}</div><div class="s">${pf.open_positions || 0} Pending Bet${pf.open_positions === 1 ? "" : "s"}</div></div>
+    <div class="pc lead ${pf.remaining != null && pf.remaining <= 0 ? "warn" : ""}" title="The total exposure limit, less what is really at risk and what this board would add"><div class="k">Risk Headroom Left</div><div class="v">${pf.exposure_unknown ? "Unknown" : money(pf.remaining ?? 0)}</div><div class="s">Of The ${money(pf.caps?.total ?? 0)} Cap</div></div>
+    <div class="pc" title="Money really at risk: the pending bets in your journal${pf.scopes?.paper?.n ? `. Paper orders (${money(pf.scopes.paper.total)}) are kept apart and use none of it` : ""}"><div class="k">Actual Logged Risk</div><div class="v">${pf.exposure_unknown && pf.open == null ? "Unknown" : money(pf.open ?? 0)}</div><div class="s">${pf.exposure_unknown && pf.open == null ? "Could Not Be Read" : `${pf.open_positions || 0} Pending Bet${pf.open_positions === 1 ? "" : "s"}`}</div></div>
     <div class="pc"><div class="k">Bankroll</div><div class="v">${money(bank)}</div><div class="s">1u ${money(st.user?.unit_size)}</div></div>
   </div>`;
 }
@@ -109,7 +109,7 @@ function mobileStrip() {
   const ds = dataState(); const mode = S.status?.last_mode || S.status?.mode || "";
   const pf = S.board?.portfolio || {}; const cur = S.board?.current_counts || {};
   return (ds[0] || S.scanErrors?.length ? `<div class="mstrip ${ds[0]}" role="group" aria-label="Environment and data status"><span>Scan ${esc(ds[1])}</span>${S.scanErrors?.length ? `<span class="warn">${S.scanErrors.length} Warning${S.scanErrors.length === 1 ? "" : "s"}</span>` : ""}${ds[0] === "stale" || ds[0] === "warn" ? `<button class="btn link" style="padding:0;margin-left:auto" ${act("scan.run")}>Scan Now</button>` : ""}</div>` : "") + `
-    <details class="psum"><summary><span>Bankroll <b>${money(pf.bankroll ?? S.status?.bankroll)}</b></span><span class="sep muted">·</span><span>Risk Headroom <b>${money(pf.remaining ?? 0)}</b></span><span class="o">Details</span></summary>${portfolioCards()}${rescanBanner()}</details>`;
+    <details class="psum"><summary><span>Bankroll <b>${money(pf.bankroll ?? S.status?.bankroll)}</b></span><span class="sep muted">·</span><span>Risk Headroom <b>${pf.exposure_unknown ? "Unknown" : money(pf.remaining ?? 0)}</b></span><span class="o">Details</span></summary>${portfolioCards()}${rescanBanner()}</details>`;
 }
 
 // ---- the venue scope: which venues count toward the plan. Changing it re-reads the last scan's stored prices; no request leaves the machine.

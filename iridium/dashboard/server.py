@@ -1157,7 +1157,7 @@ def register_routes(app: App) -> None:
         plan = b.get("portfolio")
         if plan and plan.get("caps"):
             planned = round(sum(p["stake"] for p in picks), 2)
-            b["portfolio"] = {**plan, "planned": planned, "remaining": round(max(0.0, plan["caps"]["total"] - plan["open"] - planned), 2),
+            b["portfolio"] = {**plan, "planned": planned, "remaining": None if plan.get("exposure_unknown") else round(max(0.0, plan["caps"]["total"] - plan["open"] - planned), 2),
                               "scopes": {**plan["scopes"], "planned": {**plan["scopes"]["planned"], "total": planned}}}
         from ..engine import tier
         env = app.environment(q)

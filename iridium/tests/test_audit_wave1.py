@@ -58,3 +58,53 @@ def test_the_ticket_and_the_lens_give_no_stake_at_a_venue_on_another_rule():
     rows = {r["venue"]: r for r in lens.whatif(last, s, pick.selection)["venues"]}
     assert rows["onexbet"]["stake"] == 0 and rows["onexbet"]["kelly_pct"] == 0 and rows["onexbet"]["not_sized"] == "settlement_basis"
     assert rows["draftkings"]["stake"] == 7.08 and rows["draftkings"]["not_sized"] == ""
+
+
+# ------------------------------------------------------------------ P0-1: exposure that cannot be read is unknown, not zero
+class Store_:
+    """A store whose journal (or paper) read fails, as a locked database does."""
+    def __init__(self, journal=None, paper=None):
+        self.journal, self.paper = journal, paper
+
+    def query(self, sql, args=()):
+        rows = self.paper if "paper_orders" in sql else self.journal
+        if rows is None:
+            raise OSError("database is locked")
+        return rows
+
+
+BET = {"event_id": "g9", "side": "Home", "venue": "draftkings", "stake": 50.0, "market": "h2h"}
+
+
+def test_open_bets_that_cannot_be_read_are_unknown_and_nothing_is_sized():
+    ex = portfolio.open_exposure(Store_(journal=None, paper=[]), "live")
+    assert ex["unknown"] is True and ex["total"] is None
+    # the same board that sizes 7.08 with a readable journal sizes nothing while the journal is unread
+    pick, last, _s, _now = desk({"draftkings": 2.06}, open_=ex)
+    assert pick.stake == 0 and pick.eligibility == "watch_price" and "exposure_unknown" in pick.reason_codes
+    pf = last["board"]["portfolio"]
+    assert pf["exposure_unknown"] is True and pf["open"] is None and pf["remaining"] is None and pf["planned"] == 0
+
+
+def test_a_bad_row_leaves_the_total_unknown_not_partly_counted():
+    ex = portfolio.open_exposure(Store_(journal=[BET, dict(BET, stake="fifty")], paper=[]), "live")
+    assert ex["unknown"] is True and ex["total"] is None and ex["by_venue"] == {}
+
+
+def test_a_failed_paper_read_does_not_hide_the_real_bets():
+    ex = portfolio.open_exposure(Store_(journal=[BET, BET, BET], paper=None), "live")
+    assert ex["total"] == 150.0 and not ex.get("unknown") and ex["paper"]["total"] is None       # 3 x 50
+
+
+def test_settings_that_cannot_be_read_size_nothing():
+    from iridium.engine import scan
+
+    class Locked:
+        def query(self, *a, **k):
+            raise OSError("database is locked")
+        execute = executescript = query
+
+    s = scan.apply_user_settings(Settings(odds_api_key=""), Locked())
+    assert s.settings_unread is True
+    pick, _last, _s, _now = desk({"draftkings": 2.06}, settings_unread=True)
+    assert pick.stake == 0 and "exposure_unknown" in pick.reason_codes

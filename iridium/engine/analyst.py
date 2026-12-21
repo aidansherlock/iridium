@@ -119,6 +119,7 @@ UNBLOCK = {
     "insufficient_depth": "More size appears on the book at this price",
     "settlement_basis": "A venue whose settlement rule matches the reference prices this side",
     "settlement_suspect": "The venue's settlement rule is read and matches the reference",
+    "exposure_unknown": "The database answers and the next scan reads your open bets and limits",
     "settlement_unknown": "The venue publishes how a tie or push settles",
     "contract_mismatch": "A venue lists a contract that settles exactly like this selection",
     "market_suspended": "The market reopens",
