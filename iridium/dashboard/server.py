@@ -631,6 +631,7 @@ def register_routes(app: App) -> None:
         from .. import sports as sports_mod
         from ..engine import presentation as presentation_mod
         from ..config import ALL_SPORTS
+        from ..engine import ticket as ticket_mod
         from ..engine.settle import last_settlement
         from ..signals.ledger import Ledger
         app.refresh_last()
@@ -646,6 +647,7 @@ def register_routes(app: App) -> None:
             "last_sports": last["sports"] if last else [], "last_user": (last.get("user") if last else None), "scan_id": (last.get("scan_id") if last else None),
             "credits_remaining": store.meta_get("odds_api_remaining"), "db": store.stats(), "ledger": Ledger(store, env).overall(), "running": state["running"],
             "tiers": {"A": [settings.tier_a_confluence, settings.tier_a_min_ev], "B": [settings.tier_b_confluence, settings.tier_b_min_ev, settings.tier_b_min_psr]},
+            "balance": ticket_mod.balance(store, settings, env),
             "user": user, "journal": journal.summary(journal.entries(limit=None, environment=env)).to_dict(), "last_settlement": last_settlement(store, env),
             "quote_policy": {"stale_min": settings.quote_stale_min, "expire_min": settings.quote_expire_min, "close_window_min": settings.close_window_min,
                              "note": "base limits; halved for prediction markets and in the last two hours before the start, doubled a day out; a stale, expired, unverified or suspended price never carries a stake"},

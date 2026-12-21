@@ -71,3 +71,17 @@ def test_a_paper_order_is_not_added_to_what_a_losing_game_costs(j):
                     "VALUES('2026-12-01T00:00:00+00:00','live','live','decision-policy/5','nba','g1','g1|h2h|Home|','h2h','Home','draftkings',2.0,100.0,'open')")
     out = research.portfolio(j.store, "live", 1000.0, {"max_exposure_pct": 0.15})
     assert out["open_total"] == 100.0 and max(s["loss"] for s in out["scenarios"]) == 100.0       # not 200: the paper order is no money
+
+
+# ------------------------------------------------------------------ N5: one Current Balance, counted from when the bankroll was stated
+def test_the_balance_counts_only_bets_settled_since_the_bankroll_was_stated(j):
+    from iridium.config import Settings
+    from iridium.engine import ticket
+    s = Settings(odds_api_key="")
+    j.save_settings({"setup_done": True, "bankroll": 1000})
+    j.settle(bet(j), "WIN")                                   # +100: the balance is 1,100
+    assert ticket.balance(j.store, s, "live")["amount"] == 1100.0
+    j.save_settings({"bankroll": 1100})                       # the user restates the bankroll to what the account now shows
+    assert ticket.balance(j.store, s, "live")["amount"] == 1100.0      # not 1,200: the win is already inside the stated figure
+    j.settle(bet(j, stake=50), "WIN")                         # +50 after the restatement
+    assert ticket.balance(j.store, s, "live") == {"amount": 1150.0, "stated": 1100.0, "settled_since": 50.0, "restated": True}

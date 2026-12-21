@@ -60,6 +60,19 @@ def _day_start(now: datetime) -> datetime:
     return datetime.combine((now + off - timedelta(hours=6)).date(), time(6), timezone.utc) - off
 
 
+def balance(store: Any, settings: Settings, environment: str) -> Dict[str, Any]:
+    """Where the bankroll stands now: the stated figure plus every bet settled since it was stated (all of them when it was never
+    restated, and on the sample desk). The one figure a screen shows as the current balance; a restated bankroll already holds
+    the results before it, so they are not added a second time."""
+    from ..journal import Journal
+    stated = float(Journal(store).settings().get("bankroll") or settings.bankroll or 0)
+    since = None if environment == "demo" else store.meta_get("bankroll_set_at")
+    at = lambda v: (lambda t: t if t.tzinfo else t.replace(tzinfo=timezone.utc))(datetime.fromisoformat(str(v).replace("Z", "+00:00")))
+    rows = store.query("SELECT profit, settled_at FROM journal WHERE environment=? AND profit IS NOT NULL AND settled_at IS NOT NULL AND COALESCE(entry_kind,'bet')='bet'", (environment,))
+    moved = sum(float(r["profit"]) for r in rows if not since or at(r["settled_at"]) >= at(since))
+    return {"amount": round(stated + moved, 2), "stated": stated, "settled_since": round(moved, 2), "restated": bool(since)}
+
+
 def day_bankroll(store: Any, settings: Settings, environment: str, now: Optional[datetime] = None) -> Dict[str, Any]:
     """The stated bankroll plus bets settled since it was stated and before this betting day began (6 AM Eastern), so a result
     today cannot raise the next stake today. None when no bankroll was ever stated; the sample desk uses the sample figure."""

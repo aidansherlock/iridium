@@ -95,7 +95,7 @@ function bankrollLine() {
   const u = S.status?.user || {}, a = S.status?.journal || {}, env = J.env || S.status?.environment || "";
   if (J.clv?.env !== env) { J.clv = {env}; api(`/api/execution?environment=${encodeURIComponent(env)}`).then(x => { J.clv = {env, n: x.wager_clv_n || 0, avg: x.wager_clv_avg_points}; emit(); }).catch(() => {}); }
   const c = J.clv, clv = c.n ? `<b>${ptsH(c.avg)}</b> <span class="muted">across ${c.n} qualified ${c.n === 1 ? "close" : "closes"}</span>` : '<span class="muted">Unavailable: no bet has a qualified close yet</span>';
-  return `<div class="card soft small" role="group" aria-label="Bankroll" style="display:flex;flex-wrap:wrap;gap:6px 22px;margin-bottom:12px"><span>Starting Bankroll <b>${money(u.bankroll)}</b></span><span>Current Balance <b>${money((u.bankroll || 0) + (a.profit || 0), 2)}</b></span><span>Open Risk <b>${money(a.exposure || 0)}</b></span><span>ROI, All Time <b>${a.roi != null ? signed(a.roi) : "Unavailable"}</b></span><span>Your CLV ${clv}</span></div>`;
+  return `<div class="card soft small" role="group" aria-label="Bankroll" style="display:flex;flex-wrap:wrap;gap:6px 22px;margin-bottom:12px"><span>${S.status?.balance?.restated ? "Stated Bankroll" : "Starting Bankroll"} <b>${money(u.bankroll)}</b></span><span>Current Balance <b>${money(S.status?.balance?.amount, 2)}</b></span><span>Open Risk <b>${money(a.exposure || 0)}</b></span><span>ROI, All Time <b>${a.roi != null ? signed(a.roi) : "Unavailable"}</b></span><span>Your CLV ${clv}</span></div>`;
 }
 function curveCard(d) {
   const daily = d.daily;
