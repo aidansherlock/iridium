@@ -304,13 +304,16 @@ class Journal:
         p = _f(profit) if profit is not None else _profit(result, row["stake"], row["odds_decimal"])
         if profit is not None and p is None:
             raise ValidationError("profit must be a number")
+        if row["result"] == result and not _differs(row.get("profit"), p):
+            return row                                                    # nothing new: a repeated settle is not an event (time, author and log stay)
+        first = row.get("settled_at") if row["result"] != "PENDING" else None       # a correction keeps the time the bet was first settled
         with self.store.tx() as c:                                        # the audit rows and the change land together or not at all
             if row["result"] != result:
                 c.execute("INSERT INTO journal_corrections(journal_id,at,field,old_value,new_value,note) VALUES(?,?,?,?,?,?)", (rid, utcnow().isoformat(), "result", row["result"], result, note or f"settled by {by}"))
             if (row.get("profit") is None) != (p is None) or (p is not None and row.get("profit") is not None and abs(float(row["profit"]) - p) > 1e-9):
                 c.execute("INSERT INTO journal_corrections(journal_id,at,field,old_value,new_value,note) VALUES(?,?,?,?,?,?)", (rid, utcnow().isoformat(), "profit", row.get("profit"), p, note or f"settled by {by}"))
             c.execute("UPDATE journal SET result=?, profit=?, settled_at=?, settled_by=? WHERE id=?",
-                      (result, p, utcnow().isoformat() if result != "PENDING" else None, by if result != "PENDING" else None, rid))
+                      (result, p, (first or utcnow().isoformat()) if result != "PENDING" else None, by if result != "PENDING" else None, rid))
         return self.get(rid)
 
     def update(self, rid: int, patch: Dict[str, Any], note: str = "") -> Dict[str, Any]:
@@ -323,6 +326,14 @@ class Journal:
         allowed = {"notes", "stake", "units", "odds_decimal", "venue", "placed_on", "side", "point", "market", "prop_player", "prop_stat"}
         merged = {k: row.get(k) for k in ("market", "side", "odds_decimal", "point", "stake", "placed_on", "result", "fair_prob", "event_id", "venue", "notes", "prop_player", "prop_stat")}
         touched = {k: v for k, v in patch.items() if k in allowed}
+        # the edit form shows the price as whole American odds and sends that back: 1.91 returns as -110 = 1.9091. The same
+        # whole American price as the stored one is the stored price, not a change.
+        try:
+            if "odds_decimal" in touched and decimal_to_american(float(touched["odds_decimal"])) == decimal_to_american(float(row["odds_decimal"])) \
+                    and abs(float(touched["odds_decimal"]) - american_to_decimal(decimal_to_american(float(row["odds_decimal"])))) < 1e-6:
+                del touched["odds_decimal"]
+        except (TypeError, ValueError):
+            pass
         if "stake" in touched or "units" in touched:
             merged["units"] = None                                       # units follow the stake at the placement-time unit size
         merged.update(touched)
@@ -330,7 +341,10 @@ class Journal:
         v = self.validate(merged, unit)
         fields = {"market": v["market"], "side": v["side"], "odds_decimal": v["odds_decimal"], "point": v["point"], "stake": v["stake"], "units": v["units"],
                   "placed_on": v["placed_on"], "venue": v["venue"], "notes": v["notes"], "prop_player": v["prop_player"], "prop_stat": v["prop_stat"],
-                  "selection_key": v["selection_key"], "profit": (v["profit"] if row["result"] != "PENDING" else None)}
+                  "selection_key": v["selection_key"]}
+        # the amount is rebuilt only when the stake or the price really changed; a note or venue edit leaves a settled amount as it is
+        if row["result"] != "PENDING" and (_differs(row.get("stake"), v["stake"]) or _differs(row.get("odds_decimal"), v["odds_decimal"])):
+            fields["profit"] = v["profit"]
         changes = [(k, row.get(k), val) for k, val in fields.items() if _differs(row.get(k), val)]
         if not changes:
             return row
