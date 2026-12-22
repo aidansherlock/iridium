@@ -111,6 +111,11 @@ def unresolved_items(store: Store, environment: str, now: Optional[datetime] = N
         out["tie_review"] = tie_review(store, environment)
     except Exception:
         out["tie_review"] = None                                 # unread, not "nothing to review"
+    try:
+        from .propgrade import protected_review
+        out["protected_review"] = protected_review(store, environment)
+    except Exception:
+        out["protected_review"] = None
     return out
 
 

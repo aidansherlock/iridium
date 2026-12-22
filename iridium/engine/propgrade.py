@@ -302,6 +302,35 @@ def _journal_prop(store: Store, ev: Event, row: Dict[str, Any]) -> Optional[Tupl
     return (p.key, parse_key(p.key)) if p else None
 
 
+def bet_protected(bet: Dict[str, Any], key: str, rows: List[Dict[str, Any]]) -> Optional[bool]:
+    """Whether a journal prop bet bought the venue's Protected contract (it pays differently when the player does not score or
+    play). True/False when the quote saved with the bet says so; None when it was typed by hand at a venue that offered both,
+    so which one was bought is not on record."""
+    import json
+    try:
+        q = json.loads(bet.get("quote_json") or "null") or {}
+    except ValueError:
+        q = {}
+    if q.get("protected") is not None:
+        return bool(q["protected"])
+    offered = [r for r in rows if r["prop_key"] == key and r["book"] == (bet.get("venue") or "").lower()]
+    mine = [r for r in offered if q.get("contract_id") and r["contract_id"] == q["contract_id"]]
+    if mine:
+        return any("protected" in (r["flags"] or "") for r in mine)
+    return None if any("protected" in (r["flags"] or "") for r in offered) else False
+
+
+def protected_review(store: Store, environment: str) -> List[Dict[str, Any]]:
+    """Journal prop bets already settled where it is not on record whether the Protected contract was bought. Listed, never rewritten."""
+    out = []
+    for b in _journal_props(store, environment):
+        ev = store.get_event(b["event_id"]) if b["result"] != "PENDING" else None
+        kp = _journal_prop(store, ev, b) if ev else None
+        if kp and bet_protected(b, kp[0], [dict(r) for r in store.query("SELECT DISTINCT prop_key, book, contract_id, flags FROM prop_quotes WHERE event_id=? AND prop_key=?", (ev.id, kp[0]))]) is None:
+            out.append({"id": b["id"], "event_id": b["event_id"], "label": b.get("event_label"), "venue": b.get("venue"), "result": b["result"], "profit": b.get("profit"), "settled_at": b.get("settled_at")})
+    return out
+
+
 def settle(store: Store, settings: Any, environment: str, now: Optional[datetime] = None, sources: Optional[Dict[str, Callable]] = None) -> Dict[str, int]:
     """Read stats for finished games, store new versions, grade every proposition seen in prop_quotes and every journal
     prop bet. Idempotent. Counts: prop_results (new stat versions), props_changed (grades written), props_graded, props_pending."""
@@ -371,9 +400,12 @@ def settle(store: Store, settings: Any, environment: str, now: Optional[datetime
                 continue
             key, p = kp
             venue = reg.venue_class(bet.get("venue") or "sportsbook")
-            rule = reg.rule_for(bet.get("venue") or "sportsbook", ev.sport, p["stat"])
-            g = grade_one(store, ev, p, venue, rule, now)
-            if (key, venue, "") not in seen:
+            protected = bet_protected(bet, key, rows)
+            if protected is None:
+                continue                                 # which contract was bought is not on record: left pending for the user
+            rule = reg.rule_for(bet.get("venue") or "sportsbook", ev.sport, p["stat"], protected=protected)
+            g = grade_one(store, ev, p, venue, rule, now, protected)
+            if not protected and (key, venue, "") not in seen:
                 seen.add((key, venue, ""))
                 if _upsert_grade(store, key, ev.id, venue, "", reg.rule_id(rule), g, now):
                     out["props_changed"] += 1

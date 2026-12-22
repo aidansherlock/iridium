@@ -80,3 +80,33 @@ def test_a_tie_is_graded_by_the_venues_own_rule_and_an_unknown_rule_is_left_pend
     # a row already settled PUSH at a venue that may not refund is listed for review, never rewritten
     j.settle(unknown, "PUSH")
     assert [x["id"] for x in settle.tie_review(st, "live")["journal"]] == [unknown] and got(unknown) == ("PUSH", 0.0)
+
+
+# ------------------------------------------------------------------ P0-4: a Protected contract is not graded as the ordinary one
+def test_which_contract_a_journal_prop_bet_bought():
+    from iridium.engine.propgrade import bet_protected
+    plain = {"prop_key": "k", "book": "kalshi", "contract_id": "TD-1", "flags": ""}
+    prot = {"prop_key": "k", "book": "kalshi", "contract_id": "TD-1P", "flags": "protected"}
+    bet = lambda **q: {"venue": "kalshi", "quote_json": __import__("json").dumps(q) if q else None}
+    assert bet_protected(bet(contract_id="TD-1P"), "k", [plain, prot]) is True          # the saved quote names the Protected contract
+    assert bet_protected(bet(contract_id="TD-1"), "k", [plain, prot]) is False
+    assert bet_protected(bet(), "k", [plain, prot]) is None                             # typed by hand, both exist: cannot tell which was bought
+    assert bet_protected(bet(), "k", [plain]) is False                                  # no Protected contract was offered on this proposition
+    assert bet_protected({"venue": "draftkings", "quote_json": None}, "k", [plain, prot]) is False     # a sportsbook has no such contract
+
+
+def test_a_hand_typed_bet_where_a_protected_contract_exists_is_left_pending(tmp_path):
+    from iridium.tests import test_prop_grading as g
+    world = g.world.__wrapped__(tmp_path) if hasattr(g.world, "__wrapped__") else g.world.__pytest_wrapped__.obj(tmp_path)
+    _s, store, _ev, _nfl, bets = world
+    cols = [r[1] for r in store.query("PRAGMA table_info(prop_quotes)") if r[1] != "id"]
+    row = dict(store.query("SELECT * FROM prop_quotes WHERE book='kalshi' AND prop_key LIKE '%|TD|%' AND prop_key LIKE '%00-07%' LIMIT 1")[0])
+    row.update(contract_id="KXTD-VANCE-P", flags="protected")
+    store.execute(f"INSERT INTO prop_quotes({','.join(cols)}) VALUES({','.join('?' * len(cols))})", tuple(row[c] for c in cols))
+    g.settle(world, g.T_EXPIRED)
+    assert Journal(store).get(bets["vance"])["result"] == "PENDING"                     # was settled as the ordinary contract
+    assert Journal(store).get(bets["hale"])["result"] != "PENDING"                      # a sportsbook bet in the same game still settles
+    # a row settled before this rule is listed for review and left as it is
+    from iridium.engine import propgrade
+    Journal(store).settle(bets["vance"], "LOSS", by="prop_stats")
+    assert [x["id"] for x in propgrade.protected_review(store, "live")] == [bets["vance"]] and Journal(store).get(bets["vance"])["result"] == "LOSS"
