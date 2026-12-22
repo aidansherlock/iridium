@@ -69,20 +69,22 @@ export function priceRuler(p, w) {
   const vals = [quote, fair, be].filter(x => x != null);
   if (!vals.length) return `<div class="muted small">No price to place on the ruler.</div>`;
   let lo = Math.min(...vals), hi = Math.max(...vals); const span = Math.max(0.04, (hi - lo) * 2.2); const mid = (lo + hi) / 2; lo = Math.max(0.01, mid - span / 2); hi = Math.min(0.99, mid + span / 2);
-  const W = 620, H = 74, Lm = 14, Rm = 14, y = 44;
+  const qLabel = v ? (v.raw_price != null ? `Quote ${cents(quote)} all-in (ask $${Number(v.raw_price).toFixed(2)})` : `Quote ${cents(quote)} (${amer(v.decimal)})`) : "";
+  const beLabel = row && row.breakeven_american != null ? `Break-even ${cents(be)} (${amerTxt(row.breakeven_american)})` : `Break-even ${cents(be)}`;
+  const same = Math.abs(be - fair) < 0.0005;
+  // Each mark's label sits in a lane of its own above the bar, so two labels cannot meet however close the prices are. The marks keep their true x.
+  const marks = [quote != null ? [quote, C.cyan, qLabel, ""] : null, [fair, C.t1, `No-vig ${pct(fair)}`, ""], same ? null : [be, C.violet, beLabel, 'stroke-dasharray="3 3"']].filter(Boolean);
+  const W = 620, Lm = 14, Rm = 14, y = 22 + 16 * marks.length, H = y + 28;
   const X = c => Lm + (W - Lm - Rm) * (c - lo) / (hi - lo);
   const step = (hi - lo) > 0.12 ? 0.05 : ((hi - lo) > 0.06 ? 0.02 : 0.01);
   let ticks = "";
   for (let c = Math.ceil(lo / step) * step; c <= hi + 1e-9; c += step) ticks += `<line x1="${X(c).toFixed(1)}" y1="${y - 4}" x2="${X(c).toFixed(1)}" y2="${y + 4}" stroke="${C.line2}"/><text class="ax" x="${X(c).toFixed(1)}" y="${y + 18}" text-anchor="middle">${(100 * c).toFixed(0)}%</text>`;
   const band = quote != null ? `<rect x="${Math.min(X(quote), X(fair)).toFixed(1)}" y="${y - 7}" width="${Math.abs(X(quote) - X(fair)).toFixed(1)}" height="14" rx="3" fill="${quote < fair ? "rgba(52,211,153,.28)" : "rgba(251,113,133,.28)"}"/>` : "";
-  const mark = (c, color, label, dy, dash = "") => `<line x1="${X(c).toFixed(1)}" y1="${y - 14}" x2="${X(c).toFixed(1)}" y2="${y + 8}" stroke="${color}" stroke-width="2" ${dash}/><circle cx="${X(c).toFixed(1)}" cy="${y}" r="4.5" fill="${color}" stroke="${C.canvas}" stroke-width="1.5"/><text class="k" x="${X(c).toFixed(1)}" y="${dy}" text-anchor="${X(c) < 90 ? "start" : (X(c) > W - 90 ? "end" : "middle")}">${esc(label)}</text>`;
-  const qLabel = v ? (v.raw_price != null ? `Quote ${cents(quote)} all-in (ask $${Number(v.raw_price).toFixed(2)})` : `Quote ${cents(quote)} (${amer(v.decimal)})`) : "";
-  const beLabel = row && row.breakeven_american != null ? `Break-Even ${cents(be)} (${amerTxt(row.breakeven_american)})` : `Break-Even ${cents(be)}`;
-  const same = Math.abs(be - fair) < 0.0005;
-  const svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Price ruler: quote ${qLabel}, no-vig ${pct(fair)}, break-even ${cents(be)}"><line x1="${Lm}" y1="${y}" x2="${W - Rm}" y2="${y}" stroke="${C.line2}" stroke-width="2"/>${ticks}${band}
-    ${quote != null ? mark(quote, C.cyan, qLabel, 14) : ""}${mark(fair, C.t1, `No-Vig ${pct(fair)}`, same ? 14 : 30)}${same ? "" : mark(be, C.violet, beLabel, 30, 'stroke-dasharray="3 3"')}
-    ${same ? `<text x="${W - Rm}" y="${y + 32}" text-anchor="end">break-even = no-vig price (no fee at this venue)</text>` : ""}</svg>`;
-  return `<div class="ruler">${svg}<div class="lg"><span><i style="background:${C.cyan}"></i>Available Quote</span><span><i style="background:${C.t1}"></i>No-Vig Price (Pinnacle)</span><span><i style="background:${C.violet}"></i>Break-Even After Fees</span><span class="muted">scale: cost per $1 of payout${quote != null ? ` · ${quote < fair ? "green band = edge" : "red band = paying over no-vig"}` : ""}</span></div></div>`;
+  const mark = ([c, color, label, dash], i) => { const x = X(c), ly = 12 + 16 * i, left = x < W / 2;
+    return `<line x1="${x.toFixed(1)}" y1="${y - 14}" x2="${x.toFixed(1)}" y2="${y + 8}" stroke="${color}" stroke-width="2" ${dash}/><circle cx="${x.toFixed(1)}" cy="${y}" r="4.5" fill="${color}" stroke="${C.canvas}" stroke-width="1.5"/><circle class="kd" cx="${x.toFixed(1)}" cy="${ly - 4}" r="3" fill="${color}"/><text class="k" x="${(left ? x + 8 : x - 8).toFixed(1)}" y="${ly}" text-anchor="${left ? "start" : "end"}">${esc(label)}</text>`; };
+  const svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Price ruler: quote ${qLabel}, no-vig ${pct(fair)}, break-even ${cents(be)}"><line x1="${Lm}" y1="${y}" x2="${W - Rm}" y2="${y}" stroke="${C.line2}" stroke-width="2"/>${ticks}${band}${marks.map(mark).join("")}</svg>`;
+  const lg = (color, name, val) => `<span><i style="background:${color}"></i>${name} <b>${esc(val)}</b></span>`;
+  return `<div class="ruler">${svg}<div class="lg">${quote != null ? lg(C.cyan, "Available quote", qLabel.replace(/^Quote /, "")) : `<span class="miss">Price unavailable</span>`}${lg(C.t1, "No-vig price (Pinnacle)", pct(fair))}${lg(C.violet, "Break-even after fees", same ? "same as no-vig, no fee at this venue" : beLabel.replace(/^Break-even /, ""))}</div><p class="muted small">Scale: cost per $1 of payout${quote != null ? `. ${quote < fair ? "Green band: price below no-vig" : "Red band: price above no-vig"}` : ""}.</p></div>`;
 }
 
 /** Venue ladder: every quote for the SAME exact contract, best all-in price first; other lines / settlement rules apart. */

@@ -1724,3 +1724,7 @@ header.top:has(.selchip) .topbtn{min-width:0} .topbtn kbd{white-space:nowrap}   
 .rm{display:grid;gap:var(--s3) var(--s4);grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-top:var(--s2)}
 .rm .k{font-size:var(--fs-12);color:var(--t2)} .rm .v{font-size:var(--fs-13);color:var(--t1);font-variant-numeric:lining-nums tabular-nums;margin:2px 0 6px} .rm .bar{min-width:0}
 .rmeters p{margin:var(--s2) 0 0}
+
+/* Declutter, 22 December 2026. Layout only: every colour here is an existing token. */
+.ruler{container-type:inline-size} .ruler .lg b{font-weight:500;color:var(--t1);font-variant-numeric:lining-nums tabular-nums}
+@container (max-width:26rem){.ruler svg .k,.ruler svg .kd{display:none}}
