@@ -2,6 +2,7 @@
 // Research: every game today -> game page (Overview / Markets / Stats / Lineups / History)
 // -> team stats -> player page. One entity header, one filter toolbar, samples that reconcile.
 // ============================================================================
+import {priced} from "../core.js";
 import {S, esc, act, attr, pct, signed, pts, PP, titleCase, money, amer, fmtAm, fmtPt, mktLabel, when, stamp, stampFull, dshort, ageText, crest, abbr, shortTeam, teamBlock, SPORT_NAMES, FAM, T, api, post, latest, isStale, toast, skeleton, skel, create, errorBox, inLeague, evOf, noScan, leagueEmpty, demoBanner, on, emit, go, hrefTo, bookName, myBooks, sigOf, modal, closeBtn, sigType, prefs, setPref, ELIG_LABEL, stateOf, setFocus, ptsH} from "../core.js";
 import {barChart, seqStrip, zoneSvg} from "../charts.js";
 import {pathSlot, mountPaths} from "../pricepath.js";
@@ -127,7 +128,7 @@ function onBoard(e) {
   const evPct = x => x == null ? "N/A" : ((x >= 0 ? "+" : "") + (100 * x).toFixed(2) + "%");
   const ps = (S.board?.picks || []).filter(p => p.event.id === e.event.id).sort((a, b) => b.ev - a.ev);
   if (!ps.length) return "";
-  return `<div class="onboard" role="group" aria-label="On the board"><span class="k">On the board</span>${ps.map(p => `<a class="ob ${S.focus?.key === p.selection_key ? "sel" : ""}" href="${hrefTo("opportunities", [], {open: p.selection_key})}"><b>${esc(p.side)}${esc(fmtPt(p.market, p.point))}</b><span class="muted">${esc(mktLabel(e.event.sport, p.market))}</span><span class="${p.best_venue ? (p.ev > 0 ? "pos" : "neg") : "muted"}">${p.best_venue ? evPct(p.ev) : "no price"}</span><span class="elig ${esc(stateOf(p))}">${esc(ELIG_LABEL[stateOf(p)] || stateOf(p))}</span></a>`).join("")}</div>`;
+  return `<div class="onboard" role="group" aria-label="On the board"><span class="k">On the board</span>${ps.map(p => `<a class="ob ${S.focus?.key === p.selection_key ? "sel" : ""}" href="${hrefTo("opportunities", [], {open: p.selection_key})}"><b>${esc(p.side)}${esc(fmtPt(p.market, p.point))}</b><span class="muted">${esc(mktLabel(e.event.sport, p.market))}</span><span class="${p.best_venue ? (p.ev > 0 ? "pos" : "neg") : "muted"}">${priced(p) ? evPct(p.ev) : (p.best_venue ? "not priced" : "no price")}</span><span class="elig ${esc(stateOf(p))}">${esc(ELIG_LABEL[stateOf(p)] || stateOf(p))}</span></a>`).join("")}</div>`;
 }
 function gameHeader(e) {
   const sp = e.event.sport; const W = e.windows || {}; const f = e.freshness || {};
