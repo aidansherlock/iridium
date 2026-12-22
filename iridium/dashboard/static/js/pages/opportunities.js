@@ -18,8 +18,8 @@ import {mountLens, selText, playable, actionable, priceRow, copyPriceText} from 
 import {sincePanel, flashChanged} from "../since.js";
 
 const O = {filter: "eligible", sort: "ev", dir: -1, open: null, pendingRefresh: false, q: "", market: "", venue: "", cols: {tier: false, move: false}, views: [], lensW: Number(prefs().lensW) || 46, rendered: false, capRows: false};
-try { const saved = JSON.parse(localStorage.getItem("iridium.opp") || "{}"); Object.assign(O, {cols: saved.cols || O.cols, views: saved.views || []}); } catch (e) {}
-const persist = () => { try { localStorage.setItem("iridium.opp", JSON.stringify({cols: O.cols, views: O.views})); } catch (e) {} };
+try { const saved = JSON.parse(localStorage.getItem("iridium.opp") || "{}"); Object.assign(O, {cols: saved.cols || O.cols, views: saved.views || []}, saved.at || {}); } catch (e) {}
+const persist = () => { try { localStorage.setItem("iridium.opp", JSON.stringify({cols: O.cols, views: O.views, at: {filter: O.filter, sort: O.sort, dir: O.dir, market: O.market, venue: O.venue}})); } catch (e) {} };   // "at": where the reader left the board, so a reload or a trip to Research returns to it. The search box is not kept: a forgotten search hides rows.
 const isMobile = () => window.matchMedia("(max-width: 1023px)").matches;
 
 const freshLine = p => { const c = p.current; if (!c) return ""; const o = c.offer, r = c.reference; const parts = [];
@@ -224,7 +224,7 @@ export function renderOpportunities(root) {
   const list = lensMode ? `<div class="lens-layout" style="--lensw:${O.lensW}%"><div class="lens-list">${table(ps, innerWidth < 2200)}</div><div style="position:relative;min-width:0"><div class="lens-resize" role="separator" aria-orientation="vertical" aria-label="Resize the list" aria-valuenow="${Math.round(O.lensW)}" aria-valuemin="24" aria-valuemax="60" tabindex="0" title="Drag, or use the arrow keys"></div><div class="lens lit focus" id="lens" tabindex="-1" aria-label="Iridium lens"></div></div></div>`
     : table(ps, false) + cards(ps, evs);
   root.innerHTML = slot("opp.top") + (isMobile() ? mobileStrip() + degradedBanner() : demoBanner() + rescanBanner() + portfolioCards() + slot("opp.risk")) + delayNote() + sincePanel() + tourStrip() + capNotice(all) + `<div class="opp-controls">${scopeBar()}${toolbar(all)}</div>` + (evs.length ? list : leagueEmpty());
-  O.rendered = true;
+  O.rendered = true; persist();
   if (lensMode) { const ll = root.querySelector(".lens-list"); if (ll) ll.scrollTop = listScroll; mountLens(document.getElementById("lens"), O.open); }
   flashChanged(root);
   const want = S.route.params.open;
