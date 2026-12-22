@@ -52,11 +52,11 @@ def test_ci_at_30_qualified_closes(tmp_path):
 
 
 def test_paper_clv_tile_copy():
-    """IRI-112 #13: the tile says what it counts ("With A Close", not "Orders Closed", which reads as settled),
+    """IRI-112 #13: the tile says what it counts ("With A Close", not "Orders closed", which reads as settled),
     the unit is not repeated in the label, and the empty state is a sentence, not a row of N/As."""
     from pathlib import Path
     js = (Path(paper.__file__).resolve().parents[1] / "dashboard" / "static" / "js" / "pages" / "performance.js").read_text(encoding="utf-8")
     line = next(l for l in js.splitlines() if 'T("paper_clv"' in l)
-    assert "Orders Closed" not in line and "With A Close" in line
+    assert "Orders closed" not in line and "With A Close" in line
     assert 'T("paper_clv", "Avg. Paper CLV")' in line
-    assert "No Qualified Closes Yet" in line
+    assert "No qualified closes yet" in line
