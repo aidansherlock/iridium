@@ -157,6 +157,9 @@ export const titleCase = s => String(s || "").replace(/\b([a-z])/g, c => c.toUpp
 export const amerNum = dec => dec >= 2 ? Math.round((dec - 1) * 100) : Math.round(-100 / (dec - 1));
 export const amer = dec => (!dec || dec <= 1) ? "N/A" : fmtAm(amerNum(dec));
 export const fmtAm = a => a == null ? "N/A" : (a > 0 ? "+" + a : String(a));
+/** The engine sends 0 for a net EV and an edge it did not work out (a stale quote, an unusable one). When the quote's cost and the
+ *  no-vig price differ, an edge of exactly 0 is that placeholder: the figure is not there, and the reader is told so. */
+export const priced = p => { const v = p.best_venue; return !!v && v.decimal > 1 && !(p.ev === 0 && p.edge === 0 && Math.abs(p.fair_prob - 1 / v.decimal) > 0.0005); };
 export const evPct = x => x == null ? "N/A" : ((x >= 0 ? "+" : "") + (100 * x).toFixed(2) + "%");
 export const stakeTxt = x => x == null ? "N/A" : money(x, x < 10 ? 2 : 0);
 export const isDemo = () => (S.status?.last_mode || S.status?.mode) === "demo";

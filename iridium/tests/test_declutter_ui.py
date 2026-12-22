@@ -51,3 +51,23 @@ def test_a_figure_that_is_only_read_has_no_box():
         assert ring in css
     assert "*{outline:none" not in css and "*:focus{outline:none" not in css
     assert css.count(":focus-visible") >= 15
+
+
+def test_the_pick_panel_leads_with_a_brief_and_keeps_the_calculation_one_action_away():
+    js = (STATIC / "js" / "lens.js").read_text(encoding="utf-8")
+    brief = js.split("export function lensBrief(p) {")[1].split("\n}\n")[0]
+    for label in ("Estimated fair probability", "Cost after fees", "Difference", "Suggested stake", "Supports", "Against", "Stake unavailable.", "Price unavailable.", "Iridium never places orders."):
+        assert label in brief, label
+    # one unit per figure: the difference is in points (pts), the cost in cents, the fair price a probability
+    assert "pts(p.edge)" in brief and "cents(cost)" in brief and "pct(p.fair_prob)" in brief
+    # unknown stays unknown: no fee, no difference and no stake is ever printed as a number it does not have
+    assert "fee not confirmed" in brief and 'known ? `<span' in brief and 'stakeOk ? stakeTxt(p.stake) : miss("Unavailable")' in brief
+    assert '<details class="lcalc"' in js and "<summary>View calculation</summary>" in js
+    assert 'class="lbody in" role="tabpanel"' in js           # the tab body keeps its animation hook
+
+
+def test_a_net_ev_the_engine_did_not_work_out_is_not_shown_as_zero():
+    core = (STATIC / "js" / "core.js").read_text(encoding="utf-8")
+    assert "export const priced = p =>" in core
+    board = (STATIC / "js" / "pages" / "opportunities.js").read_text(encoding="utf-8")
+    assert "p.best_venue ? minus(evPct(p.ev))" not in board and board.count("priced(p) ? minus(evPct(p.ev))") == 3

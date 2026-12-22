@@ -103,7 +103,7 @@ for (const [label, w, h, dsf] of [["100%", 1440, 900, 1], ["200% zoom", 720, 450
   const closed = await page.evaluate(() => ({lens: !!document.getElementById("lens"), exp: document.activeElement.getAttribute("aria-expanded"), cls: document.activeElement.className}));
   check("Enter again on the open row closes the detail, reports collapsed and keeps focus on the button", !closed.lens && closed.exp === "false" && closed.cls === "rowbtn", JSON.stringify(closed));
   // the row itself still works for the mouse and for the older keyboard path (focus on the row, Enter)
-  await page.locator("#page tr[data-key]").first().focus(); await page.keyboard.press("Enter"); await page.waitForSelector("#lens .lsum");
+  await page.locator("#page tr[data-key]").first().focus(); await page.keyboard.press("Enter"); await page.waitForSelector("#lens .lbrief");
   check("the row still opens the detail with Enter and stays focused (the earlier behaviour)", await page.evaluate(() => document.activeElement.matches("tr[data-act='opp.open']")) && await page.locator(".lens-list tr[data-key][aria-selected='true']").count() === 1);
   await page.keyboard.press("Escape"); await page.waitForTimeout(400);
   check("Escape closes the detail", await page.locator("#lens").count() === 0);
