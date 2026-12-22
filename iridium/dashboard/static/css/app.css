@@ -1728,3 +1728,13 @@ header.top:has(.selchip) .topbtn{min-width:0} .topbtn kbd{white-space:nowrap}   
 /* Declutter, 22 December 2026. Layout only: every colour here is an existing token. */
 .ruler{container-type:inline-size} .ruler .lg b{font-weight:500;color:var(--t1);font-variant-numeric:lining-nums tabular-nums}
 @container (max-width:26rem){.ruler svg .k,.ruler svg .kd{display:none}}
+/* Workspace: the page uses the window instead of a 1600px column. One block stops at 120rem so a table row is still read in one look; grids and the board beside its panel take the full width. */
+.content{max-width:none}
+#page>:not(.lens-layout,.grid,.tiles){max-width:120rem}
+.lens-layout{grid-template-columns:minmax(min(35rem,55%),120rem) minmax(24rem,min(calc(100% - var(--lensw,46%)),56rem))}
+@media (min-width:1700px){.tiles{grid-template-columns:repeat(auto-fit,minmax(200px,22rem))}}
+@media (min-width:2200px){.lens-list .tbl.desk tbody th{max-width:none}}
+/* The panel's venue table follows the panel's own width, not the window's: at 1280 the seven fixed columns ran off the page. */
+.lens .lbody{container-type:inline-size} .ltabs{flex-wrap:wrap}
+@container (max-width:44rem){.ladder .lrow,.ladder .lhead{grid-template-columns:minmax(0,1.4fr) 84px 76px 76px 90px} .ladder .c5,.ladder .c7{display:none}}
+@container (max-width:30rem){.ladder .lrow,.ladder .lhead{grid-template-columns:minmax(0,1.4fr) 84px 76px} .ladder .c4,.ladder .c6{display:none} .ladder .nm .mob{display:block;font-size:var(--fs-11);font-weight:500}}

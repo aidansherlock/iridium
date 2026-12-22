@@ -221,7 +221,7 @@ export function renderOpportunities(root) {
   const evs = (S.events || []).filter(e => inLeague(e.event.sport));
   const ps = rows();
   const lensMode = O.open && !isMobile() && all.some(p => p.selection_key === O.open);
-  const list = lensMode ? `<div class="lens-layout" style="--lensw:${O.lensW}%"><div class="lens-list">${table(ps, true)}</div><div style="position:relative;min-width:0"><div class="lens-resize" role="separator" aria-orientation="vertical" aria-label="Resize the list" aria-valuenow="${Math.round(O.lensW)}" aria-valuemin="24" aria-valuemax="60" tabindex="0" title="Drag, or use the arrow keys"></div><div class="lens lit focus" id="lens" tabindex="-1" aria-label="Iridium Lens"></div></div></div>`
+  const list = lensMode ? `<div class="lens-layout" style="--lensw:${O.lensW}%"><div class="lens-list">${table(ps, innerWidth < 2200)}</div><div style="position:relative;min-width:0"><div class="lens-resize" role="separator" aria-orientation="vertical" aria-label="Resize the list" aria-valuenow="${Math.round(O.lensW)}" aria-valuemin="24" aria-valuemax="60" tabindex="0" title="Drag, or use the arrow keys"></div><div class="lens lit focus" id="lens" tabindex="-1" aria-label="Iridium Lens"></div></div></div>`
     : table(ps, false) + cards(ps, evs);
   root.innerHTML = slot("opp.top") + (isMobile() ? mobileStrip() + degradedBanner() : demoBanner() + rescanBanner() + portfolioCards() + slot("opp.risk")) + delayNote() + sincePanel() + tourStrip() + capNotice(all) + `<div class="opp-controls">${scopeBar()}${toolbar(all)}</div>` + (evs.length ? list : leagueEmpty());
   O.rendered = true;

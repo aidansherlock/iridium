@@ -21,3 +21,20 @@ def test_price_ruler_labels_each_have_their_own_lane():
     assert "y + 32" not in lens                                             # no text below the viewBox any more
     css = read("css/app.css")
     assert "@container (max-width:26rem){.ruler svg .k,.ruler svg .kd{display:none}}" in css   # narrow: the legend carries the figures
+
+
+def test_the_workspace_is_not_held_to_a_1600px_column():
+    css = read("css/app.css")
+    last = css.split("/* Declutter, 22 December 2026.")[-1]
+    assert ".content{max-width:none}" in last                                # an ultrawide window was 53% empty
+    assert "#page>:not(.lens-layout,.grid,.tiles){max-width:120rem}" in last   # a row is still read in one look
+    assert "minmax(24rem,min(calc(100% - var(--lensw,46%)),56rem))" in last   # the panel stays a readable width; the drag still sets it
+    # the page never hides sideways overflow to look tidy
+    for rule in ("html{overflow-x:hidden", "body{overflow-x:hidden", ".content{overflow:hidden"):
+        assert rule not in css
+
+
+def test_the_panels_venue_table_follows_the_panel_width():
+    css = read("css/app.css")
+    assert ".lens .lbody{container-type:inline-size}" in css
+    assert "@container (max-width:44rem){.ladder .lrow,.ladder .lhead{" in css and "@container (max-width:30rem){.ladder .lrow,.ladder .lhead{" in css
