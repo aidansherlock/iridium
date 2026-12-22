@@ -275,6 +275,12 @@ def best_for(ov: OutcomeView, settings: Settings, now: Optional[datetime] = None
         return result
     ref = result["freshness"]["reference"]
     best = good[0]
+    # ---- a fallback reference (other sharp books, or the average) is context, never a basis for a stake ----
+    if ov.fair_source != "pinnacle":
+        reasons.append("no_pinnacle_reference")
+        result["best"] = best
+        result["stake_note"] = "Pinnacle has no price on this line, so the reference shown is a fallback and no stake is sized against it."
+        return result
     # ---- a venue contract is comparable only when its tie / push settlement is declared for this line ----
     if best.raw_price is not None and (p_tie > 0 or p_push > 0) and not best.tie_rule:
         reasons.append("settlement_unknown")

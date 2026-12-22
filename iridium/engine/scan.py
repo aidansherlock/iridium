@@ -223,7 +223,8 @@ def analyse_event(event: Event, history: List[Snapshot], profiles, settings: Set
     signals += PinnacleSignalEngine(spec, rel, settings.devig_method).evaluate(history, now)
     signals += market_signals.evaluate(spec, latest, settings.devig_method, now, settings)
     home_prof, away_prof = profiles
-    fair = {m: {side: ov.fair for side, ov in mv.outcomes.items() if ov.fair is not None} for m, mv in views.items()}
+    # Pinnacle's fair only: a model edge and a ledger row's "Pinnacle fair when fired" are never formed against a fallback reference
+    fair = {m: {side: ov.fair for side, ov in mv.outcomes.items() if ov.fair is not None and ov.fair_source == "pinnacle"} for m, mv in views.items()}
     lines: Dict[str, Optional[float]] = {"spread_home": None, "total_line": None}
     if "spreads" in views and event.home in views["spreads"].outcomes:
         lines["spread_home"] = views["spreads"].outcomes[event.home].point

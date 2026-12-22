@@ -32,6 +32,7 @@ const SAY = {
   settlement_basis: () => "This venue settles on a different part of the game",
   settlement_suspect: () => "Several similar venues are far off the reference, which usually means a different rule",
   exposure_unknown: () => "Your open bets could not be read",
+  no_pinnacle_reference: () => "Pinnacle has no price on this line",
   settlement_unknown: () => "How this venue settles a tie is not published",
   market_suspended: () => "The book has paused this market",
   below_minimum: () => "The stake would be under the minimum bet",
