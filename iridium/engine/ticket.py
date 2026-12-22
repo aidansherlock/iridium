@@ -65,12 +65,29 @@ def balance(store: Any, settings: Settings, environment: str) -> Dict[str, Any]:
     restated, and on the sample desk). The one figure a screen shows as the current balance; a restated bankroll already holds
     the results before it, so they are not added a second time."""
     from ..journal import Journal
-    stated = float(Journal(store).settings().get("bankroll") or settings.bankroll or 0)
+    user = Journal(store).settings()
+    if environment != "demo" and not (user.get("setup_done") or os.getenv("BANKROLL")):
+        return {"amount": None, "stated": None, "settled_since": 0.0, "restated": False}      # never stated: unknown, not the default figure
+    stated = float(settings.bankroll if environment == "demo" or not user.get("setup_done") else user["bankroll"])
     since = None if environment == "demo" else store.meta_get("bankroll_set_at")
-    at = lambda v: (lambda t: t if t.tzinfo else t.replace(tzinfo=timezone.utc))(datetime.fromisoformat(str(v).replace("Z", "+00:00")))
-    rows = store.query("SELECT profit, settled_at FROM journal WHERE environment=? AND profit IS NOT NULL AND settled_at IS NOT NULL AND COALESCE(entry_kind,'bet')='bet'", (environment,))
-    moved = sum(float(r["profit"]) for r in rows if not since or at(r["settled_at"]) >= at(since))
+    moved = _moved(store, environment, since, None)
     return {"amount": round(stated + moved, 2), "stated": stated, "settled_since": round(moved, 2), "restated": bool(since)}
+
+
+def _moved(store: Any, environment: str, since: Optional[str], before: Optional[datetime]) -> float:
+    """What settled bets added to the bankroll from `since` (when it was stated; None = from the start) up to `before`: the amount
+    of every bet first settled in that window, plus any later correction to a bet settled earlier (a row keeps its first
+    settle time, so the correction is found in the audit log by its own date)."""
+    at = lambda v: (lambda t: t if t.tzinfo else t.replace(tzinfo=timezone.utc))(datetime.fromisoformat(str(v).replace("Z", "+00:00")))
+    inside = lambda v: (not since or at(v) >= at(since)) and (before is None or at(v) < before)
+    rows = store.query("SELECT profit, settled_at FROM journal WHERE environment=? AND profit IS NOT NULL AND settled_at IS NOT NULL AND COALESCE(entry_kind,'bet')='bet'", (environment,))
+    moved = sum(float(r["profit"]) for r in rows if inside(r["settled_at"]))
+    if since:
+        fixes = store.query("SELECT c.at, c.old_value, c.new_value, j.settled_at FROM journal_corrections c JOIN journal j ON j.id=c.journal_id "
+                            "WHERE c.field='profit' AND j.environment=? AND j.settled_at IS NOT NULL AND COALESCE(j.entry_kind,'bet')='bet'", (environment,))
+        num = lambda v: float(v) if v not in (None, "", "None") else 0.0
+        moved += sum(num(f["new_value"]) - num(f["old_value"]) for f in fixes if at(f["settled_at"]) < at(since) and inside(f["at"]))
+    return moved
 
 
 def day_bankroll(store: Any, settings: Settings, environment: str, now: Optional[datetime] = None) -> Dict[str, Any]:
@@ -85,11 +102,7 @@ def day_bankroll(store: Any, settings: Settings, environment: str, now: Optional
     user = Journal(store).settings()
     stated = float(user["bankroll"] if user.get("setup_done") else settings.bankroll)
     since = store.meta_get("bankroll_set_at")
-    moved = 0.0
-    if since:
-        rows = store.query("SELECT profit, settled_at FROM journal WHERE environment=? AND profit IS NOT NULL AND settled_at IS NOT NULL AND COALESCE(entry_kind,'bet')='bet'", (environment,))
-        at = lambda v: (lambda t: t if t.tzinfo else t.replace(tzinfo=timezone.utc))(datetime.fromisoformat(str(v).replace("Z", "+00:00")))
-        moved = sum(float(r["profit"]) for r in rows if at(since) <= at(r["settled_at"]) < _day_start(now))
+    moved = _moved(store, environment, since, _day_start(now)) if since else 0.0
     total = round(stated + moved, 2)
     return {"amount": total if total > 0 else None, "source": "stated", "stated": stated, "settled_since": round(moved, 2)}
 

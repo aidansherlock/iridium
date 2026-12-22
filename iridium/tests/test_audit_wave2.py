@@ -87,6 +87,31 @@ def test_the_balance_counts_only_bets_settled_since_the_bankroll_was_stated(j):
     assert ticket.balance(j.store, s, "live") == {"amount": 1150.0, "stated": 1100.0, "settled_since": 50.0, "restated": True}
 
 
+def test_a_correction_made_after_the_bankroll_was_restated_still_moves_it(j):
+    from iridium.config import Settings
+    from iridium.engine import ticket
+    s = Settings(odds_api_key="")
+    j.save_settings({"setup_done": True, "bankroll": 1000})
+    rid = bet(j, odds_decimal=1.91)
+    j.settle(rid, "LOSS")                                     # -100
+    j.save_settings({"bankroll": 900})                        # restated to what the account shows
+    j.settle(rid, "WIN", by="result_feed")                    # the grade is corrected: +91 instead of -100, a swing of 191
+    assert ticket.balance(j.store, s, "live")["amount"] == 1091.0          # 900 + 191; the row keeps its first settle time, the correction is dated now
+
+
+def test_no_bankroll_stated_is_no_balance_not_the_default(j, monkeypatch):
+    from iridium.config import Settings
+    from iridium.engine import ticket
+    monkeypatch.delenv("BANKROLL", raising=False)
+    assert ticket.balance(j.store, Settings(odds_api_key=""), "live")["amount"] is None
+
+
+def test_the_export_holds_every_row_and_a_bet_logged_without_a_date_gets_the_local_day(j):
+    from datetime import date
+    assert j.get(bet(j))["placed_on"] == date.today().isoformat()
+    assert len(j.cohort(environment="live", all_rows=True)["entries"]) == 1 and "all_rows" not in j.cohort(environment="live")
+
+
 # ------------------------------------------------------------------ P1-4: a calendar day is the reader's own day
 def test_the_last_day_of_the_month_is_the_same_day_in_every_timezone():
     import re, shutil, subprocess
@@ -109,7 +134,9 @@ def test_a_failed_reload_clears_the_old_data_and_a_failed_clv_read_says_so():
     pages = Path(__file__).resolve().parents[1] / "dashboard" / "static" / "js" / "pages"
     for f, v in (("journal.js", "J"), ("performance.js", "P"), ("record.js", "R"), ("home.js", "H")):
         src = (pages / f).read_text(encoding="utf-8")
-        assert f"catch (e) {{ if (!isStale(e)) {{ {v}.error = e.message; {v}.data = null; }} }}" in src, f      # the page then shows its error box
+        # another request than the one on screen failed: its old answer goes. The same request failing (a background refresh) keeps the page.
+        assert f"catch (e) {{ if (!isStale(e)) {{ {v}.error = e.message; if ({v}.data?._url !== url) {v}.data = null; }} }}" in src, f
+        assert f"{v}.data._url = url" in src, f
     src = (pages / "journal.js").read_text(encoding="utf-8")
     assert ".catch(() => {})" not in src.split("function bankrollLine()")[1].split("function curveCard")[0]       # a failed read is not "no close yet"
     assert "Could not be read" in src and "env !== statusEnv" in src                                             # and one environment per line of figures

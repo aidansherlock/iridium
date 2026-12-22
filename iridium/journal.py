@@ -213,7 +213,7 @@ class Journal:
         if stake > MAX_STAKE:
             raise ValidationError(f"stake must be under {MAX_STAKE:,.0f}")
         units = units if units is not None else (stake / unit if unit else 0.0)
-        placed = str(entry.get("placed_on") or utcnow().date().isoformat())
+        placed = str(entry.get("placed_on") or date.today().isoformat())      # the user's own day, as the bet form sends it (not the UTC day)
         try:
             date.fromisoformat(placed)
         except ValueError:
@@ -419,14 +419,14 @@ class Journal:
         return rows
 
     def cohort(self, sport: Optional[str] = None, environment: Optional[str] = None, since: Optional[str] = None, until: Optional[str] = None,
-               market: Optional[str] = None, year: Optional[int] = None, month: Optional[int] = None, basis: str = "placed") -> Dict[str, Any]:
+               market: Optional[str] = None, year: Optional[int] = None, month: Optional[int] = None, basis: str = "placed", all_rows: bool = False) -> Dict[str, Any]:
         basis = basis if basis in self.BASES else "placed"
         rows = self.entries(limit=None, sport=sport, environment=environment, since=since, until=until, market=market, basis=basis)
         today = date.today()
         y, m = (year or today.year), (month or today.month)
         return {
             "filters": {"sport": sport, "environment": environment, "since": since, "until": until, "market": market, "basis": basis},
-            "settings": self.settings(), "entries": rows[:self.TABLE_ROWS], "entries_shown": min(len(rows), self.TABLE_ROWS), "summary": self.summary(rows, basis).to_dict(), "daily": self.daily(rows, basis),
+            "settings": self.settings(), "entries": rows if all_rows else rows[:self.TABLE_ROWS], "entries_shown": len(rows) if all_rows else min(len(rows), self.TABLE_ROWS), "summary": self.summary(rows, basis).to_dict(), "daily": self.daily(rows, basis),
             "curve": self.curve(rows, basis), "breakdown": self.breakdown(rows), "month": self.month(y, m, rows, basis),
             "corrections": self.corrections(limit=50), "n": len(rows),
         }

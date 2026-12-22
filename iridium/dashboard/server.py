@@ -749,8 +749,8 @@ def register_routes(app: App) -> None:
         return out
 
     # ---------------------------------------------------------------- journal (one cohort function for everything)
-    def cohort(q: Dict[str, Any]) -> Dict[str, Any]:
-        return journal.cohort(sport=q.get("sport") or None, environment=(q.get("environment") or app.environment(q)), since=q.get("since") or None,
+    def cohort(q: Dict[str, Any], all_rows: bool = False) -> Dict[str, Any]:
+        return journal.cohort(all_rows=all_rows, sport=q.get("sport") or None, environment=(q.get("environment") or app.environment(q)), since=q.get("since") or None,
                               until=q.get("until") or None, market=q.get("market") or None, year=qint(q, "year"), month=qint(q, "month"), basis=q.get("basis") or "placed")
 
     @app.route("GET", "/api/journal")
@@ -759,7 +759,7 @@ def register_routes(app: App) -> None:
 
     @app.route("GET", "/api/journal/export.csv")
     def export_journal(params, q, body):
-        c = cohort(q)
+        c = cohort(q, all_rows=True)                                # the file holds every row of the cohort, as its totals do
         return Response(raw=journal.export_csv(c["entries"]).encode("utf-8"), content_type="text/csv; charset=utf-8",
                         headers={"Content-Disposition": "attachment; filename=iridium-journal.csv"})
 
