@@ -31,7 +31,7 @@ addSlot("settings.scan", () => { loadBudget(); return `<div><span>Player props</
 // ------------------------------------------------------------------ 8. the prop feed in Data Health
 // Books and markets present per league, what disappeared or opened, how old book clocks were when captured (p50 / p90),
 // rows the parser dropped by reason, player names waiting for a link, and credits estimated against actual.
-const secs = x => x == null ? "N/A" : (x < 90 ? `${Math.round(x)} s` : `${(x / 60).toFixed(1)} min`);
+const secs = x => x == null ? "Unavailable" : (x < 90 ? `${Math.round(x)} s` : `${(x / 60).toFixed(1)} min`);
 addSlot("settings.health", h => {
   const p = h.props; if (!p) return "";
   const st = p.staleness || {}, cr = p.credits || {};
@@ -48,9 +48,9 @@ document.addEventListener("toggle", e => { const d = e.target; if (d && d.matche
 let cssLoaded = false;
 function css() { if (cssLoaded) return; cssLoaded = true; const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "/static/css/props.css"; document.head.append(l); }
 const hms = iso => iso ? new Date(iso).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit", second: "2-digit"}) : "";
-const am = a => a == null ? "N/A" : (a > 0 ? "+" + a : String(a));
-const pc = (x, d = 1) => x == null ? "N/A" : (100 * x).toFixed(d) + "%";
-const cents = x => x == null ? "N/A" : (100 * x).toFixed(1) + "¢";
+const am = a => a == null ? "Unavailable" : (a > 0 ? "+" + a : String(a));
+const pc = (x, d = 1) => x == null ? "Unavailable" : (100 * x).toFixed(d) + "%";
+const cents = x => x == null ? "Unavailable" : (100 * x).toFixed(1) + "¢";
 /** A hit rate is never a bare percentage: "33% (4/12)". */
 export const hitRate = c => !c || !c.n ? `<span class="muted" data-hit="none">no games</span>` : `<span data-hit>${Math.round(100 * c.k / c.n)}% (${c.k}/${c.n})</span>`;
 const STATUS_WORD = {fresh: "fresh", stale: "stale", expired: "expired", unknown: "unverified · no book time", unverified: "unverified", suspended: "suspended"};
@@ -87,7 +87,7 @@ function ouRow(b, r) {
     <td data-side="under" data-label="Under">${price(k.under) || `<span class="muted small">${esc(k.under_note || "Under not offered at " + k.name)}</span>`}</td></tr>`).join("");
   const best = r.best_over || r.best_under ? `<span class="small">Best fresh price: ${r.best_over ? `Over ${am(r.best_over.american)} ${esc(r.best_over.name)}` : "no fresh Over"} · ${r.best_under ? `Under ${am(r.best_under.american)} ${esc(r.best_under.name)}` : "no fresh Under"}</span>`
     : `<span class="muted small">${esc(r.line_note || "No fresh price at this line, so no Best price is marked.")}</span>`;
-  return `<div class="pbrow" data-kind="ou"><div class="pbh"><b>${esc(r.player)}</b> <span class="muted">${esc(r.stat_label)} · line ${r.line ?? "N/A"}${r.line_current ? "" : " (most-quoted line; no current line)"}</span>${historyBtn(b.event_id, r)}</div>
+  return `<div class="pbrow" data-kind="ou"><div class="pbh"><b>${esc(r.player)}</b> <span class="muted">${esc(r.stat_label)} · line ${r.line ?? "Unavailable"}${r.line_current ? "" : " (most-quoted line; no current line)"}</span>${historyBtn(b.event_id, r)}</div>
     ${hitLine(r)}<div class="tblwrap" tabindex="0" role="group" aria-label="Table"><table class="tbl compact pbt"><thead><tr><th>Book</th><th>Over</th><th>Under</th></tr></thead><tbody>${rows}</tbody></table></div>
     ${best}${fairLine(r, "Over", "Under", b.pricing)}${r.alts.length ? `<div class="muted small">Other lines quoted: ${r.alts.map(a => `${a.line} (${a.books} book${a.books === 1 ? "" : "s"})`).join(", ")}</div>` : ""}${histSlot(r)}</div>`;
 }
@@ -112,7 +112,7 @@ function gradesHtml(b) {
   return `<div class="tblwrap" tabindex="0" role="group" aria-label="Table"><table class="tbl compact pbt"><thead><tr><th>Player</th><th>Proposition</th><th>Venue</th><th>Result</th><th>Value</th><th>Rule</th><th>Note</th></tr></thead><tbody>
     ${b.grades.map(g => `<tr data-grade="${esc(g.grade)}"><td>${esc(g.player)}</td><td>${esc(g.stat)} ${esc(g.op)} ${g.k}</td><td>${esc(g.venue)}${g.contract_id ? ` <span class="muted small">${esc(g.contract_id)}</span>` : ""}</td>
       <td><span class="chip ${GRADE_CLS[g.grade] || ""}">${esc(g.grade === "fair_price" ? "fair price" : g.grade)}</span></td>
-      <td>${g.graded_value == null ? "N/A" : esc(g.graded_value)}${g.source ? ` <span class="muted small">${esc(g.source)} v${esc(g.value_version ?? "?")}${g.versions > 1 ? ` of ${g.versions}` : ""}</span>` : ""}</td>
+      <td>${g.graded_value == null ? "Unavailable" : esc(g.graded_value)}${g.source ? ` <span class="muted small">${esc(g.source)} v${esc(g.value_version ?? "?")}${g.versions > 1 ? ` of ${g.versions}` : ""}</span>` : ""}</td>
       <td>${ruleChip({rule_id: g.rule_id, rule_known: !/sportsbook|exchange|:any$/.test(g.rule_id || "")})}</td><td class="small">${esc(g.note || "")}</td></tr>`).join("")}</tbody></table></div>`;
 }
 function betsHtml(b) {

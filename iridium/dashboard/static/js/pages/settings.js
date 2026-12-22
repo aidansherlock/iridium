@@ -27,7 +27,7 @@ export function renderSettings(root) {
   const st = S.status || {};
   const errs = (S.scanErrors || []).length ? `<div class="warnbox" style="margin-top:12px"><b>Warnings from the last scan</b>${S.scanErrors.slice(0, 12).map(e => `<div class="small">· ${esc(e)}</div>`).join("")}</div>` : "";
   const credits = st.credits_remaining == null || st.credits_remaining === "" ? "Not reported" : esc(String(st.credits_remaining));
-  const kellyTxt = st.kelly_fraction != null ? `${Number(st.kelly_fraction) % 1 === 0 ? st.kelly_fraction : Number(Number(st.kelly_fraction).toFixed(3))}×` : "N/A";
+  const kellyTxt = st.kelly_fraction != null ? `${Number(st.kelly_fraction) % 1 === 0 ? st.kelly_fraction : Number(Number(st.kelly_fraction).toFixed(3))}×` : "Unavailable";
   const repriceNote = settingsChanged() ? `<span class="chip warn">Applies next scan</span>` : "";
   const mine = new Set(u.my_books || []); const preset = presetOf(mine) || "custom";
   const dir = (S.books?.directory || []).filter(b => !RETIRED.includes(b.key) || mine.has(b.key));

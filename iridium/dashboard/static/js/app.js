@@ -12,9 +12,9 @@ function quietUnavailable() {
   let queued = false;
   const mark = () => { queued = false;
     for (const root of roots) {
-      root.querySelectorAll(".na").forEach(el => { if (el.textContent.trim() !== "N/A") el.classList.remove("na"); });
+      root.querySelectorAll(".na").forEach(el => { if (el.textContent.trim() !== "Unavailable") el.classList.remove("na"); });
       const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
-      while ((n = w.nextNode())) if (n.nodeValue.length < 8 && n.nodeValue.trim() === "N/A" && n.parentElement.childNodes.length === 1) n.parentElement.classList.add("na");
+      while ((n = w.nextNode())) if (n.nodeValue.length < 16 && n.nodeValue.trim() === "Unavailable" && n.parentElement.childNodes.length === 1) n.parentElement.classList.add("na");
     } };
   const queue = () => { if (!queued) { queued = true; requestAnimationFrame(mark); } };
   roots.forEach(r => new MutationObserver(queue).observe(r, {childList: true, subtree: true, characterData: true}));

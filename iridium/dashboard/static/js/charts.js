@@ -90,7 +90,7 @@ function showTip(oc, i) {
   const px = c.P[i][0] / c.W; const rect = oc.getBoundingClientRect();
   // four figures, one per line: the Pinnacle price, what it implies, the no-vig probability, and the soft books' consensus
   const row = (k, v) => `<div><span>${k}</span><b>${v}</b></div>`;
-  tip.innerHTML = row("Pinnacle", c.view === "line" ? esc(String(x.pt)) : fmtAm(amerNum(x.pin))) + row("Implied", pct(1 / x.pin)) + row("Fair", pct(x.p)) + row("Soft", x.s != null ? pct(x.s) : "N/A");
+  tip.innerHTML = row("Pinnacle", c.view === "line" ? esc(String(x.pt)) : fmtAm(amerNum(x.pin))) + row("Implied", pct(1 / x.pin)) + row("Fair", pct(x.p)) + row("Soft", x.s != null ? pct(x.s) : "Unavailable");
   tip.classList.add("on");
   const left = Math.min(Math.max(8, px * rect.width - 62), rect.width - 132);
   tip.style.left = left + "px"; tip.style.top = "6px";
@@ -148,7 +148,7 @@ export function scrubTo(id, i, el) {
   const d = decs[0]; const jr = (c.events || []).filter(e => e.kind === "jr" && e.t <= x.t + 1000).length;
   const after = (c.events || []).filter(e => e.kind === "dec" && e.t > x.t + 1000).length;
   box.querySelector(".ro").innerHTML = `<div><b>Captured</b><span>${esc(stamp(new Date(x.t).toISOString()))}</span></div><div><b>Pinnacle updated</b><span>${x.src ? esc(stamp(new Date(x.src).toISOString())) : "not reported"}</span></div>
-    <div><b>Pinnacle price</b><span>${x.pin ? fmtAm(amerNum(x.pin)) + " (" + pct(1 / x.pin) + ")" : "N/A"}</span></div><div><b>No-Vig</b><span>${pct(x.p)}</span></div><div><b>Soft consensus</b><span>${x.s != null ? pct(x.s) : "not stored"}</span></div>
+    <div><b>Pinnacle price</b><span>${x.pin ? fmtAm(amerNum(x.pin)) + " (" + pct(1 / x.pin) + ")" : "Unavailable"}</span></div><div><b>No-Vig</b><span>${pct(x.p)}</span></div><div><b>Soft consensus</b><span>${x.s != null ? pct(x.s) : "not stored"}</span></div>
     ${x.pt != null ? `<div><b>Line</b><span>${esc(String(x.pt))}</span></div>` : ""}<div><b>Best book then</b><span>${x.best ? fmtAm(amerNum(x.best)) + " · " + esc(x.bestBook || "") : "not stored"}</span></div>
     <div><b>Recorded eligibility</b><span>${d ? `${esc(ELIG_LABEL[d.data.eligibility] || d.data.eligibility)} · ${esc(stamp(new Date(d.t).toISOString()))}${d.data.stake ? " · stake $" + d.data.stake : ""}` : "no decision saved at or before this observation"}</span></div>
     ${jr ? `<div><b>Journal</b><span>${jr} entr${jr === 1 ? "y" : "ies"} by then</span></div>` : ""}${after && !latest ? `<div><b>Later</b><span>${after} decision${after === 1 ? "" : "s"} after this point (not shown)</span></div>` : ""}
@@ -213,7 +213,7 @@ export const seqStrip = (seq, good) => `<div class="seqstrip" aria-hidden="true"
 export function heatColor(h) { if (h == null) return "#1a1f2b"; const stops = [[0, [63, 75, 216]], [0.5, [109, 74, 156]], [1, [184, 57, 45]]]; let a = stops[0], b = stops[stops.length - 1]; for (let i = 0; i < stops.length - 1; i++) { if (h >= stops[i][0] && h <= stops[i + 1][0]) { a = stops[i]; b = stops[i + 1]; break; } } const t = (h - a[0]) / ((b[0] - a[0]) || 1); const c = a[1].map((v, i) => Math.round(v + (b[1][i] - v) * t)); return `rgb(${c[0]},${c[1]},${c[2]})`; }
 export function zoneSvg(cells, isBatter, stand) {
   const W = 380, H = 290, x0 = stand === "R" ? 118 : 12, y0 = 20, Sz = 250, inset = 52, cs = (Sz - 2 * inset) / 3;
-  const val = c => isBatter ? (c.avg != null ? c.avg.toFixed(3).replace(/^0/, "") : "N/A") : ((100 * c.pct).toFixed(1) + "%");
+  const val = c => isBatter ? (c.avg != null ? c.avg.toFixed(3).replace(/^0/, "") : "Unavailable") : ((100 * c.pct).toFixed(1) + "%");
   const rect = (x, y, w, h, c, big, anchor, tx, ty) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${heatColor(c.heat)}" stroke="${C.canvas}" stroke-width="${big ? 2 : 1.5}" rx="${big ? 6 : 2}"><title>${esc(c.label || "")}</title></rect><text x="${tx}" y="${ty}" text-anchor="${anchor}" class="v ${big ? "ov" : ""}">${val(c)}</text><text x="${tx}" y="${ty + 15}" text-anchor="${anchor}" class="c ${big ? "oc" : ""}">${esc(c.label || "")}</text>`;
   const q = Sz / 2;
   let g = "";

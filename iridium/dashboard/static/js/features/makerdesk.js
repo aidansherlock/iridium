@@ -17,9 +17,9 @@ export async function loadGuards() {
   try { G.data = await api("/api/maker-guards"); G.error = null; } catch (e) { G.error = e.message; }
   G.loading = false;
 }
-const cents = n => n == null ? "N/A" : `${n}¢`;
-const evp = x => x == null ? "N/A" : minus((x >= 0 ? "+" : "") + (100 * x).toFixed(2) + "%");
-const trig = (prob, american) => prob == null ? "N/A" : `${pct(prob)} / ${minus(fmtAm(american))}`;
+const cents = n => n == null ? "Unavailable" : `${n}¢`;
+const evp = x => x == null ? "Unavailable" : minus((x >= 0 ? "+" : "") + (100 * x).toFixed(2) + "%");
+const trig = (prob, american) => prob == null ? "Unavailable" : `${pct(prob)} / ${minus(fmtAm(american))}`;
 const WHY = {missing_inputs: "no reference probability for this side", no_pinnacle_reference: "the reference here is not Pinnacle's, so no trigger can be tied to it",
   reference_stale: "the Pinnacle reference is stale; scan again", reference_expired: "the Pinnacle reference has expired; scan again",
   reference_clock_unknown: "the reference feed gave no update time", settlement_unknown: "this line can tie or push and the contract's tie rule is not declared"};
@@ -122,8 +122,8 @@ function receiptHtml(p) {
       + row("Cancel trigger", (cancel(z, "M&nbsp;=&nbsp;0") + cancel(t, "M&nbsp;=&nbsp;1") || `<span class="miss">unavailable</span>`) + `<small>Cancel ${Math.round(u.maker_pre_tipoff_cancel_min ?? 10)} min before start · at the trigger the resting bid is worth 0% after its fee${mp.tie_rule ? ` · tie rule: ${esc(mp.tie_rule)}` : ""}</small>`);
     if (mp.inventory_lean_pts != null) {
       const leanC = x => x.target_maker_bid_cents != null && x.skewed_maker_bid_cents != null ? x.target_maker_bid_cents - x.skewed_maker_bid_cents : 0;
-      const rest = (x, label) => `<span class="mk-l">${x.skewed_maker_bid_cents == null ? `<span class="miss">N/A</span>` : `<span class="numeric">${cents(x.skewed_maker_bid_cents)}</span>`} <small>${label}${leanC(x) > 0 ? ` · (${minus("-" + leanC(x))}¢ inventory lean)` : ""}</small></span>`;
-      const ask = (x, label) => `<span class="mk-l">${x.unwind_maker_ask_cents == null ? `<span class="miss">N/A</span>` : `<span class="numeric">${cents(x.unwind_maker_ask_cents)}</span>`} <small>${label}</small></span>`;
+      const rest = (x, label) => `<span class="mk-l">${x.skewed_maker_bid_cents == null ? `<span class="miss">Unavailable</span>` : `<span class="numeric">${cents(x.skewed_maker_bid_cents)}</span>`} <small>${label}${leanC(x) > 0 ? ` · (${minus("-" + leanC(x))}¢ inventory lean)` : ""}</small></span>`;
+      const ask = (x, label) => `<span class="mk-l">${x.unwind_maker_ask_cents == null ? `<span class="miss">Unavailable</span>` : `<span class="numeric">${cents(x.unwind_maker_ask_cents)}</span>`} <small>${label}</small></span>`;
       const util = mp.inventory_utilization || 0, state = util <= 0 ? "FLAT" : mp.reducing_risk ? "REDUCING RISK" : "WITHIN LIMITS";
       rows += row("Target resting bid", rest(z, "M&nbsp;=&nbsp;0") + rest(t, "M&nbsp;=&nbsp;1") + `<small>Ref: ${cons ? `CONSENSUS (${mp.reference_books} books)` : "PINNACLE"} · the target bid, leaned down as your pending bets on this game fill its cap</small>`)
         + row("Unwind resting ask", ask(z, "M&nbsp;=&nbsp;0") + ask(t, "M&nbsp;=&nbsp;1") + `<small>the lowest resting ask that works a held YES share flat at fair value or better after the maker fee · a resting order may not fill</small>`)

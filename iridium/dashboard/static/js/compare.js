@@ -96,7 +96,7 @@ async function comparePlayers(kind) {
     ...["L5", "L10", "L20", "season"].map(k => row(`Average · ${k}`, vals(r => win(r, k)?.avg, true, v => Number(v).toFixed(1)), "same window for every column")),
     ...["L5", "L10", "season"].map(k => row(`Over rate · ${k}`, reps.map(r => { const w = win(r, k); return w && w.pct != null ? `<span data-hit>${Math.round(100 * w.pct)}% (${w.hits}/${w.n - w.pushes})</span>` : MISS; }), "vs each player's own line; shown with its count")),
     row("Median · L10", vals(r => win(r, "L10")?.median, true, v => Number(v).toFixed(1))),
-    row("Home / Away over rate", reps.map(r => r.player?.splits ? `${r.player.splits.home?.pct != null ? `<span data-hit>${Math.round(100 * r.player.splits.home.pct)}% (${r.player.splits.home.hits}/${r.player.splits.home.n - r.player.splits.home.pushes})</span>` : "N/A"} / ${r.player.splits.away?.pct != null ? `<span data-hit>${Math.round(100 * r.player.splits.away.pct)}% (${r.player.splits.away.hits}/${r.player.splits.away.n - r.player.splits.away.pushes})</span>` : "N/A"}` : MISS)),
+    row("Home / Away over rate", reps.map(r => r.player?.splits ? `${r.player.splits.home?.pct != null ? `<span data-hit>${Math.round(100 * r.player.splits.home.pct)}% (${r.player.splits.home.hits}/${r.player.splits.home.n - r.player.splits.home.pushes})</span>` : "Unavailable"} / ${r.player.splits.away?.pct != null ? `<span data-hit>${Math.round(100 * r.player.splits.away.pct)}% (${r.player.splits.away.hits}/${r.player.splits.away.n - r.player.splits.away.pushes})</span>` : "Unavailable"}` : MISS)),
     row("Games logged", reps.map(r => r.player ? String(r.player.windows?.find(w => w.key === "season")?.n ?? r.player.bars?.length ?? 0) : MISS)),
   ];
   return grid(cols, rows.join("")) + `<p class="muted small" style="margin-top:10px">Rates are against each player's own line${statKey ? ` (${esc(statKey)})` : ""}.</p>`;
@@ -125,7 +125,7 @@ function comparePitchers(reps, cols) {
     row("Home ERA", vals(s => s.splits?.home?.era, false, v => Number(v).toFixed(2)), st.map(s => s?.splits?.home ? `${s.splits.home.starts} starts` : "").join(" · ")),
     row("Away ERA", vals(s => s.splits?.away?.era, false, v => Number(v).toFixed(2))),
     row("Avg. Pitches · L10", vals(s => s.avg_pitches, true, v => Math.round(v))),
-    row("Rest pattern", st.map(s => s ? `${s.typical_rest_days ? "every " + s.typical_rest_days + " d" : "N/A"}<span class="sub">now on ${s.rest_now} days</span>` : MISS)),
+    row("Rest pattern", st.map(s => s ? `${s.typical_rest_days ? "every " + s.typical_rest_days + " d" : "Unavailable"}<span class="sub">now on ${s.rest_now} days</span>` : MISS)),
     row("Strikeouts, Last 10 starts", st.map(s => s ? spark(s) : MISS), "shared scale"),
     row("Prior starts vs this opponent", reps.map((r, i) => st[i] ? matchups(st[i], r) : MISS), "verified from game logs; final scores where the team log has them"),
     row("Pitch mix", st.map(() => `<span class="miss">not available from the current data source (needs Statcast pitch-level data)</span>`)),

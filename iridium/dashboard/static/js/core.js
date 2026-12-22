@@ -144,13 +144,13 @@ export const attr = v => esc(JSON.stringify(v));
 // Precision never hides a meaningful value: a nonzero number that would round to zero at the usual precision gets the
 // decimals it needs (up to two more), so +0.04% is never shown as +0.0% and $0.40 is never shown as $0.
 const prec = (v, d, max = d + 2) => { let k = d; while (v !== 0 && Math.abs(v) < 0.5 * Math.pow(10, -k) && k < max) k++; return k; };
-export const pct = (x, d = 1) => x == null ? "N/A" : (100 * x).toFixed(prec(100 * x, d)) + "%";
-export const signed = (x, d = 1) => x == null ? "N/A" : ((x >= 0 ? "+" : "") + (100 * x).toFixed(prec(100 * x, d)) + "%");
-export const pts = (x, d = 2) => x == null ? "N/A" : ((x >= 0 ? "+" : "") + (100 * x).toFixed(prec(100 * x, d, 3)) + " pp");
+export const pct = (x, d = 1) => x == null ? "Unavailable" : (100 * x).toFixed(prec(100 * x, d)) + "%";
+export const signed = (x, d = 1) => x == null ? "Unavailable" : ((x >= 0 ? "+" : "") + (100 * x).toFixed(prec(100 * x, d)) + "%");
+export const pts = (x, d = 2) => x == null ? "Unavailable" : ((x >= 0 ? "+" : "") + (100 * x).toFixed(prec(100 * x, d, 3)) + " pp");
 /** pts() for templates: the unit is wrapped so the interface's Title Case leaves it as "pp". */
 export const ptsH = (x, d = 2) => pts(x, d).replace(/ pp$/, ' <span class="u">pp</span>');
 export const PP = '<span class="u">pp</span>';
-export const money = (x, d = 0) => { if (x == null) return "N/A"; const k = prec(x, d) > d ? 2 : d; return (x < 0 ? "-$" : "$") + Math.abs(x).toLocaleString(undefined, {minimumFractionDigits: k, maximumFractionDigits: k}); };
+export const money = (x, d = 0) => { if (x == null) return "Unavailable"; const k = prec(x, d) > d ? 2 : d; return (x < 0 ? "-$" : "$") + Math.abs(x).toLocaleString(undefined, {minimumFractionDigits: k, maximumFractionDigits: k}); };
 /** "just now", "5 min ago", "age unknown": one phrasing everywhere. */
 export const ago = min => min == null ? "age unknown" : (min < 0 ? "clock error" : min < 1 ? "just now" : ageText(min) + " ago");
 /** Sentence case for a value the server sends in lower case: the first letter only. (The name is older than the rule.) A venue's
@@ -159,21 +159,21 @@ export const ago = min => min == null ? "age unknown" : (min < 0 ? "clock error"
 export const sentence = s => String(s || "").replace(/(?<=[\s-])[A-Z](?=[a-z])/g, c => c.toLowerCase());
 export const titleCase = s => String(s || "").replace(/^[a-z]/, c => c.toUpperCase());
 export const amerNum = dec => dec >= 2 ? Math.round((dec - 1) * 100) : Math.round(-100 / (dec - 1));
-export const amer = dec => (!dec || dec <= 1) ? "N/A" : fmtAm(amerNum(dec));
-export const fmtAm = a => a == null ? "N/A" : (a > 0 ? "+" + a : String(a));
+export const amer = dec => (!dec || dec <= 1) ? "Unavailable" : fmtAm(amerNum(dec));
+export const fmtAm = a => a == null ? "Unavailable" : (a > 0 ? "+" + a : String(a));
 /** The engine sends 0 for a net EV and an edge it did not work out (a stale quote, an unusable one). When the quote's cost and the
  *  no-vig price differ, an edge of exactly 0 is that placeholder: the figure is not there, and the reader is told so. */
 export const priced = p => { const v = p.best_venue; return !!v && v.decimal > 1 && !(p.ev === 0 && p.edge === 0 && Math.abs(p.fair_prob - 1 / v.decimal) > 0.0005); };
-export const evPct = x => x == null ? "N/A" : ((x >= 0 ? "+" : "") + (100 * x).toFixed(2) + "%");
-export const stakeTxt = x => x == null ? "N/A" : money(x, x < 10 ? 2 : 0);
+export const evPct = x => x == null ? "Unavailable" : ((x >= 0 ? "+" : "") + (100 * x).toFixed(2) + "%");
+export const stakeTxt = x => x == null ? "Unavailable" : money(x, x < 10 ? 2 : 0);
 export const isDemo = () => (S.status?.last_mode || S.status?.mode) === "demo";
 export const fmtLine = (m, p) => p == null || m === "h2h" ? "" : (m === "spreads" ? (p > 0 ? "+" + p : String(p)) : String(p));
 export const fmtPt = (m, p) => { const l = fmtLine(m, p); return l ? " " + l : ""; };
 export const mktLabel = (sport, m) => (MARKET_LABEL_SPORT[sport] || {})[m] || MARKET_LABEL[m] || m;
-export const when = iso => { if (!iso) return "N/A"; const d = new Date(iso); return d.toLocaleString([], {weekday: "short", hour: "numeric", minute: "2-digit"}); };
-export const clock = iso => { if (!iso) return "N/A"; return new Date(iso).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}); };
+export const when = iso => { if (!iso) return "Unavailable"; const d = new Date(iso); return d.toLocaleString([], {weekday: "short", hour: "numeric", minute: "2-digit"}); };
+export const clock = iso => { if (!iso) return "Unavailable"; return new Date(iso).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}); };
 /** "Nov 11, 6:34 PM": a price or verification time always carries its date, so a two-day-old price never reads like one from today. */
-export const stamp = iso => iso ? new Date(iso).toLocaleString([], {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"}) : "N/A";
+export const stamp = iso => iso ? new Date(iso).toLocaleString([], {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"}) : "Unavailable";
 /** The full timestamp shown on inspection (title text): weekday, date, time to the second and the time zone. */
 export const stampFull = iso => iso ? new Date(iso).toLocaleString([], {weekday: "short", year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit", timeZoneName: "short"}) : "not reported by the feed";
 export const dshort = iso => { if (!iso) return ""; const d = new Date(iso.length <= 10 ? iso + "T12:00:00" : iso); return d.toLocaleDateString([], {month: "short", day: "numeric"}); };

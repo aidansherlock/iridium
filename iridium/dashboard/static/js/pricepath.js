@@ -20,9 +20,9 @@ const eq = (a, b) => (a == null && b == null) || (a != null && b != null && Math
 const stamp = t => new Date(t).toLocaleString([], {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"});
 const tzName = () => { try { const z = Intl.DateTimeFormat().resolvedOptions().timeZone; const s = new Date().toLocaleTimeString([], {timeZoneName: "short"}).split(" ").pop(); return `${z} (${s})`; } catch (e) { return "local time"; } };
 // display formats: the only place a value is rounded
-export const fmtPct = x => x == null ? "N/A" : (100 * x).toFixed(2) + "%";
-export const fmtEdge = x => x == null ? "N/A" : (x >= 0 ? "+" : "-") + Math.abs(100 * x).toFixed(2) + " pp";
-export const fmtEv = x => x == null ? "N/A" : (x >= 0 ? "+$" : "-$") + Math.abs(x).toFixed(2);
+export const fmtPct = x => x == null ? "Unavailable" : (100 * x).toFixed(2) + "%";
+export const fmtEdge = x => x == null ? "Unavailable" : (x >= 0 ? "+" : "-") + Math.abs(100 * x).toFixed(2) + " pp";
+export const fmtEv = x => x == null ? "Unavailable" : (x >= 0 ? "+$" : "-$") + Math.abs(x).toFixed(2);
 const nice = x => { const p = Math.pow(10, Math.floor(Math.log10(x))); const f = x / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; };
 const INDICATIVE = q => q.verification === "indicative" || q.verification === "cached";
 
@@ -163,7 +163,7 @@ function tipHtml(M, v) {
   const q = v.q, f = v.f;
   return `<div class="pp-tt">${esc(stamp(v.t))}</div>
     <div class="muted">${esc(b.name)} · ${esc(selText(sel, M.line))} · ${esc(mktLabel(sel.sport, sel.market))} · ${esc(sel.period)}</div>
-    <div class="pp-kv">${row("Odds", q ? esc(fmtAm(q.american)) : "N/A")}${row("Break-Even", fmtPct(v.breakEven))}${row("Forecast", fmtPct(v.prob))}${row("Edge", fmtEdge(v.edge), v.edge == null ? "" : (v.edge > 0 ? "pos" : "neg"))}${row("EV Per $100", v.ev == null ? "Unavailable" : fmtEv(v.ev), v.ev == null ? "" : (v.ev > 0 ? "pos" : "neg"))}${v.bench ? row("Pinnacle no-vig", fmtPct(v.bench.fair)) : ""}</div>
+    <div class="pp-kv">${row("Odds", q ? esc(fmtAm(q.american)) : "Unavailable")}${row("Break-Even", fmtPct(v.breakEven))}${row("Forecast", fmtPct(v.prob))}${row("Edge", fmtEdge(v.edge), v.edge == null ? "" : (v.edge > 0 ? "pos" : "neg"))}${row("EV Per $100", v.ev == null ? "Unavailable" : fmtEv(v.ev), v.ev == null ? "" : (v.ev > 0 ? "pos" : "neg"))}${v.bench ? row("Pinnacle no-vig", fmtPct(v.bench.fair)) : ""}</div>
     ${v.ev == null ? `<div class="muted">EV unavailable: ${esc(v.evWhy)}</div>` : ""}
     ${q ? `<div class="muted">Quote ${v.seenAge < 1 ? "seen at this moment" : "last seen " + esc(ageText(v.seenAge)) + " before the cursor"} · price first seen ${esc(stamp(ms(q.first_seen)))}${q.source_ts ? " · book time " + esc(stamp(ms(q.source_ts))) : " · no book time"}</div>` : ""}
     <div class="muted">${f ? `Forecast ${v.fcAge < 1 ? "issued at this moment" : esc(ageText(v.fcAge)) + " old at the cursor"} · issued ${esc(stamp(ms(f.issued_ts || f.available_ts)))} · ${esc(f.version || f.source || "")} · ${esc(f.basis || "")}` : (M.fc.length ? "No forecast had been issued yet" : "No forecast recorded")}</div>
@@ -177,7 +177,7 @@ function tableHtml(M) {
   const b = bookOf(M.rec, M.book);
   const head = ["First seen", "Changed", "Book", "Odds", "Break-Even", "Forecast", "Edge", "EV Per $100", "Quote age", "Forecast age", "Notes"];
   return `<div class="tblwrap" tabindex="0" role="group" aria-label="Table"><table class="tbl compact"><thead><tr>${head.map((h, i) => `<th${i >= 3 && i <= 9 ? ' class="num"' : ""}>${h}</th>`).join("")}</tr></thead><tbody>
-    ${M.rows.map(v => `<tr class="clickable" tabindex="0" ${act("pp.row", v.t)}><td>${esc(stamp(v.t))}</td><td>${esc(v.changed.join(" + ") || "none")}</td><td>${esc(b.name)}</td><td class="num">${v.q ? esc(fmtAm(v.q.american)) : "N/A"}</td><td class="num">${fmtPct(v.breakEven)}</td><td class="num">${fmtPct(v.prob)}</td><td class="num ${v.edge == null ? "" : (v.edge > 0 ? "pos" : "neg")}">${fmtEdge(v.edge)}</td><td class="num ${v.ev == null ? "" : (v.ev > 0 ? "pos" : "neg")}">${v.ev == null ? "Unavailable" : fmtEv(v.ev)}</td><td class="num">${v.q ? esc(ageText(v.priceAge ?? v.seenAge)) : "N/A"}</td><td class="num">${v.f ? esc(ageText(v.fcAge)) : "N/A"}</td><td class="small">${esc([...(v.ev == null ? ["EV unavailable: " + v.evWhy] : []), ...v.notes.filter(n => n !== v.evWhy)].join(" · "))}</td></tr>`).join("") || `<tr><td colspan="11" class="empty">No recorded observations from this book at this line.</td></tr>`}
+    ${M.rows.map(v => `<tr class="clickable" tabindex="0" ${act("pp.row", v.t)}><td>${esc(stamp(v.t))}</td><td>${esc(v.changed.join(" + ") || "none")}</td><td>${esc(b.name)}</td><td class="num">${v.q ? esc(fmtAm(v.q.american)) : "Unavailable"}</td><td class="num">${fmtPct(v.breakEven)}</td><td class="num">${fmtPct(v.prob)}</td><td class="num ${v.edge == null ? "" : (v.edge > 0 ? "pos" : "neg")}">${fmtEdge(v.edge)}</td><td class="num ${v.ev == null ? "" : (v.ev > 0 ? "pos" : "neg")}">${v.ev == null ? "Unavailable" : fmtEv(v.ev)}</td><td class="num">${v.q ? esc(ageText(v.priceAge ?? v.seenAge)) : "Unavailable"}</td><td class="num">${v.f ? esc(ageText(v.fcAge)) : "Unavailable"}</td><td class="small">${esc([...(v.ev == null ? ["EV unavailable: " + v.evWhy] : []), ...v.notes.filter(n => n !== v.evWhy)].join(" · "))}</td></tr>`).join("") || `<tr><td colspan="11" class="empty">No recorded observations from this book at this line.</td></tr>`}
     </tbody></table></div><div class="muted small" style="margin-top:6px">One row per moment an input changed: a capture of this book, or a forecast becoming available. Quote age is measured on the book's clock when it reported one, otherwise from Iridium's capture.</div>`;
 }
 function notesHtml(M) {
