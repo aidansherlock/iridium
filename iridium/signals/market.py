@@ -9,12 +9,13 @@ Market-family signals: how the rest of the market disagrees with Pinnacle.
 """
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import datetime
 from typing import Dict, List, Optional, cast
 
 from ..config import Settings
 from ..core import arbitrage
-from ..markets import bridge
+from ..markets import bridge, settlement
 from ..markets.contracts import tie_probability
 from ..core.odds import fmt_american
 from ..markets import view as mview
@@ -32,7 +33,8 @@ def evaluate(spec: SportSpec, snapshot: Snapshot, devig_method: str = "power", n
         # ---- arbitrage across the whole market: executable, fee-inclusive prices at venues you can use, every settlement state ----
         legs = []
         for name, ov in mv.outcomes.items():
-            prices = bridge.allowed(bridge.venue_prices(ov, settings, now, snapshot.event.commence), settings)
+            # legs must settle on one rule: a venue on another period of play (or an unread rule) prices a different bet
+            prices = [v for v in bridge.allowed(bridge.venue_prices(ov, settings, now, snapshot.event.commence), settings) if settlement.comparable(v.venue, spec.key, market)]
             if not prices:
                 continue
             best = prices[0]
@@ -54,6 +56,11 @@ def evaluate(spec: SportSpec, snapshot: Snapshot, devig_method: str = "power", n
         for name, ov in mv.outcomes.items():
             if ov.fair is None or ov.best is None:
                 continue
+            if not settlement.comparable(ov.best.book, spec.key, market):      # the best price anywhere is on another settlement rule: use the best one on the reference's own
+                same = [x for x in ov.quotes if x.status == "open" and x.book != "pinnacle" and settlement.comparable(x.book, spec.key, market)]
+                ov = replace(ov, best=max(same, key=lambda x: x.decimal) if same else None)
+                if ov.best is None:
+                    continue
             edge = ov.edge_at_best
             # ---- value gap at the best price anywhere ----
             if edge is not None and edge >= 0.015:

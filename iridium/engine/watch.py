@@ -85,9 +85,10 @@ def cancel(store, wid: int) -> Dict[str, Any]:
 
 def _best_price(pick: Dict[str, Any], venue: Optional[str]) -> Optional[Dict[str, Any]]:
     rows = [v for v in (pick.get("all_venues") or []) if v and v.get("decimal") and (venue is None or v.get("venue") == venue)]
-    rows = [v for v in rows if v.get("quote_status") in (None, "fresh", "verified", "ok")] or rows
+    current = lambda v: v.get("quote_status") in (None, "fresh", "verified", "ok")       # an expired, stale or suspended price is not a price to act on
     if not rows and pick.get("best_venue") and (venue is None or pick["best_venue"].get("venue") == venue):
         rows = [pick["best_venue"]]
+    rows = [v for v in rows if v.get("decimal") and current(v)]
     return max(rows, key=lambda v: float(v["decimal"])) if rows else None
 
 

@@ -214,3 +214,45 @@ def test_team_averages_are_not_formed_from_last_season():
     assert "point_diff" not in two.stats and "games" not in two.stats and two.context["rest_days"] == 8.0   # week 3: two games, no season figure
     three = form([game(date(2026, 9, 6), 10, 20), game(date(2026, 9, 13), 10, 20), game(date(2026, 9, 20), 13, 20)])
     assert three.stats["games"] == 3.0 and three.stats["point_diff"] == pytest.approx(-9.0)       # (-10 - 10 - 7) / 3
+
+
+# ------------------------------------------------------------------ D2, D7, C8, C9
+def test_a_college_team_is_not_bound_to_the_school_that_only_opens_its_name():
+    from iridium.data.cfbd import CollegeData
+    api = CollegeData.__new__(CollegeData)
+    api._schools = ["Michigan", "Michigan State", "Ohio", "Ohio State"]
+    assert api.school("Michigan Wolverines") == "Michigan" and api.school("Michigan State Spartans") == "Michigan State"
+    assert api.school("Michigan St Spartans") is None        # "St" is short for the other school's next word: not bound to Michigan
+    assert api.school("Ohio Bobcats") == "Ohio"
+
+
+def test_a_price_watch_never_reads_a_price_that_is_not_current():
+    from iridium.engine.watch import _best_price
+    row = lambda venue, d, status: {"venue": venue, "decimal": d, "quote_status": status}
+    assert _best_price({"all_venues": [row("a", 2.50, "expired"), row("b", 2.20, "fresh")]}, None)["venue"] == "b"
+    assert _best_price({"all_venues": [row("a", 2.50, "expired"), row("b", 2.60, "suspended")]}, None) is None        # was: 2.60, the suspended one
+    assert _best_price({"all_venues": [], "best_venue": row("a", 2.50, "stale")}, None) is None
+
+
+def test_no_arbitrage_or_value_gap_is_read_across_two_settlement_rules():
+    from datetime import datetime, timedelta, timezone
+    from iridium import sports
+    from iridium.models import Event, Quote, Snapshot
+    from iridium.signals import market
+    from iridium.tests.test_contract_pricing import settings
+    now = datetime(2026, 11, 30, 18, 0, tzinfo=timezone.utc)
+    ev = Event("n", "nhl", "icehockey_nhl", "Home", "Away", now + timedelta(hours=6), "live", {})
+    at = now - timedelta(minutes=1)
+    q = lambda b, side, d: Quote(b, "totals", side, d, 5.5, at, at)
+    base = [q("pinnacle", "Over", 1.91), q("pinnacle", "Under", 1.91), q("draftkings", "Over", 1.95), q("draftkings", "Under", 1.87),
+            q("onexbet", "Over", 2.40), q("onexbet", "Under", 1.50)]                    # 1xBet settles this total on regulation time only
+    mine = settings()
+    mine.my_books = ["draftkings", "onexbet", "fanduel"]                              # the reader holds an account at all three
+    def fired(quotes):
+        sigs = market.evaluate(sports.get("nhl"), Snapshot(ev, now, quotes), "power", now, mine)
+        return sorted((s.type, s.side, s.evidence.get("best_book")) for s in sigs if s.type in ("arbitrage", "potential_arbitrage", "value_gap"))
+    # Over 2.40 at 1xBet with Under 1.87 at DraftKings is 0.4167 + 0.5348 = 0.9515, but the two bets settle on different periods: not an arbitrage.
+    # Over 2.40 against a fair 0.50 is not 8.3 points of value either: it is a price for a different bet.
+    assert fired(base) == []
+    # a price on the reference's own rule still counts: FanDuel Over 2.10 is 0.4762 implied, 2.4 points under the fair 0.50
+    assert fired(base + [q("fanduel", "Over", 2.10), q("fanduel", "Under", 1.80)]) == [("value_gap", "Over", "fanduel")]
