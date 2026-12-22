@@ -1,5 +1,6 @@
 // ============================================================================
-// Execution Autopsy: the user's own Kalshi export, read on this computer, as a four-part report (iridium/engine/autopsy.py).
+// The Autopsy page: the user's own trade history, read on this computer. It opens on the Report Card (js/pages/reportcard.js); Fill
+// Detail is the older four-part report on one Kalshi file (iridium/engine/autopsy.py):
 //   Fee Tax & Early Exits · Combos vs Straight & Price-Bucket Calibration · Settlement Anomalies · Pinnacle CLV & Pick-Off Log
 // The page sends the chosen file's text to this machine's own server and draws what comes back. It holds no fee schedule and
 // works nothing out: every figure is the server's, and a figure the server could not know is shown as Unknown.
@@ -8,8 +9,9 @@
 import {S, api, post, esc, act, on, emit, toast, announce, pct, pts, money, minus, stamp, skel, errorBox, copyBtn} from "../core.js";
 import {G, guardsSlot, loadGuards} from "../features/makerdesk.js";
 import {countRows} from "../motion.js";
+import {R, reportCard, hasTrades, loadCard, forget} from "./reportcard.js";
 
-export const X = {batches: null, id: null, report: null, loading: false, error: null, busy: ""};
+export const X = {batches: null, id: null, report: null, loading: false, error: null, busy: "", view: "card"};
 const MAX_FILE = 9_000_000;                 // the server takes a 10 MB request; the text is wrapped in JSON on the way
 const FORMAT = {activity_csv: "Activity CSV", positions_2026_csv: "Positions CSV (2026 layout)", positions_2025_csv: "Positions CSV (2025 layout)", fills_json: "Fills JSON", demo: "Sample Data"};
 const WHY = {no_event: "with no game recorded for them", combo: "combo fills, which have no single game", ambiguous: "that fit more than one recorded game", no_timezone: "with no time zone on the fill time",
@@ -26,7 +28,7 @@ async function loadList() { X.batches = (await api("/api/autopsy")).batches; }
 async function loadReport(id) { X.report = await api(`/api/autopsy?batch_id=${id}`); X.id = id; }
 async function first() {
   X.loading = true; X.error = null;
-  try { await Promise.all([loadList(), G.data ? null : loadGuards()]); if (X.batches.length) await loadReport(X.batches[0].id); } catch (e) { X.error = e.message; }
+  try { await Promise.all([loadList(), loadCard(), G.data ? null : loadGuards()]); if (X.batches.length) await loadReport(X.batches[0].id); } catch (e) { X.error = e.message; }
   X.loading = false;
 }
 
@@ -34,26 +36,31 @@ export function renderAutopsy(root) {
   if (X.batches == null && !X.error && !X.loading) { root.innerHTML = skel.page(skel.card(3, 150) + skel.tiles(5, "") + skel.card(6, 260)); first().then(emit); return; }
   if (X.loading && X.batches == null) return;
   if (X.error && X.batches == null) { root.innerHTML = errorBox(X.error, "xa.reload"); return; }
-  root.innerHTML = guardsSlot(true) + importCard() + (X.report ? report(X.report) : emptyNote());
+  root.innerHTML = guardsSlot(true) + importCard() + (hasTrades() || X.report ? views() + (X.view === "card" ? (hasTrades() ? reportCard() : cardNote()) : (X.report ? report(X.report) : detailNote())) : emptyNote());
   const roles = root.querySelector(".xa-roles"); if (roles) countRows(roles, `${X.id}|${X.report.pinnacle?.matched_count}`); else countRows(null);
 }
+const views = () => `<div class="subtabs" role="tablist" aria-label="Trade history views">${[["card", "Report Card"], ["detail", "Fill Detail"]].map(([k, l]) => `<button type="button" role="tab" aria-selected="${X.view === k}" ${act("xa.view", k)}>${l}</button>`).join("")}</div>`;
+on("xa.view", v => { X.view = v; emit(); });
+on("rc.forgetYes", () => forget(async () => { X.report = null; X.id = null; await loadList(); }));
 on("xa.reload", () => { X.batches = null; X.error = null; emit(); });
 
 function importCard() {
   const many = (X.batches || []).length > 1;
   const pick = many ? `<label class="xa-pick">Import<select data-change="xa.pick" aria-label="Choose an import to read">${X.batches.map(b => `<option value="${b.id}" ${b.id === X.id ? "selected" : ""}>${b.is_demo ? "DEMO DATA · " : ""}${esc(b.filename || "Import " + b.id)} · ${b.row_count} fills · ${esc(stamp(b.imported_at))}</option>`).join("")}</select></label>` : "";
-  return `<section class="card xa-import" aria-labelledby="xa-h"><h2 id="xa-h">Read A Kalshi Export</h2>
-    <p class="muted small">Your own trade history: the Activity CSV, the Documents positions CSV or a saved fills JSON. Read on this computer. Nothing is sent to Kalshi or anyone else, and no API key is needed.</p>
+  return `<section class="card xa-import" aria-labelledby="xa-h"><h2 id="xa-h">Read Your Trade History</h2>
+    <p class="muted small">A Kalshi or Polymarket US export. Read on this computer and never uploaded.</p>
     <div class="xa-drop" data-xa-drop aria-busy="${X.busy ? "true" : "false"}"><b>${X.busy ? esc(X.busy) : "Drop A File Here"}</b>
       <span class="xa-or"><input id="xa-file" class="sr-only" type="file" accept=".csv,.json,.txt,text/csv,application/json" data-change="xa.file" ${X.busy ? "disabled" : ""}><label class="btn ghost sm" for="xa-file">Choose File</label>
       <button type="button" class="btn ghost sm" ${act("xa.demo")} ${X.busy ? "disabled" : ""}>Load Demo Autopsy (Sample Data)</button></span></div>${pick}</section>`;
 }
-const emptyNote = () => `<div class="card soft small">No export read yet. Choose a file above, or load the sample to see the four parts of the report. The sample is made up and badged <span class="chip warn">DEMO DATA</span> wherever it appears.</div>`;
+const cardNote = () => `<div class="card soft small">Drop this file in again to build its Report Card.</div>`;
+const detailNote = () => `<div class="card soft small">Fill Detail reads Kalshi files only.</div>`;
+const emptyNote = () => `<div class="card soft small">No export read yet. Choose a file above, or load the sample. The sample is made up and badged <span class="chip warn">DEMO DATA</span> wherever it appears.</div>`;
 
 async function send(run, doing) {
   if (X.busy) return;
   X.busy = doing; emit();
-  try { const r = await run(); X.report = r.autopsy; X.id = r.batch_id; await loadList(); announce("Report ready"); return r; }
+  try { const r = await run(); if (r.autopsy) { X.report = r.autopsy; X.id = r.batch_id; } R.demo = !!r.demo; R.venue = ""; R.card = r.card; X.view = "card"; await loadList(); announce("Report ready"); return r; }
   catch (e) { toast(e.message, true); }
   finally { X.busy = ""; emit(); }
 }
@@ -61,7 +68,7 @@ async function importFile(file) {
   if (!file) return;
   if (file.size > MAX_FILE) { toast(`That file is ${(file.size / 1e6).toFixed(1)} MB; the limit is 9 MB. Export a shorter date range.`, true); return; }
   const r = await send(async () => post("/api/autopsy/import", {filename: file.name, content: await file.text()}), "Reading…");
-  if (r) toast(`${plural(r.summary.row_count, "fill")} read from ${file.name}${r.summary.skipped_count ? `, ${plural(r.summary.skipped_count, "cash row")} skipped` : ""}${r.summary.unknown_unit_rows ? `, ${r.summary.unknown_unit_rows} price${r.summary.unknown_unit_rows === 1 ? "" : "s"} left unknown` : ""}.`);
+  if (r) toast(`${plural(r.trades.new_fills, "new fill")} from ${file.name}${r.trades.known_fills ? `, ${r.trades.known_fills} already here` : ""}${r.summary.skipped_count ? `, ${plural(r.summary.skipped_count, "cash row")} skipped` : ""}${r.summary.unknown_unit_rows ? `, ${r.summary.unknown_unit_rows} price${r.summary.unknown_unit_rows === 1 ? "" : "s"} left unknown` : ""}.`);
 }
 on("xa.file", (a, el) => importFile(el.files && el.files[0]));
 on("xa.demo", () => send(() => post("/api/autopsy/demo"), "Loading the sample…"));

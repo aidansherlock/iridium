@@ -2,7 +2,7 @@
 // Journal: what you actually bet, graded honestly. One cohort (environment + range + sport)
 // feeds the tiles, the P&L chart, the calendar, the table and the export. Edits are audited.
 // ============================================================================
-import {S, SPORTS, SPORT_NAMES, sportName, MARKET_LABEL, ELIG_LABEL, REASON_TEXT, titleCase, esc, act, pct, signed, pts, money, amer, when, stamp, dshort, dlong, unitSize, units, T, api, post, patch, del, latest, isStale, toast, skeleton, skel, optimistic, undoable, errorBox, on, emit, bookName, modal, drawer, closeBtn, closeDialogs, fmtPt, demoBanner, copyBtn, hrefTo, ptsH, PP, C} from "../core.js";
+import {localDay, S, SPORTS, SPORT_NAMES, sportName, MARKET_LABEL, ELIG_LABEL, REASON_TEXT, titleCase, esc, act, pct, signed, pts, money, amer, when, stamp, dshort, dlong, unitSize, units, T, api, post, patch, del, latest, isStale, toast, skeleton, skel, optimistic, undoable, errorBox, on, emit, bookName, modal, drawer, closeBtn, closeDialogs, fmtPt, demoBanner, copyBtn, hrefTo, ptsH, PP, C} from "../core.js";
 import {slot} from "../slots.js";
 import {pnlChart} from "../charts.js";
 import {openLogForm, invalidateRecords} from "../logform.js";
@@ -10,14 +10,14 @@ import {popDays} from "../motion.js";
 
 export const J = {period: "all", range: "month", basis: "placed", year: null, month: null, sport: "", env: null, data: null, loading: false, error: null, selDay: null, selPeriod: null};
 /** The chart period a date belongs to (the same grouping the P&L chart uses). */
-export function periodKey(date, period) { if (period === "daily" || period === "all") return date; if (period === "monthly") return date.slice(0, 7); const dt = new Date(date + "T12:00:00"); const day = (dt.getDay() + 6) % 7; const mon = new Date(dt); mon.setDate(dt.getDate() - day); return mon.toISOString().slice(0, 10); }
+export function periodKey(date, period) { if (period === "daily" || period === "all") return date; if (period === "monthly") return date.slice(0, 7); const dt = new Date(date + "T12:00:00"); const day = (dt.getDay() + 6) % 7; const mon = new Date(dt); mon.setDate(dt.getDate() - day); return localDay(mon); }
 const entryDate = r => r.basis_date || r.placed_on || "";
 const selectedRows = rows => rows.filter(r => (!J.selDay || entryDate(r) === J.selDay) && (!J.selPeriod || periodKey(entryDate(r), J.period) === J.selPeriod));
 const CAL_ICON = '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
 
 function periodSeries(daily, period) {
   if (period === "all") { let t = 0; return daily.map(d => { t += d.profit; return {label: d.date, v: +t.toFixed(2)}; }); }
-  const key = d => { const dt = new Date(d.date + "T12:00:00"); if (period === "daily") return d.date; if (period === "monthly") return d.date.slice(0, 7); const day = (dt.getDay() + 6) % 7; const mon = new Date(dt); mon.setDate(dt.getDate() - day); return mon.toISOString().slice(0, 10); };
+  const key = d => { const dt = new Date(d.date + "T12:00:00"); if (period === "daily") return d.date; if (period === "monthly") return d.date.slice(0, 7); const day = (dt.getDay() + 6) % 7; const mon = new Date(dt); mon.setDate(dt.getDate() - day); return localDay(mon); };
   const g = {}; daily.forEach(d => { const k = periodKey(d.date, period); g[k] = (g[k] || 0) + d.profit; });
   return Object.entries(g).sort().map(([k, v]) => ({label: k, v: +v.toFixed(2)}));
 }
@@ -25,7 +25,7 @@ function periodSeries(daily, period) {
 /** The cohort's date range on the chosen basis: one definition, sent to the server, used by every panel and the CSV. */
 export function cohortQuery() {
   const env = J.env || S.status?.environment || "";
-  const iso = d => d.toISOString().slice(0, 10);
+  const iso = localDay;
   let since = "", until = "";
   const now = new Date();
   if (J.range === "week") { const a = new Date(now); a.setDate(now.getDate() - 6); since = iso(a); }
@@ -39,8 +39,8 @@ export async function loadJournal() {
   if (!J.year) { const now = new Date(); J.year = now.getFullYear(); J.month = now.getMonth() + 1; }   // a read made before the page has ever been drawn
   const url = `/api/journal?${cohortQuery()}`;
   J.loading = true; J.error = null;
-  try { J.data = await latest("journal", () => api(url)); J.data._scanKey = S.status?.scan_id ?? null; S.journal = J.data; }
-  catch (e) { if (!isStale(e)) J.error = e.message; }
+  try { J.data = await latest("journal", () => api(url)); J.data._scanKey = S.status?.scan_id ?? null; J.data._url = url; S.journal = J.data; }
+  catch (e) { if (!isStale(e)) { J.error = e.message; if (J.data?._url !== url) J.data = null; } }
   J.loading = false;
 }
 
@@ -93,9 +93,12 @@ const periodLabel = k => J.period === "monthly" ? new Date(k + "-01T12:00:00").t
  *  now, and how your prices have done against the Pinnacle close. The close figure is read once (/api/execution). */
 function bankrollLine() {
   const u = S.status?.user || {}, a = S.status?.journal || {}, env = J.env || S.status?.environment || "";
-  if (J.clv?.env !== env) { J.clv = {env}; api(`/api/execution?environment=${encodeURIComponent(env)}`).then(x => { J.clv = {env, n: x.wager_clv_n || 0, avg: x.wager_clv_avg_points}; emit(); }).catch(() => {}); }
-  const c = J.clv, clv = c.n ? `<b>${ptsH(c.avg)}</b> <span class="muted">across ${c.n} qualified ${c.n === 1 ? "close" : "closes"}</span>` : '<span class="muted">Unavailable: no bet has a qualified close yet</span>';
-  return `<div class="card soft small" role="group" aria-label="Bankroll" style="display:flex;flex-wrap:wrap;gap:6px 22px;margin-bottom:12px"><span>Starting Bankroll <b>${money(u.bankroll)}</b></span><span>Current Balance <b>${money((u.bankroll || 0) + (a.profit || 0), 2)}</b></span><span>Open Risk <b>${money(a.exposure || 0)}</b></span><span>ROI, All Time <b>${a.roi != null ? signed(a.roi) : "Unavailable"}</b></span><span>Your CLV ${clv}</span></div>`;
+  if (J.clv?.env !== env) { J.clv = {env}; api(`/api/execution?environment=${encodeURIComponent(env)}`).then(x => { J.clv = {env, n: x.wager_clv_n || 0, avg: x.wager_clv_avg_points}; emit(); }).catch(() => { J.clv = {env, failed: true}; emit(); }); }
+  const c = J.clv, clv = c.n ? `<b>${ptsH(c.avg)}</b> <span class="muted">across ${c.n} qualified ${c.n === 1 ? "close" : "closes"}</span>` : (c.failed ? '<span class="muted">Could not be read</span>' : '<span class="muted">Unavailable: no bet has a qualified close yet</span>');
+  // the bankroll figures come with the status read, for its environment: beside another environment's bets they would be someone else's numbers
+  const statusEnv = S.status?.environment || "";
+  if (env !== statusEnv) return `<div class="card soft small" role="group" aria-label="Bankroll" style="display:flex;flex-wrap:wrap;gap:6px 22px;margin-bottom:12px"><span class="muted">Bankroll figures are kept for your ${esc(titleCase(statusEnv))} record and are not shown beside ${esc(titleCase(env))} bets.</span><span>Your CLV ${clv}</span></div>`;
+  return `<div class="card soft small" role="group" aria-label="Bankroll" style="display:flex;flex-wrap:wrap;gap:6px 22px;margin-bottom:12px"><span>${S.status?.balance?.restated ? "Stated Bankroll" : "Starting Bankroll"} <b>${money(u.bankroll)}</b></span><span>Current Balance <b>${S.status?.balance?.amount == null ? "Not Set" : money(S.status.balance.amount, 2)}</b></span><span>Open Risk <b>${money(a.exposure || 0)}</b></span><span>ROI, All Time <b>${a.roi != null ? signed(a.roi) : "Unavailable"}</b></span><span>Your CLV ${clv}</span></div>`;
 }
 function curveCard(d) {
   const daily = d.daily;
@@ -107,7 +110,7 @@ function curveCard(d) {
 }
 function calendarCard(d) {
   const m = d.month; const first = new Date(J.year, J.month - 1, 1); const pad = (first.getDay() + 6) % 7; const days = new Date(J.year, J.month, 0).getDate();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDay(new Date());
   const cells = [];
   for (let i = 0; i < pad; i++) cells.push(`<div class="day pad"></div>`);
   for (let dd = 1; dd <= days; dd++) { const key = `${J.year}-${String(J.month).padStart(2, "0")}-${String(dd).padStart(2, "0")}`; const x = m.days[key]; const cls = x ? (x.settled ? (x.profit > 0 ? "w" : (x.profit < 0 ? "l" : "")) : "open") : "quiet";
@@ -132,7 +135,7 @@ function accuracyCard(d) {
 function betsTable(d) {
   const rows = selectedRows(d.entries);
   const sel = J.selDay ? dlong(J.selDay) : (J.selPeriod ? periodLabel(J.selPeriod) : null);
-  return `<div class="card flush"><div class="flex between" style="padding:14px 18px 6px"><h2 style="margin:0">Bets · ${rows.length}${sel ? ` <span class="muted" style="font-weight:500;font-size:var(--fs-13)">· ${esc(sel)}</span> <button class="btn link" ${act("jr.clearSel")}>Show All ${d.entries.length}</button>` : ""}</h2><span class="muted small">${(d.corrections || []).length} audited change${(d.corrections || []).length === 1 ? "" : "s"}</span></div>
+  return `<div class="card flush"><div class="flex between" style="padding:14px 18px 6px"><h2 style="margin:0">Bets · ${rows.length}${d.n > d.entries.length ? ` <span class="muted" style="font-weight:500;font-size:var(--fs-13)">· Newest ${d.entries.length.toLocaleString()} Of ${d.n.toLocaleString()} Listed; Totals And The CSV Cover All</span>` : ""}${sel ? ` <span class="muted" style="font-weight:500;font-size:var(--fs-13)">· ${esc(sel)}</span> <button class="btn link" ${act("jr.clearSel")}>Show All ${d.entries.length}</button>` : ""}</h2><span class="muted small">${(d.corrections || []).length} audited change${(d.corrections || []).length === 1 ? "" : "s"}</span></div>
     <div class="tblwrap" tabindex="0" role="group" aria-label="Table"><table class="tbl compact"><thead><tr><th>${J.basis === "settled" ? "Settled" : "Placed"}</th><th>Game</th><th>Bet</th><th class="num">Odds</th><th class="num">Stake</th><th>Signal</th><th>Result</th><th class="num">Profit</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody>
     ${rows.map(r => `<tr class="jrow ${r.result === "PENDING" ? "pending" : ""}" data-day="${esc(entryDate(r))}" data-period="${esc(periodKey(entryDate(r), J.period))}" ${act("jr.open", r.id)} tabindex="0" aria-label="Open the context of this bet"><td class="muted">${esc(r.basis_date || r.placed_on || "")}${r.basis_date && r.basis_date !== r.placed_on ? `<span class="sub">placed ${esc(r.placed_on)}</span>` : ""}</td><td>${esc(r.event_label || "N/A")}<span class="sub">${esc(SPORT_NAMES[r.sport] || r.sport || "")}${r.venue ? " · " + esc(bookName(r.venue)) : ""} · ${esc(r.environment || "")}</span></td><td><b>${esc(r.market === "prop" ? `${r.prop_player || ""} ${r.side} ${r.point ?? ""} ${r.prop_stat || ""}`.trim() : r.side + fmtPt(r.market, r.point))}</b><span class="sub">${esc(MARKET_LABEL[r.market] || r.market)}${r.entry_kind === "saved_selection" ? " · saved selection, no bet" : ""}${r.price_source === "user" ? " · price typed by you" : ""}</span>${labelChip(r)}</td><td class="num">${r.odds_american != null ? (r.odds_american > 0 ? "+" : "") + r.odds_american : "N/A"}</td><td class="num">${money(r.stake, 2)}<span class="sub">${r.units ? r.units.toFixed(1).replace(/\.0$/, "") + " Units at " + money(r.unit_size_at_placement || 0) : ""}${r.suggested_stake != null ? " · suggested " + money(r.suggested_stake, 2) : ""}</span></td><td>${r.tier ? `<span class="tier ${esc(r.tier)}" style="width:22px;height:22px;font-size:var(--fs-11)">${esc(r.tier)}</span> ` : ""}${r.psr != null ? `<span class="muted small">${Math.round(r.psr)}</span>` : ""}</td><td>${resultChip(r)}</td><td class="num ${r.profit > 0 ? "pos" : (r.profit < 0 ? "neg" : "")}"><b>${r.profit != null ? money(r.profit, 2) : "N/A"}</b></td>
       <td style="white-space:nowrap">${r.result === "PENDING" ? `<button class="btn link" ${act("jr.settleOne", {id: r.id, result: "WIN"})} aria-label="Mark won">W</button><button class="btn link" style="color:${C.bad}" ${act("jr.settleOne", {id: r.id, result: "LOSS"})} aria-label="Mark lost">L</button><button class="btn link" style="color:var(--t3)" ${act("jr.settleOne", {id: r.id, result: "PUSH"})} aria-label="Mark push">P</button>` : `<button class="btn link" style="color:var(--t3)" ${act("jr.settleOne", {id: r.id, result: "PENDING"})}>Reopen</button>`}<button class="btn link" style="color:var(--t3)" ${act("jr.edit", r.id)} aria-label="Edit">✎</button><button class="btn link" style="color:var(--t3)" ${act("jr.del", r.id)} aria-label="Delete">✕</button></td></tr>`).join("") || `<tr><td colspan="9" class="empty"><b>No Bets In This Cohort</b><div style="margin-top:8px"><button class="btn ghost sm" ${act("log.open", {environment: J.env || S.status?.environment || ""})}>Record Bet</button></div></td></tr>`}

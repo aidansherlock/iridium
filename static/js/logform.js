@@ -2,11 +2,11 @@
 // Log a bet: one validated dialog used by Opportunities, Markets, Research (props) and Journal.
 // Odds are required (no invented price); props record player, stat, side and the exact line.
 // ============================================================================
-import {S, SPORTS, SPORT_NAMES, esc, act, amer, bookName, unitSize, modal, closeDialogs, closeBtn, post, idemKey, announce, toast, on, evOf, sigOf, api, emit, money, stateOf, ELIG_LABEL} from "./core.js";
+import {localDay, S, SPORTS, SPORT_NAMES, esc, act, amer, bookName, unitSize, modal, closeDialogs, closeBtn, post, idemKey, announce, toast, on, evOf, sigOf, api, emit, money, stateOf, ELIG_LABEL} from "./core.js";
 import {slot, each} from "./slots.js";
 
 export function openLogForm(pre = {}) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDay(new Date());
   const u = unitSize();
   const games = (S.events || []).map(e => `<option value="${esc(e.event.id)}" ${e.event.id === pre.event_id ? "selected" : ""}>${esc(SPORT_NAMES[e.event.sport])} · ${esc(e.event.away)} @ ${esc(e.event.home)}</option>`).join("");
   const isProp = pre.market === "prop";
@@ -40,6 +40,7 @@ export function openLogForm(pre = {}) {
       </div></details>
       <input type="hidden" name="idem" value="${esc(pre.idem || idemKey())}"><input type="hidden" name="environment" value="${esc(pre.environment || S.status?.environment || "")}"><input type="hidden" name="confluence" value="${pre.confluence ?? ""}"><input type="hidden" name="fair_prob" value="${pre.fair_prob ?? ""}"><input type="hidden" name="commence" value="${esc(pre.commence || "")}"><input type="hidden" name="flags" value="${esc(JSON.stringify(pre.flags || []))}"><input type="hidden" name="decision_id" value="${pre.decision_id ?? ""}"><input type="hidden" name="price_source" value="${esc(pre.price_source || "user")}"><input type="hidden" name="suggested_stake" value="${pre.suggested_stake ?? ""}"><input type="hidden" name="suggested_odds_decimal" value="${pre.suggested_odds_decimal ?? ""}"><input type="hidden" name="data_label" value="${esc(pre.data_label || "")}"><input type="hidden" name="sample_version" value="${esc(pre.sample_version || "")}"><input type="hidden" name="quote" value="${esc(pre.quote ? JSON.stringify(pre.quote) : "")}">
       ${pre.data_label === "fixture" ? `<div class="infobox" style="grid-column:1/-1">Fixture data (sample ${esc(pre.sample_version || "")}): this entry is saved in the Demo cohort with the fixture label and never counts as live.</div>` : ""}
+      ${slot("logform.guard", pre)}
       <div style="grid-column:1/-1;display:flex;gap:10px;justify-content:flex-end;margin-top:6px"><button type="button" class="btn ghost" ${act("modal.close")}>Cancel</button><button class="btn good">Save To Journal</button></div>
     </form>`, "narrow", "Record bet");
   each("logform.opened", pre);
@@ -56,6 +57,7 @@ on("journal.market", (arg, el) => {
 });
 export async function invalidateRecords() {
   // anything that reads the journal or paper record reloads on its next render
+  each("records.changed");
   try { const {J} = await import("./pages/journal.js"); J.data = null; } catch (e) {}
   try { const {P} = await import("./pages/performance.js"); P.data = null; } catch (e) {}
   try { const {H} = await import("./pages/home.js"); H.data = null; } catch (e) {}
@@ -112,7 +114,7 @@ on("journal.submit", async d => {
   try { await post("/api/journal", d, key); }
   catch (e) {
     let flags = []; try { flags = JSON.parse(typed.flags || "[]"); } catch (err) {}
-    openLogForm({...typed, flags, quote: q, idem: key, stake: typed.stake === "" ? null : Number(typed.stake), suggested_stake: typed.suggested_stake === "" ? null : Number(typed.suggested_stake)});
+    openLogForm({...typed, flags, guard: e.data?.guard, quote: q, idem: key, stake: typed.stake === "" ? null : Number(typed.stake), suggested_stake: typed.suggested_stake === "" ? null : Number(typed.suggested_stake)});
     toast(`Not recorded: ${e.message}`, true); announce("The bet was not recorded; the form is open again.");
     return;
   }

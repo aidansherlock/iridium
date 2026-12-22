@@ -11,8 +11,9 @@ export const P = {scope: "signals", env: null, sport: "", since: "", until: "", 
 export async function loadPerformance() {
   const env = P.env || S.status?.environment || "";
   P.loading = true; P.error = null;
-  try { P.data = await latest("perf", () => api(`/api/performance?environment=${env}${P.sport ? "&sport=" + P.sport : ""}${P.since ? "&since=" + P.since : ""}${P.until ? "&until=" + P.until : ""}`)); }
-  catch (e) { if (!isStale(e)) P.error = e.message; }
+  const url = `/api/performance?environment=${env}${P.sport ? "&sport=" + P.sport : ""}${P.since ? "&since=" + P.since : ""}${P.until ? "&until=" + P.until : ""}`;
+  try { P.data = await latest("perf", () => api(url)); P.data._url = url; }
+  catch (e) { if (!isStale(e)) { P.error = e.message; if (P.data?._url !== url) P.data = null; } }
   P.loading = false;
 }
 /** The page's own shape while its first read is on the way: cohort line, scope tabs, four tiles, two tables. */
@@ -87,6 +88,16 @@ function portfolioScope(x) {
 }
 const iv = r => r?.win_interval ? `<span class="sub">${pct(r.win_interval.lo, 0)} To ${pct(r.win_interval.hi, 0)}</span>` : "";
 
+/** Saved tickets against the Pinnacle close, after the fee, by score band, and posted bids beside prices taken. */
+function ticketBands(t) {
+  if (!t) return "";
+  const range = c => c.mean == null ? "N/A" : `${ptsH(c.mean)}${c.lo != null ? `<span class="sub">${pts(c.lo)} To ${pts(c.hi)}</span>` : ""}`;
+  const r = t.resting, rest = [["Price Taken", r.taken], ["Posted Bid, Reached", r.reached], ["Posted Bid, Missed", r.missed]];
+  return `<div class="card"><h2>Ticket Score Bands</h2><div class="tblwrap" tabindex="0" role="group" aria-label="Table"><table class="tbl compact keep"><thead><tr><th>Score</th><th class="num">Tickets</th><th class="num">Graded</th><th class="num">Beat The Pinnacle Close After Fee</th><th class="num">Average Against The Close</th></tr></thead><tbody>
+      ${t.bands.map(b => `<tr><td><b>${esc(b.band)}</b>${b.unproven ? ' <span class="chip warn">Unproven</span>' : ""}</td><td class="num">${b.alerts}</td><td class="num">${b.graded} Of ${t.needed}</td><td class="num">${b.graded ? pct(b.beat / b.graded, 0) : "N/A"}</td><td class="num">${range(b.clv)}</td></tr>`).join("")}
+      </tbody></table></div>
+    ${r.taken.n ? `<div class="tblwrap" tabindex="0" role="group" aria-label="Table"><table class="tbl compact keep"><thead><tr><th>Posted Or Taken</th><th class="num">Tickets</th><th class="num">Average Against The Close</th></tr></thead><tbody>${rest.map(([l, c]) => `<tr><td>${l}</td><td class="num">${c.n}</td><td class="num">${range(c)}</td></tr>`).join("")}</tbody></table></div>` : ""}</div>`;
+}
 function signals(d) {
   const o = d.signals.overall || {};
   const range = o.first_fired ? `${esc(dshort(o.first_fired))} To ${esc(dshort(o.last_fired))}` : "No Signals Yet";
@@ -94,6 +105,7 @@ function signals(d) {
     <div class="tile"><div class="v">${ptsH(o.avg_clv_points)}</div><div class="l">${T("signal_clv", "Avg. Signal CLV (pp)")}</div><div class="s">${o.graded_close || 0} Qualified Closes</div></div>
     <div class="tile"><div class="v">${o.win_rate != null ? pct(o.win_rate, 0) : "N/A"}</div><div class="l">Win Rate</div><div class="s">${o.results || 0} Decided · Pushes Excluded</div></div>
     <div class="tile"><div class="v">${o.fired || 0}</div><div class="l">Signals Fired</div><div class="s">${range}</div></div></div>
+    ${ticketBands(d.tickets)}
     <div class="grid two"><div class="card"><h2>${T("bands", "Rating Bands")}</h2><div class="tblwrap" tabindex="0" role="group" aria-label="Table"><table class="tbl compact keep"><thead><tr><th>Band</th><th class="num">Fired</th><th class="num">Record</th><th class="num">Win Rate</th><th class="num">Beat The Close</th><th class="num">Avg. Signal CLV (${PP})</th></tr></thead><tbody>
       ${(d.signals.bands || []).map(b => `<tr><td><b>${esc(b.label)}</b></td><td class="num">${b.fired}</td><td class="num">${b.results ? b.wins + "-" + b.losses : "N/A"}</td><td class="num">${b.win_rate != null ? pct(b.win_rate, 0) : "N/A"}${iv(b)}${b.small_sample && b.results ? ' <span class="chip warn">Small Sample</span>' : ""}</td><td class="num">${b.beat_rate != null ? pct(b.beat_rate, 0) + `<span class="sub">Of ${b.graded_close}</span>` : "N/A"}</td><td class="num">${ptsH(b.avg_clv_points)}</td></tr>`).join("")}</tbody></table></div></div>
     <div class="card"><h2>${T("cumulative", "Cumulative Thresholds")}</h2><div class="tblwrap" tabindex="0" role="group" aria-label="Table"><table class="tbl compact keep"><thead><tr><th>Rating</th><th class="num">Fired</th><th class="num">Record</th><th class="num">Win Rate</th><th class="num">Beat The Close</th><th class="num">Pending</th></tr></thead><tbody>

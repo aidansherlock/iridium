@@ -20,7 +20,7 @@ function quietUnavailable() {
   roots.forEach(r => new MutationObserver(queue).observe(r, {childList: true, subtree: true, characterData: true}));
   queue();
 }
-import {initMotion, handoff, isDetail, arrive, sweepTitle, returnFocus, returning, swap, swapClick, popDays, countRows} from "./motion.js";
+import {initMotion, handoff, isDetail, arrive, returnFocus, returning, swap, swapClick, popDays, countRows} from "./motion.js";
 import {diffBoards} from "./since.js";
 import {renderDock} from "./compare.js";
 import "./cmdk.js";
@@ -32,6 +32,7 @@ import {renderResearch, afterRenderResearch, warmGame} from "./pages/research.js
 import {renderPerformance, P, loadPerformance} from "./pages/performance.js";
 import {renderJournal, J, loadJournal} from "./pages/journal.js";
 import {renderAutopsy} from "./pages/autopsy.js";
+import {renderGuard} from "./pages/guard.js";
 import {renderRecord, R, loadRecord} from "./pages/record.js";
 import {renderSettings, openSetup, scanPrefs} from "./pages/settings.js";
 import "./logform.js";
@@ -48,6 +49,7 @@ const ICON = {
   performance: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
   journal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>',
   settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+  guard: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6z"/><path d="M12 8v4l2.5 2"/></svg>',
   autopsy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>',
   ledger: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg>',   // Track Record: a checked record, so the plus sign means only "record a bet"
   more: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>',
@@ -62,13 +64,13 @@ const GENERIC = {
   tennis: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.5 6.5c4 1 7 5 6.5 11M18.5 17.5c-4-1-7-5-6.5-11"/></svg>',
   all: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
 };
-const GO_KEY = {home: "h", opportunities: "o", markets: "m", research: "r", performance: "p", journal: "j", settings: "s", autopsy: "a"};   // G, then the page's letter
-const PAGES = {home: "Overview", opportunities: "Contracts", markets: "Markets", research: "Research", performance: "Bankroll", journal: "Bets", settings: "Settings", autopsy: "Autopsy", record: "Track Record"};
+const GO_KEY = {home: "h", opportunities: "o", markets: "m", research: "r", performance: "p", journal: "j", settings: "s", autopsy: "a", guard: "g"};   // G, then the page's letter
+const PAGES = {home: "Overview", opportunities: "Contracts", markets: "Markets", research: "Research", performance: "Bankroll", journal: "Bets", settings: "Settings", autopsy: "Autopsy", record: "Track Record", guard: "Session Guard"};
 const LEAGUE_PAGES = new Set(["opportunities", "markets", "research"]);
 // Three places to go: the desk, the record and settings. Every page lives in one of the first two, one click away on the
 // strip under the top bar; each page keeps its own address, so an old bookmark still opens it. A page marked true is in
 // its hub but off the lists: Overview still opens from its address, the command menu and G then H.
-const GROUPS = [{key: "opportunities", label: "Desk", pages: [["opportunities", "Contracts"], ["markets", "Markets"], ["research", "Research"], ["home", "Overview", true]]},
+const GROUPS = [{key: "opportunities", label: "Desk", pages: [["opportunities", "Contracts"], ["markets", "Markets"], ["research", "Research"], ["guard", "Session Guard"], ["home", "Overview", true]]},
   {key: "journal", label: "Record", pages: [["journal", "Bets"], ["performance", "Bankroll"], ["autopsy", "Autopsy"], ["record", "Track Record"]]}];
 const listed = g => g.pages.filter(p => !p[2]);
 const groupOf = page => GROUPS.find(g => g.pages.some(([k]) => k === page));
@@ -205,8 +207,8 @@ function renderPage() {
   if (holding) { renderNav(); renderStatus(); return; }
   renderNav(); renderLeagueBar(); renderStatus();
   const page = S.route.page;
-  if (page !== "autopsy") countRows(null);              // and the Autopsy's role table counts up again
-  if (page !== "journal") popDays(null);                // leaving the Journal: its calendar pops in again when it is next opened
+  if (page !== "autopsy") countRows(null);              // and the Autopsy's role table rises again
+  if (page !== "journal") popDays(null);                // leaving the Journal: its calendar arrives again when it is next opened
   const waited = !!root.querySelector(".skpage");      // a placeholder is on screen: when the real page replaces it, it rises in like any arrival
   try {
     if (page === "home") renderHome(root);
@@ -217,6 +219,7 @@ function renderPage() {
     else if (page === "settings") renderSettings(root);
     else if (page === "autopsy") renderAutopsy(root);
     else if (page === "record") renderRecord(root);
+    else if (page === "guard") renderGuard(root);
     else renderOpportunities(root);
   } catch (e) { console.error(e); root.innerHTML = `<div class="errbox" role="alert">This panel could not be drawn: ${esc(e.message)} <button class="btn ghost sm" ${act("reload")}>Reload</button>${slot("error.foot", e.message, "page")}</div>`; }
   if (waited && lastPage !== null && !root.querySelector(".skpage")) arrive(root);
@@ -236,8 +239,7 @@ onRoute(r => { if (lastPage !== null) scrollMemo[lastPage] = window.scrollY;
   closeDialogs();
   const detail = isDetail(lastPage, key);
   holding = true; renderNav(); renderStatus();
-  const lead = handoff([document.getElementById("league-bar"), document.getElementById("page")], detail, () => land(parseRoute(), true, detail));
-  if (lead && !detail) sweepTitle(lead);
+  handoff([document.getElementById("league-bar"), document.getElementById("page")], detail, () => land(parseRoute(), true, detail));
 });
 const parseRoute = () => S.route;
 function land(r, moved, detail) { holding = false; const first = lastPage === null;      // the first paint arrives in motion too

@@ -16,8 +16,12 @@ const MARKET_LABEL_SPORT = {mlb: {spreads: "Run Line"}, nhl: {spreads: "Puck Lin
 export const REASON_SHORT = {nonpositive_net_ev: "no value at this price", no_price_at_my_books: "not at your books", no_price: "no price", quote_expired: "price expired", quote_stale: "price stale",
   quote_clock_unknown: "no update time", quote_clock_error: "clock error", quote_unverified: "indicative price", reference_stale: "reference stale", reference_expired: "reference expired", reference_clock_unknown: "reference clock unknown",
   insufficient_depth: "too little depth", fee_unknown: "fee unknown", contract_mismatch: "contract differs", market_suspended: "suspended", below_minimum: "below minimum",
-  event_started: "game started", insufficient_history: "too little history", unvalidated_model: "model experimental", missing_inputs: "inputs missing", synthetic_data: "demo data", exposure_limit: "exposure limit", line_changed: "line changed", settlement_unknown: "settlement unknown", source_failed: "feed failed; retained", venue_minimum: "venue minimum"};
+  event_started: "game started", insufficient_history: "too little history", unvalidated_model: "model experimental", missing_inputs: "inputs missing", synthetic_data: "demo data", exposure_limit: "exposure limit", line_changed: "line changed", settlement_unknown: "settlement unknown", exposure_unknown: "exposure unknown", settlement_suspect: "possibly settles differently", settlement_basis: "settles differently", source_failed: "feed failed; retained", venue_minimum: "venue minimum"};
 export const REASON_TEXT = {
+  exposure_unknown: "Your open bets or saved limits could not be read, so no stake is sized.",
+  no_pinnacle_reference: "Pinnacle has no price on this line. The reference shown is a fallback, so no stake is sized.",
+  settlement_suspect: "Three or more venues of one group all price this side far above the reference price. That usually means they settle the bet by a different rule, so no stake is shown until the rule is read.",
+  settlement_basis: "This venue settles the bet on a different period of play than the reference price (regulation time only against overtime included), or its rule has not been read. They are different bets, so no stake is shown.",
   settlement_unknown: "The venue has not published how this contract settles a tie or a push, so the payoff cannot be mapped and no stake is shown.", source_failed: "The price feed failed on this refresh; the last valid observation is shown as stale and carries no stake.", venue_minimum: "The approved size is below this venue's minimum order.",
   nonpositive_net_ev: "The best usable price is at or below the no-vig price: no expected value, so no stake.", no_price_at_my_books: "None of your sportsbooks price this side right now.", no_price: "No price on this side right now.",
   quote_expired: "The offer is older than the freshness limit; re-scan to refresh it.", quote_stale: "The offer is older than the freshness limit for this feed and time to start; no stake until it is re-verified.",
@@ -105,9 +109,9 @@ export async function api(path, opts) {
   let r;
   try { r = await fetch(path, opts); } finally { if (read) syncing(-1); }
   if (!r.ok) {
-    let m = r.statusText;
-    try { m = (await r.json()).detail || m; } catch (e) {}
-    const err = new Error(m); err.status = r.status; throw err;
+    let m = r.statusText, d = null;
+    try { d = await r.json(); m = d.detail || m; } catch (e) {}
+    const err = new Error(m); err.status = r.status; err.data = d; throw err;
   }
   if (read) S.syncedAt = Date.now();        // the screen last matched the server's record now (the "Synced" note in the top bar)
   const ct = r.headers.get("content-type") || "";
@@ -151,6 +155,8 @@ export const pts = (x, d = 2) => x == null ? "N/A" : ((x >= 0 ? "+" : "") + (100
 export const ptsH = (x, d = 2) => pts(x, d).replace(/ pp$/, ' <span class="u">pp</span>');
 export const PP = '<span class="u">pp</span>';
 export const money = (x, d = 0) => { if (x == null) return "N/A"; const k = prec(x, d) > d ? 2 : d; return (x < 0 ? "-$" : "$") + Math.abs(x).toLocaleString(undefined, {minimumFractionDigits: k, maximumFractionDigits: k}); };
+/** A Date as the reader's own calendar day, YYYY-MM-DD. Never toISOString(): that is the UTC day, a day off east or west of Greenwich. */
+export const localDay = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 /** "just now", "5 min ago", "age unknown": one phrasing everywhere. */
 export const ago = min => min == null ? "age unknown" : (min < 0 ? "clock error" : min < 1 ? "just now" : ageText(min) + " ago");
 export const titleCase = s => String(s || "").replace(/\b([a-z])/g, c => c.toUpperCase());
@@ -509,12 +515,6 @@ export function applyAppearance() {
   h.dataset.density = p.density === "compact" ? "compact" : "comfortable";
 }
 if (window.matchMedia) { try { window.matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", () => applyAppearance()); } catch (e) {} }
-// interaction light: the pointer's position along the border of a `.lit` surface (CSS draws the ring; nothing moves on content)
-(function interactionLight() {
-  let raf = null, pending = null;
-  const apply = () => { raf = null; const [el, x, y] = pending; pending = null; const b = el.getBoundingClientRect(); el.style.setProperty("--mx", (x - b.left).toFixed(0) + "px"); el.style.setProperty("--my", (y - b.top).toFixed(0) + "px"); };
-  document.addEventListener("pointermove", e => { if (e.pointerType === "touch") return; const el = e.target.closest && e.target.closest(".lit"); if (!el) return; pending = [el, e.clientX, e.clientY]; if (!raf) raf = requestAnimationFrame(apply); }, {passive: true});
-})();
 /** Copy text to the clipboard with a visible confirmation (works although page text is not selectable). */
 export async function copyText(text, what = "Copied") {
   try { await navigator.clipboard.writeText(text); }

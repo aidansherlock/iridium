@@ -84,9 +84,10 @@
     }
     receipt.appendChild(dl);
     receipt.appendChild(status);
-    // the new receipt rises in, part by part; reading the width between the two class changes restarts the animation
-    receipt.classList.remove("swap"); void receipt.offsetWidth; receipt.classList.add("swap");
+    fill();
   }
+  // the receipt fills in, part by part; reading the width between the two class changes restarts the animation
+  function fill() { receipt.classList.remove("swap"); void receipt.offsetWidth; receipt.classList.add("swap"); }
   if (board && receipt) {
     CONTRACTS.forEach(function (c, i) {
       var b = el("button", "lp-row");
@@ -139,30 +140,16 @@
     }, { passive: true });
   }
 
-  // ---- Sections rise into place as they come into view. From the FAQ down they also sink away as they leave and rise again
-  // on the way back. Skipped when motion is reduced or the browser cannot watch for it.
-  if (!still && "IntersectionObserver" in window) {
-    // once an element has risen it drops both classes, so its own hover motion is not slowed by the reveal's timing
-    function settle(e) { if (e.target === this && e.propertyName === "opacity") { this.classList.remove("lp-rv", "in"); this.style.removeProperty("--d"); this.removeEventListener("transitionend", settle); } }
-    var seen = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add("in"); seen.unobserve(en.target); en.target.addEventListener("transitionend", settle); } });
-    }, { rootMargin: "0px 0px -8% 0px" });
-    var both = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) { en.target.classList.toggle("in", en.isIntersecting); });
+  // ---- The hero arrives once. Below it the page is simply there, and the one thing that moves on scroll is the receipt: it fills
+  // in line by line the first time it is seen, the way it does when a contract is chosen.
+  if (!still) {
+    Array.prototype.forEach.call(document.querySelectorAll(".lp-hero > *"), function (n, i) {
+      n.animate([{ opacity: 0, transform: "translate3d(0,16px,0)" }, { opacity: 1, transform: "none" }], { duration: 550, delay: i * 70, easing: "cubic-bezier(.22,1,.36,1)", fill: "backwards" });
     });
-    var groups = [".lp-hero > *", ".lp-sec:not(#faq) > h2, .lp-sec:not(#faq) > .lp-lede, .lp-demo, .lp-terms, #beta", ".lp-steps > li", ".lp-built > *", ".lp-plan", "#faq > h2, #faq .lp-faq > details", ".lp-foot > *"];      // the questions and the footer stay once shown
-    var out = [];
-    function arm(list, watcher) {
-      list.forEach(function (sel) {
-        Array.prototype.forEach.call(document.querySelectorAll(sel), function (n, i) {
-          n.classList.add("lp-rv");
-          n.style.setProperty("--d", Math.min(i, 7) * 70 + "ms");
-          watcher.observe(n);
-        });
-      });
+    if (receipt && "IntersectionObserver" in window) {
+      var seen = new IntersectionObserver(function (entries) { if (entries.some(function (en) { return en.isIntersecting; })) { seen.disconnect(); fill(); } }, { threshold: .35 });
+      seen.observe(receipt);
     }
-    arm(groups, seen);
-    arm(out, both);
   }
 
   // ---- A link to a section glides there. The glide is drawn here, frame by frame, because the browser's own smooth scroll is
