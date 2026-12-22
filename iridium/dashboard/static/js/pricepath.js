@@ -122,13 +122,13 @@ function seriesData(M) {
     } else {
       if (prev && prev.kind === "obs") cyan.push(hold(s.t, prev.q.break_even));
       cyan.push({value: [s.t, null]});
-      if (gapFrom == null) { gapFrom = s.t; gapWhy = s.kind === "suspended" ? "Suspended" : (s.kind === "otherline" ? `Line ${s.points.map(p => fmtLine(M.sel.market, p)).join(", ")}` : "Not Quoted"); }
+      if (gapFrom == null) { gapFrom = s.t; gapWhy = s.kind === "suspended" ? "Suspended" : (s.kind === "otherline" ? `Line ${s.points.map(p => fmtLine(M.sel.market, p)).join(", ")}` : "Not quoted"); }
     }
   });
   const lastStep = M.steps[M.steps.length - 1];
   if (gapFrom != null) areas.push([{xAxis: gapFrom, name: gapWhy}, {xAxis: M.tEnd}]);
   else if (lastStep && lastStep.t < M.tEnd) cyan.push(hold(M.tEnd, lastStep.q.break_even));
-  for (let i = 1; i < M.caps.length; i++) { const gap = (M.caps[i] - M.caps[i - 1]) / 60000; if (gap >= 120) areas.push([{xAxis: M.caps[i - 1], name: `No Captures · ${ageText(gap)}`}, {xAxis: M.caps[i]}]); }
+  for (let i = 1; i < M.caps.length; i++) { const gap = (M.caps[i] - M.caps[i - 1]) / 60000; if (gap >= 120) areas.push([{xAxis: M.caps[i - 1], name: `No captures · ${ageText(gap)}`}, {xAxis: M.caps[i]}]); }
   const violet = M.fc.map(f => ({value: [f.t, f.prob]}));
   if (M.fc.length && M.fc[M.fc.length - 1].t < M.tEnd) violet.push(hold(M.tEnd, M.fc[M.fc.length - 1].prob));
   const bench = [];
@@ -163,7 +163,7 @@ function tipHtml(M, v) {
   const q = v.q, f = v.f;
   return `<div class="pp-tt">${esc(stamp(v.t))}</div>
     <div class="muted">${esc(b.name)} · ${esc(selText(sel, M.line))} · ${esc(mktLabel(sel.sport, sel.market))} · ${esc(sel.period)}</div>
-    <div class="pp-kv">${row("Odds", q ? esc(fmtAm(q.american)) : "N/A")}${row("Break-Even", fmtPct(v.breakEven))}${row("Forecast", fmtPct(v.prob))}${row("Edge", fmtEdge(v.edge), v.edge == null ? "" : (v.edge > 0 ? "pos" : "neg"))}${row("EV Per $100", v.ev == null ? "Unavailable" : fmtEv(v.ev), v.ev == null ? "" : (v.ev > 0 ? "pos" : "neg"))}${v.bench ? row("Pinnacle No-Vig", fmtPct(v.bench.fair)) : ""}</div>
+    <div class="pp-kv">${row("Odds", q ? esc(fmtAm(q.american)) : "N/A")}${row("Break-Even", fmtPct(v.breakEven))}${row("Forecast", fmtPct(v.prob))}${row("Edge", fmtEdge(v.edge), v.edge == null ? "" : (v.edge > 0 ? "pos" : "neg"))}${row("EV Per $100", v.ev == null ? "Unavailable" : fmtEv(v.ev), v.ev == null ? "" : (v.ev > 0 ? "pos" : "neg"))}${v.bench ? row("Pinnacle no-vig", fmtPct(v.bench.fair)) : ""}</div>
     ${v.ev == null ? `<div class="muted">EV unavailable: ${esc(v.evWhy)}</div>` : ""}
     ${q ? `<div class="muted">Quote ${v.seenAge < 1 ? "seen at this moment" : "last seen " + esc(ageText(v.seenAge)) + " before the cursor"} · price first seen ${esc(stamp(ms(q.first_seen)))}${q.source_ts ? " · book time " + esc(stamp(ms(q.source_ts))) : " · no book time"}</div>` : ""}
     <div class="muted">${f ? `Forecast ${v.fcAge < 1 ? "issued at this moment" : esc(ageText(v.fcAge)) + " old at the cursor"} · issued ${esc(stamp(ms(f.issued_ts || f.available_ts)))} · ${esc(f.version || f.source || "")} · ${esc(f.basis || "")}` : (M.fc.length ? "No forecast had been issued yet" : "No forecast recorded")}</div>
@@ -175,7 +175,7 @@ function decisionLine(M, t) {
 }
 function tableHtml(M) {
   const b = bookOf(M.rec, M.book);
-  const head = ["First Seen", "Changed", "Book", "Odds", "Break-Even", "Forecast", "Edge", "EV Per $100", "Quote Age", "Forecast Age", "Notes"];
+  const head = ["First seen", "Changed", "Book", "Odds", "Break-Even", "Forecast", "Edge", "EV Per $100", "Quote age", "Forecast age", "Notes"];
   return `<div class="tblwrap" tabindex="0" role="group" aria-label="Table"><table class="tbl compact"><thead><tr>${head.map((h, i) => `<th${i >= 3 && i <= 9 ? ' class="num"' : ""}>${h}</th>`).join("")}</tr></thead><tbody>
     ${M.rows.map(v => `<tr class="clickable" tabindex="0" ${act("pp.row", v.t)}><td>${esc(stamp(v.t))}</td><td>${esc(v.changed.join(" + ") || "none")}</td><td>${esc(b.name)}</td><td class="num">${v.q ? esc(fmtAm(v.q.american)) : "N/A"}</td><td class="num">${fmtPct(v.breakEven)}</td><td class="num">${fmtPct(v.prob)}</td><td class="num ${v.edge == null ? "" : (v.edge > 0 ? "pos" : "neg")}">${fmtEdge(v.edge)}</td><td class="num ${v.ev == null ? "" : (v.ev > 0 ? "pos" : "neg")}">${v.ev == null ? "Unavailable" : fmtEv(v.ev)}</td><td class="num">${v.q ? esc(ageText(v.priceAge ?? v.seenAge)) : "N/A"}</td><td class="num">${v.f ? esc(ageText(v.fcAge)) : "N/A"}</td><td class="small">${esc([...(v.ev == null ? ["EV unavailable: " + v.evWhy] : []), ...v.notes.filter(n => n !== v.evWhy)].join(" · "))}</td></tr>`).join("") || `<tr><td colspan="11" class="empty">No recorded observations from this book at this line.</td></tr>`}
     </tbody></table></div><div class="muted small" style="margin-top:6px">One row per moment an input changed: a capture of this book, or a forecast becoming available. Quote age is measured on the book's clock when it reported one, otherwise from Iridium's capture.</div>`;
@@ -220,7 +220,7 @@ function option(el, M) {
   return {
     animation: false, backgroundColor: "transparent", textStyle: {fontFamily: font},
     grid: [{left: L, right: R, top, height: upH}, {left: L, right: R, top: loTop, height: loH}],
-    title: [{text: "Estimated EV Per $100 Staked", left: L, top: loTop - 24, textStyle: {color: C.t2, fontFamily: font, fontSize: 12, fontWeight: 600}}],
+    title: [{text: "Estimated EV per $100 Staked", left: L, top: loTop - 24, textStyle: {color: C.t2, fontFamily: font, fontSize: 12, fontWeight: 600}}],
     tooltip: {trigger: "axis", showContent: false, axisPointer: {type: "line"}},
     axisPointer: {link: [{xAxisIndex: "all"}]},
     xAxis: [xa(0), xa(1)],
@@ -254,10 +254,10 @@ function shell(el, rec) {
     <div class="pp-books chips pp-scroll" role="group" aria-label="Sportsbook"></div><div class="pp-lines"></div>
     <div class="pp-legend legend"></div>
     <div class="pp-plot" tabindex="0" role="group"><div class="pp-tip" role="status"></div><div class="pp-canvas"></div></div>
-    <div class="pp-tools"><button type="button" class="btn ghost sm" ${act("pp.zoom", "in")} aria-label="Zoom in on the time axis">Zoom In</button><button type="button" class="btn ghost sm" ${act("pp.zoom", "out")} aria-label="Zoom out on the time axis">Zoom Out</button><button type="button" class="btn ghost sm" ${act("pp.zoom", "reset")}>Reset Zoom</button><span class="muted small pp-hint">Drag to pan · Ctrl + scroll or pinch to zoom · arrow keys step through observations</span></div>
+    <div class="pp-tools"><button type="button" class="btn ghost sm" ${act("pp.zoom", "in")} aria-label="Zoom in on the time axis">Zoom in</button><button type="button" class="btn ghost sm" ${act("pp.zoom", "out")} aria-label="Zoom out on the time axis">Zoom out</button><button type="button" class="btn ghost sm" ${act("pp.zoom", "reset")}>Reset zoom</button><span class="muted small pp-hint">Drag to pan · Ctrl + scroll or pinch to zoom · arrow keys step through observations</span></div>
     <details class="pp-obs"${VS[el._pp.vkey].open ? " open" : ""}><summary class="small" style="cursor:pointer"></summary><div class="pp-table"></div></details>
     <div class="pp-notes small dim"></div>
-    <div class="pp-foot">${st.example ? `<button type="button" class="btn link" ${act("pp.example", null)}>← Back To This Game</button>` : `<button type="button" class="btn link" ${act("pp.example", "fixed51")}>Worked Example</button><span class="muted small">A labelled fixture with a constant 51% forecast, for checking the arithmetic.</span>`}</div>
+    <div class="pp-foot">${st.example ? `<button type="button" class="btn link" ${act("pp.example", null)}>← Back to this game</button>` : `<button type="button" class="btn link" ${act("pp.example", "fixed51")}>Worked example</button><span class="muted small">A labelled fixture with a constant 51% forecast, for checking the arithmetic.</span>`}</div>
     <div class="sr-only pp-live" aria-live="polite"></div>`;
   el.querySelector(".pp-obs").addEventListener("toggle", e => { VS[el._pp.vkey].open = e.target.open; });
 }
@@ -275,11 +275,11 @@ function paint(el) {
   el.querySelector(".pp-books").innerHTML = rec.books.map(x => { const q = latest[x.book]; return `<button type="button" class="chipbtn" data-ppf="b:${esc(x.book)}" aria-pressed="${x.book === vs.book}" ${act("pp.book", x.book)}><span>${esc(x.name)}</span><span class="q">${q ? esc(fmtAm(q.american)) + (INDICATIVE(q) ? " · indicative" : "") : "no price"}</span></button>`; }).join("") || `<span class="muted small">No book has quoted this selection in the stored captures.</span>`;
   el.querySelector(".pp-lines").innerHTML = lines.length > 1 ? `<div class="seg" role="group" aria-label="Exact line">${lines.map(l => `<button type="button" data-ppf="l:${l}" aria-pressed="${eq(l, vs.line)}" ${act("pp.line", l)}>${esc(lineText(sel, l))}</button>`).join("")}</div><span class="muted small">Each line is a different bet with its own history.</span>` : "";
   const anyStale = M.rows.some(r => r.q && r.quoteState !== "fresh" && r.quoteState !== "indicative");
-  el.querySelector(".pp-legend").innerHTML = `<span><i style="background:${C.cyan}"></i>${esc(b.name)} · Break-Even</span><span><i style="background:${C.violet}"></i>Iridium Model · Win Probability${M.fc.length ? "" : " (none recorded)"}</span>${M.bench.length ? `<span><i style="background:none;border-top:2px dashed ${C.t1};height:0"></i>${esc(rec.benchmark.label)}</span>` : ""}${anyStale ? `<span><i class="dot" style="background:none;box-shadow:inset 0 0 0 2px ${C.warn}"></i>stale quote</span>` : ""}${M.events.length ? `<span><i class="dot" style="background:${C.violet};border-radius:0;transform:rotate(45deg)"></i>Saved Decision</span><span><i class="dot" style="background:${C.warn}"></i>Journal Entry</span>` : ""}`;
+  el.querySelector(".pp-legend").innerHTML = `<span><i style="background:${C.cyan}"></i>${esc(b.name)} · Break-Even</span><span><i style="background:${C.violet}"></i>Iridium model · Win probability${M.fc.length ? "" : " (none recorded)"}</span>${M.bench.length ? `<span><i style="background:none;border-top:2px dashed ${C.t1};height:0"></i>${esc(rec.benchmark.label)}</span>` : ""}${anyStale ? `<span><i class="dot" style="background:none;box-shadow:inset 0 0 0 2px ${C.warn}"></i>stale quote</span>` : ""}${M.events.length ? `<span><i class="dot" style="background:${C.violet};border-radius:0;transform:rotate(45deg)"></i>Saved decision</span><span><i class="dot" style="background:${C.warn}"></i>Journal entry</span>` : ""}`;
   const plot = el.querySelector(".pp-plot");
   plot.setAttribute("aria-label", `Price and value history for ${selText(sel, vs.line)} at ${b.name}: ${M.rows.length} recorded changes. Arrow keys move through them, plus and minus zoom, zero resets.`);
   p.chart.setOption(option(el, M), true);
-  el.querySelector(".pp-obs summary").textContent = `View Observations (${M.rows.length})`;
+  el.querySelector(".pp-obs summary").textContent = `View observations (${M.rows.length})`;
   el.querySelector(".pp-table").innerHTML = tableHtml(M);
   el.querySelector(".pp-notes").innerHTML = notesHtml(M);
   p.cursor = null; showAt(el, null);

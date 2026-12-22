@@ -18,10 +18,10 @@ function html(open) {
   const m = S.board?.portfolio?.meters;
   if (!m) return "";                                                   // a board saved before the meters existed
   const state = STATE[m.risk_state] || "UNKNOWN", sh = m.shock || {};
-  const why = sh.unmodeled_count ? (m.risk_state === "unverified_correlation" ? "Unknown · Same-Game Correlation Not Modeled" : "Unknown · A Bet Has No Score Axis") : "Unknown";
-  return `<details class="rmeters" ${open ? "open" : ""}><summary><span>Risk Meters</span><span class="chip ${m.risk_state === "within_limits" ? "outline" : "warn"}">${state}</span></summary>
-    <div class="rm">${meter("Net Cap Used", m.net?.pct, "of limit", "Unknown")}${meter("Scenario Shock Loss", sh.pct, "of game cap", why)}${meter("Game Concentration", m.concentration?.pct, "of game cap", "Unknown")}</div>
-    <p class="muted xs">From the ${money(m.net?.used ?? 0)} in pending journal bets. The shock moves each game's margin or total two standard deviations either way and never offsets one game against another. On a game with one bet it tracks concentration closely; it differs when a game holds bets on both sides. At 70% a meter reads Reducing Risk and the maker desk leans its resting bid down. Stake caps are unchanged.</p></details>`;
+  const why = sh.unmodeled_count ? (m.risk_state === "unverified_correlation" ? "Unknown · Same-game correlation not modeled" : "Unknown · A Bet has no score axis") : "Unknown";
+  return `<details class="rmeters" ${open ? "open" : ""}><summary><span>Risk meters</span><span class="chip ${m.risk_state === "within_limits" ? "outline" : "warn"}">${state}</span></summary>
+    <div class="rm">${meter("Net cap used", m.net?.pct, "of limit", "Unknown")}${meter("Scenario shock loss", sh.pct, "of game cap", why)}${meter("Game concentration", m.concentration?.pct, "of game cap", "Unknown")}</div>
+    <p class="muted xs">From the ${money(m.net?.used ?? 0)} in pending journal bets. The shock moves each game's margin or total two standard deviations either way and never offsets one game against another. On a game with one bet it tracks concentration closely; it differs when a game holds bets on both sides. At 70% a meter reads Reducing risk and the maker desk leans its resting bid down. Stake caps are unchanged.</p></details>`;
 }
 
 addSlot("lens.risk", () => html(true));

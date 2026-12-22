@@ -7,14 +7,14 @@
 import {addSlot} from "../slots.js";
 import {S, esc} from "../core.js";
 
-const CHOICES = [[0.125, "One-Eighth Kelly"], [0.25, "Quarter Kelly"], [0.5, "Half Kelly"]];
+const CHOICES = [[0.125, "One-eighth Kelly"], [0.25, "Quarter Kelly"], [0.5, "Half Kelly"]];
 const pct = x => +(100 * x).toFixed(2);
 addSlot("setup.sizing", u => {
   const k = Number(S.status?.kelly_fraction ?? 0.25), m = Number(S.status?.max_stake_pct ?? 0.03);
   const opts = CHOICES.some(([v]) => Math.abs(v - k) < 1e-9) ? CHOICES : [...CHOICES, [k, `${+k.toFixed(3)}× Kelly`]].sort((a, b) => a[0] - b[0]);   // a value set by hand stays selectable
-  return `<label class="f">Kelly Fraction<select name="kelly_fraction">${opts.map(([v, l]) => `<option value="${v}" ${Math.abs(v - k) < 1e-9 ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>
-      <label class="f">Max Bet (% Of Bankroll)<input name="max_stake_pct" type="number" min="0.1" max="25" step="0.1" value="${pct(m)}" required></label>
-      <label class="f" data-cap-confirm hidden>Type RAISE To Go Above 5%<input name="cap_confirm" type="text" autocomplete="off" spellcheck="false"></label>`;
+  return `<label class="f">Kelly fraction<select name="kelly_fraction">${opts.map(([v, l]) => `<option value="${v}" ${Math.abs(v - k) < 1e-9 ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>
+      <label class="f">Max bet (% Of bankroll)<input name="max_stake_pct" type="number" min="0.1" max="25" step="0.1" value="${pct(m)}" required></label>
+      <label class="f" data-cap-confirm hidden>Type RAISE to go above 5%<input name="cap_confirm" type="text" autocomplete="off" spellcheck="false"></label>`;
 });
 // a cap above 5% is asked for twice: the server refuses it without the typed word, and keeps a log of each raise
 document.addEventListener("input", e => {

@@ -15,7 +15,7 @@ const HINT = {
   page: "Reload usually clears it. If it comes back, copy the diagnostics and send them with Feedback (Settings).",
   load: "Iridium's own server did not answer. If you closed Iridium, open it again; otherwise press Retry.",
 };
-addSlot("error.foot", (msg, kind) => `<span class="errnext"><span>${HINT[kind === "page" ? "page" : "load"]}</span><button type="button" class="btn ghost sm" ${act("nu.copyDiag", String(msg || ""))}>Copy Diagnostics</button></span>`);
+addSlot("error.foot", (msg, kind) => `<span class="errnext"><span>${HINT[kind === "page" ? "page" : "load"]}</span><button type="button" class="btn ghost sm" ${act("nu.copyDiag", String(msg || ""))}>Copy diagnostics</button></span>`);
 on("nu.copyDiag", async msg => {
   let d;
   try { d = await api("/api/diagnostics"); }
@@ -33,17 +33,17 @@ async function check(net = false) {
 }
 const wrong = () => (D?.checks || []).filter(c => !c.ok);
 const row = c => `<div class="drow ${esc(c.level)}"><b>${esc(c.name)}</b><span>${esc(c.plain)}${c.fix ? ` <span class="dfix">${esc(c.fix)}</span>` : ""}</span></div>`;
-const problems = () => wrong().length ? `<div class="dbox" role="alert"><div class="dh">${wrong().length === 1 ? "One Thing Needs Fixing" : wrong().length + " Things Need Fixing"}</div>${wrong().map(row).join("")}</div>` : "";
+const problems = () => wrong().length ? `<div class="dbox" role="alert"><div class="dh">${wrong().length === 1 ? "One thing needs fixing" : wrong().length + " Things need fixing"}</div>${wrong().map(row).join("")}</div>` : "";
 const first = () => { if (!asked) { asked = true; check(false); } return `<div data-doctor>${problems()}</div>`; };   // once per page load, local checks only
 addSlot("setup.top", u => u.setup_done ? "" : first());
 addSlot("home.top", () => first());
-addSlot("settings.support", () => `<div><span>Health Check</span><b><button type="button" class="btn ghost sm" ${act("nu.doctor")}>Run Check</button> <small>Files, data folder, database, your key and the stats source · costs no credits</small></b></div>`);
+addSlot("settings.support", () => `<div><span>Health check</span><b><button type="button" class="btn ghost sm" ${act("nu.doctor")}>Run check</button> <small>Files, data folder, database, your key and the stats source · costs no credits</small></b></div>`);
 on("nu.doctor", async () => {
   toast("Checking…");
   const d = await check(true);
   if (!d) { toast("The check could not run: the server did not answer.", true); return; }
   const bad = d.checks.filter(c => !c.ok).length;
-  modal(`<div class="flex between"><h2 style="margin:0">Health Check</h2>${closeBtn()}</div>
+  modal(`<div class="flex between"><h2 style="margin:0">Health check</h2>${closeBtn()}</div>
     <p class="small" style="margin:8px 0 12px">${bad ? `${bad} thing${bad === 1 ? "" : "s"} to look at. The rest is fine.` : "Everything checks out."}</p>
     <div class="dlist">${d.checks.map(c => `<div class="drow ${esc(c.level)}"><b><i class="ddot" aria-hidden="true"></i>${esc(c.name)}</b><span>${esc(c.plain)}${c.fix ? ` <span class="dfix">${esc(c.fix)}</span>` : ""}</span></div>`).join("")}</div>`, "narrow", "Health check");
   emit();

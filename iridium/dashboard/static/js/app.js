@@ -51,7 +51,7 @@ const ICON = {
   settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
   guard: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6z"/><path d="M12 8v4l2.5 2"/></svg>',
   autopsy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>',
-  ledger: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg>',   // Track Record: a checked record, so the plus sign means only "record a bet"
+  ledger: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg>',   // Track record: a checked record, so the plus sign means only "record a bet"
   more: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>',
 };
 const SPORT_ICON = {mlb: "baseball", nfl: "football", ncaaf: "football", soccer: "soccer", wnba: "basketball", nba: "basketball", nhl: "hockey", ncaamb: "basketball", tennis: "tennis"};
@@ -108,7 +108,7 @@ function renderLeagueBar() {
   const shown = moreLeagues ? SPORTS : SPORTS.filter(s => !quiet.includes(s));
   bar.innerHTML = ["all", ...shown].map(s => { const n = s === "all" ? (S.events || []).length : (counts[s] || 0); const off = s !== "all" && S.events && !scanned.has(s);
     const mark = GENERIC[SPORT_ICON[s] || "all"];
-    return `<button class="league ${off ? "off" : ""}" aria-pressed="${s === S.league}" ${act("league", s)}>${mark}${s === "all" ? "All Leagues" : SPORT_NAMES[s]}${S.events ? `<span class="n">${n}</span>` : ""}</button>`; }).join("")
+    return `<button class="league ${off ? "off" : ""}" aria-pressed="${s === S.league}" ${act("league", s)}>${mark}${s === "all" ? "All leagues" : SPORT_NAMES[s]}${S.events ? `<span class="n">${n}</span>` : ""}</button>`; }).join("")
     + (quiet.length ? `<button class="league more" aria-expanded="${moreLeagues}" ${act("league.more")}>${moreLeagues ? "Fewer" : `More · ${quiet.length}`}</button>` : "");
 }
 let moreLeagues = false;
@@ -118,9 +118,9 @@ on("league", l => { S.league = l; const r = S.route; go(r.page, r.parts, {...r.p
 function renderStatus() {
   const st = S.status;
   const el = document.getElementById("status-chips");
-  if (!st) { el.innerHTML = S.errors.status ? `<span class="pill"><span class="dot" style="background:var(--bad)"></span>Server Unreachable</span>` : ""; return; }
+  if (!st) { el.innerHTML = S.errors.status ? `<span class="pill"><span class="dot" style="background:var(--bad)"></span>Server unreachable</span>` : ""; return; }
   const mode = st.last_mode || st.mode;
-  el.innerHTML = `<span class="pill ${esc(mode)}"><span class="dot"></span>${esc(mode.toUpperCase())}</span><span class="pill">Last Scan · ${st.last_scan ? esc(when(st.last_scan)) : "Never"}</span>${st.credits_remaining ? `<span class="pill${lowCredits ? " low" : ""}"${lowCredits ? ` title="${esc(lowCredits)}"` : ""}>${lowCredits ? '<span class="dot"></span>' : ""}${esc(st.credits_remaining)} Credits${lowCredits ? '<span class="sr-only"> (running low)</span>' : ""}</span>` : ""}` + focusChip();
+  el.innerHTML = `<span class="pill ${esc(mode)}"><span class="dot"></span>${esc(mode.toUpperCase())}</span><span class="pill">Last scan · ${st.last_scan ? esc(when(st.last_scan)) : "Never"}</span>${st.credits_remaining ? `<span class="pill${lowCredits ? " low" : ""}"${lowCredits ? ` title="${esc(lowCredits)}"` : ""}>${lowCredits ? '<span class="dot"></span>' : ""}${esc(st.credits_remaining)} Credits${lowCredits ? '<span class="sr-only"> (running low)</span>' : ""}</span>` : ""}` + focusChip();
   creditCheck(st);
   if (st.running && !scanning) scanState("Scanning…", true); else if (!st.running && !scanning) scanState("Scan", false);   // the button follows the server's real state
 }
@@ -130,7 +130,7 @@ function focusChip() {
   const f = S.focus; if (!f) return "";
   const onBoard = (S.board?.picks || []).some(p => p.selection_key === f.key);
   const page = S.route.page, gameOpen = page === "research" && S.route.parts[1] === f.eventId;
-  return `<span class="selchip hide-m" role="group" aria-label="Selection in focus: ${esc(f.label)}, ${esc(f.sub)}" title="${esc(f.label)} · ${esc(f.sub)}">${onBoard ? `<a href="${hrefTo("opportunities", [], {open: f.key})}" ${page === "opportunities" ? 'aria-current="true"' : ""}>Contracts</a>` : ""}<a href="${hrefTo("markets", [], {sel: f.key})}" ${page === "markets" ? 'aria-current="true"' : ""}>Markets</a><a href="${hrefTo("research", ["game", f.eventId])}" ${gameOpen ? 'aria-current="true"' : ""}>Research</a><button type="button" ${act("log.pick", {id: f.eventId, market: f.market, side: f.side})} title="Record a bet you placed yourself; Iridium never places orders">Record Bet</button></span>`;
+  return `<span class="selchip hide-m" role="group" aria-label="Selection in focus: ${esc(f.label)}, ${esc(f.sub)}" title="${esc(f.label)} · ${esc(f.sub)}">${onBoard ? `<a href="${hrefTo("opportunities", [], {open: f.key})}" ${page === "opportunities" ? 'aria-current="true"' : ""}>Contracts</a>` : ""}<a href="${hrefTo("markets", [], {sel: f.key})}" ${page === "markets" ? 'aria-current="true"' : ""}>Markets</a><a href="${hrefTo("research", ["game", f.eventId])}" ${gameOpen ? 'aria-current="true"' : ""}>Research</a><button type="button" ${act("log.pick", {id: f.eventId, market: f.market, side: f.side})} title="Record a bet you placed yourself; Iridium never places orders">Record bet</button></span>`;
 }
 document.addEventListener("iridium:focus", renderStatus);
 let scanning = false;
@@ -289,7 +289,7 @@ function renderSynced() {
   const at = S.syncedAt; if (!at) { el.hidden = true; return; }
   const s = Math.max(0, Math.round((Date.now() - at) / 1000)), late = s > 150;
   const ago_ = s < 5 ? "just now" : (s < 60 ? s + "s ago" : Math.round(s / 60) + " min ago");
-  el.hidden = !late; el.classList.toggle("late", late);      // said only when a re-read did not get through: Last Scan beside it already gives the time
+  el.hidden = !late; el.classList.toggle("late", late);      // said only when a re-read did not get through: Last scan beside it already gives the time
   el.querySelector("span").textContent = "Synced " + ago_;
   el.title = `This screen last matched Iridium's record ${ago_}. Prices are as of the last scan.` + (late ? " The last re-read did not get through." : "");
 }

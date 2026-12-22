@@ -15,7 +15,7 @@ export function openLogForm(pre = {}) {
   const stakePre = pre.stake != null ? Number(pre.stake) : (pre.units != null ? Number(pre.units) * u : 0);
   const unitsPre = u ? stakePre / u : 0;
   const sugg = pre.suggested_stake != null ? `<div class="infobox">Suggested <b>${money(pre.suggested_stake, 2)}</b> at ${esc(pre.suggested_american || "")}${pre.suggestion_note ? ` · ${esc(pre.suggestion_note)}` : ""}</div>` : (pre.pass ? `<div class="infobox">Suggested <b>no stake</b>${pre.suggestion_note ? ` · ${esc(pre.suggestion_note)}` : ""}</div>` : "");
-  modal(`<div class="flex between"><h2 style="margin:0">Record Bet</h2>${closeBtn()}</div><p class="muted small" style="margin:4px 0 10px">A bet you placed yourself. Nothing is sent to a sportsbook.${slot("logform.note", pre)}</p>
+  modal(`<div class="flex between"><h2 style="margin:0">Record bet</h2>${closeBtn()}</div><p class="muted small" style="margin:4px 0 10px">A bet you placed yourself. Nothing is sent to a sportsbook.${slot("logform.note", pre)}</p>
     ${sugg}
     <form data-submit="journal.submit" class="form" id="logf">
       ${known ? `<div class="logsum" style="grid-column:1/-1"><b>${esc(pre.side)}${pre.point != null && pre.point !== "" ? " " + esc(String(pre.point)) : ""}</b> <span class="muted">${esc([SPORT_NAMES[pre.sport], pre.event_label].filter(Boolean).join(" · "))}</span></div>` : ""}
@@ -23,25 +23,25 @@ export function openLogForm(pre = {}) {
       <label class="f">Stake ($)<input name="stake" type="number" step="0.01" min="0" value="${stakePre.toFixed(2)}" data-change="journal.stake" data-arg="${u}" required></label>
       <label class="f">Units<input name="units" type="number" step="0.01" min="0" value="${unitsPre.toFixed(2)}" data-change="journal.units" data-arg="${u}"></label>
       <label class="f">Sportsbook<input name="venue" value="${esc(pre.venue || "")}" placeholder="draftkings"></label>
-      <details class="sdet" style="grid-column:1/-1" ${known ? "" : "open"}><summary>${known ? "Game, Line And Other Details (Filled In)" : "Game And Details"}</summary><div class="form" style="margin-top:10px">
-      <label class="f">Game<select name="event_id" data-change="journal.prefill"><option value="">Not From The Scan</option>${games}</select></label>
+      <details class="sdet" style="grid-column:1/-1" ${known ? "" : "open"}><summary>${known ? "Game, Line and other details (Filled in)" : "Game and details"}</summary><div class="form" style="margin-top:10px">
+      <label class="f">Game<select name="event_id" data-change="journal.prefill"><option value="">Not from the scan</option>${games}</select></label>
       <label class="f">Sport<select name="sport">${SPORTS.map(s => `<option value="${s}" ${s === pre.sport ? "selected" : ""}>${SPORT_NAMES[s]}</option>`).join("")}</select></label>
       <label class="f">Matchup<input name="event_label" value="${esc(pre.event_label || "")}" placeholder="Away @ Home"></label>
-      <label class="f">Market<select name="market" data-change="journal.market">${["h2h", "spreads", "totals", "prop"].map(m => `<option value="${m}" ${m === pre.market ? "selected" : ""}>${({h2h: "Moneyline", spreads: "Spread / Run Line", totals: "Total", prop: "Player Prop"})[m]}</option>`).join("")}</select></label>
+      <label class="f">Market<select name="market" data-change="journal.market">${["h2h", "spreads", "totals", "prop"].map(m => `<option value="${m}" ${m === pre.market ? "selected" : ""}>${({h2h: "Moneyline", spreads: "Spread / Run line", totals: "Total", prop: "Player prop"})[m]}</option>`).join("")}</select></label>
       <label class="f" id="f-side">${isProp ? "Over / Under" : "Side"}${isProp ? `<select name="side"><option ${pre.side === "Over" ? "selected" : ""}>Over</option><option ${pre.side === "Under" ? "selected" : ""}>Under</option></select>` : `<input name="side" value="${esc(pre.side || "")}" placeholder="Team, Over, Under" required autofocus>`}</label>
       <label class="f" id="f-player" ${isProp ? "" : "hidden"}>Player<input name="prop_player" value="${esc(pre.prop_player || "")}" placeholder="Player name"></label>
       <label class="f" id="f-stat" ${isProp ? "" : "hidden"}>Stat<input name="prop_stat" value="${esc(pre.prop_stat || "")}" placeholder="H, TB, PTS"></label>
       <label class="f">Line<input name="point" value="${pre.point ?? ""}" placeholder="-1.5, 8.5, 24.5" inputmode="decimal"></label>
       <label class="f">Date<input name="placed_on" type="date" value="${esc(pre.placed_on || today)}"></label>
       <label class="f">Tier<select name="tier"><option value="">N/A</option>${["A", "B", "C"].map(t => `<option ${t === pre.tier ? "selected" : ""}>${t}</option>`).join("")}</select></label>
-      <label class="f">Movement Score<input name="psr" type="number" min="0" max="100" value="${pre.psr !== "" && pre.psr != null ? Number(pre.psr).toFixed(0) : ""}" placeholder="0-100"></label>
+      <label class="f">Movement score<input name="psr" type="number" min="0" max="100" value="${pre.psr !== "" && pre.psr != null ? Number(pre.psr).toFixed(0) : ""}" placeholder="0-100"></label>
       <label class="f">Result<select name="result">${["PENDING", "WIN", "LOSS", "PUSH", "VOID", "FAIR_PRICE"].map(r => `<option ${r === pre.result ? "selected" : ""}>${r === "FAIR_PRICE" ? "FAIR PRICE" : r}</option>`).join("")}</select></label>
-      <label class="f" style="grid-column:1/-1">Notes<input name="notes" value="${esc(pre.notes || "")}" placeholder="Why You Took It, What You Saw"></label>
+      <label class="f" style="grid-column:1/-1">Notes<input name="notes" value="${esc(pre.notes || "")}" placeholder="Why you took it, What you saw"></label>
       </div></details>
       <input type="hidden" name="idem" value="${esc(pre.idem || idemKey())}"><input type="hidden" name="environment" value="${esc(pre.environment || S.status?.environment || "")}"><input type="hidden" name="confluence" value="${pre.confluence ?? ""}"><input type="hidden" name="fair_prob" value="${pre.fair_prob ?? ""}"><input type="hidden" name="commence" value="${esc(pre.commence || "")}"><input type="hidden" name="flags" value="${esc(JSON.stringify(pre.flags || []))}"><input type="hidden" name="decision_id" value="${pre.decision_id ?? ""}"><input type="hidden" name="price_source" value="${esc(pre.price_source || "user")}"><input type="hidden" name="suggested_stake" value="${pre.suggested_stake ?? ""}"><input type="hidden" name="suggested_odds_decimal" value="${pre.suggested_odds_decimal ?? ""}"><input type="hidden" name="data_label" value="${esc(pre.data_label || "")}"><input type="hidden" name="sample_version" value="${esc(pre.sample_version || "")}"><input type="hidden" name="quote" value="${esc(pre.quote ? JSON.stringify(pre.quote) : "")}">
       ${pre.data_label === "fixture" ? `<div class="infobox" style="grid-column:1/-1">Fixture data (sample ${esc(pre.sample_version || "")}): this entry is saved in the Demo cohort with the fixture label and never counts as live.</div>` : ""}
       ${slot("logform.guard", pre)}
-      <div style="grid-column:1/-1;display:flex;gap:10px;justify-content:flex-end;margin-top:6px"><button type="button" class="btn ghost" ${act("modal.close")}>Cancel</button><button class="btn good">Save To Journal</button></div>
+      <div style="grid-column:1/-1;display:flex;gap:10px;justify-content:flex-end;margin-top:6px"><button type="button" class="btn ghost" ${act("modal.close")}>Cancel</button><button class="btn good">Save to journal</button></div>
     </form>`, "narrow", "Record bet");
   each("logform.opened", pre);
 }
@@ -91,7 +91,7 @@ function validate(el, leaving) {
 document.addEventListener("input", e => { if (e.target instanceof HTMLInputElement) validate(e.target, false); });
 document.addEventListener("focusout", e => {
   const el = e.target;
-  if (!(el instanceof HTMLInputElement) || (e.relatedTarget instanceof Element && e.relatedTarget.closest('[data-act="modal.close"]'))) return;   // leaving by Cancel or Close is not leaving the field unfinished
+  if (!(el instanceof HTMLInputElement) || (e.relatedTarget instanceof Element && e.relatedTarget.closest('[data-act="modal.close"]'))) return;   // leaving by Cancel or close is not leaving the field unfinished
   setTimeout(() => validate(el, true), 0);        // after the event: a dialog that closed in the same moment is no longer in #modal-root, and says nothing as it goes
 });
 document.addEventListener("change", e => { const f = e.target instanceof HTMLSelectElement && e.target.name === "market" && e.target.form; if (f && f.elements.point) validate(f.elements.point, !!f.querySelector(".ferr")); });

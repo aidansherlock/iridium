@@ -18,9 +18,9 @@ function line() {
   const n = C.free_scans_per_month, w = C.free_scans_per_week;
   return `A scan of your ${C.leagues} league${C.leagues === 1 ? "" : "s"} costs about <b>${C.per_scan} credits</b>. The feed's free plan is ${C.free_tier} a month: about <b>${n} scan${n === 1 ? "" : "s"}</b>${w ? `, or ${w} a week` : ""}.`;
 }
-const auto = () => C?.automation ? `<div><span>Automatic Scans</span><b><span class="${C.automation.over_free_tier ? "chip warn" : "chip outline"}">Up To ${Number(C.automation.monthly_up_to).toLocaleString()} A Month</span> <small>one scan every ${C.automation.every_min} min${C.automation.over_free_tier ? ` · more than the free ${C.free_tier}` : ""}</small></b></div>` : "";
+const auto = () => C?.automation ? `<div><span>Automatic scans</span><b><span class="${C.automation.over_free_tier ? "chip warn" : "chip outline"}">Up to ${Number(C.automation.monthly_up_to).toLocaleString()} A Month</span> <small>one scan every ${C.automation.every_min} min${C.automation.over_free_tier ? ` · more than the free ${C.free_tier}` : ""}</small></b></div>` : "";
 
-addSlot("setup.feed", u => u.setup_done ? "" : `<div class="nunote" style="grid-column:1/-1"><b>${FREE}</b> Demo data costs nothing. Live prices come from The Odds API, which has a free plan. <span data-cost>${(load(), line())}</span></div>`);
+addSlot("setup.feed", u => u.setup_done ? "" : `<div class="nunote" style="grid-column:1/-1"><b>${FREE}</b> Demo data costs nothing. Live prices come from The odds API, which has a free plan. <span data-cost>${(load(), line())}</span></div>`);
 addSlot("settings.data", () => auto());
 
 // Before a live scan: if it needs more credits than are left, or would break the reserve, say so first.
@@ -35,10 +35,10 @@ addSlot("scan.before", async sel => {
     let answered = false; const answer = v => { if (answered) return; answered = true; watch.disconnect(); done(v); };
     on("nu.costCancel", () => { closeDialogs("modal"); answer(false); });
     on("nu.costLeagues", () => { closeDialogs("modal"); answer(false); go("settings"); });
-    modal(`<h2 style="margin:0">Not Enough Credits For This Scan</h2>
+    modal(`<h2 style="margin:0">Not enough credits for this scan</h2>
       <p class="small" style="margin:10px 0">${why}</p>
-      <p class="muted small" style="margin:0 0 14px">${c.free_plan ? "On the free plan the feed stops answering when credits run out; it does not charge you, and neither does Iridium. Credits renew each month." : "Iridium never bills you. Anything past your plan is between you and The Odds API."} Scanning fewer leagues costs less.</p>
-      <div class="flex" style="justify-content:flex-end;gap:10px"><button type="button" class="btn ghost" ${act("nu.costLeagues")}>Choose Leagues</button><button type="button" class="btn" ${act("nu.costCancel")}>Do Not Scan</button></div>`, "narrow", "Not enough credits");
+      <p class="muted small" style="margin:0 0 14px">${c.free_plan ? "On the free plan the feed stops answering when credits run out; it does not charge you, and neither does Iridium. Credits renew each month." : "Iridium never bills you. Anything past your plan is between you and The odds API."} Scanning fewer leagues costs less.</p>
+      <div class="flex" style="justify-content:flex-end;gap:10px"><button type="button" class="btn ghost" ${act("nu.costLeagues")}>Choose leagues</button><button type="button" class="btn" ${act("nu.costCancel")}>Do not scan</button></div>`, "narrow", "Not enough credits");
     const root = document.getElementById("modal-root");
     const watch = new MutationObserver(() => { if (!root.querySelector("[role=dialog]")) answer(false); });   // closed another way (Escape, Back): no scan
     watch.observe(root, {childList: true});

@@ -1,0 +1,2930 @@
+{
+"Active Cancel Guards": [
+"Active cancel guards",
+2
+],
+"Actual Exposure": [
+"Actual exposure",
+1
+],
+"Actual Exposure Before": [
+"Actual exposure before",
+1
+],
+"Actual Logged Risk": [
+"Actual logged risk",
+1
+],
+"Actual Win": [
+"Actual win",
+1
+],
+"Actual Wins": [
+"Actual wins",
+2
+],
+"Add Another Book": [
+"Add another book",
+1
+],
+"Add Deposit": [
+"Add deposit",
+1
+],
+"Advanced Risk": [
+"Advanced risk",
+1
+],
+"Adverse Move After": [
+"Adverse move after",
+1
+],
+"After Each Scan": [
+"After each scan",
+1
+],
+"After Fee": [
+"After fee",
+1
+],
+"After Fees": [
+"After fees",
+6
+],
+"After Start": [
+"After start",
+1
+],
+"Against The Pinnacle Close": [
+"Against the Pinnacle close",
+1
+],
+"Age Not Reported": [
+"Age not reported",
+1
+],
+"Alerts Off In Settings": [
+"Alerts off in settings",
+1
+],
+"Alerts On": [
+"Alerts on",
+1
+],
+"All Bets": [
+"All bets",
+1
+],
+"All Books": [
+"All books",
+1
+],
+"All Expired": [
+"All expired",
+1
+],
+"All Four Done": [
+"All four done",
+1
+],
+"All Games": [
+"All games",
+1
+],
+"All Global": [
+"All global",
+1
+],
+"All Graded": [
+"All graded",
+2
+],
+"All Held Bets": [
+"All held bets",
+1
+],
+"All Leagues": [
+"All leagues",
+2
+],
+"All Lessons": [
+"All lessons",
+1
+],
+"All Markets": [
+"All markets",
+1
+],
+"All Settled Signals": [
+"All settled signals",
+1
+],
+"All Sports": [
+"All sports",
+1
+],
+"All Time": [
+"All time",
+4
+],
+"All Venues": [
+"All venues",
+1
+],
+"Also Before Each Schema Upgrade": [
+"Also before each schema upgrade",
+1
+],
+"Alt Lines": [
+"Alt lines",
+1
+],
+"American Odds": [
+"American odds",
+1
+],
+"An Odds": [
+"An odds",
+1
+],
+"Applies Next Scan": [
+"Applies next scan",
+1
+],
+"Arm Cancel Guard": [
+"Arm cancel guard",
+1
+],
+"Arm Cancel Guard in its Price Details": [
+"Arm cancel guard in its price details",
+1
+],
+"As It Happened": [
+"As it happened",
+1
+],
+"As Of This Scan": [
+"As of this scan",
+1
+],
+"At Risk": [
+"At risk",
+1
+],
+"At The Call": [
+"At the call",
+1
+],
+"At This Price": [
+"At this price",
+1
+],
+"Audit Trail": [
+"Audit trail",
+1
+],
+"Automatic Scans": [
+"Automatic scans",
+1
+],
+"Automatic Sweeps Off": [
+"Automatic sweeps off",
+1
+],
+"Availability Verified": [
+"Availability verified",
+2
+],
+"Average Against The Close": [
+"Average against the close",
+2
+],
+"Away Over": [
+"Away over",
+1
+],
+"Away Over Rate": [
+"Away over rate",
+1
+],
+"Away Starter": [
+"Away starter",
+1
+],
+"Back To This Game": [
+"Back to this game",
+1
+],
+"Back Up Now": [
+"Back up now",
+1
+],
+"Background Light": [
+"Background light",
+2
+],
+"Balance This Implies": [
+"Balance this implies",
+1
+],
+"Bankroll And Risk Caps": [
+"Bankroll and risk caps",
+1
+],
+"Batting Average By Zone": [
+"Batting average by zone",
+1
+],
+"Beat Close": [
+"Beat close",
+1
+],
+"Beat The Close": [
+"Beat the close",
+5
+],
+"Beat The Close Rate": [
+"Beat the close rate",
+1
+],
+"Beat The Pinnacle Close After Fee": [
+"Beat the Pinnacle close after fee",
+1
+],
+"Beat The Venue Close By More Than The Fee": [
+"Beat the venue close by more than the fee",
+1
+],
+"Before Fee": [
+"Before fee",
+1
+],
+"Before Fees": [
+"Before fees",
+2
+],
+"Best Book Then": [
+"Best book then",
+1
+],
+"Best Over": [
+"Best over",
+1
+],
+"Best Price": [
+"Best price",
+6
+],
+"Best Usable Price": [
+"Best usable price",
+2
+],
+"Bet Has No Score Axis": [
+"Bet has no score axis",
+1
+],
+"Bets No Rule Stopped": [
+"Bets no rule stopped",
+1
+],
+"Bets Today": [
+"Bets today",
+1
+],
+"Better Number": [
+"Better number",
+1
+],
+"Bid At": [
+"Bid at",
+1
+],
+"Book Or Venue": [
+"Book or venue",
+1
+],
+"Book Rules": [
+"Book rules",
+1
+],
+"Book Time": [
+"Book time",
+2
+],
+"Books That Limited You": [
+"Books that limited you",
+1
+],
+"Both Pay On": [
+"Both pay on",
+1
+],
+"Break-Even At": [
+"Break-even at",
+1
+],
+"Brier Score": [
+"Brier score",
+2
+],
+"Budget Left After It": [
+"Budget left after it",
+1
+],
+"By Book": [
+"By book",
+1
+],
+"By Market": [
+"By market",
+1
+],
+"By Placement Date": [
+"By placement date",
+3
+],
+"By Rating": [
+"By rating",
+1
+],
+"By Rating Band": [
+"By rating band",
+1
+],
+"By Settlement Date": [
+"By settlement date",
+2
+],
+"By Signal Tier": [
+"By signal tier",
+1
+],
+"By Sport": [
+"By sport",
+1
+],
+"By Team": [
+"By team",
+1
+],
+"By Tier": [
+"By tier",
+1
+],
+"By Venue": [
+"By venue",
+1
+],
+"Cancel Before Start": [
+"Cancel before start",
+2
+],
+"Cancel Guard": [
+"Cancel guard",
+1
+],
+"Cancel Trigger": [
+"Cancel trigger",
+3
+],
+"Cancel or Close": [
+"Cancel or close",
+1
+],
+"Capital Tied Up": [
+"Capital tied up",
+1
+],
+"Catcher's View": [
+"Catcher's view",
+1
+],
+"Challenges The Thesis": [
+"Challenges the thesis",
+1
+],
+"Chart Quality": [
+"Chart quality",
+1
+],
+"Check And Save": [
+"Check and save",
+2
+],
+"Check Quote": [
+"Check quote",
+1
+],
+"Check Yourself": [
+"Check yourself",
+1
+],
+"Choose File": [
+"Choose file",
+1
+],
+"Choose Leagues": [
+"Choose leagues",
+1
+],
+"Clear Key": [
+"Clear key",
+2
+],
+"Clear The Saved Key": [
+"Clear the saved key",
+1
+],
+"Clock Error": [
+"Clock error",
+1
+],
+"Close Minus The Price Paid": [
+"Close minus the price paid",
+1
+],
+"Close Sample": [
+"Close sample",
+1
+],
+"Closing-Line Value": [
+"Closing-line value",
+1
+],
+"Combos vs Straight & Price-Bucket Calibration": [
+"Combos vs straight & price-bucket calibration",
+1
+],
+"Commercial Mode": [
+"Commercial mode",
+1
+],
+"Compare Pitcher": [
+"Compare pitcher",
+1
+],
+"Confirmed Lineup": [
+"Confirmed lineup",
+1
+],
+"Consensus Lean": [
+"Consensus lean",
+1
+],
+"Contract Tie Rule": [
+"Contract tie rule",
+1
+],
+"Copy Diagnostics": [
+"Copy diagnostics",
+4
+],
+"Copy Note": [
+"Copy note",
+1
+],
+"Copy Order Details": [
+"Copy order details",
+1
+],
+"Copy Receipt": [
+"Copy receipt",
+1
+],
+"Copy Summary": [
+"Copy summary",
+1
+],
+"Copy Text": [
+"Copy text",
+1
+],
+"Cost Bridge": [
+"Cost bridge",
+1
+],
+"Costliest Pattern": [
+"Costliest pattern",
+1
+],
+"Credentials Redacted": [
+"Credentials redacted",
+1
+],
+"Credits And Data Sources": [
+"Credits and data sources",
+2
+],
+"Credits Left": [
+"Credits left",
+1
+],
+"Credits Today": [
+"Credits today",
+1
+],
+"Cross Market": [
+"Cross market",
+1
+],
+"Cumulative Rows": [
+"Cumulative rows",
+1
+],
+"Cumulative Thresholds": [
+"Cumulative thresholds",
+1
+],
+"Current Balance": [
+"Current balance",
+1
+],
+"Custom Selection": [
+"Custom selection",
+2
+],
+"Custom Venues": [
+"Custom venues",
+1
+],
+"Data And Workspace": [
+"Data and workspace",
+1
+],
+"Data Coverage": [
+"Data coverage",
+1
+],
+"Data Feed And API Keys": [
+"Data feed and API keys",
+1
+],
+"Data Health": [
+"Data health",
+1
+],
+"Data Label": [
+"Data label",
+1
+],
+"Data Source": [
+"Data source",
+1
+],
+"Decided Games": [
+"Decided games",
+1
+],
+"Decision Observations": [
+"Decision observations",
+2
+],
+"Default Board Scope": [
+"Default board scope",
+1
+],
+"Delete History": [
+"Delete history",
+2
+],
+"Delete Your Trade History": [
+"Delete your trade history",
+1
+],
+"Demo Data": [
+"Demo data",
+1
+],
+"Demo Dataset": [
+"Demo dataset",
+1
+],
+"Demo Environment Only": [
+"Demo environment only",
+1
+],
+"Demo Mode": [
+"Demo mode",
+1
+],
+"Deposit Fees": [
+"Deposit fees",
+1
+],
+"Deposits Today": [
+"Deposits today",
+1
+],
+"Depth At The Ask": [
+"Depth at the ask",
+1
+],
+"Different Line Or Settlement Rule": [
+"Different line or settlement rule",
+1
+],
+"Discord Webhook": [
+"Discord webhook",
+1
+],
+"Display And Motion": [
+"Display and motion",
+1
+],
+"Displayed Price": [
+"Displayed price",
+1
+],
+"Displayed Price From": [
+"Displayed price from",
+1
+],
+"Do Not Place It": [
+"Do not place it",
+1
+],
+"Do Not Scan": [
+"Do not scan",
+1
+],
+"Double-Fee Early Exits": [
+"Double-fee early exits",
+1
+],
+"Drift To Close": [
+"Drift to close",
+1
+],
+"Edge & Stake": [
+"Edge & stake",
+1
+],
+"Edge After Costs": [
+"Edge after costs",
+1
+],
+"Edge Before Fees": [
+"Edge before fees",
+1
+],
+"Edit Entry": [
+"Edit entry",
+1
+],
+"Effective Sample": [
+"Effective sample",
+1
+],
+"Eligibility Change": [
+"Eligibility change",
+1
+],
+"Eligible Now": [
+"Eligible now",
+1
+],
+"Enhance Chart": [
+"Enhance chart",
+2
+],
+"Enter Desk": [
+"Enter desk",
+2
+],
+"Estimated EV Per": [
+"Estimated EV per",
+1
+],
+"Estimated Start": [
+"Estimated start",
+1
+],
+"Event Status": [
+"Event status",
+1
+],
+"Every Source": [
+"Every source",
+1
+],
+"Every Source Is In Use": [
+"Every source is in use",
+1
+],
+"Every Venue": [
+"Every venue",
+1
+],
+"Evidence Groups": [
+"Evidence groups",
+1
+],
+"Exit Fees Paid": [
+"Exit fees paid",
+1
+],
+"Expected Net After Fees": [
+"Expected net after fees",
+1
+],
+"Expected Wins": [
+"Expected wins",
+2
+],
+"Experimental Model": [
+"Experimental model",
+2
+],
+"Expired Quote": [
+"Expired quote",
+1
+],
+"Expires At Kickoff": [
+"Expires at kickoff",
+1
+],
+"Explore Desk With US Defaults": [
+"Explore desk with US defaults",
+1
+],
+"Exposure Caps": [
+"Exposure caps",
+1
+],
+"Exposure Limit": [
+"Exposure limit",
+1
+],
+"Fair Value": [
+"Fair value",
+1
+],
+"Fast Move": [
+"Fast move",
+1
+],
+"Fee Saved vs Taker": [
+"Fee saved vs taker",
+1
+],
+"Fee Tax & Early Exits": [
+"Fee tax & early exits",
+1
+],
+"Fee Tier": [
+"Fee tier",
+1
+],
+"Fee Unknown": [
+"Fee unknown",
+1
+],
+"Fee-Adj Breakeven": [
+"Fee-adj breakeven",
+1
+],
+"Fee-Tier Series": [
+"Fee-tier series",
+1
+],
+"Fees Included": [
+"Fees included",
+1
+],
+"Fees Paid": [
+"Fees paid",
+3
+],
+"File Here": [
+"File here",
+1
+],
+"Fill Detail": [
+"Fill detail",
+2
+],
+"Fill Role": [
+"Fill role",
+1
+],
+"Filled In": [
+"Filled in",
+1
+],
+"Fires Once": [
+"Fires once",
+1
+],
+"First Observed": [
+"First observed",
+1
+],
+"First Seen": [
+"First seen",
+1
+],
+"For Each": [
+"For each",
+1
+],
+"Forecast Age": [
+"Forecast age",
+1
+],
+"Freeze Holdout": [
+"Freeze holdout",
+1
+],
+"Freeze Next Version": [
+"Freeze next version",
+1
+],
+"Fresh Price": [
+"Fresh price",
+1
+],
+"Freshness At Save": [
+"Freshness at save",
+1
+],
+"From Closing Prices": [
+"From closing prices",
+1
+],
+"From Game Logs": [
+"From game logs",
+1
+],
+"From Results": [
+"From results",
+1
+],
+"Full Game": [
+"Full game",
+5
+],
+"Game And Details": [
+"Game and details",
+1
+],
+"Game By Game": [
+"Game by game",
+1
+],
+"Game Concentration": [
+"Game concentration",
+1
+],
+"Game Inventory": [
+"Game inventory",
+1
+],
+"Game Markets": [
+"Game markets",
+1
+],
+"Game Research": [
+"Game research",
+4
+],
+"Game Spread": [
+"Game spread",
+1
+],
+"Game Started": [
+"Game started",
+1
+],
+"Games In The Last Scan": [
+"Games in the last scan",
+1
+],
+"Games In View": [
+"Games in view",
+1
+],
+"Games Logged": [
+"Games logged",
+2
+],
+"Gap At Fill": [
+"Gap at fill",
+1
+],
+"Gave Back": [
+"Gave back",
+1
+],
+"Get Results": [
+"Get results",
+1
+],
+"Go To": [
+"Go to",
+1
+],
+"Go to Home": [
+"Go to home",
+1
+],
+"Goal Line": [
+"Goal line",
+1
+],
+"Graded Calls": [
+"Graded calls",
+1
+],
+"Graded Results": [
+"Graded results",
+1
+],
+"Graded Signals": [
+"Graded signals",
+1
+],
+"Have an Odds": [
+"Have an odds",
+1
+],
+"Health Check": [
+"Health check",
+2
+],
+"Held Bets That Paid": [
+"Held bets that paid",
+1
+],
+"Historical Hit Rate": [
+"Historical hit rate",
+1
+],
+"Hit Rate": [
+"Hit rate",
+1
+],
+"Hit Rate By Rating": [
+"Hit rate by rating",
+1
+],
+"Hits Allowed Per Start": [
+"Hits allowed per start",
+1
+],
+"Holdout Games": [
+"Holdout games",
+1
+],
+"Home Starter": [
+"Home starter",
+1
+],
+"How It Is Counted": [
+"How it is counted",
+1
+],
+"How It Settles": [
+"How it settles",
+1
+],
+"How Many Bets Until We Know": [
+"How many bets until we know",
+1
+],
+"How This Settles": [
+"How this settles",
+1
+],
+"How This Was Built": [
+"How this was built",
+1
+],
+"How To Read It": [
+"How to read it",
+1
+],
+"If Filled To Here": [
+"If filled to here",
+1
+],
+"If You Skip": [
+"If you skip",
+1
+],
+"Import Trades": [
+"Import trades",
+1
+],
+"Indicative Quote": [
+"Indicative quote",
+1
+],
+"Individual Venues": [
+"Individual venues",
+1
+],
+"Iridium Lens": [
+"Iridium lens",
+1
+],
+"Iridium Model": [
+"Iridium model",
+1
+],
+"Is The Usual Bar": [
+"Is the usual bar",
+1
+],
+"It Has Been": [
+"It has been",
+1
+],
+"Journal Entr": [
+"Journal entr",
+1
+],
+"Journal Entry": [
+"Journal entry",
+1
+],
+"Journal and Performance": [
+"Journal and performance",
+1
+],
+"Kalshi Cash Check": [
+"Kalshi cash check",
+1
+],
+"Kalshi Combo Ticker": [
+"Kalshi combo ticker",
+1
+],
+"Kalshi Game": [
+"Kalshi game",
+1
+],
+"Kalshi Order Book Logger": [
+"Kalshi order book logger",
+2
+],
+"Kelly Fraction": [
+"Kelly fraction",
+1
+],
+"Kelly Sizing": [
+"Kelly sizing",
+1
+],
+"Kept Apart": [
+"Kept apart",
+1
+],
+"Key Differences": [
+"Key differences",
+1
+],
+"Key Matchup": [
+"Key matchup",
+2
+],
+"Key Number": [
+"Key number",
+1
+],
+"Keyboard Shortcuts": [
+"Keyboard shortcuts",
+3
+],
+"Last 10 Starts": [
+"Last 10 starts",
+1
+],
+"Last 7 Days": [
+"Last 7 days",
+1
+],
+"Last Observed": [
+"Last observed",
+1
+],
+"Last Observed Price": [
+"Last observed price",
+3
+],
+"Last Scan": [
+"Last scan",
+3
+],
+"Last Settlement": [
+"Last settlement",
+1
+],
+"Last Snapshot": [
+"Last snapshot",
+1
+],
+"Late Move": [
+"Late move",
+1
+],
+"Latest Observation": [
+"Latest observation",
+2
+],
+"Leagues To Scan": [
+"Leagues to scan",
+3
+],
+"Left The Board": [
+"Left the board",
+2
+],
+"Legs Multiplied": [
+"Legs multiplied",
+1
+],
+"Licensed Feed Configured": [
+"Licensed feed configured",
+1
+],
+"Limited Book Come Off The Board": [
+"Limited book come off the board",
+1
+],
+"Limited Books": [
+"Limited books",
+1
+],
+"Line And Other Details": [
+"Line and other details",
+1
+],
+"Line Changed": [
+"Line changed",
+1
+],
+"Line History": [
+"Line history",
+1
+],
+"Line Move": [
+"Line move",
+1
+],
+"List Or": [
+"List or",
+1
+],
+"Load Demo Autopsy": [
+"Load demo autopsy",
+1
+],
+"Load Player Props": [
+"Load player props",
+1
+],
+"Log Loss": [
+"Log loss",
+1
+],
+"Lower Is Closer": [
+"Lower is closer",
+1
+],
+"Luck Or Edge": [
+"Luck or edge",
+2
+],
+"Maker Counterfactual Savings": [
+"Maker counterfactual savings",
+1
+],
+"Maker Desk": [
+"Maker desk",
+1
+],
+"Maker Edge Buffer": [
+"Maker edge buffer",
+1
+],
+"Maker Limit Plan": [
+"Maker limit plan",
+1
+],
+"Maker Order Size": [
+"Maker order size",
+1
+],
+"Marginal Tax Rate": [
+"Marginal tax rate",
+1
+],
+"Mark It": [
+"Mark it",
+1
+],
+"Market Line": [
+"Market line",
+1
+],
+"Markets & Exchanges": [
+"Markets & exchanges",
+1
+],
+"Markets Logged": [
+"Markets logged",
+1
+],
+"Matched Fills": [
+"Matched fills",
+1
+],
+"Matched Games Only": [
+"Matched games only",
+1
+],
+"Matched To": [
+"Matched to",
+1
+],
+"Matches Your Cash Record": [
+"Matches your cash record",
+1
+],
+"Max Bet": [
+"Max bet",
+1
+],
+"Max Drawdown": [
+"Max drawdown",
+3
+],
+"Method And Sample Definition": [
+"Method and sample definition",
+1
+],
+"Min For This Feed And Time To Start": [
+"Min for this feed and time to start",
+1
+],
+"Minimum Edge Trigger": [
+"Minimum edge trigger",
+1
+],
+"Minimum Price For": [
+"Minimum price for",
+2
+],
+"Model Brier Score": [
+"Model Brier score",
+1
+],
+"Model Estimate": [
+"Model estimate",
+1
+],
+"Model Log Loss": [
+"Model log loss",
+1
+],
+"Monthly Goal": [
+"Monthly goal",
+2
+],
+"Move In 15 Min": [
+"Move in 15 min",
+1
+],
+"Movement Score": [
+"Movement score",
+5
+],
+"My Books": [
+"My books",
+1
+],
+"My Venues": [
+"My venues",
+1
+],
+"Net Cap Used": [
+"Net cap used",
+1
+],
+"Never Sizes": [
+"Never sizes",
+1
+],
+"New On The Board": [
+"New on the board",
+1
+],
+"New Ranking Available": [
+"New ranking available",
+1
+],
+"New To The Numbers": [
+"New to the numbers",
+1
+],
+"Newer Games Unassigned": [
+"Newer games unassigned",
+1
+],
+"Next Scan": [
+"Next scan",
+1
+],
+"Next To Metric Names": [
+"Next to metric names",
+1
+],
+"No API Use": [
+"No API use",
+1
+],
+"No Bankroll": [
+"No bankroll",
+1
+],
+"No Best Price": [
+"No best price",
+1
+],
+"No Bets In This Cohort": [
+"No bets in this cohort",
+1
+],
+"No Bets Recorded": [
+"No bets recorded",
+1
+],
+"No Bets Yet": [
+"No bets yet",
+1
+],
+"No Book Price Times": [
+"No book price times",
+1
+],
+"No Book Read": [
+"No book read",
+1
+],
+"No Cap Binding": [
+"No cap binding",
+1
+],
+"No Captures": [
+"No captures",
+1
+],
+"No Close": [
+"No close",
+1
+],
+"No Close Yet": [
+"No close yet",
+1
+],
+"No Closes Yet": [
+"No closes yet",
+1
+],
+"No Constraint Binding": [
+"No constraint binding",
+1
+],
+"No Edge": [
+"No edge",
+1
+],
+"No Eligible Bets": [
+"No eligible bets",
+1
+],
+"No Fee": [
+"No fee",
+1
+],
+"No Graded Calls Yet": [
+"No graded calls yet",
+1
+],
+"No Live Prop Prices Captured In The Last": [
+"No live prop prices captured in the last",
+1
+],
+"No Orders Yet": [
+"No orders yet",
+1
+],
+"No Paper Orders": [
+"No paper orders",
+1
+],
+"No Pinnacle Price": [
+"No Pinnacle price",
+1
+],
+"No Price": [
+"No price",
+1
+],
+"No Price On This Contract": [
+"No price on this contract",
+1
+],
+"No Prop Call Logged Yet": [
+"No prop call logged yet",
+1
+],
+"No Props": [
+"No props",
+1
+],
+"No Qualified Closes Yet": [
+"No qualified closes yet",
+1
+],
+"No Quote Time": [
+"No quote time",
+1
+],
+"No Recorded Bets": [
+"No recorded bets",
+1
+],
+"No Reference Time": [
+"No reference time",
+1
+],
+"No Results Yet": [
+"No results yet",
+1
+],
+"No Scan Yet": [
+"No scan yet",
+4
+],
+"No Signals Yet": [
+"No signals yet",
+1
+],
+"No Starter Listed": [
+"No starter listed",
+1
+],
+"No-Fee Series": [
+"No-fee series",
+1
+],
+"No-Vig Probability": [
+"No-vig probability",
+8
+],
+"No-Vig Reference": [
+"No-vig reference",
+4
+],
+"No-Vig vs Model": [
+"No-vig vs model",
+1
+],
+"None Charged Apart From The Price": [
+"None charged apart from the price",
+1
+],
+"None Left": [
+"None left",
+1
+],
+"None Selected": [
+"None selected",
+1
+],
+"None Yet": [
+"None yet",
+2
+],
+"Not Comparable": [
+"Not comparable",
+1
+],
+"Not Enough Credits For This Scan": [
+"Not enough credits for this scan",
+1
+],
+"Not Enough Data": [
+"Not enough data",
+1
+],
+"Not From The Scan": [
+"Not from the scan",
+1
+],
+"Not Frozen Yet": [
+"Not frozen yet",
+1
+],
+"Not In Scope": [
+"Not in scope",
+1
+],
+"Not In The Inputs Unless": [
+"Not in the inputs unless",
+1
+],
+"Not Now": [
+"Not now",
+1
+],
+"Not Published": [
+"Not published",
+1
+],
+"Not Qualified": [
+"Not qualified",
+1
+],
+"Not Quoted": [
+"Not quoted",
+1
+],
+"Not Read": [
+"Not read",
+2
+],
+"Not Reported": [
+"Not reported",
+2
+],
+"Not Running": [
+"Not running",
+1
+],
+"Not Started": [
+"Not started",
+1
+],
+"Not Used In This Build": [
+"Not used in this build",
+1
+],
+"Nothing Changed": [
+"Nothing changed",
+1
+],
+"Nothing Eligible": [
+"Nothing eligible",
+2
+],
+"Nothing Graded Yet": [
+"Nothing graded yet",
+1
+],
+"Nothing Is Sent Automatically": [
+"Nothing is sent automatically",
+1
+],
+"Nothing On The Board": [
+"Nothing on the board",
+1
+],
+"Nothing Settled": [
+"Nothing settled",
+2
+],
+"Nothing Settled Yet": [
+"Nothing settled yet",
+2
+],
+"Odds API Key": [
+"Odds API key",
+2
+],
+"Of Bankroll": [
+"Of bankroll",
+8
+],
+"Of Stake": [
+"Of stake",
+1
+],
+"Of The": [
+"Of the",
+1
+],
+"Off Holds It Still": [
+"Off holds it still",
+1
+],
+"Offer Freshness": [
+"Offer freshness",
+1
+],
+"Offer Verified": [
+"Offer verified",
+1
+],
+"Oldest Price": [
+"Oldest price",
+1
+],
+"On Opportunities": [
+"On opportunities",
+1
+],
+"On Tabs": [
+"On tabs",
+1
+],
+"On The Board": [
+"On the board",
+2
+],
+"On The Watch List": [
+"On the watch list",
+1
+],
+"One Line Of Evidence": [
+"One line of evidence",
+2
+],
+"One Normal Bet": [
+"One normal bet",
+2
+],
+"One Thing Needs Fixing": [
+"One thing needs fixing",
+1
+],
+"One-Eighth Kelly": [
+"One-eighth Kelly",
+1
+],
+"Only Book": [
+"Only book",
+1
+],
+"Open Comparison": [
+"Open comparison",
+1
+],
+"Open Contracts": [
+"Open contracts",
+1
+],
+"Open Exposure": [
+"Open exposure",
+2
+],
+"Open In Markets": [
+"Open in markets",
+1
+],
+"Open Journal": [
+"Open journal",
+2
+],
+"Open Lessons": [
+"Open lessons",
+1
+],
+"Open Mail To": [
+"Open mail to",
+2
+],
+"Open On Board": [
+"Open on board",
+3
+],
+"Open Opportunities": [
+"Open opportunities",
+1
+],
+"Open Pitcher Page": [
+"Open pitcher page",
+1
+],
+"Open Risk": [
+"Open risk",
+1
+],
+"Open The Beta Discord": [
+"Open the beta Discord",
+1
+],
+"Opens Your Mail App": [
+"Opens your mail app",
+1
+],
+"Or Post": [
+"Or post",
+1
+],
+"Order Role": [
+"Order role",
+1
+],
+"Other Side": [
+"Other side",
+1
+],
+"Over Rate": [
+"Over rate",
+1
+],
+"Overlapping Totals": [
+"Overlapping totals",
+1
+],
+"Overtime Counts": [
+"Overtime counts",
+2
+],
+"Paid Out": [
+"Paid out",
+1
+],
+"Paid Per Contract": [
+"Paid per contract",
+1
+],
+"Paper Orders": [
+"Paper orders",
+4
+],
+"Paper Research": [
+"Paper research",
+1
+],
+"Parlay Check": [
+"Parlay check",
+1
+],
+"Passed vs Taken": [
+"Passed vs taken",
+1
+],
+"Paste Your Odds API Key": [
+"Paste your Odds API key",
+2
+],
+"Paste the Odds API Key": [
+"Paste the Odds API key",
+1
+],
+"Pending Bet": [
+"Pending bet",
+4
+],
+"Per Game": [
+"Per game",
+2
+],
+"Per Team": [
+"Per team",
+2
+],
+"Per Venue": [
+"Per venue",
+2
+],
+"Personal Mode": [
+"Personal mode",
+2
+],
+"Picked Off": [
+"Picked off",
+1
+],
+"Pinnacle At Fill": [
+"Pinnacle at fill",
+1
+],
+"Pinnacle CLV & Pick-Off Log": [
+"Pinnacle CLV & pick-off log",
+1
+],
+"Pinnacle Close": [
+"Pinnacle close",
+2
+],
+"Pinnacle Close On The Same": [
+"Pinnacle close on the same",
+1
+],
+"Pinnacle Line For": [
+"Pinnacle line for",
+1
+],
+"Pinnacle No-Vig": [
+"Pinnacle no-vig",
+5
+],
+"Pinnacle Price": [
+"Pinnacle price",
+1
+],
+"Pinnacle Price Feed": [
+"Pinnacle price feed",
+1
+],
+"Pinnacle Price Path": [
+"Pinnacle price path",
+1
+],
+"Pinnacle Quote": [
+"Pinnacle quote",
+1
+],
+"Pinnacle Quotes": [
+"Pinnacle quotes",
+1
+],
+"Pinnacle Total": [
+"Pinnacle total",
+1
+],
+"Pinnacle Updated": [
+"Pinnacle updated",
+1
+],
+"Pitch Mix": [
+"Pitch mix",
+1
+],
+"Pitcher Pattern": [
+"Pitcher pattern",
+1
+],
+"Places Nothing": [
+"Places nothing",
+1
+],
+"Player Prop": [
+"Player prop",
+2
+],
+"Player Props": [
+"Player props",
+2
+],
+"Player Props Feed": [
+"Player props feed",
+1
+],
+"Player Props Only": [
+"Player props only",
+1
+],
+"Post-Tipoff Fills": [
+"Post-tipoff fills",
+2
+],
+"Posted Bid": [
+"Posted bid",
+2
+],
+"Posted Or Taken": [
+"Posted or taken",
+1
+],
+"Prediction Markets & Exchanges": [
+"Prediction markets & exchanges",
+1
+],
+"Pressure-Test This Bet": [
+"Pressure-test this bet",
+1
+],
+"Price Change": [
+"Price change",
+1
+],
+"Price Changed": [
+"Price changed",
+2
+],
+"Price Comparison": [
+"Price comparison",
+1
+],
+"Price Details": [
+"Price details",
+1
+],
+"Price Drift": [
+"Price drift",
+2
+],
+"Price For": [
+"Price for",
+1
+],
+"Price History": [
+"Price history",
+3
+],
+"Price It": [
+"Price it",
+1
+],
+"Price Movement And Book Prices": [
+"Price movement and book prices",
+2
+],
+"Price Paid": [
+"Price paid",
+1
+],
+"Price Ruler": [
+"Price ruler",
+1
+],
+"Price Staleness": [
+"Price staleness",
+1
+],
+"Price Taken": [
+"Price taken",
+1
+],
+"Prices At": [
+"Prices at",
+1
+],
+"Prior Starts Vs This Opponent": [
+"Prior starts vs this opponent",
+1
+],
+"Profit After Fees": [
+"Profit after fees",
+1
+],
+"Prop Credits": [
+"Prop credits",
+1
+],
+"Props Board": [
+"Props board",
+1
+],
+"Props Not Loaded": [
+"Props not loaded",
+1
+],
+"Providers And Setup": [
+"Providers and setup",
+1
+],
+"Public Market Data Only": [
+"Public market data only",
+1
+],
+"Puck Line": [
+"Puck line",
+1
+],
+"Push Alerts": [
+"Push alerts",
+1
+],
+"Pushes Excluded": [
+"Pushes excluded",
+1
+],
+"Qualified Closes": [
+"Qualified closes",
+3
+],
+"Quote Age": [
+"Quote age",
+2
+],
+"Quote Venue": [
+"Quote venue",
+1
+],
+"Quoted Lines": [
+"Quoted lines",
+1
+],
+"Quoted Price": [
+"Quoted price",
+1
+],
+"Quoted Price In Cents": [
+"Quoted price in cents",
+1
+],
+"Rating Bands": [
+"Rating bands",
+2
+],
+"Read Your Trade History": [
+"Read your trade history",
+1
+],
+"Reason For The Change": [
+"Reason for the change",
+1
+],
+"Recent Bets": [
+"Recent bets",
+1
+],
+"Recent Research": [
+"Recent research",
+1
+],
+"Record Bet": [
+"Record bet",
+9
+],
+"Record It Anyway Because": [
+"Record it anyway because",
+1
+],
+"Recorded Eligibility": [
+"Recorded eligibility",
+1
+],
+"Recorded Price": [
+"Recorded price",
+1
+],
+"Reducing Risk": [
+"Reducing risk",
+1
+],
+"Reference Chance": [
+"Reference chance",
+1
+],
+"Reference Divergence": [
+"Reference divergence",
+1
+],
+"Reference Expired": [
+"Reference expired",
+1
+],
+"Reference Freshness": [
+"Reference freshness",
+1
+],
+"Reference Stale": [
+"Reference stale",
+1
+],
+"Reference Value At The Fill": [
+"Reference value at the fill",
+1
+],
+"Refresh Failed": [
+"Refresh failed",
+2
+],
+"Refresh Props": [
+"Refresh props",
+1
+],
+"Report Card": [
+"Report card",
+3
+],
+"Research Only": [
+"Research only",
+6
+],
+"Research Update": [
+"Research update",
+1
+],
+"Reset Filters": [
+"Reset filters",
+1
+],
+"Reset UI Preferences": [
+"Reset UI preferences",
+2
+],
+"Reset Zoom": [
+"Reset zoom",
+1
+],
+"Rest Pattern": [
+"Rest pattern",
+2
+],
+"Resting Bid": [
+"Resting bid",
+2
+],
+"Result Today": [
+"Result today",
+1
+],
+"Results From Your File Only": [
+"Results from your file only",
+1
+],
+"Return To Latest": [
+"Return to latest",
+1
+],
+"Review Last Scan": [
+"Review last scan",
+2
+],
+"Risk Budget Left": [
+"Risk budget left",
+1
+],
+"Risk Cap Reached": [
+"Risk cap reached",
+1
+],
+"Risk Headroom": [
+"Risk headroom",
+1
+],
+"Risk Headroom Left": [
+"Risk headroom left",
+1
+],
+"Risk Left": [
+"Risk left",
+1
+],
+"Risk Meters": [
+"Risk meters",
+1
+],
+"Risked Today": [
+"Risked today",
+1
+],
+"Room For Error": [
+"Room for error",
+1
+],
+"Run Check": [
+"Run check",
+1
+],
+"Run Line": [
+"Run line",
+2
+],
+"Run Settlement": [
+"Run settlement",
+1
+],
+"Same Contract": [
+"Same contract",
+1
+],
+"Same-Game Correlation Not Modeled": [
+"Same-game correlation not modeled",
+1
+],
+"Sample Data": [
+"Sample data",
+3
+],
+"Sample Size Not Reported": [
+"Sample size not reported",
+1
+],
+"Sample Table": [
+"Sample table",
+1
+],
+"Save Alerts": [
+"Save alerts",
+1
+],
+"Save Change": [
+"Save change",
+1
+],
+"Save Changes": [
+"Save changes",
+1
+],
+"Save Guard": [
+"Save guard",
+1
+],
+"Save Rules": [
+"Save rules",
+1
+],
+"Save This View": [
+"Save this view",
+1
+],
+"Save To Journal": [
+"Save to journal",
+1
+],
+"Save View": [
+"Save view",
+1
+],
+"Saved Decision": [
+"Saved decision",
+2
+],
+"Saved Decision Context": [
+"Saved decision context",
+1
+],
+"Saved If Rested": [
+"Saved if rested",
+2
+],
+"Saved Quote": [
+"Saved quote",
+1
+],
+"Saved Views": [
+"Saved views",
+1
+],
+"Saved to the Journal": [
+"Saved to the journal",
+1
+],
+"Scan Now": [
+"Scan now",
+6
+],
+"Scenario Shock Loss": [
+"Scenario shock loss",
+1
+],
+"Score Parts": [
+"Score parts",
+1
+],
+"Search Ctrl": [
+"Search ctrl",
+1
+],
+"Search Team": [
+"Search team",
+1
+],
+"Search Team Or Starter": [
+"Search team or starter",
+1
+],
+"Secondary Leagues": [
+"Secondary leagues",
+1
+],
+"Send Feedback": [
+"Send feedback",
+3
+],
+"Send It Every Week": [
+"Send it every week",
+1
+],
+"Send Test Notification": [
+"Send test notification",
+1
+],
+"Send To Phone": [
+"Send to phone",
+1
+],
+"Sent only to The Odds": [
+"Sent only to the odds",
+1
+],
+"Series Maker Fee": [
+"Series maker fee",
+1
+],
+"Server Unreachable": [
+"Server unreachable",
+1
+],
+"Set Motion to Full": [
+"Set motion to full",
+1
+],
+"Settle From Scores": [
+"Settle from scores",
+1
+],
+"Settled Bets": [
+"Settled bets",
+1
+],
+"Settled Of": [
+"Settled of",
+1
+],
+"Settlement Anomalies": [
+"Settlement anomalies",
+1
+],
+"Settlement Rule": [
+"Settlement rule",
+1
+],
+"Settlement Rule Unknown": [
+"Settlement rule unknown",
+1
+],
+"Settlement Rules Check": [
+"Settlement rules check",
+1
+],
+"Settlement Unknown": [
+"Settlement unknown",
+1
+],
+"Share Of Pitches By Zone": [
+"Share of pitches by zone",
+1
+],
+"Share Snapshot": [
+"Share snapshot",
+2
+],
+"Show All": [
+"Show all",
+1
+],
+"Side And Size": [
+"Side and size",
+1
+],
+"Signal Names Them": [
+"Signal names them",
+1
+],
+"Signal Time": [
+"Signal time",
+1
+],
+"Signals Fired": [
+"Signals fired",
+1
+],
+"Signals On This Side": [
+"Signals on this side",
+1
+],
+"Since Last Scan": [
+"Since last scan",
+1
+],
+"Since Your Last Scan": [
+"Since your last scan",
+1
+],
+"Size In Dollars": [
+"Size in dollars",
+1
+],
+"Size Not Published By Sportsbooks": [
+"Size not published by sportsbooks",
+1
+],
+"Sizing Inputs": [
+"Sizing inputs",
+1
+],
+"Skip It": [
+"Skip it",
+1
+],
+"Small Sample": [
+"Small sample",
+2
+],
+"Soft Avg": [
+"Soft avg",
+1
+],
+"Soft Book Lag": [
+"Soft book lag",
+1
+],
+"Soft Consensus": [
+"Soft consensus",
+1
+],
+"Soft-Book Consensus": [
+"Soft-book consensus",
+1
+],
+"Sorts By Kickoff": [
+"Sorts by kickoff",
+2
+],
+"Sound Off": [
+"Sound off",
+1
+],
+"Sound On": [
+"Sound on",
+1
+],
+"Source Records": [
+"Source records",
+1
+],
+"Sources Not Used": [
+"Sources not used",
+1
+],
+"Sportsbooks + Markets": [
+"Sportsbooks + markets",
+2
+],
+"Stake Is Sized": [
+"Stake is sized",
+1
+],
+"Stake Ratio": [
+"Stake ratio",
+3
+],
+"Stake Size": [
+"Stake size",
+1
+],
+"Stakes Or Profit": [
+"Stakes or profit",
+1
+],
+"Stale After": [
+"Stale after",
+1
+],
+"Stale At Fill": [
+"Stale at fill",
+1
+],
+"Stale Price": [
+"Stale price",
+1
+],
+"Stale Quote": [
+"Stale quote",
+1
+],
+"Start Lessons": [
+"Start lessons",
+1
+],
+"Starting Bankroll": [
+"Starting bankroll",
+1
+],
+"Starting Pitcher": [
+"Starting pitcher",
+1
+],
+"Starts In": [
+"Starts in",
+1
+],
+"Starts This Season": [
+"Starts this season",
+1
+],
+"Status Unknown": [
+"Status unknown",
+2
+],
+"Still Open": [
+"Still open",
+1
+],
+"Still Unknown": [
+"Still unknown",
+1
+],
+"Straight Up": [
+"Straight up",
+1
+],
+"Stress Scenarios": [
+"Stress scenarios",
+2
+],
+"Strike Zones": [
+"Strike zones",
+1
+],
+"Strikeouts Per Start": [
+"Strikeouts per start",
+4
+],
+"Strongest Counterargument": [
+"Strongest counterargument",
+1
+],
+"Suggested Stake": [
+"Suggested stake",
+6
+],
+"Supporting Stats": [
+"Supporting stats",
+1
+],
+"Supports The Thesis": [
+"Supports the thesis",
+1
+],
+"Taker Fees Paid": [
+"Taker fees paid",
+2
+],
+"Target Maker Bid": [
+"Target maker bid",
+2
+],
+"Target Price": [
+"Target price",
+1
+],
+"Target Resting Bid": [
+"Target resting bid",
+1
+],
+"Team Stats": [
+"Team stats",
+1
+],
+"Teams And Games": [
+"Teams and games",
+1
+],
+"The No-Vig Price": [
+"The no-vig price",
+1
+],
+"The Odds": [
+"The odds",
+6
+],
+"The Odds Feed": [
+"The odds feed",
+1
+],
+"The Prices Called For": [
+"The prices called for",
+1
+],
+"The Rest Of The Evidence": [
+"The rest of the evidence",
+1
+],
+"They Overlap": [
+"They overlap",
+1
+],
+"Thin Book": [
+"Thin book",
+1
+],
+"Things Need Fixing": [
+"Things need fixing",
+1
+],
+"This Month": [
+"This month",
+2
+],
+"This Week": [
+"This week",
+1
+],
+"Ticket Score Bands": [
+"Ticket score bands",
+1
+],
+"Tickets Closed": [
+"Tickets closed",
+1
+],
+"Tickets Open": [
+"Tickets open",
+1
+],
+"Tickets Skipped": [
+"Tickets skipped",
+1
+],
+"Tickets Stopped": [
+"Tickets stopped",
+1
+],
+"Tie Pushes": [
+"Tie pushes",
+2
+],
+"To Break Even": [
+"To break even",
+1
+],
+"Today's Board": [
+"Today's board",
+2
+],
+"Too Soon": [
+"Too soon",
+1
+],
+"Top Signals": [
+"Top signals",
+1
+],
+"Topic Name": [
+"Topic name",
+1
+],
+"Total Exposure Limit": [
+"Total exposure limit",
+1
+],
+"Total Fees Paid": [
+"Total fees paid",
+1
+],
+"Total Fills": [
+"Total fills",
+1
+],
+"Total Games": [
+"Total games",
+1
+],
+"Total Open Risk": [
+"Total open risk",
+1
+],
+"Total Size": [
+"Total size",
+1
+],
+"Track Record": [
+"Track record",
+1
+],
+"Tracked Game": [
+"Tracked game",
+1
+],
+"Try Again": [
+"Try again",
+1
+],
+"Type RAISE To Go Above": [
+"Type RAISE to go above",
+1
+],
+"Under Minimum": [
+"Under minimum",
+1
+],
+"Under Props": [
+"Under props",
+1
+],
+"Unknown Rule": [
+"Unknown rule",
+1
+],
+"Unknown Source": [
+"Unknown source",
+1
+],
+"Unwind Resting Ask": [
+"Unwind resting ask",
+1
+],
+"Up Next": [
+"Up next",
+1
+],
+"Up To": [
+"Up to",
+1
+],
+"Value Gap": [
+"Value gap",
+1
+],
+"Value Left": [
+"Value left",
+1
+],
+"Venue Close": [
+"Venue close",
+1
+],
+"Venue Preset": [
+"Venue preset",
+1
+],
+"Venue Price": [
+"Venue price",
+1
+],
+"Venues And Default Scope": [
+"Venues and default scope",
+1
+],
+"View Board": [
+"View board",
+1
+],
+"View Observations": [
+"View observations",
+1
+],
+"View Watch List": [
+"View watch list",
+2
+],
+"Walks Per Start": [
+"Walks per start",
+1
+],
+"Warnings From The Last Scan": [
+"Warnings from the last scan",
+1
+],
+"Watch Alerts": [
+"Watch alerts",
+1
+],
+"Watch Data": [
+"Watch data",
+1
+],
+"Watch Eligibility": [
+"Watch eligibility",
+1
+],
+"Watch List": [
+"Watch list",
+1
+],
+"Watch Price": [
+"Watch price",
+2
+],
+"Watch Price or Enter": [
+"Watch price or Enter",
+1
+],
+"Watch This Contract": [
+"Watch this contract",
+2
+],
+"Watch Triggers": [
+"Watch triggers",
+1
+],
+"Watching Price": [
+"Watching price",
+1
+],
+"Went Stale": [
+"Went stale",
+1
+],
+"What Cost You Most": [
+"What cost you most",
+1
+],
+"What The Numbers Say": [
+"What the numbers say",
+1
+],
+"What To Expect": [
+"What to expect",
+2
+],
+"What Would Change The Call": [
+"What would change the call",
+1
+],
+"What You Saw": [
+"What you saw",
+1
+],
+"Where Do You Trade": [
+"Where do you trade",
+1
+],
+"Where The Money Went": [
+"Where the money went",
+1
+],
+"Why Loosen It": [
+"Why loosen it",
+1
+],
+"Why Not Matched": [
+"Why not matched",
+1
+],
+"Why You Took It": [
+"Why you took it",
+1
+],
+"Win Probability": [
+"Win probability",
+1
+],
+"Win Rate": [
+"Win rate",
+7
+],
+"Wins Against": [
+"Wins against",
+1
+],
+"Wins Against Price": [
+"Wins against price",
+1
+],
+"With One Rule On": [
+"With one rule on",
+1
+],
+"Without Price Time": [
+"Without price time",
+1
+],
+"Worked Example": [
+"Worked example",
+1
+],
+"You Pay": [
+"You pay",
+1
+],
+"Your Balance": [
+"Your balance",
+1
+],
+"Your Bets": [
+"Your bets",
+2
+],
+"Your Desk": [
+"Your desk",
+1
+],
+"Your History Under The Default Rules": [
+"Your history under the default rules",
+1
+],
+"Your History Under These Rules": [
+"Your history under these rules",
+1
+],
+"Your Price Against The Close": [
+"Your price against the close",
+1
+],
+"Your Prop Bets On This Game": [
+"Your prop bets on this game",
+1
+],
+"Your Record On This Selection": [
+"Your record on this selection",
+1
+],
+"Your Rules": [
+"Your rules",
+1
+],
+"Zero Stake": [
+"Zero stake",
+1
+],
+"Zoom In": [
+"Zoom in",
+1
+],
+"Zoom Out": [
+"Zoom out",
+1
+]
+}

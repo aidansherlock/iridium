@@ -16,7 +16,7 @@ const motionOn = () => root.dataset.motion === "full";
 const live = () => motionOn() && !document.hidden;               // nothing is animated in a tab nobody is looking at
 const OUT = "cubic-bezier(.22,1,.36,1)";
 const TAB = {out: 120, beat: 0, in: 200};                        // between pages: the old page is gone in an eighth of a second and the new one is drawn at once (it was 350 + 250 + 300: the destination waited 600 ms)
-const DETAIL = {out: 100, beat: 0, in: 240};                     // into Game Research and back: one short handoff
+const DETAIL = {out: 100, beat: 0, in: 240};                     // into Game research and back: one short handoff
 const visible = el => !!el && el.getClientRects().length > 0;
 
 // ------------------------------------------------------------------ ambient light
@@ -26,7 +26,7 @@ const visible = el => !!el && el.getClientRects().length > 0;
 // middle, so the hues stay apart. With Motion on, flow.js draws that same light on a canvas and lets a slow current carry its shape
 // (html.flowing hides the still layers while it does); where WebGL is missing, the sources drift as rigid layers instead.
 let ambient = [], flow, flowTried = false;
-const lightHeld = () => prefs().ambient === "off";      // Settings > Display > Background Light (the top bar button was taken out on 2 December 2026, owner)
+const lightHeld = () => prefs().ambient === "off";      // Settings > Display > Background light (the top bar button was taken out on 2 December 2026, owner)
 function paintLightButton() {
   const b = document.getElementById("ambient-pause");
   if (!b) return;

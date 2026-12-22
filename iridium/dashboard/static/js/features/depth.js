@@ -14,7 +14,7 @@ const n0 = x => Number(x).toLocaleString(undefined, {maximumFractionDigits: 0});
 const evCell = x => x == null ? `<span class="miss">fee unknown</span>` : `<b class="${x > 0 ? "pos" : "neg"}">${signed(x, 2)}</b>`;
 
 function venueHtml(v) {
-  const how = v.verification === "book_read" ? `Book read ${esc(stamp(v.captured_ts))}` : "Displayed Price, No Book Read";
+  const how = v.verification === "book_read" ? `Book read ${esc(stamp(v.captured_ts))}` : "Displayed price, No book read";
   const head = `<div class="depth-h"><b>${esc(v.name)}</b><span class="muted small">${how}</span></div>`;
   if (!v.levels.length) return `<div class="depthv">${head}<div class="muted small">${esc(v.why_empty || "No asks on this side.")} Depth appears when the venue's order book is read on a live scan.</div></div>`;
   const rows = v.levels.map((r, i) => `${v.turn === i ? `<tr class="dturn"><td colspan="5">Net EV after fees turns negative from here</td></tr>` : ""}
@@ -22,7 +22,7 @@ function venueHtml(v) {
   const sum = !v.fee_known ? `The venue's fee for this market is unknown, so no EV is shown. Iridium never assumes a fee is zero.`
     : v.turn === 0 ? `No level is worth buying after fees: the best ask is already at or past the no-vig price.`
     : `Positive after fees: the first ${n0(v.positive_size)} contracts, about ${money(v.positive_debit, 2)} all-in.` + (v.more_below ? ` Every level shown is positive; the book has ${v.total_levels - v.levels.length} more.` : "");
-  return `<div class="depthv">${head}<div class="tblwrap" tabindex="0" role="group" aria-label="Table"><table class="tbl compact depth"><thead><tr><th>Ask</th><th>Size</th><th>Total Size</th><th>EV At This Price</th><th>EV If Filled To Here</th></tr></thead><tbody>${rows}</tbody></table></div><div class="small depth-sum">${esc(sum)}</div></div>`;
+  return `<div class="depthv">${head}<div class="tblwrap" tabindex="0" role="group" aria-label="Table"><table class="tbl compact depth"><thead><tr><th>Ask</th><th>Size</th><th>Total size</th><th>EV At this price</th><th>EV If filled to here</th></tr></thead><tbody>${rows}</tbody></table></div><div class="small depth-sum">${esc(sum)}</div></div>`;
 }
 const html = d => d.error ? `<div class="muted small">Depth could not be read: ${esc(d.error)}</div>`
   : (d.venues.map(venueHtml).join("") + `<div class="muted small" style="margin-top:6px">${esc(d.note)}</div>`);
@@ -37,5 +37,5 @@ addSlot("lens.depth", p => {
   if (!(p.all_venues || []).some(v => v.raw_price != null)) return "";      // no prediction market prices this selection
   const k = keyOf(p), d = cache.get(k);
   if (!d) load(p, k);
-  return `<h3>Depth At The Ask</h3><div data-depth="${esc(k)}">${d ? html(d) : `<div class="skeleton" style="min-height:40px"></div>`}</div>`;
+  return `<h3>Depth at the ask</h3><div data-depth="${esc(k)}">${d ? html(d) : `<div class="skeleton" style="min-height:40px"></div>`}</div>`;
 });

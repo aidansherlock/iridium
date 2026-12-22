@@ -14,7 +14,7 @@ const row = m => `<tr><td>${leg("Over", m.over)}<div class="sub">${leg("Under", 
   <td class="num">${m.window.length ? `${m.window[0]} To ${m.window[m.window.length - 1]}` : "None"}</td>
   <td class="num">${minus(money(100 * m.outside_net, 2))}</td><td class="num">${minus(money(100 * m.middle_net, 2))}</td>
   <td class="num">${pct(m.breakeven_zone_prob, 2)}</td><td class="num">${m.zone_prob_fair == null ? "Unknown" : pct(m.zone_prob_fair, 2)}</td></tr>`;
-const html = list => `<h3>Overlapping Totals</h3><div class="tblwrap" tabindex="0" role="group" aria-label="Overlapping totals"><table class="tbl compact"><thead><tr><th>Legs</th><th class="num">Both Pay On</th><th class="num">Outside<br><small>Per $100</small></th><th class="num">Inside<br><small>Per $100</small></th><th class="num">Needed<br><small>To Break Even</small></th><th class="num">Reference Chance</th></tr></thead><tbody>${list.map(row).join("")}</tbody></table></div>
+const html = list => `<h3>Overlapping totals</h3><div class="tblwrap" tabindex="0" role="group" aria-label="Overlapping totals"><table class="tbl compact"><thead><tr><th>Legs</th><th class="num">Both pay on</th><th class="num">Outside<br><small>Per $100</small></th><th class="num">Inside<br><small>Per $100</small></th><th class="num">Needed<br><small>To break even</small></th><th class="num">Reference chance</th></tr></thead><tbody>${list.map(row).join("")}</tbody></table></div>
   <p class="muted small" style="margin-top:6px">Per $100 across both legs, split so either leg paying alone returns the same. Needed is how often the total must land inside the window for the pair to pay for itself; the chance it does is not priced here. ${esc(list[0].note)}</p>`;
 
 async function load(p, k) {

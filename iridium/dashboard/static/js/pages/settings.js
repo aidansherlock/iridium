@@ -14,7 +14,7 @@ const leagueChecks = (list, on_) => list.map(s => `<label class="check"><input t
 export const scanPrefs = () => { let saved = {}; try { saved = JSON.parse(localStorage.getItem("iridium.scan") || "{}"); } catch (e) {} const sports = Array.isArray(saved.sports) ? saved.sports : (S.status?.sports || SPORTS); return {sports, mode: saved.mode || "", alert: !!saved.alert}; };   // an intentional empty list stays empty
 const savePrefs = p => { try { localStorage.setItem("iridium.scan", JSON.stringify(p)); } catch (e) {} };
 
-const vcount = n => n ? n + " Selected" : "None Selected";
+const vcount = n => n ? n + " Selected" : "None selected";
 /** The jump list: one button per section heading, made from the headings the page has, so a section added by a feature is listed too. */
 function jumpList(root) {
   const hs = [...root.querySelectorAll("h2")]; hs.forEach((h, i) => { h.id = "set-s" + i; h.tabIndex = -1; h.dataset.sj = ""; });
@@ -24,10 +24,10 @@ on("st.jump", id => { const h = document.getElementById(id); if (!h) return; con
 export function renderSettings(root) {
   const saved = scanPrefs(); const on_ = new Set(saved.sports); const u = S.status?.user || {};
   const st = S.status || {};
-  const errs = (S.scanErrors || []).length ? `<div class="warnbox" style="margin-top:12px"><b>Warnings From The Last Scan</b>${S.scanErrors.slice(0, 12).map(e => `<div class="small">· ${esc(e)}</div>`).join("")}</div>` : "";
-  const credits = st.credits_remaining == null || st.credits_remaining === "" ? "Not Reported" : esc(String(st.credits_remaining));
+  const errs = (S.scanErrors || []).length ? `<div class="warnbox" style="margin-top:12px"><b>Warnings from the last scan</b>${S.scanErrors.slice(0, 12).map(e => `<div class="small">· ${esc(e)}</div>`).join("")}</div>` : "";
+  const credits = st.credits_remaining == null || st.credits_remaining === "" ? "Not reported" : esc(String(st.credits_remaining));
   const kellyTxt = st.kelly_fraction != null ? `${Number(st.kelly_fraction) % 1 === 0 ? st.kelly_fraction : Number(Number(st.kelly_fraction).toFixed(3))}×` : "N/A";
-  const repriceNote = settingsChanged() ? `<span class="chip warn">Applies Next Scan</span>` : "";
+  const repriceNote = settingsChanged() ? `<span class="chip warn">Applies next scan</span>` : "";
   const mine = new Set(u.my_books || []); const preset = presetOf(mine) || "custom";
   const dir = (S.books?.directory || []).filter(b => !RETIRED.includes(b.key) || mine.has(b.key));
   const scopes = (S.board?.available_scopes || []).length ? S.board.available_scopes : SCOPES.map(([key, label]) => ({key, label}));
@@ -35,64 +35,64 @@ export function renderSettings(root) {
   const sub = t => `<div class="sgroup">${t}</div>`;
   const pctIn = (name, label, dflt) => `<label class="f">${label}<input name="${name}" type="number" inputmode="numeric" min="1" max="100" step="1" value="${Math.round(100 * (u[name] ?? dflt))}" required></label>`;
   root.innerHTML = `<div class="sgrid" style="align-items:start"><div class="scol"><form id="setform" class="scol" data-submit="st.savePage" novalidate>
-    <div class="card sc"><div class="sh"><h2>Venues And Default Scope</h2></div>
-      ${sub("Venue Preset")}
+    <div class="card sc"><div class="sh"><h2>Venues and default scope</h2></div>
+      ${sub("Venue preset")}
       <div class="vlist one" role="radiogroup" aria-label="Venue preset">${PRESETS.map(([k, , , long]) => `<label class="vrow"><input type="radio" name="venue_preset" value="${k}" ${preset === k ? "checked" : ""}><span>${esc(long)}</span></label>`).join("")}</div>
-      <details class="sdet" id="set-venues" ${document.getElementById("set-venues")?.open ? "open" : ""}><summary>Individual Venues · <span id="set-vcount">${vcount(mine.size)}</span></summary>
+      <details class="sdet" id="set-venues" ${document.getElementById("set-venues")?.open ? "open" : ""}><summary>Individual venues · <span id="set-vcount">${vcount(mine.size)}</span></summary>
         <div class="vlist" style="margin-top:10px">${venueRows(dir, mine)}</div>
         <div class="small">With none ticked, the US venues are used.</div></details>
-      <div class="form" style="margin-top:14px"><label class="f">Default Board Scope<select name="board_scope">${scope ? "" : `<option value="" selected>Automatic</option>`}${scopes.map(s => `<option value="${esc(s.key)}" ${scope === s.key ? "selected" : ""}>${esc(s.label)}</option>`).join("")}</select></label></div>
+      <div class="form" style="margin-top:14px"><label class="f">Default board scope<select name="board_scope">${scope ? "" : `<option value="" selected>Automatic</option>`}${scopes.map(s => `<option value="${esc(s.key)}" ${scope === s.key ? "selected" : ""}>${esc(s.label)}</option>`).join("")}</select></label></div>
       <div class="muted small" style="margin-top:8px">Saving re-reads the board from the last scan. No API credits are used.</div>
       <div class="srows" style="margin-top:10px">${slot("settings.profile", u)}</div></div>
-    <div class="card sc"><div class="sh"><h2>Bankroll And Risk Caps</h2>${repriceNote}</div>
+    <div class="card sc"><div class="sh"><h2>Bankroll and risk caps</h2>${repriceNote}</div>
       ${sub("Bankroll")}
       <div class="form two"><div><label class="f">Bankroll ($)<input name="bankroll" type="number" inputmode="decimal" min="1" step="1" value="${u.bankroll ?? 1000}" required></label>
           <div class="flex" style="gap:8px;margin-top:8px" role="group" aria-label="Quick bankroll">${[250, 1000, 5000].map(v => `<button type="button" class="chipbtn" ${act("st.pageBank", v)}>${money(v)}</button>`).join("")}</div></div>
-        <label class="f">Monthly Goal ($)<input name="monthly_goal" type="number" inputmode="decimal" min="0" step="10" value="${u.monthly_goal ?? 300}"></label></div>
-      ${sub("Stake Size")}
-      <div class="form three"><label class="f">Unit: One Normal Bet ($)<input name="unit_size" type="number" inputmode="decimal" min="0.5" step="0.5" value="${u.unit_size ?? 10}" required></label>
+        <label class="f">Monthly goal ($)<input name="monthly_goal" type="number" inputmode="decimal" min="0" step="10" value="${u.monthly_goal ?? 300}"></label></div>
+      ${sub("Stake size")}
+      <div class="form three"><label class="f">Unit: One normal bet ($)<input name="unit_size" type="number" inputmode="decimal" min="0.5" step="0.5" value="${u.unit_size ?? 10}" required></label>
         ${slot("setup.sizing", u)}</div>
-      ${sub("Exposure Caps (% Of Bankroll)")}
-      <div class="form two">${pctIn("max_exposure_pct", "Total Open Risk", 0.15)}${pctIn("max_event_exposure_pct", "Per Game", 0.05)}${pctIn("max_team_exposure_pct", "Per Team", 0.05)}${pctIn("max_venue_exposure_pct", "Per Venue", 0.5)}</div>
+      ${sub("Exposure caps (% Of bankroll)")}
+      <div class="form two">${pctIn("max_exposure_pct", "Total open risk", 0.15)}${pctIn("max_event_exposure_pct", "Per game", 0.05)}${pctIn("max_team_exposure_pct", "Per team", 0.05)}${pctIn("max_venue_exposure_pct", "Per venue", 0.5)}</div>
       ${sub("Profile")}
       <div class="form two"><label class="f">Name (Optional)<input name="display_name" maxlength="40" value="${esc(u.display_name || "")}" autocomplete="off"></label>
         ${slot("setup.more", u)}</div>
-      <details class="sdet"><summary>How A Stake Is Sized</summary><div class="small">The suggested stake is ${esc(kellyTxt)} the full Kelly stake for the price and no-vig probability, capped at ${+(100 * (st.max_stake_pct ?? 0.03)).toFixed(1)}% of bankroll, then fitted under the caps above after what is already open. Bets on one game or one team share a cap. It is zero at or below the no-vig price and zero while the price or the reference is not current. ${st.sizing && (st.sizing.kelly_source === "starter" || st.sizing.max_source === "starter") ? "This is the starter size, half of Iridium's standard." : ""}</div></details></div>
-  <div class="setup-actions" id="setbar" hidden><span class="small muted" id="setbar-note" role="status" style="margin-right:auto;align-self:center">Unsaved changes</span><button type="button" class="btn ghost" ${act("st.pageDiscard")}>Discard</button><button class="btn" id="setbar-save">Save Changes</button></div>
+      <details class="sdet"><summary>How A Stake is sized</summary><div class="small">The suggested stake is ${esc(kellyTxt)} the full Kelly stake for the price and no-vig probability, capped at ${+(100 * (st.max_stake_pct ?? 0.03)).toFixed(1)}% of bankroll, then fitted under the caps above after what is already open. Bets on one game or one team share a cap. It is zero at or below the no-vig price and zero while the price or the reference is not current. ${st.sizing && (st.sizing.kelly_source === "starter" || st.sizing.max_source === "starter") ? "This is the starter size, half of Iridium's standard." : ""}</div></details></div>
+  <div class="setup-actions" id="setbar" hidden><span class="small muted" id="setbar-note" role="status" style="margin-right:auto;align-self:center">Unsaved changes</span><button type="button" class="btn ghost" ${act("st.pageDiscard")}>Discard</button><button class="btn" id="setbar-save">Save changes</button></div>
   </form>${appearanceCard(u)}</div>
   <div class="scol">
-    <div class="card sc"><div class="sh"><h2>Data Feed And API Keys</h2>${st.live_possible ? `<span class="chip good">Licensed Feed Configured</span>` : `<span class="chip warn">Demo Mode</span>`}</div>
+    <div class="card sc"><div class="sh"><h2>Data feed and API keys</h2>${st.live_possible ? `<span class="chip good">Licensed feed configured</span>` : `<span class="chip warn">Demo mode</span>`}</div>
       <div class="srows">${slot("settings.data", st)}
         <div><span>Mode</span><b><select data-change="st.mode" aria-label="Mode"><option value="" ${!saved.mode ? "selected" : ""}>Auto (${st.live_possible ? "Live" : "Demo"})</option><option value="demo" ${saved.mode === "demo" ? "selected" : ""}>Demo</option><option value="live" ${saved.mode === "live" ? "selected" : ""} ${st.live_possible ? "" : "disabled"}>Live</option></select></b></div>
-        <div><span>Credits Left</span><b>${credits}${st.credits_remaining != null && st.credits_remaining !== "" && ST.health?.credits?.used != null ? ` <small>${esc(String(ST.health.credits.used))} used by the last scan</small>` : ""}</b></div>
-        <div><span>Next Scan</span><b id="scan-estimate">${estimateHtml(saved)}</b></div>
+        <div><span>Credits left</span><b>${credits}${st.credits_remaining != null && st.credits_remaining !== "" && ST.health?.credits?.used != null ? ` <small>${esc(String(ST.health.credits.used))} used by the last scan</small>` : ""}</b></div>
+        <div><span>Next scan</span><b id="scan-estimate">${estimateHtml(saved)}</b></div>
         ${slot("settings.scan", st)}
         ${st.automation?.enabled ? `<div><span>Automation</span><b><span class="chip warn">Every ${Number(st.automation.rescan_min)} Min</span> <small>games inside ${st.automation.horizon_hours} h, reserve ${st.automation.credits_reserve} credits</small></b></div>` : ""}
         ${st.analyst_external ? `<div><span>AI Explanations</span><b><span class="chip warn">External</span> <small>Evidence packet sent to api.anthropic.com · never your stake or bankroll</small></b></div>` : ""}</div>
-      <div class="sgroup">Leagues To Scan</div>
+      <div class="sgroup">Leagues to scan</div>
       <div class="scanbox">${leagueChecks(PRIMARY, on_)}</div>
-      <details class="sdet" ${SPORTS.some(s => !PRIMARY.includes(s) && on_.has(s)) ? "open" : ""}><summary>Secondary Leagues (Advanced)</summary><div class="small muted" style="margin:6px 0">Thinner markets. Each league you add costs credits on every scan.</div><div class="scanbox">${leagueChecks(SPORTS.filter(s => !PRIMARY.includes(s)), on_)}</div></details>
+      <details class="sdet" ${SPORTS.some(s => !PRIMARY.includes(s) && on_.has(s)) ? "open" : ""}><summary>Secondary leagues (Advanced)</summary><div class="small muted" style="margin:6px 0">Thinner markets. Each league you add costs credits on every scan.</div><div class="scanbox">${leagueChecks(SPORTS.filter(s => !PRIMARY.includes(s)), on_)}</div></details>
       <div class="flex" style="margin-top:10px"><button class="btn ghost sm" ${act("st.all", true)}>All</button><button class="btn ghost sm" ${act("st.all", false)}>None</button></div>
       <div class="sgroup">Alerts</div>
-      <div class="srows"><div><span>Push Alerts</span><b><label class="switch"><input type="checkbox" data-change="st.alert" ${saved.alert ? "checked" : ""}>After Each Scan</label> <button class="btn link" ${act("st.alertTest")}>Test</button><span class="muted small" id="alert-out"></span></b></div>
-        <div><span>Watch Alerts</span><b><label class="switch"><input type="checkbox" data-change="st.notifyWatches" ${u.notify_watches === false ? "" : "checked"}>When A Watch Triggers</label> <small>${st.watches_active || 0} Active</small></b></div></div>
+      <div class="srows"><div><span>Push alerts</span><b><label class="switch"><input type="checkbox" data-change="st.alert" ${saved.alert ? "checked" : ""}>After each scan</label> <button class="btn link" ${act("st.alertTest")}>Test</button><span class="muted small" id="alert-out"></span></b></div>
+        <div><span>Watch alerts</span><b><label class="switch"><input type="checkbox" data-change="st.notifyWatches" ${u.notify_watches === false ? "" : "checked"}>When A Watch triggers</label> <small>${st.watches_active || 0} Active</small></b></div></div>
       <div style="display:grid;gap:10px;margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
-        <label class="f">Discord Webhook URL<input id="al-discord" type="password" autocomplete="off" spellcheck="false" placeholder="https://discord.com/api/webhooks/..." value="${esc(u.discord_webhook || "")}"></label>
-        <label class="f">ntfy Topic Name<input id="al-ntfy" type="text" autocomplete="off" spellcheck="false" maxlength="64" value="${esc(u.ntfy_topic || "")}"></label>
-        <label class="f">Minimum Edge Trigger (%)<input id="al-edge" type="number" inputmode="decimal" min="0" max="50" step="0.1" value="${esc(u.alert_min_edge ?? 2)}"></label></div>
-      <div class="flex" style="margin-top:10px"><button class="btn ghost sm" ${act("st.alertSave")}>Save Alerts</button><button class="btn ghost sm" ${act("st.alertSend")}>Send Test Notification</button><span class="muted small" id="alert-out2" role="status"></span></div>
-      <details class="sdet"><summary>Providers And Setup</summary><div class="small">Odds and prices: The Odds API (Pinnacle, US books, Kalshi and Polymarket as indicative prices through The Odds API, exchanges), each with the book's own update time. Records and player logs in a commercial build: nflverse, CollegeFootballData, CollegeBasketballData, Retrosheet and Lahman where those terms allow. ESPN, the MLB Stats API, the NHL API and Baseball Savant are not used in commercial mode. Player props are fetched per game on demand.<br><br>To run live, get a free key at the-odds-api.com and paste it into <b>Odds API Key</b> above, then Check And Save. There is no file to edit and no restart. Two things are still set in the <b>.env</b> file next to the app and need a restart: the alert channel (ntfy, Pushover or Telegram; alerts fire on eligibility changes only) and AUTO_RESCAN_MIN, which turns on automatic rescans.</div></details></div>
-    <div class="card sc"><div class="sh"><h2>Data And Workspace</h2></div>
-      <div class="srows tail"><div><span>Backup</span><b><button class="btn ghost sm" ${act("st.backup")}>Back Up Now</button> <small>To data/backups · Also Before Each Schema Upgrade</small></b></div>
-        <div><span>Diagnostics</span><b><button class="btn ghost sm" ${act("st.diagnostics")}>View</button> <small>Credentials Redacted · No Bankroll, Stakes Or Profit</small></b></div>
-        <div><span>Feedback</span><b><button class="btn ghost sm" ${act("st.feedback")}>Send Feedback</button> <small>${st.contact_configured ? "Opens Your Mail App · Nothing Is Sent Automatically" : (st.support?.discord ? "Copies the diagnostics · post them in the beta Discord · nothing is sent automatically" : "No contact address configured (CONTACT_EMAIL)")}</small></b></div>
+        <label class="f">Discord webhook URL<input id="al-discord" type="password" autocomplete="off" spellcheck="false" placeholder="https://discord.com/api/webhooks/..." value="${esc(u.discord_webhook || "")}"></label>
+        <label class="f">ntfy Topic name<input id="al-ntfy" type="text" autocomplete="off" spellcheck="false" maxlength="64" value="${esc(u.ntfy_topic || "")}"></label>
+        <label class="f">Minimum edge trigger (%)<input id="al-edge" type="number" inputmode="decimal" min="0" max="50" step="0.1" value="${esc(u.alert_min_edge ?? 2)}"></label></div>
+      <div class="flex" style="margin-top:10px"><button class="btn ghost sm" ${act("st.alertSave")}>Save alerts</button><button class="btn ghost sm" ${act("st.alertSend")}>Send test notification</button><span class="muted small" id="alert-out2" role="status"></span></div>
+      <details class="sdet"><summary>Providers and setup</summary><div class="small">Odds and prices: The odds API (Pinnacle, US books, Kalshi and Polymarket as indicative prices through The odds API, exchanges), each with the book's own update time. Records and player logs in a commercial build: nflverse, CollegeFootballData, CollegeBasketballData, Retrosheet and Lahman where those terms allow. ESPN, the MLB Stats API, the NHL API and Baseball Savant are not used in commercial mode. Player props are fetched per game on demand.<br><br>To run live, get a free key at the-odds-api.com and paste it into <b>Odds API key</b> above, then Check and save. There is no file to edit and no restart. Two things are still set in the <b>.env</b> file next to the app and need a restart: the alert channel (ntfy, Pushover or Telegram; alerts fire on eligibility changes only) and AUTO_RESCAN_MIN, which turns on automatic rescans.</div></details></div>
+    <div class="card sc"><div class="sh"><h2>Data and workspace</h2></div>
+      <div class="srows tail"><div><span>Backup</span><b><button class="btn ghost sm" ${act("st.backup")}>Back up now</button> <small>To data/backups · Also before each schema upgrade</small></b></div>
+        <div><span>Diagnostics</span><b><button class="btn ghost sm" ${act("st.diagnostics")}>View</button> <small>Credentials redacted · No bankroll, Stakes or profit</small></b></div>
+        <div><span>Feedback</span><b><button class="btn ghost sm" ${act("st.feedback")}>Send feedback</button> <small>${st.contact_configured ? "Opens your mail app · Nothing is sent automatically" : (st.support?.discord ? "Copies the diagnostics · post them in the beta Discord · nothing is sent automatically" : "No contact address configured (CONTACT_EMAIL)")}</small></b></div>
         ${slot("settings.support", st)}
-        <div><span>UI Preferences</span><b><button class="btn ghost sm" ${act("ap.reset")}>Reset UI Preferences</button> <small>density, columns, Lens size, pins, saved views · never your records</small></b></div>
+        <div><span>UI Preferences</span><b><button class="btn ghost sm" ${act("ap.reset")}>Reset UI preferences</button> <small>density, columns, Lens size, pins, saved views · never your records</small></b></div>
         <div><span>Policies</span><b><a class="btn link" href="/privacy" target="_blank" rel="noopener">Privacy</a><a class="btn link" href="/terms" target="_blank" rel="noopener">Terms</a><a class="btn link" href="/security" target="_blank" rel="noopener">Security</a></b></div>
         <div><span>Version</span><b>${esc(st.version || "")} <small>Schema v${st.schema_version ?? ""}</small></b></div>
-        ${(st.last_mode || st.mode) === "demo" ? `<div><span>Demo Dataset</span><b><button class="btn ghost sm" ${act("st.presentation", "seed")}>Seed</button> <button class="btn ghost sm" ${act("st.presentation", "reset")}>Reset</button> <small>${st.presentation?.seeded ? `Seeded ${esc(when(st.presentation.seeded_at))} · synthetic` : "Synthetic · Demo Environment Only"}</small></b></div>` : ""}</div></div></div>
+        ${(st.last_mode || st.mode) === "demo" ? `<div><span>Demo dataset</span><b><button class="btn ghost sm" ${act("st.presentation", "seed")}>Seed</button> <button class="btn ghost sm" ${act("st.presentation", "reset")}>Reset</button> <small>${st.presentation?.seeded ? `Seeded ${esc(when(st.presentation.seeded_at))} · synthetic` : "Synthetic · Demo environment only"}</small></b></div>` : ""}</div></div></div>
   </div>
-  <div class="card"><div class="sh"><h2>Data Health</h2><button class="btn ghost sm" ${act("st.health")}>Refresh</button></div><div id="health-body">${ST.health ? healthHtml(ST.health) : (ST.healthError ? errorBox(ST.healthError, "st.health") : skeleton(2))}</div>${errs}</div>
+  <div class="card"><div class="sh"><h2>Data health</h2><button class="btn ghost sm" ${act("st.health")}>Refresh</button></div><div id="health-body">${ST.health ? healthHtml(ST.health) : (ST.healthError ? errorBox(ST.healthError, "st.health") : skeleton(2))}</div>${errs}</div>
   <details class="card soft sdet"><summary><h2 style="display:inline;margin:0">Help</h2></summary><div class="small" style="line-height:1.8;margin-top:10px">
     <b>Contracts</b>: exact contracts with the price you can get, the no-vig probability (Pinnacle with the margin removed), EV at that price and the suggested stake. Eligible means +EV at a fresh price at a book you use; everything else is the watch list. Select a row for the detail panel: Prices (the price ruler, the venue ladder), Evidence and the thresholds. <b>Markets</b>: how Pinnacle moved, scored 0 to 100 (descriptive), with hit rates of past ratings. <b>Research</b>: every game, the books, stats windows, players and props. <b>Bankroll</b>: paper results, signal grading and your bets, kept apart. <b>Bets</b>: what you bet, in the units of the day you placed it, with an audit trail. <b>Ctrl+K</b> opens the command menu.<br>Back up the database with <code>python -m iridium backup</code>. Iridium never places bets.${slot("settings.help", st)}</div></details>`;
   jumpList(root);
@@ -106,7 +106,7 @@ export function renderSettings(root) {
 // ---- the inline form. What is typed survives a re-render of the page (a league ticked, a glow changed), and the Save Changes
 // bar shows only while the form differs from what is saved. Nothing is sent until Save Changes.
 const RETIRED = ["barstool"];                                                // closed in 2023: offered only to someone who already has it ticked
-const SCOPES = [["us_markets", "US Markets"], ["us_all", "US All"], ["my_books", "My Venues"], ["all", "All Global"]];
+const SCOPES = [["us_markets", "US Markets"], ["us_all", "US All"], ["my_books", "My venues"], ["all", "All global"]];
 const FORM = {draft: null, base: null};
 const entries = f => JSON.stringify([...new FormData(f).entries()]);
 function restore(f, json) {
@@ -169,7 +169,7 @@ function estimateHtml(saved) {
   const e = ST.estimate; const key = saved.sports.join(",") + "|" + saved.mode;
   if (!e || ST.estimateKey !== key) return `<span class="muted">estimating…</span>`;
   if (e.error) return `<span class="miss">${esc(e.error)}</span>`;
-  if (e.mode !== "live") return `<span>0 Credits</span> <small>Demo · No API Use</small>`;
+  if (e.mode !== "live") return `<span>0 Credits</span> <small>Demo · No API use</small>`;
   return `<span class="${e.allowed ? "" : "warn"}">About ${e.total} Credits</span> <small>${e.n_leagues} league${e.n_leagues === 1 ? "" : "s"} × ${e.regions} regions × ${e.markets} markets + ${e.scores_credits} scores${e.remaining != null ? ` · ${e.remaining} left, reserve ${e.reserve}` : ""}${e.allowed ? "" : ` · <span class="warn">blocked by the reserve</span>`}</small>`;
 }
 async function loadEstimate(saved) {
@@ -181,16 +181,16 @@ async function loadEstimate(saved) {
 }
 on("st.notifyWatches", async (a, el) => { const v = el.checked; if (await optimistic(() => {}, () => post("/api/settings", {notify_watches: v}), () => { el.checked = !v; }, "The alert setting")) { await loadStatus(); toast(v ? "Watch alerts on." : "Watch alerts off."); } });
 on("st.backup", async () => { const r = await post("/api/backup"); toast(`Backup written: ${r.path} (schema v${r.schema_version})`); });
-on("st.diagnostics", async () => { const d = await api("/api/diagnostics"); const txt = JSON.stringify(d, null, 2); modal(`<div class="flex between"><h2 style="margin:0">Diagnostics</h2>${closeBtn()}</div><div class="muted small" style="margin:4px 0 10px">Credentials redacted; bankroll, stakes and profit left out. Nothing is sent anywhere.</div><pre class="explain" style="max-height:50vh;overflow:auto;font-size:var(--fs-12)">${esc(txt)}</pre><div style="margin-top:8px">${copyBtn(txt, "Copy Diagnostics", "Diagnostics copied")}</div>`, "", "Diagnostics"); });
+on("st.diagnostics", async () => { const d = await api("/api/diagnostics"); const txt = JSON.stringify(d, null, 2); modal(`<div class="flex between"><h2 style="margin:0">Diagnostics</h2>${closeBtn()}</div><div class="muted small" style="margin:4px 0 10px">Credentials redacted; bankroll, stakes and profit left out. Nothing is sent anywhere.</div><pre class="explain" style="max-height:50vh;overflow:auto;font-size:var(--fs-12)">${esc(txt)}</pre><div style="margin-top:8px">${copyBtn(txt, "Copy diagnostics", "Diagnostics copied")}</div>`, "", "Diagnostics"); });
 on("st.feedback", async () => { const f = await api("/api/feedback"); const txt = JSON.stringify(f.diagnostics, null, 2);
-  modal(`<div class="flex between"><h2 style="margin:0">Feedback · Iridium ${esc(f.version)}</h2>${closeBtn()}</div><p class="small" style="margin:8px 0">${esc(f.note)}</p>${f.mailto ? `<a class="btn" href="${esc(f.mailto)}">Open Mail To ${esc(f.contact)}</a>` : ""} ${copyBtn(txt, "Copy Diagnostics", "Diagnostics copied")}<details style="margin-top:12px"><summary class="small muted" style="cursor:pointer">What will be included</summary><pre class="explain" style="max-height:40vh;overflow:auto;font-size:var(--fs-12)">${esc(txt)}</pre></details>`, "", "Feedback"); });
+  modal(`<div class="flex between"><h2 style="margin:0">Feedback · Iridium ${esc(f.version)}</h2>${closeBtn()}</div><p class="small" style="margin:8px 0">${esc(f.note)}</p>${f.mailto ? `<a class="btn" href="${esc(f.mailto)}">Open mail to ${esc(f.contact)}</a>` : ""} ${copyBtn(txt, "Copy diagnostics", "Diagnostics copied")}<details style="margin-top:12px"><summary class="small muted" style="cursor:pointer">What will be included</summary><pre class="explain" style="max-height:40vh;overflow:auto;font-size:var(--fs-12)">${esc(txt)}</pre></details>`, "", "Feedback"); });
 on("st.presentation", async action => { toast(action === "seed" ? "Seeding the demo dataset…" : "Resetting the demo dataset…"); const r = await post(`/api/presentation?action=${action}`); await loadStatus(); const {loadAll} = await import("../core.js"); await loadAll(); emit(); toast(action === "seed" ? `Demo dataset seeded: ${r.presentation.features.settled_bets} settled bets, ${r.presentation.features.pending_bets} pending, ${r.presentation.features.watches} watches.` : `Demo dataset removed: ${r.removed.journal} bets, ${r.removed.watches} watches.`); });
 function appearanceCard(u = {}) {
   const p = prefs(); const glow = p.glow || "standard";
   const seg = (name, opts, cur) => `<div class="seg" role="group" aria-label="${esc(name)}">${opts.map(([k, l]) => `<button type="button" aria-pressed="${cur === k}" ${act("ap." + name, k)}>${l}</button>`).join("")}</div>`;
-  return `<div class="card sc"><div class="sh"><h2>Display And Motion</h2></div><div class="srows">
-    <div><span>Definitions</span><b><label class="switch"><input type="checkbox" data-change="ap.beginner" ${u.beginner_mode !== false ? "checked" : ""}>"?" Next To Metric Names</label></b></div>
-    <div><span>Background Light</span><b><label class="switch"><input type="checkbox" data-change="ap.ambient" ${p.ambient === "off" ? "" : "checked"}>Moving</label> <small>Off Holds It Still</small></b></div>
+  return `<div class="card sc"><div class="sh"><h2>Display and motion</h2></div><div class="srows">
+    <div><span>Definitions</span><b><label class="switch"><input type="checkbox" data-change="ap.beginner" ${u.beginner_mode !== false ? "checked" : ""}>"?" Next to metric names</label></b></div>
+    <div><span>Background light</span><b><label class="switch"><input type="checkbox" data-change="ap.ambient" ${p.ambient === "off" ? "" : "checked"}>Moving</label> <small>Off holds it still</small></b></div>
     <div><span>Density</span><b>${seg("density", [["comfortable", "Comfortable"], ["compact", "Compact"]], p.density === "compact" ? "compact" : "comfortable")}</b></div>
     <div><span>Glow</span><b>${seg("glow", [["standard", "Standard"], ["subtle", "Subtle"], ["off", "Off"]], glow)}</b></div>
     <div><span>Motion</span><b>${seg("motion", [["auto", "Auto (System)"], ["full", "Full"], ["reduced", "Reduced"]], motionPref())}${motionPref() === "auto" && document.documentElement.dataset.motion === "reduced" ? " <small>System: reduced</small>" : ""}</b></div></div></div>`;
@@ -200,13 +200,13 @@ on("ap.glow", g => { setPref("glow", g); applyAppearance(); emit(); });
 on("ap.density", d => { setPref("density", d); applyAppearance(); emit(); });
 on("ap.motion", m => { setPref("motion", m); applyAppearance(); emit(); });
 on("ap.beginner", async (a, el) => { const v = el.checked; if (!(await optimistic(() => { S.beginner = v; }, () => post("/api/settings", {beginner_mode: v}), () => { S.beginner = !v; el.checked = !v; }, "The definitions setting"))) return; await loadStatus(); emit(); toast(el.checked ? "Definitions on." : "Definitions off."); });
-on("ap.reset", () => modal(`<h2>Reset UI Preferences?</h2><p class="muted small">Density, columns, Lens size, pins and saved views in this browser go back to their defaults. Your bankroll, journal and every recorded call stay as they are.</p><div class="flex" style="justify-content:flex-end"><button class="btn ghost" ${act("modal.close")}>Cancel</button><button class="btn" ${act("ap.resetConfirm")}>Reset</button></div>`, "narrow", "Reset UI preferences"));
+on("ap.reset", () => modal(`<h2>Reset UI preferences?</h2><p class="muted small">Density, columns, Lens size, pins and saved views in this browser go back to their defaults. Your bankroll, journal and every recorded call stay as they are.</p><div class="flex" style="justify-content:flex-end"><button class="btn ghost" ${act("modal.close")}>Cancel</button><button class="btn" ${act("ap.resetConfirm")}>Reset</button></div>`, "narrow", "Reset UI preferences"));
 on("ap.resetConfirm", () => { try { localStorage.removeItem("iridium.prefs"); localStorage.removeItem("iridium.opp"); } catch (e) {} closeDialogs(); toast("UI preferences reset; reloading."); setTimeout(() => location.reload(), 600); });
 function healthHtml(h) {
   const sports = Object.entries(h.sports || {});
-  return `<div class="kv"><b>Pinnacle Quotes</b><span>${h.pinnacle_quote_age_min?.n ? `${h.pinnacle_quote_age_min.n} games, average age ${esc(ageText(h.pinnacle_quote_age_min.avg))}, oldest ${esc(ageText(h.pinnacle_quote_age_min.max))}, stale share ${Math.round(100 * (h.stale_share || 0))}%` : "no quotes yet"}</span>
+  return `<div class="kv"><b>Pinnacle quotes</b><span>${h.pinnacle_quote_age_min?.n ? `${h.pinnacle_quote_age_min.n} games, average age ${esc(ageText(h.pinnacle_quote_age_min.avg))}, oldest ${esc(ageText(h.pinnacle_quote_age_min.max))}, stale share ${Math.round(100 * (h.stale_share || 0))}%` : "no quotes yet"}</span>
     <b>Database</b><span>${Object.entries(h.db || {}).map(([k, v]) => k + " " + v).join(" · ")} · schema v${h.schema_version}</span>
-    <b>API Credits</b><span>${h.credits_remaining == null || h.credits_remaining === "" ? "Not Reported" : esc(String(h.credits_remaining))}</span></div>
+    <b>API Credits</b><span>${h.credits_remaining == null || h.credits_remaining === "" ? "Not reported" : esc(String(h.credits_remaining))}</span></div>
     ${sports.length ? `<div class="tblwrap" style="margin-top:10px"><table class="tbl compact"><thead><tr><th>League</th><th class="num">Games</th><th class="num">Analysed</th><th>Status</th></tr></thead><tbody>${sports.map(([k, v]) => `<tr><td>${esc(SPORT_NAMES[k] || k)}</td><td class="num">${v.events}</td><td class="num">${v.analysed}</td><td><span class="chip ${v.status === "ok" ? "good" : (v.status === "no_events" ? "outline" : "bad")}">${esc(v.status.replace("_", " "))}</span>${v.error ? ` <span class="muted small">${esc(v.error)}</span>` : ""}</td></tr>`).join("")}</tbody></table></div>` : ""}
     ${(h.errors || []).length ? `<div class="warnbox" style="margin-top:10px">${h.errors.slice(0, 6).map(e => `<div>· ${esc(e)}</div>`).join("")}</div>` : ""}${slot("settings.health", h)}`;
 }
@@ -239,7 +239,7 @@ const venueMark = n => { const w = String(n).match(/[A-Za-z0-9]+/g) || ["?"]; re
 const venueRows = (dir, mine) => [...dir.map(b => [b.key, b.name]), ...[...mine].filter(k => !dir.some(b => b.key === k)).map(k => [k, bookName(k)])]
   .sort((a, b) => a[1].localeCompare(b[1], undefined, {sensitivity: "base"}))
   .map(([k, n]) => `<label class="vrow"><input type="checkbox" name="book" value="${esc(k)}" ${mine.has(k) ? "checked" : ""}><span class="vmark" aria-hidden="true">${venueMark(n)}</span><span>${esc(n)}</span></label>`).join("");
-const PRESETS = [["us_markets", "US Markets & Exchanges", ["us_markets"], "US Prediction Markets & Exchanges"], ["us_all", "US Sportsbooks + Markets", ["us_markets", "us_books"], "US Sportsbooks + Markets"], ["custom", "Custom Selection", [], "Custom Venues"]];
+const PRESETS = [["us_markets", "US Markets & exchanges", ["us_markets"], "US Prediction markets & exchanges"], ["us_all", "US Sportsbooks + markets", ["us_markets", "us_books"], "US Sportsbooks + markets"], ["custom", "Custom selection", [], "Custom venues"]];
 const DEFAULT_PRESET = "us_all";
 const presetBooks = k => { const groups = (PRESETS.find(p => p[0] === k) || [])[2] || []; return (S.books?.directory || []).filter(b => groups.includes(b.group)).map(b => b.key); };
 const presetOf = books => { const mine = [...books].sort().join(","); const hit = PRESETS.find(([k]) => k !== "custom" && mine && presetBooks(k).sort().join(",") === mine); return hit ? hit[0] : (books.size ? "custom" : null); };
@@ -254,30 +254,30 @@ export function openSetup() {
   modal(`<div class="flex between"><h2 style="margin:0">${firstRun ? "Welcome to Iridium" : "Settings"}</h2>${closeBtn()}</div>
     ${slot("setup.top", u)}
     <form data-submit="st.saveSetup" class="form setup-form" style="margin-top:14px">
-      <div style="grid-column:1/-1">${label("1 · Where Do You Trade?")}
+      <div style="grid-column:1/-1">${label("1 · Where do you trade?")}
         <div class="vlist one" role="radiogroup" aria-label="Venues counted toward the plan">${PRESETS.map(([k, l]) => `<label class="vrow"><input type="radio" name="venue_preset" value="${k}" data-change="st.preset" ${preset === k ? "checked" : ""}><span>${esc(l)}</span></label>`).join("")}</div>
 </div>
       <div style="grid-column:1/-1">${label("2 · Bankroll")}<label class="f">Bankroll ($)<input name="bankroll" type="number" min="1" step="1" value="${u.bankroll ?? 1000}" required data-input="st.bankroll" autofocus></label>
         <div class="flex" style="gap:8px;margin-top:8px" role="group" aria-label="Quick bankroll">${[250, 1000, 5000].map(v => `<button type="button" class="chipbtn" ${act("st.bankFill", v)}>${money(v)}</button>`).join("")}</div></div>
-      <div style="grid-column:1/-1">${label("3 · Data Source")}
-        <div class="small">${S.status?.live_possible ? "An Odds API key is saved: scans use live prices." : "Explore the built-in demo snapshot. It costs nothing and needs no account."}</div>
-        ${feed ? `<details class="sdet"><summary>Paste the Odds API Key</summary><div style="margin-top:8px">${feed}</div></details>` : ""}</div>
-      <details class="sdet setup-advanced" style="grid-column:1/-1" ${firstRun ? "" : "open"}><summary>Advanced Risk &amp; Book Rules</summary><div class="form">
+      <div style="grid-column:1/-1">${label("3 · Data source")}
+        <div class="small">${S.status?.live_possible ? "An odds API key is saved: scans use live prices." : "Explore the built-in demo snapshot. It costs nothing and needs no account."}</div>
+        ${feed ? `<details class="sdet"><summary>Paste the Odds API key</summary><div style="margin-top:8px">${feed}</div></details>` : ""}</div>
+      <details class="sdet setup-advanced" style="grid-column:1/-1" ${firstRun ? "" : "open"}><summary>Advanced risk &amp; Book rules</summary><div class="form">
         <label class="f" style="grid-column:1/-1">Name <span style="text-transform:none;letter-spacing:0">(optional)</span><input name="display_name" maxlength="40" value="${esc(u.display_name || "")}" autocomplete="off"></label>
-        <label class="f">Unit: One Normal Bet ($)<input name="unit_size" type="number" min="0.5" step="0.5" value="${u.unit_size ?? 10}" required data-input="st.unitTouched"></label>
-        <label class="f">Monthly Goal ($)<input name="monthly_goal" type="number" min="0" step="10" value="${u.monthly_goal ?? 300}"></label>
-        <label class="f">Total Exposure Limit (% Of Bankroll)<input name="max_exposure_pct" type="number" min="1" max="100" step="1" value="${Math.round(100 * (u.max_exposure_pct ?? 0.15))}"></label>
-        <label class="f">Per Game (% Of Bankroll)<input name="max_event_exposure_pct" type="number" min="1" max="100" step="1" value="${Math.round(100 * (u.max_event_exposure_pct ?? 0.05))}"></label>
-        <label class="f">Per Team (% Of Bankroll)<input name="max_team_exposure_pct" type="number" min="1" max="100" step="1" value="${Math.round(100 * (u.max_team_exposure_pct ?? 0.05))}"></label>
-        <label class="f">Per Venue (% Of Bankroll)<input name="max_venue_exposure_pct" type="number" min="1" max="100" step="1" value="${Math.round(100 * (u.max_venue_exposure_pct ?? 0.5))}"></label>
+        <label class="f">Unit: One normal bet ($)<input name="unit_size" type="number" min="0.5" step="0.5" value="${u.unit_size ?? 10}" required data-input="st.unitTouched"></label>
+        <label class="f">Monthly goal ($)<input name="monthly_goal" type="number" min="0" step="10" value="${u.monthly_goal ?? 300}"></label>
+        <label class="f">Total exposure limit (% Of bankroll)<input name="max_exposure_pct" type="number" min="1" max="100" step="1" value="${Math.round(100 * (u.max_exposure_pct ?? 0.15))}"></label>
+        <label class="f">Per game (% Of bankroll)<input name="max_event_exposure_pct" type="number" min="1" max="100" step="1" value="${Math.round(100 * (u.max_event_exposure_pct ?? 0.05))}"></label>
+        <label class="f">Per team (% Of bankroll)<input name="max_team_exposure_pct" type="number" min="1" max="100" step="1" value="${Math.round(100 * (u.max_team_exposure_pct ?? 0.05))}"></label>
+        <label class="f">Per venue (% Of bankroll)<input name="max_venue_exposure_pct" type="number" min="1" max="100" step="1" value="${Math.round(100 * (u.max_venue_exposure_pct ?? 0.5))}"></label>
         ${slot("setup.sizing", u)}
-        <div style="grid-column:1/-1"><div class="muted small" style="margin-bottom:8px">My Books <span style="text-transform:none;letter-spacing:0">(used with Custom Selection; none selected = the US venues)</span></div>
+        <div style="grid-column:1/-1"><div class="muted small" style="margin-bottom:8px">My books <span style="text-transform:none;letter-spacing:0">(used with Custom selection; none selected = the US venues)</span></div>
           <div class="vlist" id="bookpick">${dir.slice(0, 17).map(b => `<label class="vrow"><input type="checkbox" data-change="st.book" data-arg="${esc(JSON.stringify(b.key))}" ${setupBooks.has(b.key) ? "checked" : ""}><span>${esc(b.name)}</span></label>`).join("")}${[...setupBooks].filter(k => !dir.slice(0, 17).some(b => b.key === k)).map(k => `<label class="vrow"><input type="checkbox" data-change="st.book" data-arg="${esc(JSON.stringify(k))}" checked><span>${esc(bookName(k))}</span></label>`).join("")}</div>
-          <div class="flex" style="margin-top:10px"><select id="bookmore" aria-label="Add another book"><option value="">Add Another Book</option>${dir.slice(17).map(b => `<option value="${esc(b.key)}">${esc(b.name)}</option>`).join("")}</select><button type="button" class="btn ghost sm" ${act("st.addBook")}>Add</button></div></div>
+          <div class="flex" style="margin-top:10px"><select id="bookmore" aria-label="Add another book"><option value="">Add another book</option>${dir.slice(17).map(b => `<option value="${esc(b.key)}">${esc(b.name)}</option>`).join("")}</select><button type="button" class="btn ghost sm" ${act("st.addBook")}>Add</button></div></div>
         ${slot("setup.more", u)}
         <label class="switch" style="grid-column:1/-1"><input type="checkbox" name="beginner_mode" ${u.beginner_mode !== false ? "checked" : ""}>Show "?" definitions next to metric names</label>
       </div></details>
-      <div class="setup-actions" style="grid-column:1/-1">${firstRun ? `<button type="button" class="btn ghost" ${act("st.exploreDefaults")}>Explore Desk With US Defaults</button>` : `<button type="button" class="btn ghost" ${act("modal.close")}>Cancel</button>`}<button class="btn">${firstRun ? "Save &amp; Open Contracts" : "Save"}</button></div>
+      <div class="setup-actions" style="grid-column:1/-1">${firstRun ? `<button type="button" class="btn ghost" ${act("st.exploreDefaults")}>Explore desk with US defaults</button>` : `<button type="button" class="btn ghost" ${act("modal.close")}>Cancel</button>`}<button class="btn">${firstRun ? "Save &amp; Open contracts" : "Save"}</button></div>
     </form>`, "narrow", firstRun ? "Welcome to Iridium" : "Settings");
 }
 const customPreset = () => { const r = document.querySelector('input[name="venue_preset"][value="custom"]'); if (r) r.checked = true; const d = document.querySelector(".setup-advanced"); if (d) d.open = true; };
@@ -304,5 +304,5 @@ on("st.saveSetup", async d => {
     () => post("/api/settings", body), () => { if (S.status) S.status.user = was; S.beginner = wasBeginner; emit(); openSetup(); }, "Your settings");
   if (ok && S.board) { try { S.board = await api(boardUrl()); S.lastOk.board = Date.now(); } catch (e) {} }   // the stored prices, read again for the new venues, bankroll and limits: no scan, no credits
   if (ok) { await invalidateRecords(); emit(); }
-  if (ok && !(was && was.setup_done)) go("opportunities");        // a first save lands on the contracts   // Home, Journal and Performance re-read the new name, goal and bankroll
+  if (ok && !(was && was.setup_done)) go("opportunities");        // a first save lands on the contracts   // Home, Journal and performance re-read the new name, goal and bankroll
 });

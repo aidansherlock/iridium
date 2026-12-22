@@ -50,7 +50,7 @@ const priceCell = (p, compact = false) => {
   return compact ? chip : chip + `<span class="sub">${esc(show.name || bookName(show.venue))}${show.raw_price != null ? " · " + amer(show.decimal) + " after fees" : ""}${!v && a ? " · not at your books" : ""}${lastObserved(p) ? " · last observed" : ""}</span>`;
 };
 // ---- the full table's cells: one matched contract per row; every figure names its unit, and a value that is not there says so
-const scopeTxt = p => { const c = p.contract || {}; return (!c.period || c.period === "full_game" ? "Full Game" : c.period) + (c.tie_rule === "push" && c.tie_probability > 0 ? ", Tie Pushes" : ""); };
+const scopeTxt = p => { const c = p.contract || {}; return (!c.period || c.period === "full_game" ? "Full game" : c.period) + (c.tie_rule === "push" && c.tie_probability > 0 ? ", Tie pushes" : ""); };
 /** The row's disclosure: a real button named for the contract. It opens the detail beside the list, whose Prices section leads with the Price Details receipt. */
 const rowBtn = p => { const open = O.open === p.selection_key && !isMobile(); return `<button type="button" class="rowbtn" aria-expanded="${open}"${open ? ' aria-controls="lens"' : ""} ${act("opp.toggle", p.selection_key)}><span class="sr-only">Price details: </span>${esc(selText(p))}<span class="sr-only">, ${esc(mktLabel(p.event.sport, p.market))}, ${esc(p.event.away)} at ${esc(p.event.home)}</span></button>`; };
 const contractCell = (p, compact) => `<th scope="row" class="contract">${rowBtn(p)} ${compact ? "" : `<span class="mk">${esc(mktLabel(p.event.sport, p.market))}</span>`}<span class="sub" title="${esc(p.event.away)} @ ${esc(p.event.home)}">${compact ? `${esc(abbr(p.event.away))} @ ${esc(abbr(p.event.home))} · ${esc(when(p.event.commence))}` : `${esc(abbr(p.event.away))} @ ${esc(abbr(p.event.home))} · ${esc(SPORT_NAMES[p.event.sport])} · ${esc(when(p.event.commence))} · ${esc(scopeTxt(p))}`}</span></th>`;
@@ -69,10 +69,10 @@ const sizeCell = p => { const v = p.best_venue; if (!v) return `<td class="num m
 const NO_STAKE = ["quote_stale", "quote_expired", "quote_clock_unknown", "quote_clock_error", "quote_unverified", "reference_stale", "reference_expired", "reference_clock_unknown", "fee_unknown", "settlement_unknown", "source_failed", "no_price", "no_price_at_my_books"];
 const noStake = p => !(actionable(p) && p.stake > 0);
 // why a stake is missing, in two words, most telling reason first (the codes arrive in alphabetical order)
-const WHY = [["event_started", "Game Started"], ["market_suspended", "Suspended"], ["quote_expired", "Expired Quote"], ["quote_stale", "Stale Quote · Rescan"], ["quote_unverified", "Indicative Quote"],
-  ["quote_clock_unknown", "No Quote Time"], ["quote_clock_error", "Clock Error"], ["fee_unknown", "Fee Unknown"], ["settlement_unknown", "Settlement Unknown"], ["reference_expired", "Reference Expired"],
-  ["reference_stale", "Reference Stale"], ["reference_clock_unknown", "No Reference Time"], ["no_price_at_my_books", "Not In Scope"], ["no_price", "No Price"], ["exposure_limit", "Paused · Risk Cap Reached"],
-  ["insufficient_depth", "Thin Book"], ["below_minimum", "Under Minimum"], ["nonpositive_net_ev", "No Edge"]];
+const WHY = [["event_started", "Game started"], ["market_suspended", "Suspended"], ["quote_expired", "Expired quote"], ["quote_stale", "Stale quote · Rescan"], ["quote_unverified", "Indicative quote"],
+  ["quote_clock_unknown", "No quote time"], ["quote_clock_error", "Clock error"], ["fee_unknown", "Fee unknown"], ["settlement_unknown", "Settlement unknown"], ["reference_expired", "Reference expired"],
+  ["reference_stale", "Reference stale"], ["reference_clock_unknown", "No reference time"], ["no_price_at_my_books", "Not in scope"], ["no_price", "No price"], ["exposure_limit", "Paused · Risk cap reached"],
+  ["insufficient_depth", "Thin book"], ["below_minimum", "Under minimum"], ["nonpositive_net_ev", "No edge"]];
 const whyNoStake = p => { const rs = p.current?.reasons || p.reason_codes || []; const hit = WHY.find(([code]) => rs.includes(code)); return hit ? hit[1] : titleCase(REASON_SHORT[rs[0]] || "no stake"); };
 const stakeCellFull = p => { const pf = p.portfolio || {}; const r = (p.current?.reasons || p.reason_codes || [])[0];
   if (noStake(p)) return `<td class="num" data-cell>${NO_STAKE.includes(r) ? `<span class="muted">Unavailable</span>` : "$0"}<span class="sub">${esc(whyNoStake(p))}</span></td>`;
@@ -86,30 +86,30 @@ const ageWords = p => { const o = p.current?.offer, v = p.best_venue, st = o ? o
 const ageCell = (p, compact = false) => { const o = p.current?.offer; const v = p.best_venue; if (!v) return `<span class="muted">N/A</span>`; const st = o ? o.status : v.quote_status;
   const chip = `<span class="age ${esc(st)}"><i></i>${o && o.verified_age_min != null ? esc(ageText(o.verified_age_min)) : (v.verified_age_min != null ? esc(ageText(v.verified_age_min)) : "N/A")}${compact ? " · " + esc(st) : ""}</span>`;
   return compact ? chip : chip + `<span class="sub">${esc(st)}${o ? " · limit " + Math.round(o.stale_after_min) + " min" : ""}</span>`; };
-const eligChip = p => { if (degraded() && stateOf(p) !== "research_only") return `<span class="elig unverified">Status Unknown</span><span class="sub">refresh failed</span>`; const now = stateOf(p); const was = p.current && p.current.changed ? `<span class="sub">was ${esc(ELIG_LABEL[p.eligibility] || p.eligibility)}</span>` : ""; return `<span class="elig ${esc(now)}" title="${esc(ELIG_WHY[now] || "")}">${esc(ELIG_LABEL[now] || now)}</span>${was}`; };
+const eligChip = p => { if (degraded() && stateOf(p) !== "research_only") return `<span class="elig unverified">Status unknown</span><span class="sub">refresh failed</span>`; const now = stateOf(p); const was = p.current && p.current.changed ? `<span class="sub">was ${esc(ELIG_LABEL[p.eligibility] || p.eligibility)}</span>` : ""; return `<span class="elig ${esc(now)}" title="${esc(ELIG_WHY[now] || "")}">${esc(ELIG_LABEL[now] || now)}</span>${was}`; };
 const srcName = p => p.fair_source === "pinnacle" ? "Pinnacle" : titleCase(String(p.fair_source || "").replace("_", " ")) + " Books";
 
 // ---- status, portfolio, warnings: the full strip on desktop; a concise strip plus an expandable summary on phones
 function dataState() {
   const age = scanAgeMin();
-  if (degraded()) return ["bad", "Refresh Failed"];
-  if (!S.status?.last_scan) return ["warn", "No Scan Yet"];
+  if (degraded()) return ["bad", "Refresh failed"];
+  if (!S.status?.last_scan) return ["warn", "No scan yet"];
   if (age != null && age > 120) return ["stale", `${ageText(age)} Ago`];
   return ["", titleCase(ago(age))];
 }
 function portfolioCards() {
   const pf = S.board?.portfolio || {}; const st = S.status || {}; const bank = pf.bankroll ?? st.bankroll;
   return `<div class="pstrip" role="group" aria-label="Portfolio and data status">
-    <div class="pc lead ${pf.remaining != null && pf.remaining <= 0 ? "warn" : ""}" title="The total exposure limit, less what is really at risk and what this board would add"><div class="k">Risk Headroom Left</div><div class="v">${money(pf.remaining ?? 0)}</div><div class="s">Of The ${money(pf.caps?.total ?? 0)} Cap</div></div>
-    <div class="pc" title="Money really at risk: the pending bets in your journal${pf.scopes?.paper?.n ? `. Paper orders (${money(pf.scopes.paper.total)}) are kept apart and use none of it` : ""}"><div class="k">Actual Logged Risk</div><div class="v">${money(pf.open ?? 0)}</div><div class="s">${pf.open_positions || 0} Pending Bet${pf.open_positions === 1 ? "" : "s"}</div></div>
+    <div class="pc lead ${pf.remaining != null && pf.remaining <= 0 ? "warn" : ""}" title="The total exposure limit, less what is really at risk and what this board would add"><div class="k">Risk headroom left</div><div class="v">${money(pf.remaining ?? 0)}</div><div class="s">Of the ${money(pf.caps?.total ?? 0)} Cap</div></div>
+    <div class="pc" title="Money really at risk: the pending bets in your journal${pf.scopes?.paper?.n ? `. Paper orders (${money(pf.scopes.paper.total)}) are kept apart and use none of it` : ""}"><div class="k">Actual logged risk</div><div class="v">${money(pf.open ?? 0)}</div><div class="s">${pf.open_positions || 0} Pending bet${pf.open_positions === 1 ? "" : "s"}</div></div>
     <div class="pc"><div class="k">Bankroll</div><div class="v">${money(bank)}</div><div class="s">1u ${money(st.user?.unit_size)}</div></div>
   </div>`;
 }
 function mobileStrip() {
   const ds = dataState(); const mode = S.status?.last_mode || S.status?.mode || "";
   const pf = S.board?.portfolio || {}; const cur = S.board?.current_counts || {};
-  return (ds[0] || S.scanErrors?.length ? `<div class="mstrip ${ds[0]}" role="group" aria-label="Environment and data status"><span>Scan ${esc(ds[1])}</span>${S.scanErrors?.length ? `<span class="warn">${S.scanErrors.length} Warning${S.scanErrors.length === 1 ? "" : "s"}</span>` : ""}${ds[0] === "stale" || ds[0] === "warn" ? `<button class="btn link" style="padding:0;margin-left:auto" ${act("scan.run")}>Scan Now</button>` : ""}</div>` : "") + `
-    <details class="psum"><summary><span>Bankroll <b>${money(pf.bankroll ?? S.status?.bankroll)}</b></span><span class="sep muted">·</span><span>Risk Headroom <b>${money(pf.remaining ?? 0)}</b></span><span class="o">Details</span></summary>${portfolioCards()}${slot("opp.risk")}${rescanBanner()}</details>`;
+  return (ds[0] || S.scanErrors?.length ? `<div class="mstrip ${ds[0]}" role="group" aria-label="Environment and data status"><span>Scan ${esc(ds[1])}</span>${S.scanErrors?.length ? `<span class="warn">${S.scanErrors.length} Warning${S.scanErrors.length === 1 ? "" : "s"}</span>` : ""}${ds[0] === "stale" || ds[0] === "warn" ? `<button class="btn link" style="padding:0;margin-left:auto" ${act("scan.run")}>Scan now</button>` : ""}</div>` : "") + `
+    <details class="psum"><summary><span>Bankroll <b>${money(pf.bankroll ?? S.status?.bankroll)}</b></span><span class="sep muted">·</span><span>Risk headroom <b>${money(pf.remaining ?? 0)}</b></span><span class="o">Details</span></summary>${portfolioCards()}${slot("opp.risk")}${rescanBanner()}</details>`;
 }
 
 // ---- the venue scope: which venues count toward the plan. Changing it re-reads the last scan's stored prices; no request leaves the machine.
@@ -133,7 +133,7 @@ on("opp.mode", k => { setPref("deskMode", k); O.rendered = false; emit(); });
 function toolbar(all) {
   const venues = [...new Set(all.flatMap(p => (p.all_venues || []).map(v => v.venue)))].sort();
   const nE = all.filter(playable).length, nX = all.filter(p => scopeOf(p) === "expired").length;
-  const eligLabel = isDemo() ? `Research Only · ${nE}` : `Eligible · ${nE}`;
+  const eligLabel = isDemo() ? `Research only · ${nE}` : `Eligible · ${nE}`;
   // Watch is what is still being watched; an expired pick is a record of the last scan and has its own list, shown when there is one
   const segs = [["eligible", eligLabel], ["watch", `Watch · ${all.length - nE - nX}`], ...(nX || O.filter === "expired" ? [["expired", `Expired · ${nX}`]] : []), ["all", "All"]];
   const nSec = [O.q.trim(), O.market, O.venue].filter(Boolean).length;
@@ -145,14 +145,14 @@ function toolbar(all) {
     ${simple() ? "" : `<label class="switch small hide-m"><input type="checkbox" data-change="opp.col" data-arg='"tier"' ${O.cols.tier ? "checked" : ""}>Tier</label>
     <label class="switch small hide-m"><input type="checkbox" data-change="opp.col" data-arg='"move"' ${O.cols.move ? "checked" : ""}>Move</label>`}
     <div class="seg hide-m" role="group" aria-label="Table detail">${[["simple", "Simple", "Four columns: contract, best price, fair value, edge and stake"], ["pro", "Pro", "Every column: venue, size, quote age, status"]].map(([k, l, t]) => `<button type="button" aria-pressed="${simple() === (k === "simple")}" title="${t}" ${act("opp.mode", k)}>${l}</button>`).join("")}</div>
-    <button id="newrank" class="chip acc" hidden ${act("opp.refresh")}>New Ranking Available · Refresh</button></div>`;
+    <button id="newrank" class="chip acc" hidden ${act("opp.refresh")}>New ranking available · Refresh</button></div>`;
 }
 // Simple shows the scope tabs and the search; the two dropdowns and saved views join in Pro, or while one of them is filtering.
 const proOnly = () => simple() && !O.market && !O.venue ? "pro-only" : "";
-const secondaryFilters = venues => `<input type="search" placeholder="Search Team, Selection, Venue" value="${esc(O.q)}" aria-label="Search" data-input="opp.q" style="min-width:200px">
-    <select class="${proOnly()}" aria-label="Market" data-change="opp.market"><option value="">All Markets</option>${["h2h", "spreads", "totals"].map(m => `<option value="${m}" ${O.market === m ? "selected" : ""}>${esc(mktLabel(S.league === "all" ? "" : S.league, m))}</option>`).join("")}</select>
-    <select class="${proOnly()}" aria-label="Venue" data-change="opp.venue"><option value="">All Venues</option>${venues.map(v => `<option value="${esc(v)}" ${O.venue === v ? "selected" : ""}>${esc(bookName(v))}</option>`).join("")}</select>
-    <div class="views ${proOnly()}" role="group" aria-label="Saved views">${O.views.map((v, i) => `<button class="chip outline" ${act("opp.view", i)}>${esc(v.name)}</button>`).join("")}<button class="btn link" ${act("opp.saveView")}>Save View</button></div>`;
+const secondaryFilters = venues => `<input type="search" placeholder="Search team, Selection, Venue" value="${esc(O.q)}" aria-label="Search" data-input="opp.q" style="min-width:200px">
+    <select class="${proOnly()}" aria-label="Market" data-change="opp.market"><option value="">All markets</option>${["h2h", "spreads", "totals"].map(m => `<option value="${m}" ${O.market === m ? "selected" : ""}>${esc(mktLabel(S.league === "all" ? "" : S.league, m))}</option>`).join("")}</select>
+    <select class="${proOnly()}" aria-label="Venue" data-change="opp.venue"><option value="">All venues</option>${venues.map(v => `<option value="${esc(v)}" ${O.venue === v ? "selected" : ""}>${esc(bookName(v))}</option>`).join("")}</select>
+    <div class="views ${proOnly()}" role="group" aria-label="Saved views">${O.views.map((v, i) => `<button class="chip outline" ${act("opp.view", i)}>${esc(v.name)}</button>`).join("")}<button class="btn link" ${act("opp.saveView")}>Save view</button></div>`;
 
 // ---- the list (full table, or the compact one beside the Lens) and the phone cards
 function table(ps, compact) {
@@ -162,8 +162,8 @@ function table(ps, compact) {
   const easy = !compact && simple();
   const head = compact
     ? `${th("", "Contract")}${th("", "Price")}${th("ev", "Net EV", "num")}${th("", "Status")}`
-    : easy ? `${th("time", "Contract", "", "Sorts By Kickoff")}${th("", "Best Price", "num", "Venue")}${th("fair", "Fair Value", "num", "No-Vig Probability")}${th("ev", "Edge & Stake", "num", "After Fees")}`
-    : `${O.cols.tier ? th("", "Tier") : ""}${th("time", "Contract", "", "Sorts By Kickoff")}${th("", "Venue")}${th("", "Price", "num", "odds")}${showSize ? th("size", "Size", "num", "shares") : ""}${th("fair", "No-Vig", "num", "probability")}${th("ev", "Net EV", "num", "% Of Stake")}${th("stake", "Stake", "num", "$ · % Of Bankroll")}${th("age", "Quote Age")}${O.cols.move ? th("score", "Move", "num", "0 to 100") : ""}${th("", "Status")}`;
+    : easy ? `${th("time", "Contract", "", "Sorts by kickoff")}${th("", "Best price", "num", "Venue")}${th("fair", "Fair value", "num", "No-vig probability")}${th("ev", "Edge & stake", "num", "After fees")}`
+    : `${O.cols.tier ? th("", "Tier") : ""}${th("time", "Contract", "", "Sorts by kickoff")}${th("", "Venue")}${th("", "Price", "num", "odds")}${showSize ? th("size", "Size", "num", "shares") : ""}${th("fair", "No-Vig", "num", "probability")}${th("ev", "Net EV", "num", "% Of stake")}${th("stake", "Stake", "num", "$ · % Of bankroll")}${th("age", "Quote age")}${O.cols.move ? th("score", "Move", "num", "0 to 100") : ""}${th("", "Status")}`;
   const row = p => {
     const sel = O.open === p.selection_key;
     const evCls = p.best_venue ? (p.ev > 0 ? "pos" : (p.ev < 0 ? "neg" : "")) : "";
@@ -181,7 +181,7 @@ function table(ps, compact) {
   };
   const nAll = (S.board?.picks || []).filter(p => inLeague(p.event.sport)).length;
   const planned = S.board?.portfolio?.planned ?? 0;
-  const caption = `<caption class="${compact ? "sr-only" : ""}">${ps.length} of ${nAll} contract${nAll === 1 ? "" : "s"} · one matched contract per row${planned > 0 ? ` · suggested stakes total ${money(planned)}, none of it at risk` : ""}${isDemo() ? ` · <b>Sample Data</b>` : ""}</caption>`;
+  const caption = `<caption class="${compact ? "sr-only" : ""}">${ps.length} of ${nAll} contract${nAll === 1 ? "" : "s"} · one matched contract per row${planned > 0 ? ` · suggested stakes total ${money(planned)}, none of it at risk` : ""}${isDemo() ? ` · <b>Sample data</b>` : ""}</caption>`;
   return `<div class="card flush lit hide-m"><div class="tblwrap" tabindex="0" role="region" aria-label="Contracts table, scrolls sideways when narrow"><table class="tbl desk ${compact ? "compact" : ""}" aria-label="Opportunities">${caption}<thead><tr>${head}</tr></thead><tbody>${ps.map(row).join("")}
       ${ps.length ? "" : `<tr><td colspan="12" class="empty">${emptyText()}</td></tr>`}
     </tbody></table></div></div>`;
@@ -196,11 +196,11 @@ function emptyText() {
   const all = (S.board?.picks || []).filter(p => inLeague(p.event.sport));
   if (!all.length) return "No contracts on the board.";
   // contracts exist and the filters hide them all: say that, with the way back (never "no data")
-  if (O.filter !== "eligible" || O.q.trim() || O.market || O.venue) return `<b>No contracts match your active filters</b><div style="margin-top:8px"><button type="button" class="btn ghost sm" ${act("opp.reset")}>Reset Filters</button></div>`;
+  if (O.filter !== "eligible" || O.q.trim() || O.market || O.venue) return `<b>No contracts match your active filters</b><div style="margin-top:8px"><button type="button" class="btn ghost sm" ${act("opp.reset")}>Reset filters</button></div>`;
   const counts = {}; all.filter(p => !playable(p)).forEach(p => { const r = (p.current?.reasons || p.reason_codes || [])[0]; if (r) counts[r] = (counts[r] || 0) + 1; });
   const top = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, n]) => `${esc(REASON_SHORT[k] || k.replace(/_/g, " "))} (${n})`).join(", ");
   const allGone = all.every(p => scopeOf(p) === "expired");      // nothing left to watch: the way on is the last scan's record
-  return `<b>No Eligible Bets</b>${top ? `<span class="sub">${top}</span>` : ""}<div style="margin-top:8px"><button class="btn ghost sm" ${act("opp.filter", allGone ? "expired" : "watch")}>${allGone ? "Review Last Scan" : "View Watch List"}</button></div>`;
+  return `<b>No eligible bets</b>${top ? `<span class="sub">${top}</span>` : ""}<div style="margin-top:8px"><button class="btn ghost sm" ${act("opp.filter", allGone ? "expired" : "watch")}>${allGone ? "Review last scan" : "View watch list"}</button></div>`;
 }
 
 /** The free tier's line: how many signals are waiting out their 15 minutes. Nothing when the desk is not delayed. */
@@ -221,7 +221,7 @@ export function renderOpportunities(root) {
   const evs = (S.events || []).filter(e => inLeague(e.event.sport));
   const ps = rows();
   const lensMode = O.open && !isMobile() && all.some(p => p.selection_key === O.open);
-  const list = lensMode ? `<div class="lens-layout" style="--lensw:${O.lensW}%"><div class="lens-list">${table(ps, innerWidth < 2200)}</div><div style="position:relative;min-width:0"><div class="lens-resize" role="separator" aria-orientation="vertical" aria-label="Resize the list" aria-valuenow="${Math.round(O.lensW)}" aria-valuemin="24" aria-valuemax="60" tabindex="0" title="Drag, or use the arrow keys"></div><div class="lens lit focus" id="lens" tabindex="-1" aria-label="Iridium Lens"></div></div></div>`
+  const list = lensMode ? `<div class="lens-layout" style="--lensw:${O.lensW}%"><div class="lens-list">${table(ps, innerWidth < 2200)}</div><div style="position:relative;min-width:0"><div class="lens-resize" role="separator" aria-orientation="vertical" aria-label="Resize the list" aria-valuenow="${Math.round(O.lensW)}" aria-valuemin="24" aria-valuemax="60" tabindex="0" title="Drag, or use the arrow keys"></div><div class="lens lit focus" id="lens" tabindex="-1" aria-label="Iridium lens"></div></div></div>`
     : table(ps, false) + cards(ps, evs);
   root.innerHTML = slot("opp.top") + (isMobile() ? mobileStrip() + degradedBanner() : demoBanner() + rescanBanner() + portfolioCards() + slot("opp.risk")) + delayNote() + sincePanel() + tourStrip() + capNotice(all) + `<div class="opp-controls">${scopeBar()}${toolbar(all)}</div>` + (evs.length ? list : leagueEmpty());
   O.rendered = true;
@@ -277,7 +277,7 @@ on("opp.venue", (a, el) => { O.venue = el.value; O.rendered = false; emit(); });
 on("opp.col", (c, el) => { O.cols[c] = el.checked; persist(); O.rendered = false; emit(); });
 on("opp.filters", () => { const all = (S.board?.picks || []).filter(p => inLeague(p.event.sport)); const venues = [...new Set(all.flatMap(p => (p.all_venues || []).map(v => v.venue)))].sort();
   modal(`<div class="grab" aria-hidden="true"></div><div class="flex between"><h2 style="margin:0">Filters</h2>${closeBtn()}</div><div class="stack" style="margin-top:12px">${scopeBar()}${secondaryFilters(venues)}<button class="btn" ${act("modal.close")}>Done</button></div>`, "sheet", "Filters"); });
-on("opp.saveView", () => { modal(`<div class="flex between"><h2 style="margin:0">Save This View</h2>${closeBtn()}</div><form class="form" data-submit="opp.saveViewSubmit"><label class="f" style="grid-column:1/-1">Name<input name="name" required autofocus placeholder="e.g. NFL totals at my books"></label><div style="grid-column:1/-1;display:flex;justify-content:flex-end;gap:10px"><button type="button" class="btn ghost" ${act("modal.close")}>Cancel</button><button class="btn">Save</button></div></form>`, "narrow", "Save view"); });
+on("opp.saveView", () => { modal(`<div class="flex between"><h2 style="margin:0">Save this view</h2>${closeBtn()}</div><form class="form" data-submit="opp.saveViewSubmit"><label class="f" style="grid-column:1/-1">Name<input name="name" required autofocus placeholder="e.g. NFL totals at my books"></label><div style="grid-column:1/-1;display:flex;justify-content:flex-end;gap:10px"><button type="button" class="btn ghost" ${act("modal.close")}>Cancel</button><button class="btn">Save</button></div></form>`, "narrow", "Save view"); });
 on("opp.saveViewSubmit", d => { O.views = O.views.filter(v => v.name !== d.name).concat([{name: d.name, filter: O.filter, sort: O.sort, dir: O.dir, q: O.q, market: O.market, venue: O.venue, league: S.league}]).slice(-8); persist(); closeDialogs("modal"); toast(`View "${d.name}" saved.`); O.rendered = false; emit(); });
 export function applyView(v) { if (!v) return; Object.assign(O, {filter: v.filter, sort: v.sort, dir: v.dir, q: v.q || "", market: v.market || "", venue: v.venue || ""}); O.rendered = false; if (v.league && v.league !== S.league) { go("opportunities", [], {league: v.league === "all" ? null : v.league}); } else if (S.route.page !== "opportunities") go("opportunities"); else emit(); }
 on("opp.view", i => applyView(O.views[i]));
@@ -323,8 +323,8 @@ on("opp.explain", async key => {
   toast("Pressure-testing it from the evidence packet…");
   const r = await (await import("../core.js")).post("/api/explain", {selection_key: key});
   const pt = r.pressure;      // thesis, strongest counterargument, what would change the call: always in that order (engine/analyst.py)
-  modal(`<div class="flex between"><h2 style="margin:0">Pressure-Test This Bet</h2>${closeBtn()}</div><div class="muted small" style="margin:4px 0 10px">${esc(r.source)}</div>
-    ${pt ? `<ol class="ptest"><li><b>Thesis</b><span>${esc(pt.thesis)}</span></li><li><b>Strongest Counterargument</b><span>${esc(pt.counter)}</span></li><li><b>What Would Change The Call</b><span>${pt.change.length ? `<ul>${pt.change.map(c => `<li>${esc(c)}</li>`).join("")}</ul>` : "Nothing in the inputs."}</span></li></ol><h3 style="margin:14px 0 6px">The Rest Of The Evidence</h3>` : ""}
+  modal(`<div class="flex between"><h2 style="margin:0">Pressure-test this bet</h2>${closeBtn()}</div><div class="muted small" style="margin:4px 0 10px">${esc(r.source)}</div>
+    ${pt ? `<ol class="ptest"><li><b>Thesis</b><span>${esc(pt.thesis)}</span></li><li><b>Strongest counterargument</b><span>${esc(pt.counter)}</span></li><li><b>What would change the call</b><span>${pt.change.length ? `<ul>${pt.change.map(c => `<li>${esc(c)}</li>`).join("")}</ul>` : "Nothing in the inputs."}</span></li></ol><h3 style="margin:14px 0 6px">The rest of the evidence</h3>` : ""}
     <div class="explain">${esc(pt ? r.detail : r.text)}</div><div style="margin-top:8px">${copyBtn(r.text, "Copy analysis", "Analysis copied")}</div>
     <details style="margin-top:12px"><summary class="small muted" style="cursor:pointer">Inputs (${r.packet.items.length}) and unknowns</summary><div class="tblwrap" style="margin-top:8px"><table class="tbl compact"><thead><tr><th>Id</th><th>Kind</th><th>Value</th><th>Source</th><th>Time</th></tr></thead><tbody>${r.packet.items.map(i => `<tr><td><b>${esc(i.id)}</b></td><td>${esc(i.kind)}</td><td class="small">${esc(typeof i.value === "object" ? JSON.stringify(i.value) : String(i.value))}${i.note ? `<span class="sub">${esc(i.note)}</span>` : ""}</td><td class="small">${esc(i.source || "")}</td><td class="small">${esc(i.ts ? stamp(i.ts) : "")}</td></tr>`).join("")}</tbody></table></div><div class="warn small" style="margin-top:8px">Unknown: ${esc((r.packet.unknowns || []).join("; "))}</div></details>`, "", "Analyst explanation");
 });

@@ -82,7 +82,7 @@ function play(el) {
   if (!skip) { skip = document.createElement("button"); skip.type = "button"; skip.className = "skip"; skip.textContent = "Skip"; skip.setAttribute("aria-label", "Skip the intro"); el.appendChild(skip); }
   skip.onclick = () => end(el);
   const snd = el.querySelector("#intro-sound");
-  const paint = () => { if (snd) { snd.setAttribute("aria-pressed", String(soundOn())); snd.textContent = soundOn() ? "Sound On" : "Sound Off"; } };
+  const paint = () => { if (snd) { snd.setAttribute("aria-pressed", String(soundOn())); snd.textContent = soundOn() ? "Sound on" : "Sound off"; } };
   paint();
   if (snd) snd.onclick = () => {
     setPref("introSound", !soundOn()); paint();
@@ -134,7 +134,7 @@ export function maybeIntro() {
 }
 export function replayIntro() {
   if (!markup) return;
-  if (reducedMotion()) { toast("Motion is set to Reduced, so the intro is skipped. Set Motion to Full to play it."); return; }
+  if (reducedMotion()) { toast("Motion is set to Reduced, so the intro is skipped. Set motion to full to play it."); return; }
   const old = document.getElementById("intro"); if (old) { cleanup(); old.remove(); }
   document.body.insertAdjacentHTML("afterbegin", markup);
   play(document.getElementById("intro"));

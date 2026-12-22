@@ -6,7 +6,7 @@
 import {S, sportName, esc, act, pct, pts, ptsH, dshort, fmtPt, mktLabel, titleCase, api, latest, isStale, skel, errorBox, on, emit, demoBanner, bookName, roveTabs, minus} from "../core.js";
 
 export const R = {sport: "", data: null, error: null, loading: false};
-const TABS = [["", "All Settled Signals"], ["nba", "NBA Ledger"], ["nfl", "NFL Ledger"]];
+const TABS = [["", "All settled signals"], ["nba", "NBA Ledger"], ["nfl", "NFL Ledger"]];
 
 export async function loadRecord() {
   R.loading = true; R.error = null;
@@ -28,20 +28,20 @@ export function renderRecord(root) {
   const range = s.first ? `${dshort(s.first)} To ${dshort(s.last)}` : "no calls yet";
   const brier = s.brier_n ? `${s.brier_entry.toFixed(4)}` : "Unavailable";
   // the average against its own noise, and the wins the prices paid called for: both read "Unavailable" until there is enough to say
-  const t = s.clv_t && s.clv_t.t != null ? `t ${minus(s.clv_t.t.toFixed(2))} Over ${s.clv_t.n} Calls · 2.33 Is The Usual Bar` : "t Unavailable: too few graded calls";
-  const pw = s.price_wins, wins = pw && pw.n ? `${pw.actual_wins} Wins Against ${pw.expected_wins.toFixed(2)} The Prices Called For (n ${pw.n})` : "Wins Against Price: Unavailable";
+  const t = s.clv_t && s.clv_t.t != null ? `t ${minus(s.clv_t.t.toFixed(2))} Over ${s.clv_t.n} Calls · 2.33 Is the usual bar` : "t Unavailable: too few graded calls";
+  const pw = s.price_wins, wins = pw && pw.n ? `${pw.actual_wins} Wins against ${pw.expected_wins.toFixed(2)} The prices called for (n ${pw.n})` : "Wins against price: Unavailable";
   const tiles = `<div class="tiles">
-    <div class="tile hero"><div class="v">${s.beat_rate == null ? "Unavailable" : pct(s.beat_rate)}</div><div class="l">Beat The Close</div><div class="s">${s.graded_close ? `${s.beat_close} of ${s.graded_close} Graded Calls${ci ? ` · 95% Range ${pct(ci.lo, 0)} To ${pct(ci.hi, 0)}` : ""}` : "no call has a qualified close yet"}</div></div>
-    <div class="tile"><div class="v">${s.graded_close}</div><div class="l">Graded Signals (n)</div><div class="s">${s.calls} Calls · ${s.open} Still Open · ${esc(range)}</div></div>
-    <div class="tile"><div class="v">${s.avg_clv_points == null ? "Unavailable" : ptsH(s.avg_clv_points)}</div><div class="l">Average CLV</div><div class="s">Close Minus The Price Paid, After Fees · ${t}</div></div>
-    <div class="tile"><div class="v">${brier}</div><div class="l">Brier Score</div><div class="s">${s.brier_n ? `Pinnacle Close On The Same ${s.brier_n} Games: ${s.brier_close.toFixed(4)} · Lower Is Closer` : "no decided game has both prices yet"} · ${wins}</div></div></div>`;
+    <div class="tile hero"><div class="v">${s.beat_rate == null ? "Unavailable" : pct(s.beat_rate)}</div><div class="l">Beat the close</div><div class="s">${s.graded_close ? `${s.beat_close} of ${s.graded_close} Graded calls${ci ? ` · 95% Range ${pct(ci.lo, 0)} To ${pct(ci.hi, 0)}` : ""}` : "no call has a qualified close yet"}</div></div>
+    <div class="tile"><div class="v">${s.graded_close}</div><div class="l">Graded signals (n)</div><div class="s">${s.calls} Calls · ${s.open} Still open · ${esc(range)}</div></div>
+    <div class="tile"><div class="v">${s.avg_clv_points == null ? "Unavailable" : ptsH(s.avg_clv_points)}</div><div class="l">Average CLV</div><div class="s">Close minus the price paid, After fees · ${t}</div></div>
+    <div class="tile"><div class="v">${brier}</div><div class="l">Brier score</div><div class="s">${s.brier_n ? `Pinnacle close on the same ${s.brier_n} Games: ${s.brier_close.toFixed(4)} · Lower is closer` : "no decided game has both prices yet"} · ${wins}</div></div></div>`;
   const tabs = `<div class="subtabs" role="tablist" aria-label="Ledger">${TABS.map(([k, l]) => `<button role="tab" aria-selected="${R.sport === k}" tabindex="${R.sport === k ? 0 : -1}" ${act("rec.sport", k)}>${l}</button>`).join("")}<span class="grow"></span>${real.sample ? "" : `<a class="btn ghost sm" href="/api/public-record.csv?environment=${esc(d.environment)}${R.sport ? "&sport=" + R.sport : ""}" download>Export CSV</a>`}</div>`;
   const rows = d.rows.map(r => { const res = RESULT[r.result];
     return `<tr><td>${stamp(r.signal_at)}</td><td>${esc(r.event)}<div class="sub">${esc(sportName(r.sport))} · ${esc(mktLabel(r.sport, r.market))}</div></td><td>${esc(r.side)}${esc(fmtPt(r.market, r.point))}</td>
       <td>${esc(bookName(r.venue))}</td><td class="num">${prob(r.entry_cost)}</td><td class="num">${prob(r.reference_fair)}</td><td class="num">${prob(r.close_fair)}</td>
       <td class="num">${r.clv_points == null ? "Unavailable" : pts(r.clv_points)}</td><td>${res ? `<span class="chip ${res[0]}">${res[1]}</span>` : '<span class="chip outline">Pending</span>'}</td></tr>`; }).join("");
-  const table = d.rows.length ? `<div class="tblwrap" tabindex="0" role="region" aria-label="Signal record"><table class="tbl"><thead><tr><th>Signal Time</th><th>Game</th><th>Side</th><th>Venue</th><th class="num">Venue Price<br><small>Implied</small></th><th class="num">Pinnacle No-Vig<br><small>At The Call</small></th><th class="num">Pinnacle Close<br><small>No-Vig</small></th><th class="num">CLV</th><th>Result</th></tr></thead><tbody>${rows}</tbody></table></div>`
-    : `<div class="card"><h2>No Graded Calls Yet</h2><p class="muted">A call appears here once its game has started and the settlement job has graded it against the Pinnacle close. ${s.calls ? `${s.calls} ${s.calls === 1 ? "call is" : "calls are"} waiting.` : "The desk has not made a call in this ledger."}</p></div>`;
+  const table = d.rows.length ? `<div class="tblwrap" tabindex="0" role="region" aria-label="Signal record"><table class="tbl"><thead><tr><th>Signal time</th><th>Game</th><th>Side</th><th>Venue</th><th class="num">Venue price<br><small>Implied</small></th><th class="num">Pinnacle no-vig<br><small>At the call</small></th><th class="num">Pinnacle close<br><small>No-Vig</small></th><th class="num">CLV</th><th>Result</th></tr></thead><tbody>${rows}</tbody></table></div>`
+    : `<div class="card"><h2>No graded calls yet</h2><p class="muted">A call appears here once its game has started and the settlement job has graded it against the Pinnacle close. ${s.calls ? `${s.calls} ${s.calls === 1 ? "call is" : "calls are"} waiting.` : "The desk has not made a call in this ledger."}</p></div>`;
   root.innerHTML = demoBanner() + label + tiles + tabs + table + `<p class="muted small" style="margin-top:12px">${esc(d.note)} ${real.sample ? "The demo ledger itself has no call in it yet." : `${d.environment === "demo" ? "This ledger is the demo's synthetic data." : ""} Rows come from the sealed decisions table: an opening field cannot be changed after it is written. ${esc(titleCase(d.environment))} ledger.`}</p>`;
   roveTabs(root);
 }
