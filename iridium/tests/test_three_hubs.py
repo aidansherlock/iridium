@@ -7,12 +7,12 @@ read = lambda rel: (STATIC / rel).read_text(encoding="utf-8")
 
 def test_three_hubs_and_old_addresses():
     app, core = read("js/app.js"), read("js/core.js")
-    assert 'label: "Desk", pages' in app and 'label: "Record", pages' in app
+    assert 'label: "Market desk", short: "Desk", pages' in app and 'label: "My bets", short: "Bets", pages' in app and 'label: "Performance", pages' in app
     assert '["home", "Overview", true]' in app and "listed(g).map(row)" in app          # Overview keeps its address but is off the lists
-    assert '["journal", "Bets"], ["performance", "Bankroll"], ["autopsy", "Autopsy"]' in app
+    assert '["journal", "Bets"], ["guard", "Session Guard"]' in app and '["performance", "Overview"], ["record", "Closing line value"], ["autopsy", "Execution review"]' in app
     for page in ("opportunities", "markets", "research", "home", "journal", "performance", "autopsy"):
         assert f'["{page}", "' in app, page            # every page sits in a hub
-    assert '["record", "Track Record"]' in app and 'tracker: "journal", reports: "performance", clv: "record"' in core and '|| "opportunities"' in core
+    assert '["record", "Closing line value"]' in app and 'tracker: "journal", reports: "performance", clv: "record"' in core and '|| "opportunities"' in core
     assert 'id="subnav"' in read("index.html") and 'id="top-settings"' in read("index.html")
 
 
