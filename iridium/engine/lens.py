@@ -53,6 +53,8 @@ def whatif(last: Dict[str, Any], settings: Settings, selection_key: str) -> Dict
         same = _same_contract(pick, v)
         not_sized = v.get("not_sized") or ("" if settlement.comparable(str(v["venue"]), sport, pick["market"]) else "settlement_basis")
         ep = bridge._ev_and_plan(ov, vp, settings, p_tie, three_way, p_push) if vp.decimal and vp.decimal > 1.0 else {"ev": None, "edge": None, "plan": None}
+        if not vp.fee_known:
+            ep = {"ev": None, "edge": None, "plan": None}    # the fee is unknown: no EV, edge or stake is claimed for this price
         plan = None if not_sized else ep["plan"]             # a price on another settlement rule is shown, never sized
         cost = (1.0 / vp.decimal) if vp.decimal and vp.decimal > 1.0 else None
         if vp.raw_price is not None:

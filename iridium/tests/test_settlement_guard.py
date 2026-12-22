@@ -35,7 +35,7 @@ def nhl(*extra):
     ev = Event("nhl-buf-edm", "nhl", "icehockey_nhl", HOME, AWAY, START)
     quotes = [q("pinnacle", HOME, 2.18), q("pinnacle", AWAY, 1.74),
               q("unibet_se", HOME, 2.95), q("unibet_se", AWAY, 2.05), q("unibet_se", "Draw", 4.20),
-              q("betopenly", HOME, 2.30), q("betopenly", AWAY, 1.68), *extra]
+              q("fanduel", HOME, 2.30), q("fanduel", AWAY, 1.68), *extra]
     return ev, Snapshot(ev, NOW, quotes)
 
 
@@ -52,8 +52,8 @@ def books(mv, side=HOME):
 def test_a_three_way_regulation_line_is_not_in_a_two_way_view():
     _, snap = nhl()
     mv = two_way(snap)
-    assert books(mv) == ["betopenly", "pinnacle"]
-    assert books(mv, AWAY) == ["betopenly", "pinnacle"]
+    assert books(mv) == ["fanduel", "pinnacle"]
+    assert books(mv, AWAY) == ["fanduel", "pinnacle"]
     assert "Draw" not in mv.outcomes
 
 
@@ -73,8 +73,8 @@ def test_the_three_way_line_never_becomes_the_best_venue_or_a_cent_of_the_plan()
     b = board_mod.assemble(picks, s, {})
     assert len(b.picks) == 1
     p = b.picks[0]
-    assert [v.venue for v in p.all_venues] == ["betopenly", "pinnacle"]
-    assert p.best_venue is not None and p.best_venue.venue == "betopenly" and p.best_venue.decimal == 2.30
+    assert [v.venue for v in p.all_venues] == ["fanduel", "pinnacle"]
+    assert p.best_venue is not None and p.best_venue.venue == "fanduel" and p.best_venue.decimal == 2.30
     assert p.eligibility == "eligible" and 0 < p.ev < 0.05                 # the real edge at 2.30, a few points: nowhere near thirty
     assert 1.0 <= p.stake < 10.0                                           # quarter Kelly on a small edge, not the 3% cap a false 30% edge takes
     assert b.portfolio["planned"] == p.stake

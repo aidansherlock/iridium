@@ -227,6 +227,8 @@ def build(last: Dict[str, Any], settings: Settings, key: str, now: Optional[date
         not_sized = row.get("not_sized") or ("" if settlement.comparable(str(row["venue"]), sport, pick["market"]) else "settlement_basis")
         if not_sized:
             reasons.append(not_sized)
+        if row.get("fee_known") is False and row.get("raw_price") is None:
+            reasons.append("fee_unknown")                                # an exchange whose commission has not been read
         contract = row.get("raw_price") is not None
         depth = [(float(a[0]), float(a[1])) for a in row.get("depth") or []]
         ask = (min(depth)[0] if depth else float(row["raw_price"])) if contract else None

@@ -43,10 +43,10 @@ def test_the_stake_stays_at_a_venue_that_settles_like_the_reference():
 
 
 def test_the_stake_stays_out_of_a_group_the_tripwire_flagged():
-    # NBA moneyline, fair 0.50. Three US sportsbooks at 2.08 sit 4% above the reference together: the group is withheld.
-    # Novig 2.02 is alone in its group: EV 1.0%, 0.25 x 0.01 / 1.02 of 1,000 = 2.45, and it stays there.
-    pick, _last, _s, _now = desk({"novig": 2.02, "draftkings": 2.08, "fanduel": 2.08, "betmgm": 2.08}, market="h2h", sport="nba")
-    assert (pick.best_venue.venue, pick.stake) == ("novig", 2.45)
+    # NBA moneyline, fair 0.50. Three international books at 2.08 sit 4% above the reference together: the group is withheld.
+    # DraftKings 2.02 is judged on its own: EV 1.0%, 0.25 x 0.01 / 1.02 of 1,000 = 2.45, and the stake stays there.
+    pick, _last, _s, _now = desk({"draftkings": 2.02, "sport888": 2.08, "williamhill": 2.08, "betsson": 2.08}, market="h2h", sport="nba", my_books=["draftkings", "sport888"])
+    assert (pick.best_venue.venue, pick.stake) == ("draftkings", 2.45)
 
 
 # ------------------------------------------------------------------ C2: the ticket and the Lens say the same
@@ -189,3 +189,23 @@ def test_a_stake_does_not_move_to_a_venue_too_full_to_take_the_smallest_order():
     pick, _last, s, _now = desk({"fanduel": 2.06, "draftkings": 2.10}, market="h2h", sport="nba", user_limits=VENUE_5)
     replan(pick, s, "fanduel", {"total": 49.5, "n": 1, "by_event": {}, "by_team": {}, "by_venue": {"draftkings": 49.5}})
     assert (pick.best_venue.venue, pick.stake) == ("fanduel", 7.08)
+
+
+# ------------------------------------------------------------------ C3: an exchange's commission is unknown until its schedule is read
+def test_an_exchange_price_is_shown_with_its_fee_unknown_and_is_never_sized():
+    # ProphetX shows 2.10 against a fair 0.50. At no fee that is +5.0%; at a 5% commission on winnings it pays 2.045 and is +2.25%;
+    # the schedule has not been read, so the fee is unknown, not zero: the price is listed and no stake is put on it.
+    pick, _last, _s, _now = desk({"prophetx": 2.10}, market="h2h", sport="nba")
+    row = next(v for v in pick.all_venues if v.venue == "prophetx")
+    assert row.fee_known is False and pick.stake == 0 and "fee_unknown" in pick.reason_codes
+    # a sportsbook beside it is still sized on its own price: DraftKings 2.06, 0.25 x 0.03 / 1.06 of 1,000 = 7.08
+    pick, _last, _s, _now = desk({"prophetx": 2.10, "draftkings": 2.06}, market="h2h", sport="nba")
+    assert (pick.best_venue.venue, pick.stake) == ("draftkings", 7.08)
+
+
+def test_the_ticket_and_the_lens_do_not_size_an_exchange_either():
+    pick, last, s, now = desk({"prophetx": 2.10, "draftkings": 2.06}, market="h2h", sport="nba")
+    t = ticket.build(last, s, pick.selection, now, venue="prophetx", bank=1000.0)
+    assert "fee_unknown" in t["reasons"] and t["stake"]["amount"] == 0 and t["eligible"] is False
+    row = {r["venue"]: r for r in lens.whatif(last, s, pick.selection)["venues"]}["prophetx"]
+    assert row["fee_known"] is False and row["stake"] == 0 and row["ev"] is None       # an EV at "no fee" would be a number nobody can get

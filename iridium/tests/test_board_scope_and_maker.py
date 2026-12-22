@@ -108,7 +108,10 @@ def test_each_scope_takes_its_own_best_venue_and_sizes_the_stake_at_that_price()
     stored = b["picks"][0]
     assert stored["best_venue"]["venue"] == "draftkings"                   # with no list of its own the scan seals a stake at a US venue only
     p = stored["fair_prob"]
-    for scope, venue, d in (("all", "onexbet", 2.60), ("us_all", "draftkings", 2.34), ("us_markets", "betopenly", 2.30)):
+    # US markets: the only venue is BetOpenly, an exchange whose commission has not been read. Shown, fee unknown, no stake.
+    m = project(b, s, "us_markets")["picks"][0]
+    assert m["best_venue"]["venue"] == "betopenly" and m["stake"] == 0 and "fee_unknown" in m["reason_codes"]
+    for scope, venue, d in (("all", "onexbet", 2.60), ("us_all", "draftkings", 2.34)):
         out = project(b, s, scope)
         got = out["picks"][0]
         assert out["scope"] == scope

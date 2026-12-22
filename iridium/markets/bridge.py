@@ -24,7 +24,7 @@ from typing import Any, Dict, List, Optional
 from ..config import Settings
 from ..core import ev as ev_mod
 from ..core import kelly
-from ..markets import PREDICTION_MARKETS, US_BOOKS, US_MARKETS, book_class, book_name, venue_group
+from ..markets import EXCHANGES, PREDICTION_MARKETS, US_BOOKS, US_MARKETS, book_class, book_name, venue_group
 from ..markets.contracts import TIE_PAYOUT, fill_cost, push_probability, tie_probability
 from ..markets.contracts import settlement_divergence_warnings
 from ..markets.fees import polymarket_us_fee
@@ -82,8 +82,9 @@ def venue_prices(ov: OutcomeView, settings: Settings, now: Optional[datetime] = 
             vp = VenuePrice(q.book, eff, avg, fee or 0.0, q.contract_id, None, q.source_ts, q.captured_ts, q.point, f["status"], q.verification,
                             q.size, fill_qty, partial, q.tie_rule, fee_known, f["price_age_min"], f["verified_age_min"], "", q.depth, q.fee_rate)
         else:
+            # an exchange takes a commission the feed does not carry and whose schedule has not been read: unknown, never "no fee"
             vp = VenuePrice(q.book, q.decimal, None, 0.0, None, None, q.source_ts, q.captured_ts, q.point, f["status"], q.verification,
-                            None, None, False, None, True, f["price_age_min"], f["verified_age_min"])
+                            None, None, False, None, q.book not in EXCHANGES, f["price_age_min"], f["verified_age_min"])
         vp.clock_error = str(f.get("clock_error") or "")
         vp.status_reason = _status_reason(vp, f)
         out.append(vp)
