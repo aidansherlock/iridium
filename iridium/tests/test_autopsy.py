@@ -318,7 +318,7 @@ def test_a_fill_after_the_start_has_no_clv_and_clv_splits_into_gap_and_drift():
 def test_the_report_groups_gap_and_drift_by_order_role():
     import pathlib
     js = (pathlib.Path(__file__).resolve().parents[1] / "dashboard" / "static" / "js" / "pages" / "autopsy.js").read_text(encoding="utf-8")
-    assert "by_role" in js and "Drift To Close" in js and "No Close" in js
+    assert "by_role" in js and "Drift to close" in js and "No close" in js
 
 
 def test_the_role_table_rises_once_per_report_and_never_shows_a_figure_it_did_not_compute():
