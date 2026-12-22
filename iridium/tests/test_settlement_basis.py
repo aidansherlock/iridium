@@ -131,8 +131,8 @@ def test_two_books_or_a_small_gap_do_not_trip_it():
 def test_decisions_made_under_the_new_rules_carry_their_own_policy_version(scanned):
     store, _res = scanned
     from iridium.engine import board
-    assert board.POLICY_VERSION == "decision-policy/5"
-    assert {r["policy_version"] for r in store.query("SELECT policy_version FROM decisions")} <= {"decision-policy/5"}      # this slate seals none since C9; any it did would carry the version
+    assert board.POLICY_VERSION == "decision-policy/6"
+    assert {r["policy_version"] for r in store.query("SELECT policy_version FROM decisions")} <= {"decision-policy/6"}      # this slate seals none since C9; any it did would carry the version
 
 
 # ------------------------------------------------------------------ a game that has started is not scanned
