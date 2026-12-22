@@ -107,12 +107,53 @@ def unresolved_items(store: Store, environment: str, now: Optional[datetime] = N
     except Exception:
         pass
     out["n"] = len(out["journal"]) + len(out["paper"])
+    try:
+        out["tie_review"] = tie_review(store, environment)
+    except Exception:
+        out["tie_review"] = None                                 # unread, not "nothing to review"
     return out
+
+
+def by_tie_rule(grade: Optional[str], tie_rule: Optional[str], venue: Optional[str]) -> Optional[str]:
+    """A tie at a venue contract is settled by the contract's own declared rule, not the sportsbook refund (paper.settle does
+    the same). None = the venue is a contract venue and its rule was not recorded: the row is left for the user, not guessed."""
+    from ..markets import PREDICTION_MARKETS
+    if grade != "PUSH":
+        return grade
+    if tie_rule in ("loss", "win"):
+        return tie_rule.upper()
+    if (venue or "").lower() in PREDICTION_MARKETS and tie_rule not in ("push", "half"):
+        return None
+    return "PUSH"
+
+
+def _payload_tie_rule(payload: Any, venue: Optional[str]) -> Optional[str]:
+    try:
+        best = (json.loads(payload) if isinstance(payload, str) else (payload or {})).get("best_venue") or {}
+    except (ValueError, AttributeError):
+        return None
+    return best.get("tie_rule") if (best.get("venue") or "").lower() == (venue or "").lower() else None
+
+
+def tie_review(store: Store, environment: str) -> Dict[str, Any]:
+    """Rows settled PUSH at a contract venue before ties were graded by the venue's rule. Listed for review, never rewritten."""
+    from ..markets import PREDICTION_MARKETS
+    marks = ",".join("?" * len(PREDICTION_MARKETS))
+    args = (environment, *sorted(PREDICTION_MARKETS))
+    from ..journal import Journal
+    j = Journal(store)
+    refunds = lambda rule: rule in ("push", "half")              # the rule on record says a tie is not a loss or a win: nothing to review
+    cut = lambda r, *drop: {k: v for k, v in dict(r).items() if k not in drop}
+    return {"journal": [cut(r, "quote_json", "decision_id") for r in store.query(f"SELECT id, event_id, event_label, venue, stake, settled_at, quote_json, decision_id FROM journal WHERE environment=? AND result='PUSH' AND market<>'prop' AND LOWER(venue) IN ({marks})", args)
+                        if not refunds(j.tie_rule(dict(r)))],
+            "decisions": [cut(r, "payload") for r in store.query(f"SELECT id, event_id, venue, stake, settled_at, payload FROM decisions WHERE environment=? AND result='PUSH' AND LOWER(venue) IN ({marks})", args)
+                          if not refunds(_payload_tie_rule(r["payload"], r["venue"]))],
+            "note": "Settled as a refund at a venue whose contract may pay a tie differently. Check each against the venue and correct it by hand if needed."}
 
 
 def settle_decisions(store: Store, environment: str, run_id: Optional[str] = None) -> int:
     """Result-grade decision snapshots (recommendations) once a final score exists. Never rewrites a graded row."""
-    rows = store.query("SELECT id, event_id, market, side, point FROM decisions WHERE environment=? AND run_id=? AND result IS NULL", (environment, run_id or environment))
+    rows = store.query("SELECT id, event_id, market, side, point, venue, payload FROM decisions WHERE environment=? AND run_id=? AND result IS NULL", (environment, run_id or environment))
     n = 0
     for r in rows:
         res = store.get_result(r["event_id"])
@@ -120,7 +161,7 @@ def settle_decisions(store: Store, environment: str, run_id: Optional[str] = Non
         if not res or not ev:
             continue
         spec = sports.get(ev.sport)
-        g = grade_side(r["market"], r["side"], r["point"], ev.home, ev.away, res[0], res[1], spec.three_way)
+        g = by_tie_rule(grade_side(r["market"], r["side"], r["point"], ev.home, ev.away, res[0], res[1], spec.three_way), _payload_tie_rule(r["payload"], r["venue"]), r["venue"])
         if g:
             store.execute("UPDATE decisions SET result=?, settled_at=?, result_version=? WHERE id=?", (g, utcnow().isoformat(), store.result_version(r["event_id"]), r["id"]))
             n += 1
@@ -144,8 +185,9 @@ def regrade_event(store: Store, settings: Settings, event_id: str, note: str = "
             old = store.query("SELECT result FROM signal_ledger WHERE id=?", (rid,))[0][0]
             changes.append({"table": "signal_ledger", "id": rid, "old": old})
         led.grade_result(event_id, ev.home, ev.away, res[0], res[1], spec.three_way, result_version=version, regrade=True)
-        for r in store.query("SELECT id, market, side, point, result, stake, decimal FROM decisions WHERE event_id=? AND environment=? AND result IS NOT NULL AND COALESCE(result_version,1)<>?", (event_id, env, version)):
-            g = grade_side(r["market"], r["side"], r["point"], ev.home, ev.away, res[0], res[1], spec.three_way)
+        for r in store.query("SELECT id, market, side, point, result, stake, decimal, venue, payload FROM decisions WHERE event_id=? AND environment=? AND result IS NOT NULL AND COALESCE(result_version,1)<>?", (event_id, env, version)):
+            raw = grade_side(r["market"], r["side"], r["point"], ev.home, ev.away, res[0], res[1], spec.three_way)
+            g = r["result"] if raw == r["result"] == "PUSH" else by_tie_rule(raw, _payload_tie_rule(r["payload"], r["venue"]), r["venue"])   # an old refund that is still a tie is not rewritten
             if g:
                 changes.append({"table": "decisions", "id": r["id"], "old": r["result"], "new": g})
                 store.execute("UPDATE decisions SET result=?, settled_at=?, result_version=? WHERE id=?", (g, utcnow().isoformat(), version, r["id"]))
@@ -158,7 +200,8 @@ def regrade_event(store: Store, settings: Settings, event_id: str, note: str = "
     for row in j.entries(limit=None):
         if row.get("event_id") != event_id or row["market"] == "prop" or row["result"] not in ("WIN", "LOSS", "PUSH"):
             continue
-        g = grade_side(row["market"], row["side"], row.get("point"), ev.home, ev.away, res[0], res[1], spec.three_way)
+        raw = grade_side(row["market"], row["side"], row.get("point"), ev.home, ev.away, res[0], res[1], spec.three_way)
+        g = row["result"] if raw == row["result"] == "PUSH" else by_tie_rule(raw, j.tie_rule(row), row.get("venue"))
         if g and g != row["result"]:
             changes.append({"table": "journal", "id": row["id"], "old": row["result"], "old_profit": row["profit"], "new": g})
             j.settle(row["id"], g, by="result_feed", note=f"{note}: final score {res[0]:g}-{res[1]:g} (result v{version})")

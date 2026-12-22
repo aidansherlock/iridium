@@ -47,3 +47,36 @@ def test_bet_clv_needs_a_close_captured_after_the_bet(tmp_path):
     # a bet logged two days later but dated three days before the game was placed before the close
     back = research.qualified_close(st, row(start + timedelta(days=2), "2026-11-05"))
     assert back["status"] == "qualified"
+
+
+# ------------------------------------------------------------------ N1: a venue contract settles a tie by its own rule
+def test_a_tie_is_graded_by_the_venues_own_rule_and_an_unknown_rule_is_left_pending(tmp_path):
+    import json
+    from datetime import datetime, timezone
+    from iridium.engine import settle
+    from iridium.models import Event, selection_key
+    st = Store(tmp_path / "t.sqlite")
+    j = Journal(st)
+    ev = Event("tie", "nfl", "americanfootball_nfl", "Home", "Away", datetime(2026, 11, 8, 18, 0, tzinfo=timezone.utc), "live", {})
+    st.upsert_event(ev)
+    add = lambda **kw: j.add({"market": "h2h", "side": "Home", "odds_decimal": 2.5, "stake": 100, "event_id": "tie", "environment": "live", **kw})["id"]
+    book = add(venue="draftkings")
+    loss = add(venue="kalshi", quote={"book": "kalshi", "tie_rule": "loss"})
+    half = add(venue="kalshi", quote={"book": "kalshi", "tie_rule": "half"})
+    unknown = add(venue="kalshi")
+    for venue, rule in (("draftkings", None), ("kalshi", "loss")):
+        st.execute("INSERT INTO decisions(created,scan_id,environment,run_id,sport,event_id,selection_key,market,side,point,venue,decimal,stake,eligibility,payload) "
+                   "VALUES('2026-11-08T12:00:00+00:00',1,'live','live','nfl','tie',?,'h2h','Home',NULL,?,2.5,100,'eligible',?)",
+                   (selection_key("tie", "h2h", "Home", None) + venue, venue, json.dumps({"best_venue": {"venue": venue, "tie_rule": rule}})))
+    st.save_result("tie", 20, 20)                                       # a tied NFL game: a sportsbook moneyline refunds the stake
+    j.settle_from_results("live")
+    settle.settle_decisions(st, "live")
+    got = lambda rid: (j.get(rid)["result"], j.get(rid)["profit"])
+    assert got(book) == ("PUSH", 0.0)
+    assert got(loss) == ("LOSS", -100.0)                                # the YES share loses on a tie
+    assert got(half) == ("PUSH", 25.0)                                  # resolves 50-50: 100 x (0.5 x 2.5 - 1) = +25
+    assert got(unknown) == ("PENDING", None)                            # the contract's tie rule was never recorded: not guessed
+    assert [r["result"] for r in st.query("SELECT result FROM decisions ORDER BY id")] == ["PUSH", "LOSS"]
+    # a row already settled PUSH at a venue that may not refund is listed for review, never rewritten
+    j.settle(unknown, "PUSH")
+    assert [x["id"] for x in settle.tie_review(st, "live")["journal"]] == [unknown] and got(unknown) == ("PUSH", 0.0)

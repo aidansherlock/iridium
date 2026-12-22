@@ -291,7 +291,7 @@ class Journal:
                     parse_iso(str(v))
                 except ValueError:
                     raise ValidationError(f"{name} must be an ISO time")
-        keep = {k: quote.get(k) for k in ("book", "name", "decimal", "american", "line", "side", "source_ts", "captured_ts", "quote_id", "data_label", "sample_version", "freshness", "clock")} if quote else None
+        keep = {k: quote.get(k) for k in ("book", "name", "decimal", "american", "line", "side", "source_ts", "captured_ts", "quote_id", "data_label", "sample_version", "freshness", "clock", "tie_rule", "contract_id", "protected")} if quote else None
         return {"source_ts": src or None, "captured_ts": cap or None, "data_label": label, "sample_version": entry.get("sample_version") or (quote or {}).get("sample_version"),
                 "quote_id": entry.get("quote_id") or (quote or {}).get("quote_id"), "json": json.dumps(keep, default=str) if keep else None, "kind": kind}
 
@@ -439,6 +439,7 @@ class Journal:
     def settle_from_results(self, environment: Optional[str] = None) -> int:
         """Settle pending entries whose game has a final score in the store (explicit job; never runs on read)."""
         from .signals.ledger import grade_side
+        from .engine.settle import by_tie_rule
         from . import sports
         n = 0
         for row in self.entries(limit=None, environment=environment):
@@ -448,11 +449,26 @@ class Journal:
             ev = self.store.get_event(row["event_id"])
             if not res or not ev:
                 continue
-            g = grade_side(row["market"], row["side"], row.get("point"), ev.home, ev.away, res[0], res[1], sports.get(ev.sport).three_way)
+            raw = grade_side(row["market"], row["side"], row.get("point"), ev.home, ev.away, res[0], res[1], sports.get(ev.sport).three_way)
+            rule = self.tie_rule(row)
+            g = by_tie_rule(raw, rule, row.get("venue"))          # None on a tie at a contract venue whose rule is not on record: left pending
             if g:
-                self.settle(row["id"], g, by="result_feed", note=f"final score {res[0]:g}-{res[1]:g}")
+                half = round(float(row["stake"] or 0) * (0.5 * float(row["odds_decimal"]) - 1.0), 2) if raw == "PUSH" and rule == "half" else None
+                self.settle(row["id"], g, profit=half, by="result_feed", note=f"final score {res[0]:g}-{res[1]:g}" + (f" (tie, venue rule: {rule})" if raw == "PUSH" and rule else ""))
                 n += 1
         return n
+
+    def tie_rule(self, row: Dict[str, Any]) -> Optional[str]:
+        """The venue contract's declared tie rule for a row: from the quote saved with it, else from the decision it was logged from."""
+        from .engine.settle import _payload_tie_rule
+        try:
+            rule = (json.loads(row.get("quote_json") or "null") or {}).get("tie_rule")
+        except ValueError:
+            rule = None
+        if not rule and row.get("decision_id"):
+            d = self.store.query("SELECT payload FROM decisions WHERE id=?", (row["decision_id"],))
+            rule = _payload_tie_rule(d[0]["payload"], row.get("venue")) if d else None
+        return rule
 
     def auto_settle(self) -> int:   # older name
         return self.settle_from_results()
