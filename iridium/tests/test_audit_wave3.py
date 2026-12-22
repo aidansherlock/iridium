@@ -110,3 +110,53 @@ def test_a_hand_typed_bet_where_a_protected_contract_exists_is_left_pending(tmp_
     from iridium.engine import propgrade
     Journal(store).settle(bets["vance"], "LOSS", by="prop_stats")
     assert [x["id"] for x in propgrade.protected_review(store, "live")] == [bets["vance"]] and Journal(store).get(bets["vance"])["result"] == "LOSS"
+
+
+# ------------------------------------------------------------------ D1: a fallback reference is shown, never sized or scored as Pinnacle
+def test_a_reference_that_is_not_pinnacle_carries_no_stake_and_no_pinnacle_signal():
+    from datetime import datetime, timedelta, timezone
+    from dataclasses import replace
+    from iridium import sports
+    from iridium.markets import bridge, view
+    from iridium.models import Event, Quote, Snapshot
+    from iridium.signals.pinnacle import PinnacleSignalEngine
+    from iridium.tests.test_contract_pricing import settings
+    now = datetime(2026, 11, 30, 18, 0, tzinfo=timezone.utc)
+    ev = Event("g", "nba", "basketball_nba", "Home", "Away", now + timedelta(hours=6), "live", {})
+    def snap(at, with_pinnacle):
+        q = lambda b, side, d: Quote(b, "h2h", side, d, None, at, at)
+        sharp = "pinnacle" if with_pinnacle else "betonlineag"                  # Pinnacle suspended: the only sharp-ish line is BetOnline
+        return Snapshot(ev, at, [q(sharp, "Home", 1.80), q(sharp, "Away", 2.10), q("draftkings", "Home", 2.05), q("draftkings", "Away", 1.83)])
+    for with_pinnacle, source in ((True, "pinnacle"), (False, "semi_sharp")):
+        ov = view.build(snap(now - timedelta(minutes=1), with_pinnacle), "h2h").outcomes["Home"]
+        r = bridge.best_for(ov, settings(), now, ev.commence, "nba")
+        assert ov.fair_source == source and ov.fair is not None                 # the fallback is still shown as the reference, under its own name
+        if with_pinnacle:
+            assert r["stake"] > 0 and "no_pinnacle_reference" not in r["reasons"]
+        else:
+            assert r["stake"] == 0 and r["reasons"] == ["no_pinnacle_reference"] and r["best"].venue == "draftkings"
+    history = lambda with_pinnacle: [snap(now - timedelta(minutes=m), with_pinnacle) for m in (90, 60, 30, 1)]
+    engine = PinnacleSignalEngine(sports.get("nba"))
+    assert engine.evaluate(history(False), now) == []                           # no Pinnacle price, no Pinnacle movement score
+
+
+# ------------------------------------------------------------------ P1-6: a draw is a game nobody won
+def test_four_draws_are_not_a_perfect_record_for_the_away_side():
+    from datetime import date, datetime, timedelta, timezone
+    from iridium import sports
+    from iridium.models import Event
+    from iridium.signals import stat_signals
+    from iridium.stats.matchup import PastGame
+    from iridium.stats.profile import TeamProfile
+    spec, asof = sports.get("soccer"), date(2026, 12, 1)
+    now = datetime(2026, 12, 1, 12, 0, tzinfo=timezone.utc)
+    ev = Event("m", "soccer", "soccer_epl", "Alpha FC", "Beta FC", now + timedelta(hours=6), "live", {})
+    def signals(scores):
+        games = [PastGame(asof - timedelta(days=7 * (i + 1)), "Alpha FC", "Beta FC", h, a) for i, (h, a) in enumerate(scores)]
+        prof = lambda team: TeamProfile("soccer", team, asof, date(2026, 8, 1), games=games)
+        return stat_signals.evaluate_matchups(spec, ev, prof("Alpha FC"), prof("Beta FC"), now)[0]
+    assert [s for s in signals([(1, 1)] * 4) if s.type == "h2h_edge"] == []           # 0 wins each of 4: was "Beta FC has won 100% of 4 games"
+    away = [s for s in signals([(0, 2)] * 4) if s.type == "h2h_edge"]                 # Beta really won all four
+    assert [(s.side, s.evidence["win_pct_decayed"]) for s in away] == [("Beta FC", 1.0)]
+    home = [s for s in signals([(2, 0), (2, 0), (2, 0), (1, 1)]) if s.type == "h2h_edge"]
+    assert [s.side for s in home] == ["Alpha FC"] and 0.5 < home[0].evidence["win_pct_decayed"] < 1.0     # 3 wins and a draw: under 100%
