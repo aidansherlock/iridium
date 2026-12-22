@@ -130,7 +130,7 @@ function focusChip() {
   const f = S.focus; if (!f) return "";
   const onBoard = (S.board?.picks || []).some(p => p.selection_key === f.key);
   const page = S.route.page, gameOpen = page === "research" && S.route.parts[1] === f.eventId;
-  return `<span class="selchip hide-m" role="group" aria-label="Selection in focus: ${esc(f.label)}, ${esc(f.sub)}" title="${esc(f.label)} · ${esc(f.sub)}">${onBoard ? `<a href="${hrefTo("opportunities", [], {open: f.key})}" ${page === "opportunities" ? 'aria-current="true"' : ""}>Contracts</a>` : ""}<a href="${hrefTo("markets", [], {sel: f.key})}" ${page === "markets" ? 'aria-current="true"' : ""}>Markets</a><a href="${hrefTo("research", ["game", f.eventId])}" ${gameOpen ? 'aria-current="true"' : ""}>Research</a><button type="button" ${act("log.pick", {id: f.eventId, market: f.market, side: f.side})} title="Record a bet you placed yourself; Iridium never places orders">Record bet</button></span>`;
+  return `<span class="selchip hide-m" role="group" aria-label="Selection in focus: ${esc(f.label)}, ${esc(f.sub)}" title="${esc(f.label)} · ${esc(f.sub)}">${onBoard ? `<a href="${hrefTo("opportunities", [], {open: f.key})}" ${page === "opportunities" ? 'aria-current="true"' : ""}>Opportunities</a>` : ""}<a href="${hrefTo("markets", [], {sel: f.key})}" ${page === "markets" ? 'aria-current="true"' : ""}>All markets</a><a href="${hrefTo("research", ["game", f.eventId])}" ${gameOpen ? 'aria-current="true"' : ""}>Research</a><button type="button" ${act("log.pick", {id: f.eventId, market: f.market, side: f.side})} title="Record a bet you placed yourself; Iridium never places orders">Record bet</button></span>`;
 }
 document.addEventListener("iridium:focus", renderStatus);
 let scanning = false;

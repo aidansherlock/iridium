@@ -71,3 +71,22 @@ def test_a_net_ev_the_engine_did_not_work_out_is_not_shown_as_zero():
     assert "export const priced = p =>" in core
     board = (STATIC / "js" / "pages" / "opportunities.js").read_text(encoding="utf-8")
     assert "p.best_venue ? minus(evPct(p.ev))" not in board and board.count("priced(p) ? minus(evPct(p.ev))") == 3
+
+
+def test_old_addresses_still_open_and_every_page_has_one_name():
+    app = (STATIC / "js" / "app.js").read_text(encoding="utf-8")
+    core = (STATIC / "js" / "core.js").read_text(encoding="utf-8")
+    assert 'tracker: "journal", reports: "performance", clv: "record"' in core
+    for page in ("home", "opportunities", "markets", "research", "performance", "journal", "settings", "autopsy", "record", "guard"):
+        assert f'{page}: "' in app.split("const PAGES = {")[1].split("}")[0], page
+    assert "(group ? group.label : PAGES[page])" not in app          # the header reads the page's name, not its section's
+
+
+def test_the_board_remembers_its_filter_and_sort():
+    opp = (STATIC / "js" / "pages" / "opportunities.js").read_text(encoding="utf-8")
+    assert "at: {filter: O.filter, sort: O.sort, dir: O.dir, market: O.market, venue: O.venue}" in opp and "saved.at || {}" in opp
+
+
+def test_performance_opens_on_your_own_bets():
+    perf = (STATIC / "js" / "pages" / "performance.js").read_text(encoding="utf-8")
+    assert 'export const P = {scope: "journal",' in perf and perf.index('["journal", "Your bets"]') < perf.index('["signals", "Signals"]')
