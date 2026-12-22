@@ -1738,3 +1738,11 @@ header.top:has(.selchip) .topbtn{min-width:0} .topbtn kbd{white-space:nowrap}   
 .lens .lbody{container-type:inline-size} .ltabs{flex-wrap:wrap}
 @container (max-width:44rem){.ladder .lrow,.ladder .lhead{grid-template-columns:minmax(0,1.4fr) 84px 76px 76px 90px} .ladder .c5,.ladder .c7{display:none}}
 @container (max-width:30rem){.ladder .lrow,.ladder .lhead{grid-template-columns:minmax(0,1.4fr) 84px 76px} .ladder .c4,.ladder .c6{display:none} .ladder .nm .mob{display:block;font-size:var(--fs-11);font-weight:500}}
+/* No box around a figure that is only read. Rows are told apart by the line under them, the open or selected one by the bar on its left. */
+.price{background:none;border:0;padding:0}
+.cell{background:none} .cell.hot{box-shadow:none}
+.tbl tr.sel td,.tbl tr.hl td{box-shadow:none} .tbl tr.sel td:first-child,.tbl tr.hl td:first-child{box-shadow:inset 3px 0 0 var(--acc)} .tbl tr.hl td{background:var(--bg2)}
+.ladder{gap:0} .ladder .lrow,.ladder .lrow.best{border:0;border-bottom:1px solid var(--line);border-radius:0;background:none}
+.ladder .lrow:hover,.ladder .lrow[aria-expanded="true"]{background:var(--bg2)} .ladder .lrow[aria-expanded="true"]{box-shadow:inset 3px 0 0 var(--acc)}
+.ladder .lx{border:0;border-radius:0;margin-top:0;background:var(--bg2);box-shadow:inset 3px 0 0 var(--acc)}
+.ladder .lrow .c3 small,.ladder .lrow .c4 small,.ladder .lrow .c5 small{display:none}   /* the column head already says Net EV, Edge, Fee */

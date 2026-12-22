@@ -38,3 +38,16 @@ def test_the_panels_venue_table_follows_the_panel_width():
     css = read("css/app.css")
     assert ".lens .lbody{container-type:inline-size}" in css
     assert "@container (max-width:44rem){.ladder .lrow,.ladder .lhead{" in css and "@container (max-width:30rem){.ladder .lrow,.ladder .lhead{" in css
+
+
+def test_a_figure_that_is_only_read_has_no_box():
+    css = read("css/app.css")
+    last = css.split("/* No box around a figure that is only read.")[-1]
+    for rule in (".price{background:none;border:0;padding:0}", ".cell{background:none}", ".tbl tr.sel td,.tbl tr.hl td{box-shadow:none}",
+                 ".ladder .lrow,.ladder .lrow.best{border:0;border-bottom:1px solid var(--line);border-radius:0;background:none}"):
+        assert rule in last, rule
+    # a control a keyboard reaches keeps its ring: none of the focus rules was taken out, and no outline is switched off for everything
+    for ring in (".tbl tr.clickable:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}",):
+        assert ring in css
+    assert "*{outline:none" not in css and "*:focus{outline:none" not in css
+    assert css.count(":focus-visible") >= 15
