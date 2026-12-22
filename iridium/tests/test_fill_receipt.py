@@ -64,4 +64,4 @@ def test_every_graded_fill_in_a_report_carries_its_receipt(tmp_path):
 def test_the_page_offers_the_receipt_the_server_wrote_and_works_nothing_out_itself():
     from pathlib import Path
     page = (Path(autopsy.__file__).resolve().parents[1] / "dashboard" / "static" / "js" / "pages" / "autopsy.js").read_text(encoding="utf-8")
-    assert 'copyBtn(r.receipt.text, "Copy Receipt", "Receipt copied: prices and points only")' in page
+    assert 'copyBtn(r.receipt.text, "Copy receipt", "Receipt copied: prices and points only")' in page
