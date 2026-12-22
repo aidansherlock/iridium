@@ -100,4 +100,4 @@ def test_the_last_day_of_the_month_is_the_same_day_in_every_timezone():
     # 31 December 2026 and 29 February 2028 (a leap year), as the page builds them: new Date(year, month, 0)
     script = "process.env.TZ = process.argv[1]; const localDay = %s; console.log(localDay(new Date(2026, 12, 0)), localDay(new Date(2028, 2, 0)));" % fn
     for tz in ("Asia/Tokyo", "Pacific/Auckland", "UTC", "America/New_York", "Pacific/Honolulu"):
-        assert subprocess.run(["node", "-e", script, tz], capture_output=True, text=True, timeout=30).stdout.split() == ["2026-12-31", "2028-02-29"], tz
+        assert subprocess.run(["node", "-e", script, tz], capture_output=True, text=True, timeout=30, stdin=subprocess.DEVNULL).stdout.split() == ["2026-12-31", "2028-02-29"], tz
