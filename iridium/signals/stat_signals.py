@@ -137,7 +137,7 @@ def evaluate_trends(spec: SportSpec, event: Event, home: TeamProfile, away: Team
 def evaluate_matchups(spec: SportSpec, event: Event, home: TeamProfile, away: TeamProfile, now: datetime) -> Tuple[List[Signal], Dict[str, Any]]:
     out: List[Signal] = []
     info: Dict[str, Any] = {}
-    games = list({(str(g.when)[:10], g.home, g.away): g for g in home.games + away.games}.values())   # same game from both schedules counts once
+    games = list({mu.game_key(g): g for g in home.games + away.games}.values())   # same game from both schedules counts once
     h2h = mu.head_to_head(home.team, away.team, games, home.asof, spec.half_life_days, home.season_start, spec.season_penalty)
     info["h2h"] = {"summary": h2h.summary(), "n": h2h.n, "effective_n": h2h.effective_n, "freshness": h2h.freshness, "label": h2h.freshness_label,
                    "win_pct_raw": h2h.win_pct_raw, "win_pct_decayed": h2h.win_pct_decayed, "usable": h2h.usable, "games": h2h.games, "notes": h2h.notes}

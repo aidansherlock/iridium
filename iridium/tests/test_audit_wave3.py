@@ -160,3 +160,57 @@ def test_four_draws_are_not_a_perfect_record_for_the_away_side():
     assert [(s.side, s.evidence["win_pct_decayed"]) for s in away] == [("Beta FC", 1.0)]
     home = [s for s in signals([(2, 0), (2, 0), (2, 0), (1, 1)]) if s.type == "h2h_edge"]
     assert [s.side for s in home] == ["Alpha FC"] and 0.5 < home[0].evidence["win_pct_decayed"] < 1.0     # 3 wins and a draw: under 100%
+
+
+# ------------------------------------------------------------------ P1-7: last season, missing lines and doubleheaders
+def test_pitcher_form_is_read_from_this_season_and_needs_three_starts():
+    from datetime import date, timedelta
+    from iridium.stats.matchup import StarterLog, pitcher_vs_opponent
+    asof, season = date(2026, 4, 20), date(2026, 3, 26)
+    old = [StarterLog(date(2025, 9, 1) + timedelta(days=5 * i), "X", "T", 6.0, 1.0) for i in range(5)]       # last year: 1.50
+    new = lambda n, er: [StarterLog(season + timedelta(days=5 * (i + 1)), "X", "T", 6.0, er) for i in range(n)]
+    # two starts this year at 7 ER in 6 IP. Mixed with last year the last five read 17 ER in 30 IP = 5.10 against a "season" of
+    # 19 in 42 = 4.07, which was COLD. Two starts are not a form: nothing is said.
+    thin = pitcher_vs_opponent("P", "Y", old + new(2, 7.0), asof, season_start=season)
+    assert (thin.form, thin.era_season, thin.era_l5) == ("NEUTRAL", None, None)
+    # six starts this year, one clean then five at 7 ER: season 35 ER in 36 IP = 8.75, last five 35 in 30 = 10.50: COLD on this year's own figures
+    cold = pitcher_vs_opponent("P", "Y", old + [StarterLog(season + timedelta(days=1), "X", "T", 6.0, 0.0)] + new(5, 7.0), asof, season_start=season)
+    assert (cold.form, cold.era_season, cold.era_l5) == ("COLD", 8.75, 10.5)
+
+
+def test_a_start_with_a_missing_stat_line_is_skipped_and_a_doubleheader_keeps_both_games():
+    from datetime import date, datetime, timedelta, timezone
+    from iridium.data.mlb_statsapi import MLBStatsAPI
+    from iridium.stats.matchup import PastGame, game_key
+    api = MLBStatsAPI.__new__(MLBStatsAPI)
+    full = {"gamesStarted": 1, "inningsPitched": "6.0", "earnedRuns": 2, "strikeOuts": 7, "baseOnBalls": 1, "hits": 5}
+    api.pitcher_gamelog = lambda pid, yr: [{"date": "2026-04-10", "stat": full}, {"date": "2026-04-15", "stat": {"gamesStarted": 1, "inningsPitched": "5.0"}}] if yr == 2026 else []
+    logs = api._starter_logs(1, 2026, "T")
+    assert [(l.when, l.earned_runs) for l in logs] == [(date(2026, 4, 10), 2.0)]       # the start with no ER, K, BB or H is not a clean outing
+    # the two games of a doubleheader are two games
+    a, b = PastGame(date(2026, 6, 1), "H", "A", 5, 3), PastGame(date(2026, 6, 1), "H", "A", 2, 1)
+    assert game_key(a) != game_key(b) and game_key(a) == game_key(PastGame(date(2026, 6, 1), "H", "A", 5, 3))
+    # and today's starter is the one of the game being priced, not of the day's last game
+    class Http:
+        def get_json(self, *a, **k):
+            g = lambda pk, t, name: {"gamePk": pk, "gameDate": t, "teams": {"home": {"team": {"id": 10}, "probablePitcher": {"id": pk, "fullName": name}}, "away": {"team": {"id": 20}}}}
+            return {"dates": [{"games": [g(1, "2026-06-01T17:05:00Z", "Day Starter"), g(2, "2026-06-01T23:05:00Z", "Night Starter")]}]}
+    api.http = Http()
+    pick = lambda hour: api.probables(date(2026, 6, 1), datetime(2026, 6, 1, hour, 5, tzinfo=timezone.utc))[10]["pitcher_name"]
+    assert (pick(17), pick(23)) == ("Day Starter", "Night Starter")
+
+
+def test_team_averages_are_not_formed_from_last_season():
+    from datetime import date, datetime, timezone
+    from iridium.data import licensed
+    from iridium.stats.profile import TeamProfile
+    game = lambda d, hs, as_: {"date": d, "home": "T", "away": "O", "home_score": hs, "away_score": as_}
+    last = [game(date(2025, 11, 2 + 4 * i), 35, 10) for i in range(6)]                 # last season: +25 a game
+    def form(this_season):
+        prof = TeamProfile("nfl", "T", date(2026, 9, 28), date(2026, 9, 1))
+        licensed.fill_team_form(prof, "nfl", last + this_season, datetime(2026, 9, 28, 17, 0, tzinfo=timezone.utc), "nflverse")
+        return prof
+    two = form([game(date(2026, 9, 13), 10, 20), game(date(2026, 9, 20), 13, 20)])
+    assert "point_diff" not in two.stats and "games" not in two.stats and two.context["rest_days"] == 8.0   # week 3: two games, no season figure
+    three = form([game(date(2026, 9, 6), 10, 20), game(date(2026, 9, 13), 10, 20), game(date(2026, 9, 20), 13, 20)])
+    assert three.stats["games"] == 3.0 and three.stats["point_diff"] == pytest.approx(-9.0)       # (-10 - 10 - 7) / 3

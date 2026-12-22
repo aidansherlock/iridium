@@ -148,7 +148,7 @@ def test_cfbd_maps_a_team_to_its_school_and_reads_games_and_player_stats():
     qb = away.player_logs["Sam Rivers"][0]
     assert qb.stats["PASS_YDS"] == 287.0 and qb.stats["CMP"] == 22.0 and qb.stats["ATT"] == 30.0 and qb.home is True and away.player_info["Sam Rivers"].role == "passer"
     assert away.player_logs["Dee Hall"][0].stats["RUSH_YDS"] == 104.0 and " Team" not in away.player_logs and "Team" not in away.player_logs
-    assert away.source == "cfbd" and away.stats["win_pct"] == 1.0 and home.games == []           # Michigan has no finished game in the stub: left empty, not padded
+    assert away.source == "cfbd" and "win_pct" not in away.stats and home.games == []           # Michigan has no finished game in the stub: left empty, not padded
 
 
 def test_a_college_source_without_a_key_makes_no_request_and_says_how_to_connect_it():
@@ -168,7 +168,7 @@ def test_cbbd_reads_games_and_player_lines_and_never_counts_a_dnp_as_zero():
     cbbd.CollegeBasketballData("k", http=http).enrich(ev, home, away)
     line = home.player_logs["Ty Brooks"][0].stats
     assert (line["PTS"], line["REB"], line["AST"], line["3PM"], line["PRA"]) == (22.0, 7.0, 4.0, 3.0, 33.0) and "Al Reed" not in home.player_logs
-    assert home.games[0].home == "Duke Blue Devils" and home.games[0].away == "Kansas Jayhawks" and home.stats["win_pct"] == 1.0 and away.stats["win_pct"] == 0.0
+    assert home.games[0].home == "Duke Blue Devils" and home.games[0].away == "Kansas Jayhawks" and "win_pct" not in home.stats and "win_pct" not in away.stats      # one game is not a season figure (three are needed)
 
 
 def test_a_body_that_is_not_the_named_file_type_is_never_cached_or_served(tmp_path):
