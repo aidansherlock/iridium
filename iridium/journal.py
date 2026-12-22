@@ -65,6 +65,11 @@ JOURNAL_MIGRATIONS = [
 DATA_LABELS = ("live", "replay", "fixture", "demo")
 ENTRY_KINDS = ("bet", "saved_selection")
 
+
+def _bets(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """The rows a record is counted from. A saved selection (a pick kept to watch, no money on it) is graded and listed, never counted."""
+    return [r for r in rows if (r.get("entry_kind") or "bet") == "bet"]
+
 RESULTS = ("WIN", "LOSS", "PUSH", "VOID", "FAIR_PRICE", "PENDING")
 MARKETS = ("h2h", "spreads", "totals", "prop")
 DEFAULT_SETTINGS: Dict[str, Any] = {
@@ -454,7 +459,7 @@ class Journal:
 
     # ------------------------------------------------------------------ analysis
     def summary(self, rows: Optional[List[Dict[str, Any]]] = None, basis: str = "placed") -> JournalSummary:
-        rows = rows if rows is not None else self.entries(limit=None)
+        rows = _bets(rows if rows is not None else self.entries(limit=None))
         settled = [r for r in rows if r["result"] in ("WIN", "LOSS", "PUSH")]
         wins = sum(1 for r in settled if r["result"] == "WIN")
         losses = sum(1 for r in settled if r["result"] == "LOSS")
@@ -492,7 +497,7 @@ class Journal:
                               _wilson(wins, decided), (dates[0] if dates else None), (dates[-1] if dates else None))
 
     def daily(self, rows: Optional[List[Dict[str, Any]]] = None, basis: str = "placed") -> List[Dict[str, Any]]:
-        rows = rows if rows is not None else self.entries(limit=None)
+        rows = _bets(rows if rows is not None else self.entries(limit=None))
         by: Dict[str, Dict[str, Any]] = {}
         for r in rows:
             day = self.basis_date(r, basis) or ""
@@ -518,7 +523,7 @@ class Journal:
         return out
 
     def breakdown(self, rows: Optional[List[Dict[str, Any]]] = None) -> Dict[str, List[Dict[str, Any]]]:
-        rows = rows if rows is not None else self.entries(limit=None)
+        rows = _bets(rows if rows is not None else self.entries(limit=None))
         settled = [r for r in rows if r["result"] in ("WIN", "LOSS", "PUSH")]
 
         def bucket_psr(v):
