@@ -1754,3 +1754,4 @@ header.top:has(.selchip) .topbtn{min-width:0} .topbtn kbd{white-space:nowrap}   
 .lbrief ul{margin:0;padding-left:1.1em;font-size:var(--fs-14);line-height:1.5;color:var(--t2)}
 .lcalc{margin-top:var(--s4);border-top:1px solid var(--line)} .lcalc>summary{cursor:pointer;display:flex;align-items:center;min-height:44px;padding:0 20px;font-size:var(--fs-14);font-weight:500;color:var(--t1)}
 .lbrief dd.lead .miss{font-size:var(--fs-14);font-weight:400}
+.lcalc-tabs{margin:0;padding:0 20px;border-bottom:1px solid var(--line)} .lhead .ltabs{justify-content:flex-end}

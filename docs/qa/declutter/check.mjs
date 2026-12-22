@@ -68,6 +68,22 @@ for (const [w, h] of [[1024, 768], [1280, 720], [1440, 900], [1920, 1080], [3440
   await ctx.close();
 }
 
+// ---------- 3b. the brief's wording when the pick is priced, when the fee is unknown, and when there is no price
+// The board the page receives is rewritten in the browser; the database is not touched.
+const withPick = async (name, change, test) => { const {ctx, page, errs} = await open(1440, 900);
+  await page.route("**/api/board*", async route => { const r = await route.fetch(); const d = await r.json(); const p = (d.picks || [])[0]; if (p) change(p); await route.fulfill({response: r, json: d}); });
+  await board(page, 1440); await openPick(page, 1440); const brief = (await page.locator(".lbrief").innerText()).replace(/\s+/g, " ");
+  check(name, test(brief) && errs.length === 0, brief.slice(0, 300)); await page.screenshot({path: `${out}/brief-${name.split(":")[0].replace(/\W+/g, "-")}.png`}); await ctx.close(); };
+const fresh = p => { Object.assign(p, {ev: 0.0553, edge: 0.0205, stake: 3.82, kelly_pct: 0.00382, eligibility: "research_only", reason_codes: ["synthetic_data"], conflicts: []});
+  p.best_venue.quote_status = "fresh"; p.best_venue.verified_age_min = 2; p.best_venue.decimal = 1 / (p.fair_prob - 0.0205);
+  p.current = {...(p.current || {}), eligibility: "research_only", reasons: [], changed: false, offer: {...((p.current || {}).offer || {}), status: "fresh", verified_age_min: 2}}; };
+await withPick("priced pick: difference in points, EV in percent, stake in dollars, each with its own unit", fresh,
+  b => /Difference \+2\.05 pp net EV \+5\.53% of the stake/.test(b) && /Suggested stake \$3\.82/.test(b) && /Price is 2\.05 points below the benchmark after fees\./.test(b) && !/Stake unavailable/.test(b));
+await withPick("unknown fee: the fee and the stake are not numbers", p => { fresh(p); p.best_venue.fee_known = false; p.best_venue.raw_price = 0.37; p.stake = 0; p.eligibility = "unverified"; p.current.eligibility = "unverified"; p.current.reasons = ["fee_unknown"]; p.reason_codes = ["fee_unknown"]; },
+  b => /Cost after fees Unavailable fee not confirmed Difference Unavailable/.test(b) && /Suggested stake Unavailable/.test(b) && /Stake unavailable\. Fee not confirmed\./.test(b));
+await withPick("no price: says so and sizes nothing", p => { p.best_venue = null; p.stake = 0; },
+  b => /Price Unavailable/.test(b) && /Price unavailable\./.test(b) && /Suggested stake Unavailable/.test(b) && !/\+0\.00/.test(b));
+
 // ---------- 4. navigation: one name per page, old addresses, back, the header button
 { const {ctx, page, errs} = await open(1440, 900); await board(page, 1440);
   const nav = (await page.locator("nav.side .items").innerText()).replace(/\s+/g, " ");

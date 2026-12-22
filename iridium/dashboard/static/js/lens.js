@@ -214,12 +214,14 @@ export function lensHead(p, opts = {}) {
       <h2>${esc(selText(p))} <span class="muted" style="font-weight:500;font-size:var(--fs-13)">${esc(mktLabel(p.event.sport, p.market))}</span></h2>
       <div class="muted small">${esc(p.event.away)} @ ${esc(p.event.home)} · ${esc(c.period === "full_game" ? "Full game, Overtime counts" : (c.period || "Full game"))}${p.event.sport === "soccer" && p.market === "h2h" ? " · 1X2 (a draw loses)" : ""}</div></div>
       <div class="flex" style="gap:6px;flex:none;align-items:flex-start">${eligChip(p)}<span class="tier ${esc(p.tier)}" aria-label="Tier ${esc(p.tier)}">${esc(p.tier)}</span>${opts.mobile ? closeBtn("drawer") : `<button class="btn ghost sm" ${act("opp.lensOff")} aria-label="Close the detail panel">Close</button>`}</div></div>
-    <div class="ltabs"><div role="tablist" aria-label="Detail sections" style="display:contents">${TABS.map(([k, l]) => `<button type="button" role="tab" aria-selected="${L.tab === k}" tabindex="${L.tab === k ? 0 : -1}" ${act("lens.tab", k)}>${l}</button>`).join("")}</div><span class="grow"></span><span class="ltools">${copyBtn(copyPriceText(p), "Copy order details", "Order details copied")}${copyBtn(summaryText(p), "Copy summary", "Summary copied")}<button type="button" class="copybtn" ${act("dock.pin", {type: "opp", key: p.selection_key, label: selText(p), sub: `${p.event.away} @ ${p.event.home}`})}>＋ Compare</button></span></div></div>`;
+    <div class="ltabs"><span class="grow"></span><span class="ltools">${copyBtn(copyPriceText(p), "Copy order details", "Order details copied")}${copyBtn(summaryText(p), "Copy summary", "Summary copied")}<button type="button" class="copybtn" ${act("dock.pin", {type: "opp", key: p.selection_key, label: selText(p), sub: `${p.event.away} @ ${p.event.home}`})}>＋ Compare</button></span></div></div>`;
 }
 /** The brief: the selection's price, what it is measured against, the difference after fees, and what speaks for and against it.
  *  Every line is a field of the board payload. A line with nothing behind it is left out, and a figure that is not there says so.
  *  The board's stake (fractional Kelly under the exposure caps) is the one shown here; the Bet Ticket's, which is also cut for the
  *  doubt in the reference, is in the calculation under its own name. */
+/** The tabs belong to the calculation they page through, so they sit inside it, under its heading. */
+const lensTabs = () => `<div class="ltabs lcalc-tabs"><div role="tablist" aria-label="Calculation sections" style="display:contents">${TABS.map(([k, l]) => `<button type="button" role="tab" aria-selected="${L.tab === k}" tabindex="${L.tab === k ? 0 : -1}" ${act("lens.tab", k)}>${l}</button>`).join("")}</div></div>`;
 function briefPoints(p) {
   const v = p.best_venue, o = p.current?.offer, status = o ? o.status : v?.quote_status, age = o ? o.verified_age_min : v?.verified_age_min;
   const sigs = (p.signals || []).filter(s => s.side === p.side && s.market === p.market).sort((a, b) => b.score - a.score);
@@ -237,8 +239,8 @@ export function lensBrief(p) {
   const reasons = cur?.reasons || p.reason_codes || [];
   const stakeOk = actionable(p) && p.stake > 0;
   const cost = v && v.decimal > 1 ? 1 / v.decimal : null, feeUnknown = !!v && v.fee_known === false;
-  const known = priced(p), gap = known ? Math.abs(100 * p.edge) : null;
-  const signal = !v ? "Price unavailable." : (!known ? "Difference not worked out for this quote." : feeUnknown ? "Fee not confirmed, so the difference after fees is not known." : (gap < 0.005 ? "Price matches the benchmark after fees." : `Price is ${gap.toFixed(2)} points ${p.edge > 0 ? "below" : "above"} the benchmark after fees.`));
+  const known = priced(p) && !feeUnknown, gap = known ? Math.abs(100 * p.edge) : null;
+  const signal = !v ? "Price unavailable." : (feeUnknown ? "Fee not confirmed, so the difference after fees is not known." : !known ? "Difference not worked out for this quote." : (gap < 0.005 ? "Price matches the benchmark after fees." : `Price is ${gap.toFixed(2)} points ${p.edge > 0 ? "below" : "above"} the benchmark after fees.`));
   const why = feeUnknown ? "Fee not confirmed." : (REASON_TEXT[reasons[0]] || p.ticket?.note || p.ticket?.verdict || "No reason was recorded.");
   const miss = t => `<span class="miss">${t}</span>`;
   const row = (k, val, sub = "", cls = "") => `<dt>${k}</dt><dd class="${cls}">${val}${sub ? `<small>${sub}</small>` : ""}</dd>`;
@@ -248,9 +250,9 @@ export function lensBrief(p) {
   return `<section class="lbrief" aria-label="Summary"><dl>
     ${row(v ? esc(v.name || bookName(v.venue)) : "Price", v ? esc(minus(priceTxt(v))) : miss("Unavailable"), v ? `${lastObserved(p) ? "last observed" : "available price"}${myBooks().includes(v.venue) ? " · yours" : ""}` : "")}
     ${row("Estimated fair probability", pct(p.fair_prob), `${esc(p.fair_source === "pinnacle" ? "Pinnacle" : p.fair_source)} no-vig`)}
-    ${row("Cost after fees", cost != null ? cents(cost) : miss("Unavailable"), v ? (v.raw_price == null ? "no separate fee" : (feeUnknown ? miss("fee not confirmed") : `includes ${money(v.fee, 2)} fee`)) : "")}
+    ${row("Cost after fees", cost != null && !feeUnknown ? cents(cost) : miss("Unavailable"), v ? (v.raw_price == null ? "no separate fee" : (feeUnknown ? miss("fee not confirmed") : `includes ${money(v.fee, 2)} fee`)) : "")}
     ${row("Difference", known ? `<span class="${p.edge > 0 ? "pos" : (p.edge < 0 ? "neg" : "")}">${esc(minus(pts(p.edge)))}</span>` : miss("Unavailable"), known ? `net EV ${esc(minus(evPctC(p.ev)))} of the stake` : "", "lead")}
-    ${row("Suggested stake", stakeOk ? stakeTxt(p.stake) : miss("Unavailable"), stakeOk ? `${units(p.stake)} · ${pct(p.kelly_pct, 2)} of bankroll${pf.binding ? ` · ${esc(pf.binding)} cap` : ""}` : "")}
+    ${row("Suggested stake", stakeOk ? stakeTxt(p.stake) : miss("Unavailable"), stakeOk ? `${units(p.stake).toLowerCase()} · ${pct(p.kelly_pct, 2)} of bankroll${pf.binding ? ` · ${esc(pf.binding)} cap` : ""}` : "")}
   </dl>
   <h3>Signal</h3><p>${signal}</p>
   <h3>Supports</h3>${list(supports, "No signal on this side. The price alone is not evidence.")}
@@ -388,7 +390,7 @@ export function lensBody(p, data) {
 export function lensHtml(p, data, opts = {}) {
   const stakeOk = actionable(p) && p.stake > 0;
   const actions = slot("lens.note", p) + `<div class="lactions"><button class="btn ${stakeOk ? "good" : "ghost"}" ${act("log.pick", {id: p.event.id, market: p.market, side: p.side})} title="Record a bet you placed yourself; Iridium never places orders">Record bet</button><button class="btn ghost" ${act("opp.explain", p.selection_key)} title="The thesis, the strongest counterargument and what would change the call">Pressure-Test</button><a class="btn ghost" href="${hrefTo("research", ["game", p.event.id])}">Game research</a></div>`;
-  return lensHead(p, opts) + lensBrief(p) + `<details class="lcalc" ${L.calc ? "open" : ""}><summary>View calculation</summary>${slot("lens.top", p)}<div class="lbody in" role="tabpanel">${lensBody(p, data)}</div></details>` + actions;
+  return lensHead(p, opts) + lensBrief(p) + `<details class="lcalc" ${L.calc ? "open" : ""}><summary>View calculation</summary>${lensTabs()}${slot("lens.top", p)}<div class="lbody in" role="tabpanel">${lensBody(p, data)}</div></details>` + actions;
 }
 export const eligChip = p => { if (degraded() && stateOf(p) !== "research_only") return `<span class="elig unverified">Status unknown</span>`; const now = stateOf(p); return `<span class="elig ${esc(now)}">${esc(ELIG_LABEL[now] || now)}</span>${p.current && p.current.changed ? `<span class="muted small">was ${esc(ELIG_LABEL[p.eligibility] || p.eligibility)}</span>` : ""}`; };
 export const priceRow = (p, x, lab) => x ? `<div class="kv" style="margin-bottom:8px"><b>${esc(lab)}</b><span><b>${x.raw_price != null ? "$" + Number(x.raw_price).toFixed(2) + " (" + amer(x.decimal) + " after fees)" : amer(x.decimal)}</b> at ${esc(x.name || bookName(x.venue))}${x.point != null && p.market !== "h2h" ? `, line ${esc(fmtPt(p.market, x.point).trim())}` : ""}</span><b>Price changed</b><span title="${esc("Book's time: " + stampFull(x.source_ts))}">${x.source_ts ? stamp(x.source_ts) + " (" + ago(x.price_age_min) + ")" : "not reported by the feed"}</span><b>Availability verified</b><span title="${esc("Fetched: " + stampFull(x.captured_ts))}">${x.captured_ts ? stamp(x.captured_ts) + " (" + ago(x.verified_age_min) + ") · " + esc(x.verification) : "N/A"} · <span class="${esc(x.quote_status)}">${esc(x.quote_status)}</span>${x.status_reason ? " · " + esc(x.status_reason) : ""}</span>${x.raw_price != null ? `<b>Size</b><span>${x.size != null ? Math.round(x.size) + " shares on the book" : "not read"}${x.fee ? ` · fee ${money(x.fee, 2)} for the order` : (x.fee_known ? "" : " · fee unknown")}${x.partial ? " · partial fill" : ""}</span>` : ""}</div>` : "";
