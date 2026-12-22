@@ -235,8 +235,11 @@ class DemoWorld:
                 slow2 = bi == soft_stale
                 slow1 = bi == (soft_stale + 1) % len(SOFT_BOOKS)
                 lag = min(len(pin_hist) - 1, (2 if slow2 else (1 if slow1 else 0)) if last_snap else (2 if slow2 else (bi % 2)))
-                base = pin_hist[-1 - lag] if sc != "rlm_home" else pin_hist[0]
-                if sc == "rlm_home":
+                # reverse line move: the slow book and its neighbour still show the opener. Two books, never a whole venue group:
+                # three books of one group far above the reference read as a different settlement rule and are withheld (bridge.TRIPWIRE_BOOKS)
+                held = sc == "rlm_home" and (slow2 or slow1)
+                base = pin_hist[0] if held else pin_hist[-1 - lag]
+                if held:
                     # public money on the away side pushes soft books slightly the other way
                     base = [max(0.05, base[0] - 0.01 * pr)] + [b + 0.01 * pr / (len(base) - 1) for b in base[1:]]
                 jitter = [self.rng.uniform(-0.006, 0.006) for _ in base]
