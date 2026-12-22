@@ -143,16 +143,15 @@ def _payload_tie_rule(payload: Any, venue: Optional[str]) -> Optional[str]:
 def tie_review(store: Store, environment: str) -> Dict[str, Any]:
     """Rows settled PUSH at a contract venue before ties were graded by the venue's rule. Listed for review, never rewritten."""
     from ..markets import PREDICTION_MARKETS
-    marks = ",".join("?" * len(PREDICTION_MARKETS))
-    args = (environment, *sorted(PREDICTION_MARKETS))
     from ..journal import Journal
     j = Journal(store)
-    refunds = lambda rule: rule in ("push", "half")              # the rule on record says a tie is not a loss or a win: nothing to review
+    # reviewed: a refund at a contract venue, unless the rule on record says a tie there is not a loss or a win
+    at_venue = lambda r, rule: (r["venue"] or "").lower() in PREDICTION_MARKETS and rule not in ("push", "half")
     cut = lambda r, *drop: {k: v for k, v in dict(r).items() if k not in drop}
-    return {"journal": [cut(r, "quote_json", "decision_id") for r in store.query(f"SELECT id, event_id, event_label, venue, stake, settled_at, quote_json, decision_id FROM journal WHERE environment=? AND result='PUSH' AND market<>'prop' AND LOWER(venue) IN ({marks})", args)
-                        if not refunds(j.tie_rule(dict(r)))],
-            "decisions": [cut(r, "payload") for r in store.query(f"SELECT id, event_id, venue, stake, settled_at, payload FROM decisions WHERE environment=? AND result='PUSH' AND LOWER(venue) IN ({marks})", args)
-                          if not refunds(_payload_tie_rule(r["payload"], r["venue"]))],
+    return {"journal": [cut(r, "quote_json", "decision_id") for r in store.query("SELECT id, event_id, event_label, venue, stake, settled_at, quote_json, decision_id FROM journal WHERE environment=? AND result='PUSH' AND market<>'prop'", (environment,))
+                        if at_venue(r, j.tie_rule(dict(r)))],
+            "decisions": [cut(r, "payload") for r in store.query("SELECT id, event_id, venue, stake, settled_at, payload FROM decisions WHERE environment=? AND result='PUSH'", (environment,))
+                          if at_venue(r, _payload_tie_rule(r["payload"], r["venue"]))],
             "note": "Settled as a refund at a venue whose contract may pay a tie differently. Check each against the venue and correct it by hand if needed."}
 
 
