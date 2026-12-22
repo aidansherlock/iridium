@@ -25,7 +25,7 @@ def test_simple_is_the_default_and_blocked_rows_stay_plain():
 
 def test_receipt_and_audit_copy():
     lens, xa = read("js/lens.js"), read("js/pages/autopsy.js")
-    assert "Copy Order Details" in lens and "Iridium never places orders." in lens
+    assert "Copy order details" in lens and "Iridium never places orders." in lens
     assert xa.count('</h2><p class="muted small">') == 4
     every = "".join(p.read_text(encoding="utf-8") for p in (STATIC / "js").rglob("*.js"))
     assert "—" not in read("js/pages/autopsy.js") + read("js/lens.js") + read("js/app.js")
