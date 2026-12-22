@@ -101,3 +101,15 @@ def test_the_last_day_of_the_month_is_the_same_day_in_every_timezone():
     script = "process.env.TZ = process.argv[1]; const localDay = %s; console.log(localDay(new Date(2026, 12, 0)), localDay(new Date(2028, 2, 0)));" % fn
     for tz in ("Asia/Tokyo", "Pacific/Auckland", "UTC", "America/New_York", "Pacific/Honolulu"):
         assert subprocess.run(["node", "-e", script, tz], capture_output=True, text=True, timeout=30, stdin=subprocess.DEVNULL).stdout.split() == ["2026-12-31", "2028-02-29"], tz
+
+
+# ------------------------------------------------------------------ P1-3, S-A: a read that failed never leaves another cohort on screen
+def test_a_failed_reload_clears_the_old_data_and_a_failed_clv_read_says_so():
+    from pathlib import Path
+    pages = Path(__file__).resolve().parents[1] / "dashboard" / "static" / "js" / "pages"
+    for f, v in (("journal.js", "J"), ("performance.js", "P"), ("record.js", "R"), ("home.js", "H")):
+        src = (pages / f).read_text(encoding="utf-8")
+        assert f"catch (e) {{ if (!isStale(e)) {{ {v}.error = e.message; {v}.data = null; }} }}" in src, f      # the page then shows its error box
+    src = (pages / "journal.js").read_text(encoding="utf-8")
+    assert ".catch(() => {})" not in src.split("function bankrollLine()")[1].split("function curveCard")[0]       # a failed read is not "no close yet"
+    assert "Could not be read" in src and "env !== statusEnv" in src                                             # and one environment per line of figures

@@ -11,7 +11,7 @@ const TABS = [["", "All Settled Signals"], ["nba", "NBA Ledger"], ["nfl", "NFL L
 export async function loadRecord() {
   R.loading = true; R.error = null;
   try { R.data = await latest("record", () => api(`/api/public-record?environment=${S.status?.environment || ""}${R.sport ? "&sport=" + R.sport : ""}`)); }
-  catch (e) { if (!isStale(e)) R.error = e.message; }
+  catch (e) { if (!isStale(e)) { R.error = e.message; R.data = null; } }
   R.loading = false;
 }
 const na = v => v == null ? "Unavailable" : v;

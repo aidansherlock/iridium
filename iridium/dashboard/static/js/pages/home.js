@@ -16,7 +16,7 @@ const initials = name => { const w = String(name || "").trim().split(/\s+/).filt
 export async function loadHome() {
   H.loading = true; H.error = null;
   try { H.data = await latest("home", () => api(`/api/home?environment=${encodeURIComponent(S.status?.environment || "")}`)); H.data._scanKey = S.status?.scan_id ?? null; }
-  catch (e) { if (!isStale(e)) H.error = e.message; }
+  catch (e) { if (!isStale(e)) { H.error = e.message; H.data = null; } }
   H.loading = false;
 }
 

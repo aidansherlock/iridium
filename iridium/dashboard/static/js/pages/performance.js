@@ -12,7 +12,7 @@ export async function loadPerformance() {
   const env = P.env || S.status?.environment || "";
   P.loading = true; P.error = null;
   try { P.data = await latest("perf", () => api(`/api/performance?environment=${env}${P.sport ? "&sport=" + P.sport : ""}${P.since ? "&since=" + P.since : ""}${P.until ? "&until=" + P.until : ""}`)); }
-  catch (e) { if (!isStale(e)) P.error = e.message; }
+  catch (e) { if (!isStale(e)) { P.error = e.message; P.data = null; } }
   P.loading = false;
 }
 /** The page's own shape while its first read is on the way: cohort line, scope tabs, four tiles, two tables. */
