@@ -97,11 +97,14 @@ def fill_team_form(prof: TeamProfile, sport: str, games: List[Dict[str, Any]], c
     prof.source = source
     if history_only:
         return len(pf)
-    cur = [o for o in pf if o.when >= prof.season_start]
-    base = cur if len(cur) >= 3 else pf
+    _rest_context(prof, sport, commence, last_dates)
+    base = [o for o in pf if o.when >= prof.season_start]
     n = len(base)
+    if n < 3:                                                # last season's averages are another team's: no season figure until three games exist
+        prof.notes.append("Fewer than 3 games this season: season averages are not formed, and last season's are not used in their place.")
+        return len(pf)
     prof.stats[keyf] = sum(o.value for o in base) / n
-    prof.stats[keya] = sum(o.value for o in [x for x in pa if x.when >= (prof.season_start if len(cur) >= 3 else date(1900, 1, 1))][-n:]) / n
+    prof.stats[keya] = sum(o.value for o in [x for x in pa if x.when >= prof.season_start][-n:]) / n
     prof.stats[keyd] = prof.stats[keyf] - prof.stats[keya]
     prof.stats["games"] = float(n)
     season_pd = [x for x in pd if x.when >= prof.season_start]
@@ -113,6 +116,10 @@ def fill_team_form(prof: TeamProfile, sport: str, games: List[Dict[str, Any]], c
         prof.stats["drtg"] = prof.stats[keya] * 100.0 / PACE[sport]
     if sport in ("nfl", "ncaaf"):
         prof.stats["point_diff"] = prof.stats[keyd]
+    return len(pf)
+
+
+def _rest_context(prof: TeamProfile, sport: str, commence: datetime, last_dates: List[date]) -> None:
     if last_dates:
         rest = (commence.date() - max(last_dates)).days
         prof.context["rest_days"] = float(rest)
@@ -121,4 +128,3 @@ def fill_team_form(prof: TeamProfile, sport: str, games: List[Dict[str, Any]], c
         if sport in ("nfl", "ncaaf"):
             prof.context["short_week"] = 1.0 if rest <= 5 else 0.0
             prof.context["off_bye"] = 1.0 if rest >= 13 else 0.0
-    return len(pf)

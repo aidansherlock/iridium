@@ -83,6 +83,7 @@ def seed(store, settings, journal, state: Optional[Dict[str, Any]] = None, sport
         row = journal.add({"sport": ev.sport, "event_id": ev.id, "event_label": f"{ev.away} at {ev.home}", "commence": ev.commence.isoformat(), "market": "h2h", "side": side,
                            "odds_decimal": odds, "stake": 25.0 if want == "W" else 30.0, "venue": "draftkings", "placed_on": (ev.commence - timedelta(hours=2)).date().isoformat(),
                            "fair_prob": float(fair), "flags": [FLAG], "environment": "demo", "notes": "Demo: synthetic presentation bet", "price_source": "book_quote"})
+        store.execute("UPDATE journal SET placed_at=? WHERE id=?", ((ev.commence - timedelta(hours=2)).isoformat(), int(row["id"])))      # the synthetic bet was "made" two hours before the start
         res = grade_side("h2h", side, None, ev.home, ev.away, hs, as_, sports_mod.get(ev.sport).three_way)
         settled.append(journal.settle(int(row["id"]), res or "VOID", by="presentation", note="Demo: settled from the synthetic result"))
     # 2. the current board, then pending bets that make the event cap bind, then the board again so the limit shows

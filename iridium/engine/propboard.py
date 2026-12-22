@@ -73,7 +73,7 @@ def hit_rates(logs: Dict[str, Any], player: str, stat: str, line: Optional[float
 def _slim(q: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
     if not q:
         return None
-    keep = ("book", "name", "decimal", "american", "line", "source_ts", "captured_ts", "verification", "freshness", "price", "fee", "fee_known", "price_after_fee", "decimal_after_fee", "quote_id")
+    keep = ("book", "name", "decimal", "american", "line", "source_ts", "captured_ts", "verification", "freshness", "price", "fee", "fee_known", "price_after_fee", "decimal_after_fee", "quote_id", "contract_id", "protected")
     out = {k: q[k] for k in keep if k in q}
     out.setdefault("american", decimal_to_american(q["decimal"]))
     out.setdefault("name", book_name(q.get("book") or ""))

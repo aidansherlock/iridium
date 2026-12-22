@@ -188,6 +188,8 @@ class VenuePrice:
     depth: Optional[List[Any]] = None    # order-book asks [[price, size], ...] as read (so a stake can be re-quoted at another size)
     fee_rate: Optional[float] = None     # the venue's published taker rate for this market, when known
     clock_error: str = ""                # set when the book clock is later than our capture / evaluation time, or the capture is after the evaluation time
+    settlement_basis: str = ""           # incl_ot | regulation | unknown (markets/settlement.py); "" when the market was not looked up
+    not_sized: str = ""                  # the reason code when this price is shown but never sized (settlement_basis | settlement_suspect); "" otherwise
 
 
 # Eligibility states for a recommendation (the audit's economic eligibility)
@@ -213,6 +215,10 @@ REASON_TEXT = {
     "missing_inputs": "Required inputs are missing for this game.",
     "synthetic_data": "Demo data: research only, never a real recommendation.",
     "exposure_limit": "Portfolio exposure limit reached for this event, team or venue.",
+    "no_pinnacle_reference": "Pinnacle has no price on this line. The reference shown is a fallback (other sharp books, or the average of all books), so no stake is sized against it.",
+    "exposure_unknown": "Your open bets or your saved limits could not be read, so the room under your limits is unknown and no stake is sized.",
+    "settlement_basis": "This venue settles the bet on a different period of play than the reference price (regulation time only against overtime included), or its rule has not been read. The two prices are different bets, so no stake is shown.",
+    "settlement_suspect": "Three or more venues of one group all price this side far above the reference price. That pattern usually means they settle the bet by a different rule, so no stake is shown until the rule is read.",
     "settlement_unknown": "How the venue contract settles a tie or push is not known for this line, so the two prices cannot be compared.",
     "source_failed": "The data source for this league failed on the last scan; this is the last valid observation, kept and marked stale.",
     "line_changed": "The line changed after the price was captured; the comparison is no longer valid.",
@@ -253,7 +259,7 @@ class Pick:
     eligibility: str = "watch_price"
     reason_codes: List[str] = field(default_factory=list)
     min_price_decimal: Optional[float] = None    # the price at which EV turns positive (fair odds)
-    policy_version: str = "decision-policy/3"
+    policy_version: str = "decision-policy/6"
     decision_id: Optional[int] = None
     freshness: Dict[str, Any] = field(default_factory=dict)    # offer / reference status, ages and the limits that applied
     portfolio: Dict[str, Any] = field(default_factory=dict)    # unconstrained Kelly vs approved stake, binding constraint, budget left

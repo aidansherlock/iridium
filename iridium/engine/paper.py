@@ -24,7 +24,7 @@ from typing import Any, Dict, List, Optional
 from .. import sports
 from ..config import Settings
 from ..data.store import Store
-from ..markets import book_class
+from ..markets import book_class, settlement
 from ..markets import view as mview
 from ..models import Pick, utcnow
 from ..signals import market as market_signals
@@ -130,16 +130,18 @@ def close_report(store: Store, environment: str, run_id: Optional[str] = None, s
     """CLV vs the close for paper orders, read from each order's linked decision. Only close_status='qualified' counts
     (the same meaning the signal ledger uses); orders without a linked decision or a qualified close stay unknown."""
     run_id = run_id or environment
-    q = ("SELECT p.id, d.clv_points, d.close_status FROM paper_orders p LEFT JOIN decisions d ON d.id = p.decision_id "
+    q = ("SELECT p.id, p.venue, p.sport AS p_sport, p.market, d.clv_points, d.close_status FROM paper_orders p LEFT JOIN decisions d ON d.id = p.decision_id "
          "WHERE p.environment=? AND p.run_id=?")
     args: List[object] = [environment, run_id]
     if sport:
         q += " AND p.sport=?"
         args.append(sport)
     rows = store.query(q, args)
-    xs = sorted(float(r["clv_points"]) for r in rows if r["close_status"] == "qualified" and r["clv_points"] is not None)
+    # an order at a venue that settles by another rule than the close (markets/settlement.py) is not a comparison: counted apart
+    apart = [r for r in rows if not settlement.comparable(r["venue"] or "", r["p_sport"] or "", r["market"] or "")]
+    xs = sorted(float(r["clv_points"]) for r in rows if r not in apart and r["close_status"] == "qualified" and r["clv_points"] is not None)
     n = len(xs)
-    out: Dict[str, Any] = {"n_orders": len(rows), "n_with_qualified_close": n, "mean_clv_points": None, "median_clv_points": None,
+    out: Dict[str, Any] = {"n_orders": len(rows), "n_not_comparable": len(apart), "n_with_qualified_close": n, "mean_clv_points": None, "median_clv_points": None,
                               "beat_close_share": None, "ci95": None, "ci95_status": "not enough data", "ci_min_n": CLV_CI_MIN_N}
     if not n:
         return out

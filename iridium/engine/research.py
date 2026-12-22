@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import json
 import math
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
 from ..data.store import Store
@@ -177,6 +178,8 @@ CLV_REASON_TEXT = {
     "no_game_on_record": "No game on record for this entry.",
     "no_price_recorded": "The entry has no price, so there is nothing to compare with the close.",
     "no_snapshot_before_start": "No market snapshot was stored before the start.",
+    "close_before_bet": "The last price stored before the start was captured before this bet was made, so it is the price the bet was made into, not a close.",
+    "bet_time_unknown": "This bet was logged after the game day it carries, so whether it was made before the close is not on record.",
     "outside_close_window": "The last snapshot before the start is older than the close window.",
     "side_not_in_close": "The closing snapshot has no price for this side.",
     "no_sharp_reference": "The closing snapshot has no Pinnacle price for this market; a consensus price is not used as the close.",
@@ -185,6 +188,28 @@ CLV_REASON_TEXT = {
     "settlement_basis_differs": "The venue contract and the sportsbook close settle a tie differently on this line, so the prices are not on the same basis.",
     "fee_basis_unknown": "The recorded contract price does not carry its fee basis, so it cannot be compared with a no-vig sportsbook close.",
 }
+
+
+def close_after_bet(row: Dict[str, Any], close_ts: datetime) -> Optional[bool]:
+    """Was the close captured after the bet? True, False, or None when the bet's time is not known well enough to say.
+    The bet's time is when it was logged. A bet logged on a later day than the day it carries (typed in afterwards) was made
+    some time on that day: a close after that day has ended everywhere (36 hours past its UTC midnight) came after it, one
+    before the day began anywhere (14 hours before) came before it, and anything between is unknown."""
+    try:
+        logged = datetime.fromisoformat(str(row.get("placed_at") or row.get("created") or "").replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    logged = logged if logged.tzinfo else logged.replace(tzinfo=timezone.utc)
+    close_ts = close_ts if close_ts.tzinfo else close_ts.replace(tzinfo=timezone.utc)
+    if close_ts > logged:
+        return True
+    try:
+        day = datetime.fromisoformat(str(row.get("placed_on"))[:10]).replace(tzinfo=timezone.utc)
+    except ValueError:
+        return False
+    if (day + timedelta(hours=36)).date() >= logged.date():
+        return False                                        # logged on the day it carries: the close was already there
+    return True if close_ts >= day + timedelta(hours=36) else (False if close_ts < day - timedelta(hours=14) else None)
 
 
 def qualified_close(store: Store, row: Dict[str, Any], close_window_min: float = 180.0, devig_method: str = "power") -> Dict[str, Any]:
@@ -216,6 +241,9 @@ def qualified_close(store: Store, row: Dict[str, Any], close_window_min: float =
     out.update({"close_ts": snap.ts.isoformat(), "close_age_min": round(age_min, 1), "close_window_min": close_window_min})
     if age_min > close_window_min:
         return fail("outside_close_window")
+    after = close_after_bet(row, snap.ts)
+    if not after:
+        return fail("bet_time_unknown" if after is None else "close_before_bet")
     vs = mview.all_markets(snap, devig_method, sports.get(ev.sport).three_way)
     mv = vs.get(row.get("market") or "")
     ov = mv.outcomes.get(row.get("side") or "") if mv else None
@@ -245,7 +273,7 @@ def qualified_close(store: Store, row: Dict[str, Any], close_window_min: float =
 
 
 def execution(store: Store, environment: str, close_window_min: float = 180.0) -> Dict[str, Any]:
-    rows = [dict(r) for r in store.query("SELECT * FROM journal WHERE environment=? AND market<>'prop' ORDER BY id DESC LIMIT 2000", (environment,))]
+    rows = [dict(r) for r in store.query("SELECT * FROM journal WHERE environment=? AND market<>'prop' AND COALESCE(entry_kind,'bet')='bet' ORDER BY id DESC LIMIT 2000", (environment,))]
     out_rows: List[Dict[str, Any]] = []
     drift, fill, clv = [], [], []
     partial = rejected = 0
@@ -293,8 +321,10 @@ def execution(store: Store, environment: str, close_window_min: float = 180.0) -
 def portfolio(store: Store, environment: str, bankroll: float, limits: Dict[str, float]) -> Dict[str, Any]:
     from .portfolio import open_exposure
     ex = open_exposure(store, environment)
+    if ex.get("unknown"):
+        raise OSError("open bets could not be read")      # the page shows its error state; a zero here would read as no risk
     rows = [dict(r) for r in store.query("SELECT id, event_id, event_label, side, market, venue, stake, odds_decimal, commence FROM journal WHERE result='PENDING' AND environment=?", (environment,))]
-    rows += [dict(r, event_label=None, odds_decimal=r["decimal"], commence=None, paper=True) for r in store.query("SELECT id, event_id, side, market, venue, stake, decimal FROM paper_orders WHERE status='open' AND environment=? AND run_id=?", (environment, environment))]
+    # paper orders are simulated and are no part of a loss scenario (portfolio.open_exposure reports them apart)
     by_event: Dict[str, float] = {}
     for r in rows:
         by_event[r["event_id"] or "manual"] = by_event.get(r["event_id"] or "manual", 0.0) + float(r["stake"] or 0)

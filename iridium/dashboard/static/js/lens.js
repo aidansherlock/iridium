@@ -127,7 +127,7 @@ function venueExplain(p, w, r) {
 const FAM_GROUP = {pinnacle: ["Price movement and book prices", "One line of evidence"], market: ["Price movement and book prices", "One line of evidence"],
   trend: ["Statistical trends", "overlapping windows · one line of evidence"], matchup: ["Matchup and game logs", "overlaps the trend windows"],
   model: ["Experimental model", "never sizes a stake"], situational: ["Situation", "rest, travel, schedule"]};
-const SOURCE = {pinnacle: "Pinnacle price feed", market: "Books' Prices (The odds API)", trend: "team game logs", matchup: "game logs (head-to-head, starters)", model: "Iridium baseline model", situational: "schedule"};
+const SOURCE = {pinnacle: "Pinnacle price feed", market: "Books' Prices (The Odds API)", trend: "team game logs", matchup: "game logs (head-to-head, starters)", model: "Iridium baseline model", situational: "schedule"};
 function sigPeriod(s) {
   const e = s.evidence || {};
   if (s.family === "pinnacle") return (e.first_ts ? `since first observation ${stamp(e.first_ts)}` : "Price history") + (s.fired_at ? ` · Fired ${stamp(s.fired_at)}` : "");
@@ -187,7 +187,7 @@ export function constraints(p, w, d = null) {
     <div><b>Kickoff</b><span>${cur && cur.minutes_to_start != null ? (cur.minutes_to_start <= 0 ? "started" : "in " + esc(ageText(cur.minutes_to_start))) : esc(when(p.event.commence))}</span></div>
     <div><b>Suggested stake</b><span>${actionable(p) && p.stake > 0 ? `${stakeTxt(p.stake)} · ${units(p.stake)} · ${pct(p.kelly_pct, 2)}` : "$0"}${pf.unconstrained_stake != null && pf.unconstrained_stake > (p.stake || 0) + 0.005 ? ` (Kelly ${stakeTxt(pf.unconstrained_stake)})` : ""}</span></div>
     <div><b>Exposure limit</b><span>${pf.binding ? `limited by the ${esc(pf.binding)} cap` : "No cap binding"}${pf.room_left?.total != null ? ` · ${money(pf.room_left.total)} Budget left after it` : (port.remaining != null ? ` · ${money(port.remaining)} of ${money(port.caps?.total ?? 0)} left` : "")}</span></div>
-    <div><b>${T("exposure", "Actual exposure before / After")}</b><span>${pf.exposure_before != null ? `${money(pf.exposure_before)} / ${money(pf.exposure_after)}` : money(port.open ?? 0)}</span></div>
+    <div><b>${T("exposure", "Actual exposure before / After")}</b><span>${pf.exposure_before != null ? `${money(pf.exposure_before)} / ${money(pf.exposure_after)}` : (port.exposure_unknown ? "Unknown" : money(port.open ?? 0))}</span></div>
   </div>` + partError(d, "whatif", "Break-even pricing");
   const cons = reasons.length ? `<div class="grp" style="margin-top:12px;border:1px solid var(--line);border-radius:10px;overflow:hidden">${reasons.map(c => `<div class="erow" style="cursor:default"><span class="sc" style="background:var(--warn-bg);color:${C.warn}">!</span><span><span class="t">${esc(titleCase(String(c).replace(/_/g, " ")))}</span><span class="m">${esc(REASON_TEXT[c] || c)}</span>${slot("lens.reason", c, p)}</span></div>`).join("")}</div>` : `<div class="none" style="margin-top:12px;padding:8px 10px;border:1px dashed var(--line);border-radius:10px">No constraint binding · Fresh price</div>`;
   return facts + cons;

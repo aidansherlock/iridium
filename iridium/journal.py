@@ -65,6 +65,11 @@ JOURNAL_MIGRATIONS = [
 DATA_LABELS = ("live", "replay", "fixture", "demo")
 ENTRY_KINDS = ("bet", "saved_selection")
 
+
+def _bets(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """The rows a record is counted from. A saved selection (a pick kept to watch, no money on it) is graded and listed, never counted."""
+    return [r for r in rows if (r.get("entry_kind") or "bet") == "bet"]
+
 RESULTS = ("WIN", "LOSS", "PUSH", "VOID", "FAIR_PRICE", "PENDING")
 MARKETS = ("h2h", "spreads", "totals", "prop")
 DEFAULT_SETTINGS: Dict[str, Any] = {
@@ -213,7 +218,7 @@ class Journal:
         if stake > MAX_STAKE:
             raise ValidationError(f"stake must be under {MAX_STAKE:,.0f}")
         units = units if units is not None else (stake / unit if unit else 0.0)
-        placed = str(entry.get("placed_on") or utcnow().date().isoformat())
+        placed = str(entry.get("placed_on") or date.today().isoformat())      # the user's own day, as the bet form sends it (not the UTC day)
         try:
             date.fromisoformat(placed)
         except ValueError:
@@ -286,7 +291,7 @@ class Journal:
                     parse_iso(str(v))
                 except ValueError:
                     raise ValidationError(f"{name} must be an ISO time")
-        keep = {k: quote.get(k) for k in ("book", "name", "decimal", "american", "line", "side", "source_ts", "captured_ts", "quote_id", "data_label", "sample_version", "freshness", "clock")} if quote else None
+        keep = {k: quote.get(k) for k in ("book", "name", "decimal", "american", "line", "side", "source_ts", "captured_ts", "quote_id", "data_label", "sample_version", "freshness", "clock", "tie_rule", "contract_id", "protected")} if quote else None
         return {"source_ts": src or None, "captured_ts": cap or None, "data_label": label, "sample_version": entry.get("sample_version") or (quote or {}).get("sample_version"),
                 "quote_id": entry.get("quote_id") or (quote or {}).get("quote_id"), "json": json.dumps(keep, default=str) if keep else None, "kind": kind}
 
@@ -304,13 +309,16 @@ class Journal:
         p = _f(profit) if profit is not None else _profit(result, row["stake"], row["odds_decimal"])
         if profit is not None and p is None:
             raise ValidationError("profit must be a number")
+        if row["result"] == result and not _differs(row.get("profit"), p):
+            return row                                                    # nothing new: a repeated settle is not an event (time, author and log stay)
+        first = row.get("settled_at") if row["result"] != "PENDING" else None       # a correction keeps the time the bet was first settled
         with self.store.tx() as c:                                        # the audit rows and the change land together or not at all
             if row["result"] != result:
                 c.execute("INSERT INTO journal_corrections(journal_id,at,field,old_value,new_value,note) VALUES(?,?,?,?,?,?)", (rid, utcnow().isoformat(), "result", row["result"], result, note or f"settled by {by}"))
             if (row.get("profit") is None) != (p is None) or (p is not None and row.get("profit") is not None and abs(float(row["profit"]) - p) > 1e-9):
                 c.execute("INSERT INTO journal_corrections(journal_id,at,field,old_value,new_value,note) VALUES(?,?,?,?,?,?)", (rid, utcnow().isoformat(), "profit", row.get("profit"), p, note or f"settled by {by}"))
             c.execute("UPDATE journal SET result=?, profit=?, settled_at=?, settled_by=? WHERE id=?",
-                      (result, p, utcnow().isoformat() if result != "PENDING" else None, by if result != "PENDING" else None, rid))
+                      (result, p, (first or utcnow().isoformat()) if result != "PENDING" else None, by if result != "PENDING" else None, rid))
         return self.get(rid)
 
     def update(self, rid: int, patch: Dict[str, Any], note: str = "") -> Dict[str, Any]:
@@ -323,6 +331,14 @@ class Journal:
         allowed = {"notes", "stake", "units", "odds_decimal", "venue", "placed_on", "side", "point", "market", "prop_player", "prop_stat"}
         merged = {k: row.get(k) for k in ("market", "side", "odds_decimal", "point", "stake", "placed_on", "result", "fair_prob", "event_id", "venue", "notes", "prop_player", "prop_stat")}
         touched = {k: v for k, v in patch.items() if k in allowed}
+        # the edit form shows the price as whole American odds and sends that back: 1.91 returns as -110 = 1.9091. The same
+        # whole American price as the stored one is the stored price, not a change.
+        try:
+            if "odds_decimal" in touched and decimal_to_american(float(touched["odds_decimal"])) == decimal_to_american(float(row["odds_decimal"])) \
+                    and abs(float(touched["odds_decimal"]) - american_to_decimal(decimal_to_american(float(row["odds_decimal"])))) < 1e-6:
+                del touched["odds_decimal"]
+        except (TypeError, ValueError):
+            pass
         if "stake" in touched or "units" in touched:
             merged["units"] = None                                       # units follow the stake at the placement-time unit size
         merged.update(touched)
@@ -330,7 +346,10 @@ class Journal:
         v = self.validate(merged, unit)
         fields = {"market": v["market"], "side": v["side"], "odds_decimal": v["odds_decimal"], "point": v["point"], "stake": v["stake"], "units": v["units"],
                   "placed_on": v["placed_on"], "venue": v["venue"], "notes": v["notes"], "prop_player": v["prop_player"], "prop_stat": v["prop_stat"],
-                  "selection_key": v["selection_key"], "profit": (v["profit"] if row["result"] != "PENDING" else None)}
+                  "selection_key": v["selection_key"]}
+        # the amount is rebuilt only when the stake or the price really changed; a note or venue edit leaves a settled amount as it is
+        if row["result"] != "PENDING" and (_differs(row.get("stake"), v["stake"]) or _differs(row.get("odds_decimal"), v["odds_decimal"])):
+            fields["profit"] = v["profit"]
         changes = [(k, row.get(k), val) for k, val in fields.items() if _differs(row.get(k), val)]
         if not changes:
             return row
@@ -373,9 +392,12 @@ class Journal:
             return str(r["settled_at"])[:10]
         return r.get("placed_on")
 
-    def entries(self, limit: int = 500, sport: Optional[str] = None, environment: Optional[str] = None,
+    TABLE_ROWS = 5000        # ponytail: the newest rows a screen is sent; every total is computed over all rows. Page the table if anyone scrolls this far.
+
+    def entries(self, limit: Optional[int] = 500, sport: Optional[str] = None, environment: Optional[str] = None,
                 since: Optional[str] = None, until: Optional[str] = None, market: Optional[str] = None, basis: str = "placed") -> List[Dict[str, Any]]:
-        """ONE cohort query used by every summary, chart, calendar, table and export."""
+        """ONE cohort query used by every summary, chart, calendar, table and export. `limit=None` reads every row: totals and
+        settlement must, or the oldest bets drop out of the record and an old pending bet is never settled."""
         basis = basis if basis in self.BASES else "placed"
         col = "COALESCE(substr(settled_at,1,10), placed_on)" if basis == "settled" else "placed_on"
         q, args = "SELECT * FROM journal WHERE 1=1", []
@@ -395,21 +417,21 @@ class Journal:
             q += f" AND {col}<=?"
             args.append(until)
         q += f" ORDER BY {col} DESC, id DESC LIMIT ?"
-        args.append(limit)
+        args.append(-1 if limit is None else limit)
         rows = [_row(r) for r in self.store.query(q, args)]
         for r in rows:
             r["basis_date"] = self.basis_date(r, basis)
         return rows
 
     def cohort(self, sport: Optional[str] = None, environment: Optional[str] = None, since: Optional[str] = None, until: Optional[str] = None,
-               market: Optional[str] = None, year: Optional[int] = None, month: Optional[int] = None, basis: str = "placed") -> Dict[str, Any]:
+               market: Optional[str] = None, year: Optional[int] = None, month: Optional[int] = None, basis: str = "placed", all_rows: bool = False) -> Dict[str, Any]:
         basis = basis if basis in self.BASES else "placed"
-        rows = self.entries(limit=5000, sport=sport, environment=environment, since=since, until=until, market=market, basis=basis)
+        rows = self.entries(limit=None, sport=sport, environment=environment, since=since, until=until, market=market, basis=basis)
         today = date.today()
         y, m = (year or today.year), (month or today.month)
         return {
             "filters": {"sport": sport, "environment": environment, "since": since, "until": until, "market": market, "basis": basis},
-            "settings": self.settings(), "entries": rows, "summary": self.summary(rows, basis).to_dict(), "daily": self.daily(rows, basis),
+            "settings": self.settings(), "entries": rows if all_rows else rows[:self.TABLE_ROWS], "entries_shown": len(rows) if all_rows else min(len(rows), self.TABLE_ROWS), "summary": self.summary(rows, basis).to_dict(), "daily": self.daily(rows, basis),
             "curve": self.curve(rows, basis), "breakdown": self.breakdown(rows), "month": self.month(y, m, rows, basis),
             "corrections": self.corrections(limit=50), "n": len(rows),
         }
@@ -417,27 +439,43 @@ class Journal:
     def settle_from_results(self, environment: Optional[str] = None) -> int:
         """Settle pending entries whose game has a final score in the store (explicit job; never runs on read)."""
         from .signals.ledger import grade_side
+        from .engine.settle import by_tie_rule
         from . import sports
         n = 0
-        for row in self.entries(limit=5000, environment=environment):
+        for row in self.entries(limit=None, environment=environment):
             if row["result"] != "PENDING" or not row.get("event_id") or row["market"] == "prop":
                 continue
             res = self.store.get_result(row["event_id"])
             ev = self.store.get_event(row["event_id"])
             if not res or not ev:
                 continue
-            g = grade_side(row["market"], row["side"], row.get("point"), ev.home, ev.away, res[0], res[1], sports.get(ev.sport).three_way)
+            raw = grade_side(row["market"], row["side"], row.get("point"), ev.home, ev.away, res[0], res[1], sports.get(ev.sport).three_way)
+            rule = self.tie_rule(row)
+            g = by_tie_rule(raw, rule, row.get("venue"))          # None on a tie at a contract venue whose rule is not on record: left pending
             if g:
-                self.settle(row["id"], g, by="result_feed", note=f"final score {res[0]:g}-{res[1]:g}")
+                half = round(float(row["stake"] or 0) * (0.5 * float(row["odds_decimal"]) - 1.0), 2) if raw == "PUSH" and rule == "half" else None
+                self.settle(row["id"], g, profit=half, by="result_feed", note=f"final score {res[0]:g}-{res[1]:g}" + (f" (tie, venue rule: {rule})" if raw == "PUSH" and rule else ""))
                 n += 1
         return n
+
+    def tie_rule(self, row: Dict[str, Any]) -> Optional[str]:
+        """The venue contract's declared tie rule for a row: from the quote saved with it, else from the decision it was logged from."""
+        from .engine.settle import _payload_tie_rule
+        try:
+            rule = (json.loads(row.get("quote_json") or "null") or {}).get("tie_rule")
+        except ValueError:
+            rule = None
+        if not rule and row.get("decision_id"):
+            d = self.store.query("SELECT payload FROM decisions WHERE id=?", (row["decision_id"],))
+            rule = _payload_tie_rule(d[0]["payload"], row.get("venue")) if d else None
+        return rule
 
     def auto_settle(self) -> int:   # older name
         return self.settle_from_results()
 
     # ------------------------------------------------------------------ analysis
     def summary(self, rows: Optional[List[Dict[str, Any]]] = None, basis: str = "placed") -> JournalSummary:
-        rows = rows if rows is not None else self.entries(limit=5000)
+        rows = _bets(rows if rows is not None else self.entries(limit=None))
         settled = [r for r in rows if r["result"] in ("WIN", "LOSS", "PUSH")]
         wins = sum(1 for r in settled if r["result"] == "WIN")
         losses = sum(1 for r in settled if r["result"] == "LOSS")
@@ -475,7 +513,7 @@ class Journal:
                               _wilson(wins, decided), (dates[0] if dates else None), (dates[-1] if dates else None))
 
     def daily(self, rows: Optional[List[Dict[str, Any]]] = None, basis: str = "placed") -> List[Dict[str, Any]]:
-        rows = rows if rows is not None else self.entries(limit=5000)
+        rows = _bets(rows if rows is not None else self.entries(limit=None))
         by: Dict[str, Dict[str, Any]] = {}
         for r in rows:
             day = self.basis_date(r, basis) or ""
@@ -501,7 +539,7 @@ class Journal:
         return out
 
     def breakdown(self, rows: Optional[List[Dict[str, Any]]] = None) -> Dict[str, List[Dict[str, Any]]]:
-        rows = rows if rows is not None else self.entries(limit=5000)
+        rows = _bets(rows if rows is not None else self.entries(limit=None))
         settled = [r for r in rows if r["result"] in ("WIN", "LOSS", "PUSH")]
 
         def bucket_psr(v):
@@ -553,7 +591,7 @@ class Journal:
         }
 
     def month(self, year: int, month: int, rows: Optional[List[Dict[str, Any]]] = None, basis: str = "placed") -> Dict[str, Any]:
-        base = rows if rows is not None else self.entries(limit=5000)
+        base = rows if rows is not None else self.entries(limit=None)
         rows = [r for r in base if (self.basis_date(r, basis) or "").startswith(f"{year:04d}-{month:02d}")]
         daily = {d["date"]: d for d in self.daily(rows, basis)}
         s = self.summary(rows, basis)

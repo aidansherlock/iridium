@@ -22,7 +22,7 @@ from ..config import Settings
 from ..core import devig, kelly
 from ..core.ev import kalshi_maker_fee
 from ..core.odds import american_to_decimal, decimal_to_american
-from ..markets import book_name, bridge
+from ..markets import book_name, bridge, settlement
 from ..markets.contracts import TIE_PAYOUT, push_probability
 from ..models import VenuePrice, utcnow
 from .board import project_status
@@ -41,6 +41,9 @@ REASONS = {
     "reference_unknown": "the age of the Pinnacle price is unknown", "no_pinnacle_reference": "there is no Pinnacle price for this line", "quote_not_current": "the venue's price is not current",
     "book_not_read": "the venue's order book was not read", "insufficient_depth": "the order book is too thin for this size", "fee_unknown": "the venue's fee is unknown",
     "settlement_unknown": "the venue's tie rule is unknown", "uncertainty_unknown": "Pinnacle's other side is missing, so the reference cannot be checked",
+    "settlement_basis": "this venue settles the bet on a different period of play than the reference, or its rule has not been read",
+    "settlement_suspect": "several venues of this kind price this side far above the reference, which usually means a different settlement rule",
+    "exposure_unknown": "your open bets or your saved limits could not be read",
     "no_price": "no venue quotes this contract", "nonpositive_net_ev": "the price is past the break-even", "inside_uncertainty": "the edge is smaller than the doubt in the reference",
 }
 
@@ -58,6 +61,36 @@ def _day_start(now: datetime) -> datetime:
     return datetime.combine((now + off - timedelta(hours=6)).date(), time(6), timezone.utc) - off
 
 
+def balance(store: Any, settings: Settings, environment: str) -> Dict[str, Any]:
+    """Where the bankroll stands now: the stated figure plus every bet settled since it was stated (all of them when it was never
+    restated, and on the sample desk). The one figure a screen shows as the current balance; a restated bankroll already holds
+    the results before it, so they are not added a second time."""
+    from ..journal import Journal
+    user = Journal(store).settings()
+    if environment != "demo" and not (user.get("setup_done") or os.getenv("BANKROLL")):
+        return {"amount": None, "stated": None, "settled_since": 0.0, "restated": False}      # never stated: unknown, not the default figure
+    stated = float(settings.bankroll if environment == "demo" or not user.get("setup_done") else user["bankroll"])
+    since = None if environment == "demo" else store.meta_get("bankroll_set_at")
+    moved = _moved(store, environment, since, None)
+    return {"amount": round(stated + moved, 2), "stated": stated, "settled_since": round(moved, 2), "restated": bool(since)}
+
+
+def _moved(store: Any, environment: str, since: Optional[str], before: Optional[datetime]) -> float:
+    """What settled bets added to the bankroll from `since` (when it was stated; None = from the start) up to `before`: the amount
+    of every bet first settled in that window, plus any later correction to a bet settled earlier (a row keeps its first
+    settle time, so the correction is found in the audit log by its own date)."""
+    at = lambda v: (lambda t: t if t.tzinfo else t.replace(tzinfo=timezone.utc))(datetime.fromisoformat(str(v).replace("Z", "+00:00")))
+    inside = lambda v: (not since or at(v) >= at(since)) and (before is None or at(v) < before)
+    rows = store.query("SELECT profit, settled_at FROM journal WHERE environment=? AND profit IS NOT NULL AND settled_at IS NOT NULL AND COALESCE(entry_kind,'bet')='bet'", (environment,))
+    moved = sum(float(r["profit"]) for r in rows if inside(r["settled_at"]))
+    if since:
+        fixes = store.query("SELECT c.at, c.old_value, c.new_value, j.settled_at FROM journal_corrections c JOIN journal j ON j.id=c.journal_id "
+                            "WHERE c.field='profit' AND j.environment=? AND j.settled_at IS NOT NULL AND COALESCE(j.entry_kind,'bet')='bet'", (environment,))
+        num = lambda v: float(v) if v not in (None, "", "None") else 0.0
+        moved += sum(num(f["new_value"]) - num(f["old_value"]) for f in fixes if at(f["settled_at"]) < at(since) and inside(f["at"]))
+    return moved
+
+
 def day_bankroll(store: Any, settings: Settings, environment: str, now: Optional[datetime] = None) -> Dict[str, Any]:
     """The stated bankroll plus bets settled since it was stated and before this betting day began (6 AM Eastern), so a result
     today cannot raise the next stake today. None when no bankroll was ever stated; the sample desk uses the sample figure."""
@@ -70,11 +103,7 @@ def day_bankroll(store: Any, settings: Settings, environment: str, now: Optional
     user = Journal(store).settings()
     stated = float(user["bankroll"] if user.get("setup_done") else settings.bankroll)
     since = store.meta_get("bankroll_set_at")
-    moved = 0.0
-    if since:
-        rows = store.query("SELECT profit, settled_at FROM journal WHERE environment=? AND profit IS NOT NULL AND settled_at IS NOT NULL AND COALESCE(entry_kind,'bet')='bet'", (environment,))
-        at = lambda v: (lambda t: t if t.tzinfo else t.replace(tzinfo=timezone.utc))(datetime.fromisoformat(str(v).replace("Z", "+00:00")))
-        moved = sum(float(r["profit"]) for r in rows if at(since) <= at(r["settled_at"]) < _day_start(now))
+    moved = _moved(store, environment, since, _day_start(now)) if since else 0.0
     total = round(stated + moved, 2)
     return {"amount": total if total > 0 else None, "source": "stated", "stated": stated, "settled_since": round(moved, 2)}
 
@@ -174,6 +203,8 @@ def build(last: Dict[str, Any], settings: Settings, key: str, now: Optional[date
     mts, ref = status["minutes_to_start"], status.get("reference") or {}
     if mts is not None and mts <= 0:
         reasons.append("event_started")
+    if (pick.get("portfolio") or {}).get("binding") == "exposure_unknown":
+        reasons.append("exposure_unknown")                               # the room under the limits is unknown: not eligible, and never sealed as a ticket
     methods, doubt = _methods(pick, sides), None
     if pick.get("fair_source") != "pinnacle":
         reasons.append("no_pinnacle_reference")
@@ -188,10 +219,17 @@ def build(last: Dict[str, Any], settings: Settings, key: str, now: Optional[date
                         "power": (methods or {}).get("power"), "shin": (methods or {}).get("shin"), "proportional": (methods or {}).get("proportional")}
 
     fair, amount, shown, p, thin = float(pick["fair_prob"]), 0.0, {}, float(pick["fair_prob"]), False
+    staked: Dict[str, Any] = {}                                          # the order the suggested stake itself buys (not the size typed in to look at)
     if row is None:
         reasons.append("no_price")
     else:
         sport = pick["event"]["sport"]
+        # the scan's own verdict on this price; a board stored before the verdict existed is looked up in the registry
+        not_sized = row.get("not_sized") or ("" if settlement.comparable(str(row["venue"]), sport, pick["market"]) else "settlement_basis")
+        if not_sized:
+            reasons.append(not_sized)
+        if row.get("fee_known") is False and row.get("raw_price") is None:
+            reasons.append("fee_unknown")                                # an exchange whose commission has not been read
         contract = row.get("raw_price") is not None
         depth = [(float(a[0]), float(a[1])) for a in row.get("depth") or []]
         ask = (min(depth)[0] if depth else float(row["raw_price"])) if contract else None
@@ -210,8 +248,10 @@ def build(last: Dict[str, Any], settings: Settings, key: str, now: Optional[date
         # the stake and its price depend on each other: start at the cap and step down until the order fits its own answer
         cap = settings.max_stake_pct * bank if bank else 0.0
         plan = pick.get("portfolio") or {}
-        if "approved_stake" in plan:                                     # what the board's exposure limits still allow on this contract
-            cap = min(cap, float(plan["approved_stake"] or 0.0) + min((plan.get("room_left") or {"none": 0.0}).values()))
+        if "approved_stake" in plan:                                     # what the board's exposure limits allow on this contract
+            # the plan's own amount and no more: the room left over belongs to the whole board, and handing it to every
+            # ticket let the stakes on screen add up past the cap beside them
+            cap = min(cap, float(plan["approved_stake"] or 0.0))
         budget = cap
         for _ in range(12):
             q = quote(budget)
@@ -220,7 +260,8 @@ def build(last: Dict[str, Any], settings: Settings, key: str, now: Optional[date
             if want >= budget - 0.005:
                 break
             budget = want
-        amount = float(quote(budget)["total_debit"]) if budget > 0 else 0.0
+        staked = quote(budget) if budget > 0 else {}
+        amount = float(staked.get("total_debit") or 0.0)
         ask_for = float(size) if size else (budget or float(getattr(settings, "unit_size", 0) or 10.0))
         shown = quote(ask_for)
         if contract:
@@ -266,7 +307,7 @@ def build(last: Dict[str, Any], settings: Settings, key: str, now: Optional[date
         amount = 0.0
     elif not bank:
         amount, note = 0.0, "Set your bankroll to see a stake."
-    elif amount < settings.min_stake or (out["price"]["kind"] == "contract" and amount / out["price"]["cost"] < float(getattr(settings, f"{venue}_min_qty", 0) or 0)):
+    elif amount < settings.min_stake or not staked.get("min_qty_ok", True):
         amount, note = 0.0, "The stake would be below the smallest order."
     out["stake"] = {"amount": round(amount, 2), "pct": round(amount / bank, 5) if bank else None, "bankroll": bank, "cap_pct": settings.max_stake_pct, "kelly_fraction": settings.kelly_fraction, "note": note}
     move, since = _since_move(pick, now)

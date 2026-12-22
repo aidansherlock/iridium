@@ -163,6 +163,15 @@ class PitcherReport:
         return s
 
 
+MIN_SEASON_STARTS = 3
+
+
+def game_key(g: PastGame) -> tuple:
+    """One played game, for counting it once when it arrives from both teams' schedules. The score is part of the key so the two
+    games of a doubleheader stay two games.  # ponytail: a doubleheader with two identical scores still merges; needs a game id on PastGame"""
+    return (str(g.when)[:10], g.home, g.away, g.home_score, g.away_score)
+
+
 def _era(logs: Sequence[StarterLog]) -> Optional[float]:
     ip = sum(l.innings for l in logs)
     return (9.0 * sum(l.earned_runs for l in logs) / ip) if ip > 0 else None
@@ -180,8 +189,11 @@ def pitcher_vs_opponent(
 ) -> PitcherReport:
     allg = sorted(logs, key=lambda l: _dt(l.when))
     vs = [l for l in allg if l.opponent == opponent]
-    last5 = allg[-5:]
-    era_season = _era(allg)
+    # form is this season's: last year's starts are another arm, and fewer than MIN_SEASON_STARTS starts are not a form
+    cur = [l for l in allg if season_start is None or _dt(l.when) >= _dt(season_start)]
+    cur = cur if len(cur) >= MIN_SEASON_STARTS else []
+    last5 = cur[-5:]
+    era_season = _era(cur)
     era_l5 = _era(last5)
     ip5 = sum(l.innings for l in last5)
     whip5 = ((sum(l.walks + l.hits for l in last5)) / ip5) if ip5 else None
@@ -192,6 +204,8 @@ def pitcher_vs_opponent(
     tw = [l for l in allg if l.team_won is not None]
     twp = (sum(1 for l in tw if l.team_won) / len(tw)) if tw else None
     notes: List[str] = []
+    if not cur:
+        notes.append(f"Fewer than {MIN_SEASON_STARTS} starts this season: no current form is stated, and last season's is not used in its place.")
     if vs:
         dates = [l.when for l in vs]
         w = decay.weights_for(dates, asof, half_life_days, season_start, season_penalty)

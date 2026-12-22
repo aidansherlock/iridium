@@ -17,7 +17,7 @@ from datetime import date, datetime, timedelta
 from typing import Any, Dict, List, Optional, Tuple
 
 from ..models import Event, parse_iso
-from ..stats.matchup import PastGame, StarterLog
+from ..stats.matchup import MIN_SEASON_STARTS, PastGame, StarterLog
 from ..stats.profile import PlayerGame, PlayerInfo, TeamProfile
 from ..stats.trends import Observation
 from . import names as nm
@@ -65,8 +65,9 @@ class MLBStatsAPI:
         m = nm.match(name, self.teams().keys(), self.store, "mlb")
         return int(self.teams()[m]["id"]) if m else None
 
-    def probables(self, on: date) -> Dict[int, Dict[str, Any]]:
-        """team_id -> {'pitcher_id', 'pitcher_name', 'game_pk', 'home'}"""
+    def probables(self, on: date, near: Optional[datetime] = None) -> Dict[int, Dict[str, Any]]:
+        """team_id -> {'pitcher_id', 'pitcher_name', 'game_pk', 'home'}. On a doubleheader day the game kept is the one that starts
+        nearest `near` (the game being priced); without it, the day's first."""
         data = self.http.get_json(f"{BASE}/schedule", {"sportId": 1, "date": on.isoformat(), "hydrate": "probablePitcher,team"}, cache_key=f"mlb:probables:{on}", max_age=1800)
         out: Dict[int, Dict[str, Any]] = {}
         for d in data.get("dates", []):
@@ -75,8 +76,15 @@ class MLBStatsAPI:
                     t = g.get("teams", {}).get(side, {})
                     tid = t.get("team", {}).get("id")
                     pp = t.get("probablePitcher") or {}
-                    if tid:
-                        out[int(tid)] = {"pitcher_id": pp.get("id"), "pitcher_name": pp.get("fullName"), "game_pk": g.get("gamePk"), "home": side == "home"}
+                    if not tid:
+                        continue
+                    try:
+                        start = parse_iso(g["gameDate"])
+                    except (KeyError, ValueError, TypeError):
+                        start = None
+                    prev = out.get(int(tid))
+                    if prev is None or (near is not None and start is not None and (prev["start"] is None or abs(start - near) < abs(prev["start"] - near))):
+                        out[int(tid)] = {"pitcher_id": pp.get("id"), "pitcher_name": pp.get("fullName"), "game_pk": g.get("gamePk"), "home": side == "home", "start": start}
         return out
 
     def pitcher_gamelog(self, pid: int, season: int) -> List[Dict[str, Any]]:
@@ -115,7 +123,7 @@ class MLBStatsAPI:
         game_day = event.commence.date()
         season = game_day.year
         try:
-            probs = self.probables(game_day)
+            probs = self.probables(game_day, event.commence)
         except Exception as e:
             log.warning("MLB probables failed: %s", e)
             probs = {}
@@ -222,6 +230,8 @@ class MLBStatsAPI:
                 st = sp.get("stat", {})
                 if not (_f(st.get("gamesStarted"), 0) or 0):
                     continue
+                if any(_f(st.get(k)) is None for k in ("inningsPitched", "earnedRuns", "strikeOuts", "baseOnBalls", "hits")):
+                    continue                                 # a line the feed left out is unknown, not a clean outing: the start is skipped
                 try:
                     when = parse_iso(sp["date"]).date() if "T" in sp["date"] else date.fromisoformat(sp["date"])
                 except (KeyError, ValueError):
@@ -306,7 +316,7 @@ class MLBStatsAPI:
     def _starter_stats(self, prof: TeamProfile) -> None:
         cur = [l for l in prof.starter_logs if l.when >= prof.season_start]
         ip = sum(l.innings for l in cur)
-        if ip <= 0:
+        if ip <= 0 or len(cur) < MIN_SEASON_STARTS:          # one or two starts are not a season line for the model
             return
         er = sum(l.earned_runs for l in cur)
         k, bb, h = sum(l.strikeouts for l in cur), sum(l.walks for l in cur), sum(l.hits for l in cur)

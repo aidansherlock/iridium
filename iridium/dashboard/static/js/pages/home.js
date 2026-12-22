@@ -16,8 +16,9 @@ const initials = name => { const w = String(name || "").trim().split(/\s+/).filt
 
 export async function loadHome() {
   H.loading = true; H.error = null;
-  try { H.data = await latest("home", () => api(`/api/home?environment=${encodeURIComponent(S.status?.environment || "")}`)); H.data._scanKey = S.status?.scan_id ?? null; }
-  catch (e) { if (!isStale(e)) H.error = e.message; }
+  const url = `/api/home?environment=${encodeURIComponent(S.status?.environment || "")}`;
+  try { H.data = await latest("home", () => api(url)); H.data._scanKey = S.status?.scan_id ?? null; H.data._url = url; }
+  catch (e) { if (!isStale(e)) { H.error = e.message; if (H.data?._url !== url) H.data = null; } }
   H.loading = false;
 }
 
@@ -57,7 +58,7 @@ function strip(d) {
   const cards = [
     `<div class="hcard"><div class="hbig"><div><div class="v ${nUse ? "pos" : ""}">${S.board ? nUse : "–"}</div><div class="l">${isDemo() ? "Research only" : "Eligible now"}</div></div></div><div class="grow hcopy">${S.board ? firstCopy : "No scan yet."}</div><a class="btn ${nUse ? "" : "ghost "}pill sm" href="${firstBtn[0]}">${firstBtn[1]}</a></div>`,
     `<div class="hcard"><div class="hbig"><div><div class="v ${ms.profit > 0 ? "pos" : (ms.profit < 0 ? "neg" : "")}">${money(ms.profit || 0, 0)}</div><div class="l">P&amp;L This month · Journal</div></div></div><div class="grow hcopy">${ms.settled ? `ROI ${ms.roi != null ? signed(ms.roi) : "Unavailable"} · ${ms.wins}-${ms.losses}${ms.pushes ? "-" + ms.pushes : ""} · ${ms.pending || 0} pending` : `${ms.pending || 0} pending · Nothing settled yet`}</div><a class="btn ghost pill sm" href="${hrefTo("journal")}">Journal</a></div>`,
-    `<div class="hcard"><div class="hbig"><div><div class="v">${money(pf.open ?? a.exposure ?? 0)}</div><div class="l">Actual exposure</div></div></div><div class="grow hcopy">${pf.open_positions ?? a.pending ?? 0} pending bet${(pf.open_positions ?? a.pending) === 1 ? "" : "s"}${pf.scopes?.paper?.n ? ` · Paper ${money(pf.scopes.paper.total)} Kept apart` : ""} · <span class="${pf.remaining != null && pf.remaining <= 0 ? "warn" : ""}">${money(pf.remaining ?? 0)} of ${money(pf.caps?.total ?? 0)} Risk left</span></div><a class="btn ghost pill sm" href="${hrefTo("performance", [], {scope: "portfolio"})}">Exposure</a></div>`,
+    `<div class="hcard"><div class="hbig"><div><div class="v">${pf.exposure_unknown && pf.open == null ? "Unknown" : money(pf.open ?? a.exposure ?? 0)}</div><div class="l">Actual exposure</div></div></div><div class="grow hcopy">${pf.exposure_unknown && pf.open_positions == null ? "Open bets could not be read" : `${pf.open_positions ?? a.pending ?? 0} pending bet${(pf.open_positions ?? a.pending) === 1 ? "" : "s"}`}${pf.scopes?.paper?.n ? ` · Paper ${money(pf.scopes.paper.total)} Kept apart` : ""} · <span class="${pf.remaining != null && pf.remaining <= 0 ? "warn" : ""}">${pf.exposure_unknown ? "Unknown" : money(pf.remaining ?? 0)} of ${money(pf.caps?.total ?? 0)} Risk left</span></div><a class="btn ghost pill sm" href="${hrefTo("performance", [], {scope: "portfolio"})}">Exposure</a></div>`,
     `<div class="hcard"><div class="hbig"><div><div class="v"><span class="dot ${dataCls}"></span>${S.status?.last_scan ? esc(ageText(age)) : "–"}</div><div class="l">${degraded() ? "Refresh failed" : (S.status?.last_scan ? "Since last scan" : "No scan yet")}</div></div></div><div class="grow hcopy">${S.status?.last_scan ? `${esc(stamp(S.status.last_scan))}${S.scanErrors?.length ? ` · ${S.scanErrors.length} warning${S.scanErrors.length === 1 ? "" : "s"}` : ""}` : "Scan to load today's games."}</div><button class="btn ${dataCls === "good" ? "ghost " : ""}pill sm" ${act("scan.run")}>Scan now</button></div>`,
   ];
   return `<div class="hstrip" data-strip><div class="htrack" tabindex="0" aria-label="Your desk cards, scroll sideways">${cards.join("")}</div><div class="hdots" aria-hidden="true">${cards.map((_, i) => `<i class="${i === H.slide ? "on" : ""}"></i>`).join("")}</div></div>`;

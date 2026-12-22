@@ -2,11 +2,11 @@
 // Log a bet: one validated dialog used by Opportunities, Markets, Research (props) and Journal.
 // Odds are required (no invented price); props record player, stat, side and the exact line.
 // ============================================================================
-import {S, SPORTS, SPORT_NAMES, esc, act, amer, bookName, unitSize, modal, closeDialogs, closeBtn, post, idemKey, announce, toast, on, evOf, sigOf, api, emit, money, stateOf, ELIG_LABEL} from "./core.js";
+import {localDay, S, SPORTS, SPORT_NAMES, esc, act, amer, bookName, unitSize, modal, closeDialogs, closeBtn, post, idemKey, announce, toast, on, evOf, sigOf, api, emit, money, stateOf, ELIG_LABEL} from "./core.js";
 import {slot, each} from "./slots.js";
 
 export function openLogForm(pre = {}) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDay(new Date());
   const u = unitSize();
   const games = (S.events || []).map(e => `<option value="${esc(e.event.id)}" ${e.event.id === pre.event_id ? "selected" : ""}>${esc(SPORT_NAMES[e.event.sport])} · ${esc(e.event.away)} @ ${esc(e.event.home)}</option>`).join("");
   const isProp = pre.market === "prop";

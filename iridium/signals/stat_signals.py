@@ -137,13 +137,15 @@ def evaluate_trends(spec: SportSpec, event: Event, home: TeamProfile, away: Team
 def evaluate_matchups(spec: SportSpec, event: Event, home: TeamProfile, away: TeamProfile, now: datetime) -> Tuple[List[Signal], Dict[str, Any]]:
     out: List[Signal] = []
     info: Dict[str, Any] = {}
-    games = list({(str(g.when)[:10], g.home, g.away): g for g in home.games + away.games}.values())   # same game from both schedules counts once
+    games = list({mu.game_key(g): g for g in home.games + away.games}.values())   # same game from both schedules counts once
     h2h = mu.head_to_head(home.team, away.team, games, home.asof, spec.half_life_days, home.season_start, spec.season_penalty)
     info["h2h"] = {"summary": h2h.summary(), "n": h2h.n, "effective_n": h2h.effective_n, "freshness": h2h.freshness, "label": h2h.freshness_label,
                    "win_pct_raw": h2h.win_pct_raw, "win_pct_decayed": h2h.win_pct_decayed, "usable": h2h.usable, "games": h2h.games, "notes": h2h.notes}
-    if h2h.usable and h2h.win_pct_decayed is not None and abs(h2h.win_pct_decayed - 0.5) >= 0.12:
-        side = home.team if h2h.win_pct_decayed > 0.5 else away.team
-        wp = h2h.win_pct_decayed if side == home.team else 1 - h2h.win_pct_decayed
+    # each side's OWN share of the games played: a draw is a game neither won, so the away share is not "1 - home share"
+    theirs = mu.head_to_head(away.team, home.team, games, home.asof, spec.half_life_days, home.season_start, spec.season_penalty).win_pct_decayed
+    shares = [(t, w) for t, w in ((home.team, h2h.win_pct_decayed), (away.team, theirs)) if w is not None and w - 0.5 >= 0.12]
+    if h2h.usable and shares:
+        side, wp = shares[0]
         score = min(70.0, 40 + (wp - 0.5) * 100) * (0.6 + 0.4 * h2h.freshness)
         steps = [f"Head-to-head (decay-weighted, this season counts most): {side} has won {100*wp:.0f}% of {h2h.n} games, effective sample {h2h.effective_n:.1f}, {h2h.freshness_label}.",
                  "Old games were down-weighted; this is a modest signal at best and never enough on its own. L5, L10 and L20 overlap, so agreement between them is not independent evidence."]

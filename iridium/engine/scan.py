@@ -129,6 +129,7 @@ def apply_user_settings(settings: Settings, store: Store) -> Settings:
     try:
         u = Journal(store).settings()
     except Exception:
+        s.settings_unread = True      # type: ignore[attr-defined]  # the user's bankroll, books and limits are unknown: portfolio.allocate sizes nothing
         return s
     if u.get("setup_done"):
         try:
@@ -222,7 +223,8 @@ def analyse_event(event: Event, history: List[Snapshot], profiles, settings: Set
     signals += PinnacleSignalEngine(spec, rel, settings.devig_method).evaluate(history, now)
     signals += market_signals.evaluate(spec, latest, settings.devig_method, now, settings)
     home_prof, away_prof = profiles
-    fair = {m: {side: ov.fair for side, ov in mv.outcomes.items() if ov.fair is not None} for m, mv in views.items()}
+    # Pinnacle's fair only: a model edge and a ledger row's "Pinnacle fair when fired" are never formed against a fallback reference
+    fair = {m: {side: ov.fair for side, ov in mv.outcomes.items() if ov.fair is not None and ov.fair_source == "pinnacle"} for m, mv in views.items()}
     lines: Dict[str, Optional[float]] = {"spread_home": None, "total_line": None}
     if "spreads" in views and event.home in views["spreads"].outcomes:
         lines["spread_home"] = views["spreads"].outcomes[event.home].point
@@ -482,6 +484,9 @@ def run_scan(settings: Settings, store: Store, sport_keys: Optional[List[str]] =
             sh["status"] = "no_events"
         for ev in events:
             try:
+                if ev.commence <= now:                             # in play: live book prices beside a pregame reference are not one market
+                    sh["started"] = int(sh.get("started", 0)) + 1   # nothing is captured, logged or decided for it
+                    continue
                 ev.environment = environment
                 snap = provider.capture(ev)
                 if snap is None:

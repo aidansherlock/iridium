@@ -24,11 +24,12 @@ from typing import Any, Dict, List, Optional
 from ..config import Settings
 from ..core import ev as ev_mod
 from ..core import kelly
-from ..markets import PREDICTION_MARKETS, book_class, book_name
+from ..markets import EXCHANGES, PREDICTION_MARKETS, US_BOOKS, US_MARKETS, book_class, book_name, venue_group
 from ..markets.contracts import TIE_PAYOUT, fill_cost, push_probability, tie_probability
 from ..markets.contracts import settlement_divergence_warnings
 from ..markets.consensus import devigged_consensus_reference
 from ..markets.fees import polymarket_us_fee
+from . import settlement
 from ..markets.view import OutcomeView, age_status, freshness, freshness_limits
 from ..models import VenuePrice, utcnow
 
@@ -82,8 +83,9 @@ def venue_prices(ov: OutcomeView, settings: Settings, now: Optional[datetime] = 
             vp = VenuePrice(q.book, eff, avg, fee or 0.0, q.contract_id, None, q.source_ts, q.captured_ts, q.point, f["status"], q.verification,
                             q.size, fill_qty, partial, q.tie_rule, fee_known, f["price_age_min"], f["verified_age_min"], "", q.depth, q.fee_rate)
         else:
+            # an exchange takes a commission the feed does not carry and whose schedule has not been read: unknown, never "no fee"
             vp = VenuePrice(q.book, q.decimal, None, 0.0, None, None, q.source_ts, q.captured_ts, q.point, f["status"], q.verification,
-                            None, None, False, None, True, f["price_age_min"], f["verified_age_min"])
+                            None, None, False, None, q.book not in EXCHANGES, f["price_age_min"], f["verified_age_min"])
         vp.clock_error = str(f.get("clock_error") or "")
         vp.status_reason = _status_reason(vp, f)
         out.append(vp)
@@ -123,12 +125,32 @@ def allowed(venues: List[VenuePrice], settings: Settings) -> List[VenuePrice]:
     mine = set(my_books(settings))
     if mine:
         return [v for v in venues if v.venue.lower() in mine]
+    # no list of your own: a stake (and so a sealed paper order) needs a venue a reader in the United States can use, the
+    # same set the board reads with by default (engine.board.resolve_scope). The best price anywhere is still recorded.
+    if not getattr(settings, "all_venues", False):       # set only by the board's read-time "All Global" scope: a view, never sealed
+        venues = [v for v in venues if v.venue.lower() in US_MARKETS | US_BOOKS]
     allow = set(settings.venues)
     if "all" in allow or not allow:
         return venues
     if "sportsbooks" in allow:
         return [v for v in venues if book_class(v.venue) != "prediction" or v.venue in allow]
     return [v for v in venues if v.venue in allow]
+
+
+# The tripwire, for a rule nobody has read yet: when this many books of ONE venue group each price the same side of the same
+# line more than this far above the reference's no-vig price, the group is probably pricing a different bet. Aidan chose the
+# gap on 19 December 2026 from docs/audit/SETTLEMENT-BASIS-2026-12.md (it is a frozen rule: ask before changing it).
+TRIPWIRE_GAP, TRIPWIRE_BOOKS = 0.03, 3
+GROUP_LABELS = {"us_markets": "US market", "us_books": "US sportsbook", "offshore": "offshore", "international": "international"}
+
+
+def suspect_groups(ov: OutcomeView) -> set:
+    """Venue groups whose books sit together, far above a Pinnacle reference, on this side of this line."""
+    if ov.fair is None or ov.fair_source != "pinnacle":
+        return set()
+    far = {q.book for q in ov.quotes if q.status == "open" and q.decimal * float(ov.fair) - 1.0 > TRIPWIRE_GAP}
+    groups = [venue_group(b) for b in far]
+    return {g for g in set(groups) if groups.count(g) >= TRIPWIRE_BOOKS}
 
 
 def usable(v: VenuePrice) -> bool:
@@ -195,14 +217,35 @@ def best_for(ov: OutcomeView, settings: Settings, now: Optional[datetime] = None
     result["settlement_warnings"] = settlement_divergence_warnings(sport, ov_market(ov), result["maker_plan"]["tie_rule"], three_way) if sport else []
     all_v = venue_prices(ov, settings, now, commence)
     result["all"], result["best_anywhere"] = all_v, (all_v[0] if all_v else None)
-    mine = allowed(all_v, settings)
+    market = ov_market(ov)
+    # a venue that settles on another period of play than the reference prices a different bet: shown, never sized. The verdict
+    # is written on the price itself (not_sized), so the allocator's re-quote, the ticket and the Lens all read this one answer.
+    suspect = suspect_groups(ov)
+    for v in all_v:
+        v.settlement_basis = settlement.basis(v.venue, sport, market) if sport else ""
+        v.not_sized = ("settlement_basis" if sport and not settlement.comparable(v.venue, sport, market) else
+                       "settlement_suspect" if venue_group(v.venue) in suspect else "")
+    in_scope = allowed(all_v, settings)
+    mine = [v for v in in_scope if not v.not_sized]
+    other_rule = [v for v in in_scope if v not in mine]
     result["allowed"] = mine
-    if result["best_anywhere"] is not None and ov.fair is not None and result["best_anywhere"].decimal > 1.0:
+    if result["best_anywhere"] is not None and ov.fair is not None and ov.fair_source == "pinnacle" and result["best_anywhere"].decimal > 1.0 and not result["best_anywhere"].not_sized:
         result["ev_anywhere"] = _ev_and_plan(ov, result["best_anywhere"], settings, p_tie, three_way, p_push)["ev"]
     good = [v for v in mine if usable(v)]
+    if other_rule and other_rule[0].decimal > (good[0].decimal if good else 0.0):
+        top = other_rule[0]
+        read_rule = top.not_sized != "settlement_basis"
+        what = {settlement.REGULATION: "settles on regulation time only", settlement.INCL_OT: "counts overtime"}.get(top.settlement_basis, "has not had its settlement rule read")
+        result["price_note"] = (f"{TRIPWIRE_BOOKS} or more {GROUP_LABELS[venue_group(top.venue)]} venues all price this side more than {100 * TRIPWIRE_GAP:.0f}% above the reference: "
+                                f"possibly a different settlement rule, so {book_name(top.venue)} is not compared." if read_rule else
+                                f"{book_name(top.venue)} shows a higher price, but it {what} and the reference price does not: a different bet, so it is not compared.")
     if not good:
         best_any = result["best_anywhere"]
-        if mine:
+        if other_rule and not mine:
+            reasons.append(other_rule[0].not_sized)
+            result["best"] = other_rule[0]
+            result["stake_note"] = result["price_note"]
+        elif mine:
             top = mine[0]
             code = {"stale": "quote_stale", "expired": "quote_expired", "unknown": "quote_clock_unknown", "unverified": "quote_unverified", "suspended": "market_suspended"}.get(top.quote_status, "quote_stale")
             if top.clock_error:
@@ -221,6 +264,9 @@ def best_for(ov: OutcomeView, settings: Settings, now: Optional[datetime] = None
         elif best_any is not None and (my_books(settings) or limited_books(settings)):
             reasons.append("no_price_at_my_books")
             result["stake_note"] = f"None of your sportsbooks price this side right now. Best price anywhere is {book_name(best_any.venue)}" + (", which you marked as limited." if best_any.venue.lower() in limited_books(settings) else ".")
+        elif best_any is not None:
+            reasons.append("no_price_at_my_books")
+            result["stake_note"] = f"No US venue prices this side right now. Best price anywhere is {book_name(best_any.venue)}; add it under My Venues to have it sized."
         else:
             reasons.append("no_price")
             result["stake_note"] = "No price on this side right now."
@@ -230,6 +276,12 @@ def best_for(ov: OutcomeView, settings: Settings, now: Optional[datetime] = None
         return result
     ref = result["freshness"]["reference"]
     best = good[0]
+    # ---- a fallback reference (other sharp books, or the average) is context, never a basis for a stake ----
+    if ov.fair_source != "pinnacle":
+        reasons.append("no_pinnacle_reference")
+        result["best"] = best
+        result["stake_note"] = "Pinnacle has no price on this line, so the reference shown is a fallback and no stake is sized against it."
+        return result
     # ---- a venue contract is comparable only when its tie / push settlement is declared for this line ----
     if best.raw_price is not None and (p_tie > 0 or p_push > 0) and not best.tie_rule:
         reasons.append("settlement_unknown")
@@ -261,7 +313,7 @@ def best_for(ov: OutcomeView, settings: Settings, now: Optional[datetime] = None
     plan = ep["plan"]
     result["freshness"]["offer"] = {"status": best.quote_status, "price_age_min": best.price_age_min, "verified_age_min": best.verified_age_min, "verification": best.verification, "clock_error": best.clock_error or None}
     best_any = result["best_anywhere"]
-    if best_any is not None and best_any.venue != best.venue and best_any.decimal > best.decimal + 1e-9 and usable(best_any):
+    if best_any is not None and best_any.venue != best.venue and best_any.decimal > best.decimal + 1e-9 and usable(best_any) and not result["price_note"]:
         gap = (best_any.decimal - best.decimal) / best.decimal
         result["price_note"] = f"{book_name(best_any.venue)} has a better price ({gap*100:.1f}% more payout); it is not one of your books."
     result["settlement"] = {"tie_probability": p_tie, "push_probability": p_push, "venue_tie_rule": best.tie_rule if best.raw_price is not None else "push",
@@ -391,7 +443,7 @@ def quote_at_size(v: VenuePrice, budget: float, settings: Settings, fair: float,
     p_void = min(1.0, p_tie + p_push)
     # the largest whole quantity whose all-in debit fits: walk down from the depth-limited upper bound
     upper = min(available, budget / max(1e-9, asks[0][0]))
-    qty = float(int(upper))
+    qty = float(int(upper + 1e-9))                       # 1.2 / 0.2 is 5.999... in floating point: that is 6 contracts, and the debit check below still holds
     fee = None
     while qty >= 1.0:
         fl = fill_cost(asks, qty)

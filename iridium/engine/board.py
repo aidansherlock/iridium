@@ -39,10 +39,10 @@ from ..signals.scoring import Confluence
 from ..sports.base import ModelOutput, SportSpec
 from . import explain as explain_mod
 
-POLICY_VERSION = "decision-policy/3"
+POLICY_VERSION = "decision-policy/6"     # /6 (22 December 2026): no stake against a fallback reference or an exchange with an unread fee, a venue tie graded by the contract's rule. /5 (21 December 2026): the settlement verdict holds through the re-quote, unread exposure sizes nothing, a stake fits its final venue. /4 (19 December 2026): settlement basis, US venue scope, group tripwire
 EXPIRE_CODES = {"quote_expired", "reference_expired", "event_started"}
 STALE_CODES = {"quote_stale", "reference_stale", "source_failed"}
-UNVERIFIED_CODES = {"quote_clock_unknown", "quote_clock_error","quote_unverified", "reference_clock_unknown", "fee_unknown", "contract_mismatch", "settlement_unknown"}
+UNVERIFIED_CODES = {"quote_clock_unknown", "quote_clock_error","quote_unverified", "reference_clock_unknown", "fee_unknown", "contract_mismatch", "settlement_unknown", "settlement_basis", "settlement_suspect", "exposure_unknown", "no_pinnacle_reference"}
 PRICE_CODES = {"nonpositive_net_ev", "no_price", "no_price_at_my_books", "insufficient_depth", "below_minimum", "exposure_limit"}
 
 
@@ -360,7 +360,7 @@ def project_status(d: Dict[str, Any], settings: Settings, now: Optional[datetime
             reasons.append("reference_clock_unknown")
         out["reference"] = {"status": rst, "age_min": (round(age, 1) if age is not None else None), "stale_after_min": round(stale, 1), "expire_after_min": round(expire, 1)}
     for code in d.get("reason_codes") or []:
-        if code in PRICE_CODES or code in ("missing_inputs", "market_suspended", "settlement_unknown", "contract_mismatch"):
+        if code in PRICE_CODES or code in ("missing_inputs", "market_suspended", "settlement_unknown", "contract_mismatch", "settlement_basis", "settlement_suspect", "exposure_unknown", "no_pinnacle_reference"):
             reasons.append(code)                          # the last two are facts about the contract: time does not settle them
     elig = eligibility_from(reasons, started, bool(v), float(d.get("stake") or 0), float(d.get("ev") or 0))
     if elig == "eligible" and d.get("eligibility") == "research_only":
@@ -372,7 +372,7 @@ def project_status(d: Dict[str, Any], settings: Settings, now: Optional[datetime
 
 
 # ---------------------------------------------------------------- read-time venue scope
-# The scan stores each contract with every venue's price. Which venues count toward the plan is the reader's choice and can
+# The scan stores each contract with every venue's price and seals a stake only in the reader's own scope. Which venues count toward the plan is the reader's choice and can
 # change after the scan, so the board is re-read for that choice from the stored prices: the best venue in scope, the stake
 # at that price, the plan under the caps. Nothing is fetched and nothing stored is changed: the sealed decision is the scan's.
 PROJECTED = ("best_venue", "ev", "edge", "kelly_pct", "stake", "tier", "eligibility", "reason_codes", "reasons", "price_note", "portfolio", "contract", "explanation")
@@ -438,7 +438,8 @@ def _stored_pick(d: Dict[str, Any], settings: Settings, now: datetime) -> Pick:
 def project_board_scope(board_dict: Dict[str, Any], settings_now: Settings, store: Any, now: datetime, scope: Optional[str] = "auto") -> Dict[str, Any]:
     """The stored board as it reads for one venue scope: each contract's best venue among the venues in scope, its stake at
     that price, and the plan those stakes make under the risk caps. A new dict; `board_dict` and the database are not
-    touched and no request is made. "all" is the board as the scan left it."""
+    touched and no request is made. The scan itself seals a stake only at a venue in the reader's list, or with no list at a
+    US venue; "all" re-reads the same stored prices with every venue in play.""" 
     import copy
     from ..markets import SCOPE_LABELS, SCOPES, books_for_scope
     from . import portfolio as portfolio_mod
@@ -448,10 +449,9 @@ def project_board_scope(board_dict: Dict[str, Any], settings_now: Settings, stor
     out["scope"] = eff
     out["available_scopes"] = [{"key": k, "label": SCOPE_LABELS[k]} for k in SCOPES]
     allowed = books_for_scope(eff, mine)
-    if allowed is None:
-        return out
     scoped = copy.copy(settings_now)
-    scoped.my_books = sorted(allowed)                    # type: ignore[attr-defined]
+    scoped.my_books = sorted(allowed) if allowed is not None else []     # type: ignore[attr-defined]
+    scoped.all_venues = allowed is None                  # type: ignore[attr-defined]  "All Global": every venue, as a view of the stored prices
     stored = list(board_dict.get("picks") or [])
     picks = [_stored_pick(d, scoped, now) for d in stored]
     order = {"A": 0, "B": 1, "C": 2}

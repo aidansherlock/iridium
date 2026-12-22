@@ -25,6 +25,7 @@ from .. import sports
 from ..core.clv import CLVRecord
 from ..core.devig import power
 from ..core.ev import kalshi_fee, polymarket_fee
+from ..markets import settlement
 from ..models import parse_iso
 from ..signals.ledger import point_value
 from .ledger_export import SCHEMA
@@ -40,6 +41,9 @@ COLUMNS = (
     "close_fetch_ts", "close_point", "q_close", "line_adj", "clv_points", "beat_close", "clv_points_180",
     "fair_prob_at_open", "model_prob", "result", "policy_version", "app_version", "build",
 )
+# Added by `merge(both_rules=True)`: the result under the original rule AND under the corrected one of addendum 2 (an order at
+# a venue whose settlement basis differs from the close's, or was not read, is not comparable). Neither replaces the other.
+CORRECTED_COLUMNS = ("settlement_basis", "status_corrected", "reason_corrected")
 
 
 def _t(s: Optional[str]) -> Optional[datetime]:
@@ -164,7 +168,26 @@ def _clv(rep: Dict[str, Any], close: Dict[str, Dict[str, Any]], needed: List[str
 
 
 # ------------------------------------------------------------------ merge
-def merge(rows: Sequence[Dict[str, Any]], since: Optional[datetime] = None, exclude_installs: Sequence[str] = ()) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
+def _both_rules(out: List[Dict[str, Any]]) -> Dict[str, Any]:
+    def block(key: str) -> Dict[str, Any]:
+        graded = [s["clv_points"] for s in out if s[key] == "graded"]
+        in_scope = [s for s in out if s[key] != "excluded"]
+        return {"graded": len(graded), "close_coverage": (len(graded) / len(in_scope)) if in_scope else None,
+                "mean_clv_points": (sum(graded) / len(graded)) if graded else None}
+    moved = 0
+    for s in out:
+        s["settlement_basis"] = settlement.basis(s["venue"] or "", s["sport"], s["market"])
+        s["status_corrected"], s["reason_corrected"] = s["status"], s["reason"]
+        if s["status"] != "excluded" and not settlement.comparable(s["venue"] or "", s["sport"], s["market"]):
+            s["status_corrected"] = "excluded"
+            s["reason_corrected"] = "settlement rule not read" if s["settlement_basis"] == settlement.UNKNOWN else "settles on another rule than the close"
+            moved += 1
+    return {"original": block("status"), "corrected": block("status_corrected"), "not_comparable": moved,
+            "note": "original = the pre-registration as published; corrected = addendum 2. Both are reported; neither replaces the other."}
+
+
+def merge(rows: Sequence[Dict[str, Any]], since: Optional[datetime] = None, exclude_installs: Sequence[str] = (),
+          both_rules: bool = False) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
     rows = _latest_copies(rows)
     groups: Dict[str, List[Dict[str, Any]]] = {}
     by_market: Dict[Tuple[str, str], List[Dict[str, Any]]] = {}
@@ -239,6 +262,8 @@ def merge(rows: Sequence[Dict[str, Any]], since: Optional[datetime] = None, excl
                "close_coverage": (by_status.get("graded", 0) / len(in_scope)) if in_scope else None,
                "last_export": dict(sorted(last_export.items())),
                "note": "Per-selection numbers only. The mean, the game-cluster bootstrap and the pass label come from the analysis script."}
+    if both_rules:
+        summary["both_rules"] = _both_rules(out)
     return out, summary
 
 
@@ -246,11 +271,12 @@ def write(selections: List[Dict[str, Any]], summary: Dict[str, Any], out_dir: st
     d = Path(out_dir)
     d.mkdir(parents=True, exist_ok=True)
     paths = {"csv": d / "ledger_selections.csv", "json": d / "ledger_selections.json", "summary": d / "ledger_merge_summary.json"}
+    cols = list(COLUMNS) + (list(CORRECTED_COLUMNS) if selections and "status_corrected" in selections[0] else [])
     with open(paths["csv"], "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=list(COLUMNS))
+        w = csv.DictWriter(f, fieldnames=cols)
         w.writeheader()
         for s in selections:
-            w.writerow({k: s.get(k) for k in COLUMNS})
-    paths["json"].write_text(json.dumps([{k: s.get(k) for k in COLUMNS} for s in selections], indent=1), encoding="utf-8")
+            w.writerow({k: s.get(k) for k in cols})
+    paths["json"].write_text(json.dumps([{k: s.get(k) for k in cols} for s in selections], indent=1), encoding="utf-8")
     paths["summary"].write_text(json.dumps(summary, indent=1), encoding="utf-8")
     return {k: str(v) for k, v in paths.items()}

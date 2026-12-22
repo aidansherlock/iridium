@@ -244,7 +244,8 @@ def _names(store: Store, event_id: str) -> Dict[str, str]:
 
 def quote_dict(r: Dict[str, Any]) -> Dict[str, Any]:
     return {"book": r["book"], "name": book_name(r["book"]), "decimal": r["decimal"], "american": decimal_to_american(r["decimal"]), "line": r["point"],
-            "source_ts": r["source_ts"], "captured_ts": r["captured_ts"], "quote_id": f"pq{r['id']}", "verification": r["verification"], "status": r["status"], "market_key": r["market_key"]}
+            "source_ts": r["source_ts"], "captured_ts": r["captured_ts"], "quote_id": f"pq{r['id']}", "verification": r["verification"], "status": r["status"], "market_key": r["market_key"],
+            "contract_id": dict(r).get("contract_id"), "protected": "protected" in (dict(r).get("flags") or "")}      # kept with a bet logged from this quote, so it is graded as the contract it bought
 
 
 def research_markets(store: Store, event_id: str, as_of: Optional[datetime] = None) -> Dict[str, List[Dict[str, Any]]]:
@@ -574,6 +575,11 @@ def prop_bet_clv(store: Store, row: Dict[str, Any], close_window_min: float = 18
     final = [r for r in final if r["ts"] >= cutoff]
     if not final:
         return fail("outside_close_window")
+    from .research import close_after_bet
+    when = [close_after_bet(row, parse_iso(r["ts"])) for r in final]
+    final = [r for r, ok in zip(final, when) if ok]                               # a quote from before the bet is what the bet was made into
+    if not final:
+        return fail("bet_time_unknown" if None in when else "close_before_bet")
     point = float(row["point"])
     at_line = [r for r in final if r["point"] is not None and abs(float(r["point"]) - point) < 1e-9 and r["outcome"] in (side, OPPOSITE[side])]
     if not at_line:

@@ -37,7 +37,7 @@ PRIOR_N = 20.0            # pseudo-observations of a 50% beat-rate
 PRIOR_BEAT = 0.50
 MULT_LO, MULT_HI = 0.7, 1.3
 RULES_VERSION = "settlement/2"      # v2: 3-way draw = loss, 2-way tie = push, integer lines push
-SCORE_VERSION = "psr/2"
+SCORE_VERSION = "psr/3"             # v3 (22 December 2026): a movement score needs a Pinnacle price now; the value gap, head-to-head, form and arbitrage signals fire on the audit's corrected definitions
 CLOSE_WINDOW_MIN_DEFAULT = 180.0    # a pre-start reference older than this is not a qualified close
 
 

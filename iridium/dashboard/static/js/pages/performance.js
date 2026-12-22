@@ -11,8 +11,9 @@ export const P = {scope: "journal", env: null, sport: "", since: "", until: "", 
 export async function loadPerformance() {
   const env = P.env || S.status?.environment || "";
   P.loading = true; P.error = null;
-  try { P.data = await latest("perf", () => api(`/api/performance?environment=${env}${P.sport ? "&sport=" + P.sport : ""}${P.since ? "&since=" + P.since : ""}${P.until ? "&until=" + P.until : ""}`)); }
-  catch (e) { if (!isStale(e)) P.error = e.message; }
+  const url = `/api/performance?environment=${env}${P.sport ? "&sport=" + P.sport : ""}${P.since ? "&since=" + P.since : ""}${P.until ? "&until=" + P.until : ""}`;
+  try { P.data = await latest("perf", () => api(url)); P.data._url = url; }
+  catch (e) { if (!isStale(e)) { P.error = e.message; if (P.data?._url !== url) P.data = null; } }
   P.loading = false;
 }
 /** The page's own shape while its first read is on the way: cohort line, scope tabs, four tiles, two tables. */

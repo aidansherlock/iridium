@@ -247,3 +247,37 @@ def test_the_command_names_the_bad_row_and_writes_nothing(tmp_path, capsys):
     printed = capsys.readouterr().out
     assert "install-b" in printed and "order 7" in printed and "open_ts" in printed and "Traceback" not in printed
     assert not out.exists() or not list(out.iterdir())
+
+
+# ------------------------------------------------------------------ both rules (addendum 2, drafted 19 December 2026)
+def _nhl_over(install, order_id, venue, raw, event):
+    close = {"Over": (1.87, 6.5), "Under": (2.02, 6.5)}
+    return row(install, order_id, side="Over", market="totals", point=6.5, venue=venue, raw=raw, close=close, event=event, sport="nhl")
+
+
+def test_a_regulation_time_order_is_graded_under_the_original_rule_and_not_comparable_under_the_corrected_one(tmp_path):
+    rows = [_nhl_over("a", 1, "onexbet", 2.16, "g1"), _nhl_over("a", 2, "draftkings", 1.95, "g2"), _nhl_over("a", 3, "tipico_de", 2.10, "g3"),
+            row("a", 4, event="g4")]                                                    # an NFL moneyline: no rule difference is known there
+    sel, summary = lm.merge(rows, both_rules=True)
+    by = {s["venue"]: s for s in sel if s["sport"] == "nhl"}
+    # original rule: all three are graded against the Pinnacle close, and the regulation price reads as a large beat
+    assert {v: s["status"] for v, s in by.items()} == {"onexbet": "graded", "draftkings": "graded", "tipico_de": "graded"}
+    assert by["onexbet"]["clv_points"] == pytest.approx(power([1 / 1.87, 1 / 2.02])[0] - 1 / 2.16) and by["onexbet"]["clv_points"] > 0.05
+    # corrected rule: a venue that settles on another period than the close, or whose rule was not read, is not comparable
+    assert (by["onexbet"]["settlement_basis"], by["onexbet"]["status_corrected"], by["onexbet"]["reason_corrected"]) == ("regulation", "excluded", "settles on another rule than the close")
+    assert (by["tipico_de"]["settlement_basis"], by["tipico_de"]["status_corrected"], by["tipico_de"]["reason_corrected"]) == ("unknown", "excluded", "settlement rule not read")
+    assert (by["draftkings"]["settlement_basis"], by["draftkings"]["status_corrected"], by["draftkings"]["reason_corrected"]) == ("incl_ot", "graded", "")
+    nfl = next(s for s in sel if s["sport"] == "nfl")
+    assert nfl["status_corrected"] == nfl["status"] == "graded"
+    both = summary["both_rules"]
+    assert both["original"]["graded"] == 4 and both["corrected"]["graded"] == 2 and both["not_comparable"] == 2
+    assert both["original"]["mean_clv_points"] > both["corrected"]["mean_clv_points"]
+    assert both["corrected"]["close_coverage"] == 1.0                                   # not comparable rows leave the test; they are not misses
+    paths = lm.write(sel, summary, tmp_path)
+    with open(paths["csv"], newline="", encoding="utf-8") as f:
+        assert list(csv.DictReader(f).fieldnames) == list(lm.COLUMNS) + list(lm.CORRECTED_COLUMNS)
+
+
+def test_without_the_flag_the_merge_output_is_unchanged():
+    sel, summary = lm.merge([_nhl_over("a", 1, "onexbet", 2.16, "g1")])
+    assert "status_corrected" not in sel[0] and "both_rules" not in summary and set(sel[0]) == set(lm.COLUMNS)

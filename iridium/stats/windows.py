@@ -26,7 +26,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from ..core import decay
 from ..data import names as nm
-from .matchup import PastGame, StarterLog, head_to_head, pitcher_vs_opponent
+from .matchup import MIN_SEASON_STARTS, PastGame, StarterLog, game_key, head_to_head, pitcher_vs_opponent
 from .profile import PlayerGame, PlayerInfo, TeamProfile
 
 # ----------------------------------------------------------------------------- stat chips per sport / role
@@ -481,7 +481,7 @@ def _team_games(prof: TeamProfile) -> List[Dict[str, Any]]:
     rows = []
     seen = set()
     for g in sorted(prof.games, key=lambda x: _dt(x.when)):
-        key = (str(g.when)[:10], g.home, g.away)
+        key = game_key(g)
         if key in seen or prof.team not in (g.home, g.away):
             continue
         seen.add(key)
@@ -613,7 +613,7 @@ def pitcher_patterns(prof: TeamProfile, opponent: Optional[str], k_line: Optiona
         notes.append(vs.summary())
     return {
         "name": prof.starter, "starts": len(logs), "starts_this_season": len(cur), "last_start": last.isoformat(), "typical_rest_days": typical,
-        "next_expected": nxt.isoformat() if nxt else None, "rest_now": rest_now, "era_season": _era(cur) if cur else _era(logs), "era_l5": _era(logs[-5:]),
+        "next_expected": nxt.isoformat() if nxt else None, "rest_now": rest_now, "era_season": _era(cur) if len(cur) >= MIN_SEASON_STARTS else None, "era_l5": _era(cur[-5:]) if len(cur) >= MIN_SEASON_STARTS else None,      # this season's, or not stated
         "k_line": k_line, "k_windows": k_windows, "splits": splits, "vs_opponent": (vs.__dict__ if vs else None), "bars": bars, "notes": notes,
         "avg_pitches": _mean([l.pitches for l in logs[-10:] if l.pitches is not None]) or None,
     }
@@ -646,7 +646,7 @@ def team_report(prof: TeamProfile, opp: Optional[TeamProfile], window: str = "L2
     opp_name = opp.team if opp else None
     h2h = None
     if opp_name:
-        games = list({(str(g.when)[:10], g.home, g.away): g for g in prof.games + (opp.games if opp else [])}.values())
+        games = list({game_key(g): g for g in prof.games + (opp.games if opp else [])}.values())
         rep = head_to_head(prof.team, opp_name, games, prof.asof, 30.0, prof.season_start, 0.35)
         h2h = {"summary": rep.summary(), "n": rep.n, "effective_n": rep.effective_n, "freshness": rep.freshness_label, "win_pct_raw": rep.win_pct_raw,
                "win_pct_decayed": rep.win_pct_decayed, "avg_margin": rep.avg_margin_decayed, "usable": rep.usable, "games": rep.games, "notes": rep.notes}

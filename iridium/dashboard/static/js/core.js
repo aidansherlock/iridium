@@ -16,8 +16,12 @@ const MARKET_LABEL_SPORT = {mlb: {spreads: "Run line"}, nhl: {spreads: "Puck lin
 export const REASON_SHORT = {nonpositive_net_ev: "no value at this price", no_price_at_my_books: "not at your books", no_price: "no price", quote_expired: "price expired", quote_stale: "price stale",
   quote_clock_unknown: "no update time", quote_clock_error: "clock error", quote_unverified: "indicative price", reference_stale: "reference stale", reference_expired: "reference expired", reference_clock_unknown: "reference clock unknown",
   insufficient_depth: "too little depth", fee_unknown: "fee unknown", contract_mismatch: "contract differs", market_suspended: "suspended", below_minimum: "below minimum",
-  event_started: "game started", insufficient_history: "too little history", unvalidated_model: "model experimental", missing_inputs: "inputs missing", synthetic_data: "demo data", exposure_limit: "exposure limit", line_changed: "line changed", settlement_unknown: "settlement unknown", source_failed: "feed failed; retained", venue_minimum: "venue minimum"};
+  event_started: "game started", insufficient_history: "too little history", unvalidated_model: "model experimental", missing_inputs: "inputs missing", synthetic_data: "demo data", exposure_limit: "exposure limit", line_changed: "line changed", settlement_unknown: "settlement unknown", exposure_unknown: "exposure unknown", settlement_suspect: "possibly settles differently", settlement_basis: "settles differently", source_failed: "feed failed; retained", venue_minimum: "venue minimum"};
 export const REASON_TEXT = {
+  exposure_unknown: "Your open bets or saved limits could not be read, so no stake is sized.",
+  no_pinnacle_reference: "Pinnacle has no price on this line. The reference shown is a fallback, so no stake is sized.",
+  settlement_suspect: "Three or more venues of one group all price this side far above the reference price. That usually means they settle the bet by a different rule, so no stake is shown until the rule is read.",
+  settlement_basis: "This venue settles the bet on a different period of play than the reference price (regulation time only against overtime included), or its rule has not been read. They are different bets, so no stake is shown.",
   settlement_unknown: "The venue has not published how this contract settles a tie or a push, so the payoff cannot be mapped and no stake is shown.", source_failed: "The price feed failed on this refresh; the last valid observation is shown as stale and carries no stake.", venue_minimum: "The approved size is below this venue's minimum order.",
   nonpositive_net_ev: "The best usable price is at or below the no-vig price: no expected value, so no stake.", no_price_at_my_books: "None of your sportsbooks price this side right now.", no_price: "No price on this side right now.",
   quote_expired: "The offer is older than the freshness limit; re-scan to refresh it.", quote_stale: "The offer is older than the freshness limit for this feed and time to start; no stake until it is re-verified.",
@@ -151,6 +155,8 @@ export const pts = (x, d = 2) => x == null ? "Unavailable" : ((x >= 0 ? "+" : ""
 export const ptsH = (x, d = 2) => pts(x, d).replace(/ pp$/, ' <span class="u">pp</span>');
 export const PP = '<span class="u">pp</span>';
 export const money = (x, d = 0) => { if (x == null) return "Unavailable"; const k = prec(x, d) > d ? 2 : d; return (x < 0 ? "-$" : "$") + Math.abs(x).toLocaleString(undefined, {minimumFractionDigits: k, maximumFractionDigits: k}); };
+/** A Date as the reader's own calendar day, YYYY-MM-DD. Never toISOString(): that is the UTC day, a day off east or west of Greenwich. */
+export const localDay = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 /** "just now", "5 min ago", "age unknown": one phrasing everywhere. */
 export const ago = min => min == null ? "age unknown" : (min < 0 ? "clock error" : min < 1 ? "just now" : ageText(min) + " ago");
 /** Sentence case for a value the server sends in lower case: the first letter only. (The name is older than the rule.) A venue's

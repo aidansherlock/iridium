@@ -60,3 +60,14 @@ def test_paper_clv_tile_copy():
     assert "Orders closed" not in line and "With A Close" in line
     assert 'T("paper_clv", "Avg. Paper CLV")' in line
     assert "No qualified closes yet" in line
+
+
+def test_an_order_at_a_venue_that_settles_by_another_rule_is_not_counted_as_a_close(tmp_path):
+    """Orders sealed before the settlement-basis rule stay in the ledger; their close against Pinnacle is not a comparison."""
+    st = _store(tmp_path)
+    for i, venue in enumerate(("onexbet", "draftkings")):
+        st.execute("INSERT INTO paper_orders(created,environment,run_id,decision_id,event_id,selection_key,decimal,stake,status,sport,market,venue) VALUES('2026-01-01','live','live',?,?,?,2.0,10,'open','nhl','totals',?)",
+                   (_decision(st, 0.06 if venue == "onexbet" else 0.01, "qualified"), "e%d" % i, "k%d" % i, venue))
+    c = paper.report(st, "live")["clv"]
+    assert c["n_orders"] == 2 and c["n_not_comparable"] == 1 and c["n_with_qualified_close"] == 1
+    assert abs(c["mean_clv_points"] - 0.01) < 1e-9

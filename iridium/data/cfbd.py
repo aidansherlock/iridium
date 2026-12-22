@@ -68,6 +68,13 @@ class CollegeData:
             sw = nm.normalize(s).split()
             if sw and words[:len(sw)] == sw and (best is None or len(sw) > len(nm.normalize(best).split())):
                 best = s
+        if best is not None:
+            n = len(nm.normalize(best).split())
+            nxt = words[n] if len(words) > n else ""
+            # "Michigan St Spartans" opens with "Michigan", but its next word is short for the next word of "Michigan State": two
+            # schools fit, so none is chosen
+            if nxt and any(sw[:n] == words[:n] and len(sw) > n and sw[n] != nxt and (sw[n].startswith(nxt) or nxt.startswith(sw[n])) for sw in (nm.normalize(s).split() for s in self._schools)):
+                return None
         return best
 
     def games(self, school: str, season: int) -> List[Dict[str, Any]]:

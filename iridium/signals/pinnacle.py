@@ -138,8 +138,8 @@ class PinnacleSignalEngine:
     def _evaluate_side(self, market: str, side: str, snaps: List[Snapshot], views, now: datetime) -> Optional[Signal]:
         pin, soft = self._series(market, side, views, snaps)
         latest = views[-1][market].outcomes[side]
-        if latest.fair is None:
-            return None
+        if latest.fair is None or latest.fair_source != "pinnacle":
+            return None                    # no Pinnacle price now: a fallback reference never carries a Pinnacle movement score
         comp: Dict[str, float] = {k: 0.0 for k in COMPONENT_MAX}
         flags: List[str] = []
         steps: List[str] = []

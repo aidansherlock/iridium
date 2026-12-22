@@ -631,6 +631,7 @@ def register_routes(app: App) -> None:
         from .. import sports as sports_mod
         from ..engine import presentation as presentation_mod
         from ..config import ALL_SPORTS
+        from ..engine import ticket as ticket_mod
         from ..engine.settle import last_settlement
         from ..signals.ledger import Ledger
         app.refresh_last()
@@ -646,7 +647,8 @@ def register_routes(app: App) -> None:
             "last_sports": last["sports"] if last else [], "last_user": (last.get("user") if last else None), "scan_id": (last.get("scan_id") if last else None),
             "credits_remaining": store.meta_get("odds_api_remaining"), "db": store.stats(), "ledger": Ledger(store, env).overall(), "running": state["running"],
             "tiers": {"A": [settings.tier_a_confluence, settings.tier_a_min_ev], "B": [settings.tier_b_confluence, settings.tier_b_min_ev, settings.tier_b_min_psr]},
-            "user": user, "journal": journal.summary(journal.entries(limit=5000, environment=env)).to_dict(), "last_settlement": last_settlement(store, env),
+            "balance": ticket_mod.balance(store, settings, env),
+            "user": user, "journal": journal.summary(journal.entries(limit=None, environment=env)).to_dict(), "last_settlement": last_settlement(store, env),
             "quote_policy": {"stale_min": settings.quote_stale_min, "expire_min": settings.quote_expire_min, "close_window_min": settings.close_window_min,
                              "note": "base limits; halved for prediction markets and in the last two hours before the start, doubled a day out; a stale, expired, unverified or suspended price never carries a stake"},
             "schema_version": store.schema_version(),
@@ -747,8 +749,8 @@ def register_routes(app: App) -> None:
         return out
 
     # ---------------------------------------------------------------- journal (one cohort function for everything)
-    def cohort(q: Dict[str, Any]) -> Dict[str, Any]:
-        return journal.cohort(sport=q.get("sport") or None, environment=(q.get("environment") or app.environment(q)), since=q.get("since") or None,
+    def cohort(q: Dict[str, Any], all_rows: bool = False) -> Dict[str, Any]:
+        return journal.cohort(all_rows=all_rows, sport=q.get("sport") or None, environment=(q.get("environment") or app.environment(q)), since=q.get("since") or None,
                               until=q.get("until") or None, market=q.get("market") or None, year=qint(q, "year"), month=qint(q, "month"), basis=q.get("basis") or "placed")
 
     @app.route("GET", "/api/journal")
@@ -757,7 +759,7 @@ def register_routes(app: App) -> None:
 
     @app.route("GET", "/api/journal/export.csv")
     def export_journal(params, q, body):
-        c = cohort(q)
+        c = cohort(q, all_rows=True)                                # the file holds every row of the cohort, as its totals do
         return Response(raw=journal.export_csv(c["entries"]).encode("utf-8"), content_type="text/csv; charset=utf-8",
                         headers={"Content-Disposition": "attachment; filename=iridium-journal.csv"})
 
@@ -784,7 +786,7 @@ def register_routes(app: App) -> None:
         row = journal.add(body)
         if new:
             guard.log(store, env, "took", [t["rule"] for t in tripped], str(body.get("guard_reason") or "") if tripped else "", v["stake"], guard.ticket_of(store, env, v["selection_key"]), row["id"])
-        return {"ok": True, "entry": row, "summary": journal.summary(journal.entries(limit=5000, environment=row.get("environment"))).to_dict()}
+        return {"ok": True, "entry": row, "summary": journal.summary(journal.entries(limit=None, environment=row.get("environment"))).to_dict()}
 
     @app.route("POST", "/api/journal/auto-settle")
     def auto_settle(params, q, body):
@@ -795,7 +797,7 @@ def register_routes(app: App) -> None:
         from ..engine.settle import settle_all
         env = app.environment(q)
         r = settle_all(store, settings, env, note="user")
-        return {"ok": True, "environment": env, **r, "settled": r["journal_settled"], "summary": journal.summary(journal.entries(limit=5000, environment=env)).to_dict()}
+        return {"ok": True, "environment": env, **r, "settled": r["journal_settled"], "summary": journal.summary(journal.entries(limit=None, environment=env)).to_dict()}
 
     @app.route("POST", "/api/journal/{rid}/settle")
     def settle_journal(params, q, body):
@@ -1157,7 +1159,7 @@ def register_routes(app: App) -> None:
         plan = b.get("portfolio")
         if plan and plan.get("caps"):
             planned = round(sum(p["stake"] for p in picks), 2)
-            b["portfolio"] = {**plan, "planned": planned, "remaining": round(max(0.0, plan["caps"]["total"] - plan["open"] - planned), 2),
+            b["portfolio"] = {**plan, "planned": planned, "remaining": None if plan.get("exposure_unknown") else round(max(0.0, plan["caps"]["total"] - plan["open"] - planned), 2),
                               "scopes": {**plan["scopes"], "planned": {**plan["scopes"]["planned"], "total": planned}}}
         from ..engine import tier
         env = app.environment(q)
@@ -1380,8 +1382,8 @@ def register_routes(app: App) -> None:
         env = app.environment(q)
         user = journal.settings()
         today = date.today()
-        all_rows = journal.entries(limit=5000, environment=env)
-        week_rows = journal.entries(limit=5000, environment=env, since=(today - timedelta(days=6)).isoformat())
+        all_rows = journal.entries(limit=None, environment=env)
+        week_rows = journal.entries(limit=None, environment=env, since=(today - timedelta(days=6)).isoformat())
         m = journal.month(today.year, today.month, all_rows)
         recent = sorted(all_rows, key=lambda r: (r.get("created") or ""), reverse=True)[:8]
         last = state.get("last") or {}
