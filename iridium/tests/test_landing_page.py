@@ -35,9 +35,9 @@ def test_the_route_serves_the_page_and_every_link_on_it_leads_somewhere(tmp_path
         else:
             assert get(app, href).status == 200, href
     # the four tabs, in the bar and again in the phone menu; Investors is in the footer only
-    for label in ("Price Receipt", "How It Is Calculated", "Access", "Questions"):
+    for label in ("Price receipt", "How it is calculated", "Access", "Questions"):
         assert page.count(">%s</a>" % label) == 2, label
-    assert ">Live Demo</a>" not in page and page.count(">Claim Founder Seat</a>") == 2 and "See how it prices" not in page and "Pause motion" not in page
+    assert ">Live demo</a>" not in page and page.count(">Claim founder seat</a>") == 2 and "See how it prices" not in page and "Pause motion" not in page
     assert page.count(">Investors</a>") == 1 and 'href="/sign-in"' in page
     with_contact = create_app(Settings(db_path=tmp_path / "b.sqlite", contact_email="beta@example.test"))
     mailed = body(with_contact, "/landing")
@@ -62,7 +62,7 @@ def test_the_copy_keeps_the_house_rules():
         assert "—" not in text, name
     # an exclamation point in anything a person reads: the page text, and the strings the script writes
     assert "!" not in re.sub(r"<!--|<!doctype", "", HTML) and not [s for s in re.findall(r'"[^"\n]*"', JS) if "!" in s]
-    assert "Synthetic Demo Data" in HTML
+    assert "Synthetic demo data" in HTML
     assert "Iridium is an informational market-analytics tool. It does not place trades and does not provide financial, investment, or legal advice." in HTML
     assert "<form" not in HTML and "checkout" not in JS.lower() and 'type="password"' not in HTML
     # plan data lives in one object, and every plan button goes to the beta invite
@@ -109,5 +109,5 @@ def test_plan_cards_glow_in_their_own_colour_and_sign_in_glows_near_the_pointer(
     assert "Recommended" not in JS and "feat: true" not in JS and "chip" not in HTML + JS and "lp-kicker" not in HTML + CSS
     # labels are written in the case they are shown in
     assert "lp-trust" not in HTML + CSS and "lp-eyebrow" not in HTML + CSS     # the hero is one sentence and two blue buttons
-    for label in ("Open Live Demo", "Claim Founder Seat", ">Sign In<", "In the Desk Now", "In Testing", "Work in Progress", "Access and Price", "How the Receipt Is Calculated"):
+    for label in ("Open live demo", "Claim founder seat", ">Sign in<", "In the desk now", "In testing", "Work in progress", "Access and price", "How the receipt is calculated"):
         assert label in HTML, label
