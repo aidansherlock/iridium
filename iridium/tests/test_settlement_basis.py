@@ -60,17 +60,13 @@ def test_the_six_real_games_open_no_paper_order_at_a_book_that_stops_at_sixty_mi
     assert [d for d in staked if d["venue"] in APART] == []
 
 
-def test_the_price_is_still_shown_and_the_reason_is_given(scanned):
-    _store, res = scanned
-    overs = [p for p in res.board.picks if p.market == "totals" and p.side == "Over"]
-    assert len(overs) == 6
-    for p in overs:
-        shown = {v.venue: v for v in p.all_venues}
-        assert APART & set(shown), "the regulation-time prices stay on the screen"
-        assert all(shown[b].settlement_basis in ("regulation", "unknown") for b in APART & set(shown))
-        assert shown["pinnacle"].settlement_basis == "incl_ot"
-        assert p.best_venue is None or p.best_venue.venue not in APART
-        assert p.stake == 0 or p.best_venue.venue not in APART
+def test_a_gap_against_a_regulation_time_price_is_no_longer_a_signal_at_all(scanned):
+    # Until the audit's C9 fix these six Overs reached the board (unsized, with the reason shown) because the "value gap" was read
+    # against a book that settles at sixty minutes. That gap compares two different bets, so it is no evidence: no signal fires,
+    # and with no other evidence on the slate no pick is formed. The per-price verdict itself is tested below (item B onwards).
+    store, res = scanned
+    assert [p for p in res.board.picks if p.market == "totals" and p.side == "Over"] == []
+    assert store.query("SELECT COUNT(*) FROM signal_ledger WHERE type='value_gap'")[0][0] == 0
 
 
 # ------------------------------------------------------------------ item C: the venue scope applies to what gets sealed
@@ -134,7 +130,9 @@ def test_two_books_or_a_small_gap_do_not_trip_it():
 
 def test_decisions_made_under_the_new_rules_carry_their_own_policy_version(scanned):
     store, _res = scanned
-    assert {r["policy_version"] for r in store.query("SELECT policy_version FROM decisions")} == {"decision-policy/5"}
+    from iridium.engine import board
+    assert board.POLICY_VERSION == "decision-policy/5"
+    assert {r["policy_version"] for r in store.query("SELECT policy_version FROM decisions")} <= {"decision-policy/5"}      # this slate seals none since C9; any it did would carry the version
 
 
 # ------------------------------------------------------------------ a game that has started is not scanned
