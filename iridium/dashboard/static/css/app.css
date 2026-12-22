@@ -1757,3 +1757,16 @@ header.top:has(.selchip) .topbtn{min-width:0} .topbtn kbd{white-space:nowrap}   
 .lcalc-tabs{margin:0;padding:0 20px;border-bottom:1px solid var(--line)} .lhead .ltabs{justify-content:flex-end}
 /* Tap size: the row's name button and the in-table links answer a 24px touch without moving anything. */
 .rowbtn{position:relative} .rowbtn::after{content:"";position:absolute;inset:-3px 0} .tbl .btn.link{min-height:24px}
+/* Sidebar by screen shape. On a landscape desktop the sidebar grows with the screen's width, open or closed, and its labels
+   step up one size on a wide one. On a portrait desktop (a monitor turned on its side) width is scarce, so it keeps its size. */
+@media (min-width:1024px) and (orientation:landscape){
+  html[data-nav="wide"]{--nav-w:clamp(13rem,6rem + 7.5vw,18rem)}
+  html:not([data-nav="wide"]){--nav-w:clamp(4.5rem,2rem + 2.5vw,6rem)}
+}
+@media (min-width:1800px) and (orientation:landscape){
+  html[data-nav="wide"] nav.side a.item,html[data-nav="wide"] nav.side .navtog{min-height:40px;gap:12px}
+  html[data-nav="wide"] nav.side a.item span,html[data-nav="wide"] nav.side .navtog span{font-size:var(--fs-14)}
+  html[data-nav="wide"] nav.side a.item svg{width:20px;height:20px}
+  html:not([data-nav="wide"]) nav.side a.item svg,html:not([data-nav="wide"]) nav.side .navtog svg{width:28px;height:28px}
+  html:not([data-nav="wide"]) nav.side a.item,html:not([data-nav="wide"]) nav.side .navtog{justify-content:center;padding:0}
+}

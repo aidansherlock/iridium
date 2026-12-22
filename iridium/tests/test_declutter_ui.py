@@ -90,3 +90,10 @@ def test_the_board_remembers_its_filter_and_sort():
 def test_performance_opens_on_your_own_bets():
     perf = (STATIC / "js" / "pages" / "performance.js").read_text(encoding="utf-8")
     assert 'export const P = {scope: "journal",' in perf and perf.index('["journal", "Your bets"]') < perf.index('["signals", "Signals"]')
+
+
+def test_the_sidebar_grows_with_a_landscape_desktop_and_keeps_its_size_on_a_portrait_one():
+    css = (STATIC / "css" / "app.css").read_text(encoding="utf-8")
+    block = css[css.index("/* Sidebar by screen shape."):]
+    assert "(orientation:landscape)" in block and "(orientation:portrait)" not in block
+    assert 'html[data-nav="wide"]{--nav-w:clamp(13rem,' in block and 'html:not([data-nav="wide"]){--nav-w:clamp(4.5rem,' in block
