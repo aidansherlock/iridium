@@ -200,7 +200,7 @@ def test_props_end_to_end_scorecard(tmp_path, monkeypatch, mode):
     # (5) the close and CLV exist for the journal prop bet, or carry a reason code
     bet = j.add({"market": "prop", "side": "Over", "point": 249.5, "odds_decimal": 2.05, "stake": 10, "event_id": ev.id, "prop_player": "Marcus Hale", "prop_stat": "PASS_YDS", "venue": "draftkings", "environment": "live"})
     off = j.add({"market": "prop", "side": "Over", "point": 251.5, "odds_decimal": 2.2, "stake": 10, "event_id": ev.id, "prop_player": "Marcus Hale", "prop_stat": "PASS_YDS", "venue": "draftkings", "environment": "live"})
-    jr = {r["id"]: r for r in j.entries(limit=10)}
+    jr = {r["id"]: {**r, "placed_at": (ev.commence - timedelta(days=1)).isoformat()} for r in j.entries(limit=10)}      # both bets were made the day before; the close came after
     clv = research.qualified_close(store, jr[bet["id"]], s.close_window_min, s.devig_method)
     miss = research.qualified_close(store, jr[off["id"]], s.close_window_min, s.devig_method)
     fair = sum((1 / o) / (1 / o + 1 / u) for o, u in ((1.80, 2.02), (1.83, 2.00), (1.85, 1.97))) / 3

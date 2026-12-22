@@ -574,6 +574,10 @@ def prop_bet_clv(store: Store, row: Dict[str, Any], close_window_min: float = 18
     final = [r for r in final if r["ts"] >= cutoff]
     if not final:
         return fail("outside_close_window")
+    from .research import close_after_bet
+    final = [r for r in final if close_after_bet(row, parse_iso(r["ts"]))]       # a quote from before the bet is what the bet was made into
+    if not final:
+        return fail("close_before_bet")
     point = float(row["point"])
     at_line = [r for r in final if r["point"] is not None and abs(float(r["point"]) - point) < 1e-9 and r["outcome"] in (side, OPPOSITE[side])]
     if not at_line:

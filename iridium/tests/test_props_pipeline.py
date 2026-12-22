@@ -118,8 +118,9 @@ def test_the_close_is_the_last_sweep_before_the_start_and_bet_clv_matches_a_hand
     j = Journal(store)
     bet = j.add({"market": "prop", "side": "Over", "point": 249.5, "odds_decimal": 2.05, "stake": 10, "event_id": ev.id, "prop_player": HALE, "prop_stat": "PASS_YDS", "environment": "live"})
     off = j.add({"market": "prop", "side": "Over", "point": 251.5, "odds_decimal": 2.20, "stake": 10, "event_id": ev.id, "prop_player": HALE, "prop_stat": "PASS_YDS", "environment": "live"})
-    rows = {r["id"]: r for r in j.entries(limit=10)}
+    rows = {r["id"]: {**r, "placed_at": T24.isoformat()} for r in j.entries(limit=10)}       # both bets were made a day out; the close came after
     got = research.qualified_close(store, rows[bet["id"]], s.close_window_min, s.devig_method)
+    assert research.qualified_close(store, {**rows[bet["id"]], "placed_at": ev.commence.isoformat()}, s.close_window_min, s.devig_method)["reasons"] == ["close_before_bet"]
     # by hand: no Pinnacle and no exchange quotes this market, three soft books quote both sides at 249.5 in the T-5 min sweep
     fair = [(1 / o) / (1 / o + 1 / u) for o, u in ((1.80, 2.02), (1.83, 2.00), (1.85, 1.97))]
     want = sum(fair) / 3 - 1 / 2.05
