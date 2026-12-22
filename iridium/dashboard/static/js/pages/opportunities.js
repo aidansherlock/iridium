@@ -100,7 +100,7 @@ function dataState() {
 function portfolioCards() {
   const pf = S.board?.portfolio || {}; const st = S.status || {}; const bank = pf.bankroll ?? st.bankroll;
   return `<div class="pstrip" role="group" aria-label="Portfolio and data status">
-    <div class="pc lead ${pf.remaining != null && pf.remaining <= 0 ? "warn" : ""}" title="The total exposure limit, less what is really at risk and what this board would add"><div class="k">Risk headroom left</div><div class="v">${money(pf.remaining ?? 0)}</div><div class="s">Of the ${money(pf.caps?.total ?? 0)} Cap</div></div>
+    <div class="pc lead ${pf.remaining != null && pf.remaining <= 0 ? "warn" : ""}" title="The total exposure limit, less what is really at risk and what this board would add"><div class="k">Risk headroom left</div><div class="v">${money(pf.remaining ?? 0)}</div><div class="s">Of the ${money(pf.caps?.total ?? 0)} cap</div></div>
     <div class="pc" title="Money really at risk: the pending bets in your journal${pf.scopes?.paper?.n ? `. Paper orders (${money(pf.scopes.paper.total)}) are kept apart and use none of it` : ""}"><div class="k">Actual logged risk</div><div class="v">${money(pf.open ?? 0)}</div><div class="s">${pf.open_positions || 0} Pending bet${pf.open_positions === 1 ? "" : "s"}</div></div>
     <div class="pc"><div class="k">Bankroll</div><div class="v">${money(bank)}</div><div class="s">1u ${money(st.user?.unit_size)}</div></div>
   </div>`;
