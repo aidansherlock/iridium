@@ -26,7 +26,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from ..core import decay
 from ..data import names as nm
-from .matchup import PastGame, StarterLog, game_key, head_to_head, pitcher_vs_opponent
+from .matchup import MIN_SEASON_STARTS, PastGame, StarterLog, game_key, head_to_head, pitcher_vs_opponent
 from .profile import PlayerGame, PlayerInfo, TeamProfile
 
 # ----------------------------------------------------------------------------- stat chips per sport / role
@@ -613,7 +613,7 @@ def pitcher_patterns(prof: TeamProfile, opponent: Optional[str], k_line: Optiona
         notes.append(vs.summary())
     return {
         "name": prof.starter, "starts": len(logs), "starts_this_season": len(cur), "last_start": last.isoformat(), "typical_rest_days": typical,
-        "next_expected": nxt.isoformat() if nxt else None, "rest_now": rest_now, "era_season": _era(cur) if cur else _era(logs), "era_l5": _era(logs[-5:]),
+        "next_expected": nxt.isoformat() if nxt else None, "rest_now": rest_now, "era_season": _era(cur) if len(cur) >= MIN_SEASON_STARTS else None, "era_l5": _era(cur[-5:]) if len(cur) >= MIN_SEASON_STARTS else None,      # this season's, or not stated
         "k_line": k_line, "k_windows": k_windows, "splits": splits, "vs_opponent": (vs.__dict__ if vs else None), "bars": bars, "notes": notes,
         "avg_pitches": _mean([l.pitches for l in logs[-10:] if l.pitches is not None]) or None,
     }

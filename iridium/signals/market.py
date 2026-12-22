@@ -56,6 +56,7 @@ def evaluate(spec: SportSpec, snapshot: Snapshot, devig_method: str = "power", n
         for name, ov in mv.outcomes.items():
             if ov.fair is None or ov.best is None:
                 continue
+            value_ref = ov.fair_source == "pinnacle"           # a fallback reference carries no value signal (and so no ledger row or tier)
             if not settlement.comparable(ov.best.book, spec.key, market):      # the best price anywhere is on another settlement rule: use the best one on the reference's own
                 same = [x for x in ov.quotes if x.status == "open" and x.book != "pinnacle" and settlement.comparable(x.book, spec.key, market)]
                 ov = replace(ov, best=max(same, key=lambda x: x.decimal) if same else None)
@@ -63,7 +64,7 @@ def evaluate(spec: SportSpec, snapshot: Snapshot, devig_method: str = "power", n
                     continue
             edge = ov.edge_at_best
             # ---- value gap at the best price anywhere ----
-            if edge is not None and edge >= 0.015:
+            if value_ref and edge is not None and edge >= 0.015:
                 score = min(100.0, 40 + (edge / 0.05) * 60)
                 steps = [
                     f"Fair probability for {name} ({ov.fair_source}): {100*ov.fair:.1f}%.",

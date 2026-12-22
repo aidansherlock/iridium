@@ -321,13 +321,15 @@ def bet_protected(bet: Dict[str, Any], key: str, rows: List[Dict[str, Any]]) -> 
 
 
 def protected_review(store: Store, environment: str) -> List[Dict[str, Any]]:
-    """Journal prop bets already settled where it is not on record whether the Protected contract was bought. Listed, never rewritten."""
+    """Journal prop bets where it is not on record whether the Protected contract was bought: the ones held pending, and the ones
+    settled before this rule (listed, never rewritten).  # ponytail: reads every prop bet on each run; add a date floor if the journal grows large"""
     out = []
     for b in _journal_props(store, environment):
-        ev = store.get_event(b["event_id"]) if b["result"] != "PENDING" else None
+        ev = store.get_event(b["event_id"])
         kp = _journal_prop(store, ev, b) if ev else None
         if kp and bet_protected(b, kp[0], [dict(r) for r in store.query("SELECT DISTINCT prop_key, book, contract_id, flags FROM prop_quotes WHERE event_id=? AND prop_key=?", (ev.id, kp[0]))]) is None:
-            out.append({"id": b["id"], "event_id": b["event_id"], "label": b.get("event_label"), "venue": b.get("venue"), "result": b["result"], "profit": b.get("profit"), "settled_at": b.get("settled_at")})
+            out.append({"id": b["id"], "event_id": b["event_id"], "label": b.get("event_label"), "venue": b.get("venue"), "result": b["result"], "profit": b.get("profit"), "settled_at": b.get("settled_at"),
+                        "state": "protected_unknown" if b["result"] == "PENDING" else "settled_before_rule"})
     return out
 
 

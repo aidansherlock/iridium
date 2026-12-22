@@ -228,7 +228,7 @@ def best_for(ov: OutcomeView, settings: Settings, now: Optional[datetime] = None
     mine = [v for v in in_scope if not v.not_sized]
     other_rule = [v for v in in_scope if v not in mine]
     result["allowed"] = mine
-    if result["best_anywhere"] is not None and ov.fair is not None and result["best_anywhere"].decimal > 1.0 and not result["best_anywhere"].not_sized:
+    if result["best_anywhere"] is not None and ov.fair is not None and ov.fair_source == "pinnacle" and result["best_anywhere"].decimal > 1.0 and not result["best_anywhere"].not_sized:
         result["ev_anywhere"] = _ev_and_plan(ov, result["best_anywhere"], settings, p_tie, three_way, p_push)["ev"]
     good = [v for v in mine if usable(v)]
     if other_rule and other_rule[0].decimal > (good[0].decimal if good else 0.0):

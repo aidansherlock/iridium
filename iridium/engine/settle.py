@@ -108,6 +108,15 @@ def unresolved_items(store: Store, environment: str, now: Optional[datetime] = N
         pass
     out["n"] = len(out["journal"]) + len(out["paper"])
     try:
+        # a non-prop bet still pending although its game has a final score is held: a tie at a contract venue with no tie rule on record
+        out["held"] = [{"id": r["id"], "event_id": r["event_id"], "label": r["event_label"], "venue": r["venue"], "stake": r["stake"], "state": "tie_rule_unknown"}
+                       for r in store.query("SELECT j.id, j.event_id, j.event_label, j.venue, j.stake FROM journal j JOIN results r ON r.event_id=j.event_id "
+                                            "WHERE j.result='PENDING' AND j.environment=? AND j.market<>'prop'", (environment,))]
+    except Exception:
+        out["held"] = None
+    out["states"]["tie_rule_unknown"] = "the game ended level and this venue's contract has no tie rule on record; settle the bet by hand from the venue's own statement"
+    out["states"]["protected_unknown"] = "the venue offered a Protected contract on this proposition and the bet does not say which was bought; settle it by hand"
+    try:
         out["tie_review"] = tie_review(store, environment)
     except Exception:
         out["tie_review"] = None                                 # unread, not "nothing to review"
@@ -205,10 +214,14 @@ def regrade_event(store: Store, settings: Settings, event_id: str, note: str = "
         if row.get("event_id") != event_id or row["market"] == "prop" or row["result"] not in ("WIN", "LOSS", "PUSH"):
             continue
         raw = grade_side(row["market"], row["side"], row.get("point"), ev.home, ev.away, res[0], res[1], spec.three_way)
-        g = row["result"] if raw == row["result"] == "PUSH" else by_tie_rule(raw, j.tie_rule(row), row.get("venue"))
-        if g and g != row["result"]:
+        rule = j.tie_rule(row)
+        g = row["result"] if raw == row["result"] == "PUSH" else by_tie_rule(raw, rule, row.get("venue"))
+        if g is None:                                         # now a tie at a contract venue whose rule is not on record: said, not guessed
+            changes.append({"table": "journal", "id": row["id"], "old": row["result"], "old_profit": row["profit"], "new": None, "note": "tie at a contract venue with no tie rule on record: left as it was, review by hand"})
+        elif g != row["result"]:
+            half = round(float(row["stake"] or 0) * (0.5 * float(row["odds_decimal"]) - 1.0), 2) if raw == "PUSH" and rule == "half" else None
             changes.append({"table": "journal", "id": row["id"], "old": row["result"], "old_profit": row["profit"], "new": g})
-            j.settle(row["id"], g, by="result_feed", note=f"{note}: final score {res[0]:g}-{res[1]:g} (result v{version})")
+            j.settle(row["id"], g, profit=half, by="result_feed", note=f"{note}: final score {res[0]:g}-{res[1]:g} (result v{version})")
     store.execute("INSERT INTO settlements(ran_at,environment,graded_close,graded_results,journal_settled,decisions_settled,note) VALUES(?,?,?,?,?,?,?)",
                   (utcnow().isoformat(), "regrade", 0, len([c for c in changes if c["table"] == "signal_ledger"]), len([c for c in changes if c["table"] == "journal"]),
                    len([c for c in changes if c["table"] == "decisions"]), json.dumps({"event_id": event_id, "result_version": version, "note": note, "changes": changes}, default=str)))

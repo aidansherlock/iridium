@@ -73,7 +73,7 @@ class CollegeData:
             nxt = words[n] if len(words) > n else ""
             # "Michigan St Spartans" opens with "Michigan", but its next word is short for the next word of "Michigan State": two
             # schools fit, so none is chosen
-            if nxt and any(sw[:n] == words[:n] and len(sw) > n and sw[n] != nxt and sw[n].startswith(nxt) for sw in (nm.normalize(s).split() for s in self._schools)):
+            if nxt and any(sw[:n] == words[:n] and len(sw) > n and sw[n] != nxt and (sw[n].startswith(nxt) or nxt.startswith(sw[n])) for sw in (nm.normalize(s).split() for s in self._schools)):
                 return None
         return best
 

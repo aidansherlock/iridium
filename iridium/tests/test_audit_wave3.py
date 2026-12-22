@@ -46,7 +46,11 @@ def test_bet_clv_needs_a_close_captured_after_the_bet(tmp_path):
     assert (late["status"], late["reasons"]) == ("unavailable", ["close_before_bet"])
     # a bet logged two days later but dated three days before the game was placed before the close
     back = research.qualified_close(st, row(start + timedelta(days=2), "2026-11-05"))
-    assert back["status"] == "qualified"
+    assert (back["status"], back["clv_points"]) == ("qualified", 0.0238)
+    # logged two days later and dated the game day itself: made some time that day, before or after the close is not on record
+    same_day = research.qualified_close(st, row(start + timedelta(days=2), "2026-11-08"))
+    assert (same_day["status"], same_day["reasons"]) == ("unavailable", ["bet_time_unknown"])
+    assert research.qualified_close(st, {**row(start, "2026-11-08"), "placed_at": None})["reasons"] == ["bet_time_unknown"]      # no time at all
 
 
 # ------------------------------------------------------------------ N1: a venue contract settles a tie by its own rule
@@ -77,6 +81,7 @@ def test_a_tie_is_graded_by_the_venues_own_rule_and_an_unknown_rule_is_left_pend
     assert got(half) == ("PUSH", 25.0)                                  # resolves 50-50: 100 x (0.5 x 2.5 - 1) = +25
     assert got(unknown) == ("PENDING", None)                            # the contract's tie rule was never recorded: not guessed
     assert [r["result"] for r in st.query("SELECT result FROM decisions ORDER BY id")] == ["PUSH", "LOSS"]
+    assert [(x["id"], x["state"]) for x in settle.unresolved_items(st, "live")["held"]] == [(unknown, "tie_rule_unknown")]      # the held bet is listed with its reason
     # a row already settled PUSH at a venue that may not refund is listed for review, never rewritten
     j.settle(unknown, "PUSH")
     assert [x["id"] for x in settle.tie_review(st, "live")["journal"]] == [unknown] and got(unknown) == ("PUSH", 0.0)
@@ -224,6 +229,8 @@ def test_a_college_team_is_not_bound_to_the_school_that_only_opens_its_name():
     assert api.school("Michigan Wolverines") == "Michigan" and api.school("Michigan State Spartans") == "Michigan State"
     assert api.school("Michigan St Spartans") is None        # "St" is short for the other school's next word: not bound to Michigan
     assert api.school("Ohio Bobcats") == "Ohio"
+    api._schools = ["Miami", "Miami (OH)"]
+    assert api.school("Miami Ohio RedHawks") is None and api.school("Miami (OH) RedHawks") == "Miami (OH)" and api.school("Miami Hurricanes") == "Miami"
 
 
 def test_a_price_watch_never_reads_a_price_that_is_not_current():
@@ -256,3 +263,36 @@ def test_no_arbitrage_or_value_gap_is_read_across_two_settlement_rules():
     assert fired(base) == []
     # a price on the reference's own rule still counts: FanDuel Over 2.10 is 0.4762 implied, 2.4 points under the fair 0.50
     assert fired(base + [q("fanduel", "Over", 2.10), q("fanduel", "Under", 1.80)]) == [("value_gap", "Over", "fanduel")]
+
+
+# ------------------------------------------------------------------ found by the independent review of this wave
+def test_a_score_corrected_to_a_tie_regrades_by_the_venue_rule_with_the_half_payout(tmp_path):
+    from datetime import datetime, timezone
+    from iridium.config import Settings
+    from iridium.engine import settle
+    from iridium.models import Event
+    st = Store(tmp_path / "r.sqlite")
+    j = Journal(st)
+    st.upsert_event(Event("g", "nfl", "americanfootball_nfl", "Home", "Away", datetime(2026, 11, 8, 18, 0, tzinfo=timezone.utc), "live", {}))
+    add = lambda **kw: j.add({"market": "h2h", "side": "Home", "odds_decimal": 2.5, "stake": 100, "event_id": "g", "environment": "live", "venue": "kalshi", **kw})["id"]
+    half, unknown = add(quote={"book": "kalshi", "tie_rule": "half"}), add()
+    st.save_result("g", 24, 20)
+    j.settle_from_results("live")
+    assert [j.get(i)["result"] for i in (half, unknown)] == ["WIN", "WIN"]
+    st.save_result("g", 20, 20, source="correction")                     # the score is corrected to a tie
+    out = settle.regrade_event(st, Settings(odds_api_key=""), "g")
+    assert (j.get(half)["result"], j.get(half)["profit"]) == ("PUSH", 25.0)          # 100 x (0.5 x 2.5 - 1)
+    assert j.get(unknown)["result"] == "WIN"                                         # no rule on record: not rewritten...
+    assert [c["id"] for c in out["changes"] if c["table"] == "journal" and c["new"] is None] == [unknown]     # ...and said in the audit record
+
+
+def test_execution_and_the_saved_prop_quote_follow_the_same_rules(tmp_path):
+    from iridium.engine import proppipe, research
+    st = Store(tmp_path / "e.sqlite")
+    j = Journal(st)
+    bet(j)
+    bet(j, stake=0, entry_kind="saved_selection")
+    assert research.execution(st, "live")["bets"] == 1                               # a saved selection is not an executed bet
+    q = proppipe.quote_dict({"id": 7, "book": "kalshi", "decimal": 2.0, "point": 0.5, "source_ts": None, "captured_ts": None, "verification": "book_read", "status": "open",
+                             "market_key": "kalshi:td", "contract_id": "TD-1P", "flags": "protected"})
+    assert (q["contract_id"], q["protected"]) == ("TD-1P", True)                     # so a bet logged from it is graded as the Protected contract

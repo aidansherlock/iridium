@@ -179,6 +179,7 @@ CLV_REASON_TEXT = {
     "no_price_recorded": "The entry has no price, so there is nothing to compare with the close.",
     "no_snapshot_before_start": "No market snapshot was stored before the start.",
     "close_before_bet": "The last price stored before the start was captured before this bet was made, so it is the price the bet was made into, not a close.",
+    "bet_time_unknown": "This bet was logged after the game day it carries, so whether it was made before the close is not on record.",
     "outside_close_window": "The last snapshot before the start is older than the close window.",
     "side_not_in_close": "The closing snapshot has no price for this side.",
     "no_sharp_reference": "The closing snapshot has no Pinnacle price for this market; a consensus price is not used as the close.",
@@ -189,21 +190,26 @@ CLV_REASON_TEXT = {
 }
 
 
-def close_after_bet(row: Dict[str, Any], close_ts: datetime) -> bool:
-    """True when the close was captured after the bet. The bet's time is when it was logged; a bet logged later than the day it
-    carries (an old bet typed in afterwards) was made on that day, which has ended everywhere 36 hours after its UTC midnight."""
+def close_after_bet(row: Dict[str, Any], close_ts: datetime) -> Optional[bool]:
+    """Was the close captured after the bet? True, False, or None when the bet's time is not known well enough to say.
+    The bet's time is when it was logged. A bet logged on a later day than the day it carries (typed in afterwards) was made
+    some time on that day: a close after that day has ended everywhere (36 hours past its UTC midnight) came after it, one
+    before the day began anywhere (14 hours before) came before it, and anything between is unknown."""
     try:
         logged = datetime.fromisoformat(str(row.get("placed_at") or row.get("created") or "").replace("Z", "+00:00"))
     except ValueError:
-        return False                                        # no time on the row: unknown, and unknown is not "before"
+        return None
     logged = logged if logged.tzinfo else logged.replace(tzinfo=timezone.utc)
+    close_ts = close_ts if close_ts.tzinfo else close_ts.replace(tzinfo=timezone.utc)
     if close_ts > logged:
         return True
     try:
-        day_over = datetime.fromisoformat(str(row.get("placed_on"))[:10]).replace(tzinfo=timezone.utc) + timedelta(hours=36)
+        day = datetime.fromisoformat(str(row.get("placed_on"))[:10]).replace(tzinfo=timezone.utc)
     except ValueError:
         return False
-    return day_over.date() < logged.date() and close_ts >= day_over
+    if (day + timedelta(hours=36)).date() >= logged.date():
+        return False                                        # logged on the day it carries: the close was already there
+    return True if close_ts >= day + timedelta(hours=36) else (False if close_ts < day - timedelta(hours=14) else None)
 
 
 def qualified_close(store: Store, row: Dict[str, Any], close_window_min: float = 180.0, devig_method: str = "power") -> Dict[str, Any]:
@@ -235,8 +241,9 @@ def qualified_close(store: Store, row: Dict[str, Any], close_window_min: float =
     out.update({"close_ts": snap.ts.isoformat(), "close_age_min": round(age_min, 1), "close_window_min": close_window_min})
     if age_min > close_window_min:
         return fail("outside_close_window")
-    if not close_after_bet(row, snap.ts):
-        return fail("close_before_bet")
+    after = close_after_bet(row, snap.ts)
+    if not after:
+        return fail("bet_time_unknown" if after is None else "close_before_bet")
     vs = mview.all_markets(snap, devig_method, sports.get(ev.sport).three_way)
     mv = vs.get(row.get("market") or "")
     ov = mv.outcomes.get(row.get("side") or "") if mv else None
@@ -266,7 +273,7 @@ def qualified_close(store: Store, row: Dict[str, Any], close_window_min: float =
 
 
 def execution(store: Store, environment: str, close_window_min: float = 180.0) -> Dict[str, Any]:
-    rows = [dict(r) for r in store.query("SELECT * FROM journal WHERE environment=? AND market<>'prop' ORDER BY id DESC LIMIT 2000", (environment,))]
+    rows = [dict(r) for r in store.query("SELECT * FROM journal WHERE environment=? AND market<>'prop' AND COALESCE(entry_kind,'bet')='bet' ORDER BY id DESC LIMIT 2000", (environment,))]
     out_rows: List[Dict[str, Any]] = []
     drift, fill, clv = [], [], []
     partial = rejected = 0

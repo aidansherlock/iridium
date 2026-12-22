@@ -17,7 +17,7 @@ from datetime import date, datetime, timedelta
 from typing import Any, Dict, List, Optional, Tuple
 
 from ..models import Event, parse_iso
-from ..stats.matchup import PastGame, StarterLog
+from ..stats.matchup import MIN_SEASON_STARTS, PastGame, StarterLog
 from ..stats.profile import PlayerGame, PlayerInfo, TeamProfile
 from ..stats.trends import Observation
 from . import names as nm
@@ -316,7 +316,7 @@ class MLBStatsAPI:
     def _starter_stats(self, prof: TeamProfile) -> None:
         cur = [l for l in prof.starter_logs if l.when >= prof.season_start]
         ip = sum(l.innings for l in cur)
-        if ip <= 0:
+        if ip <= 0 or len(cur) < MIN_SEASON_STARTS:          # one or two starts are not a season line for the model
             return
         er = sum(l.earned_runs for l in cur)
         k, bb, h = sum(l.strikeouts for l in cur), sum(l.walks for l in cur), sum(l.hits for l in cur)
