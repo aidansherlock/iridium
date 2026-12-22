@@ -81,7 +81,7 @@ const stakeCellFull = p => { const pf = p.portfolio || {}; const r = (p.current?
 const clockTz = iso => new Date(iso).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}) + " " + tzName(iso);
 /** Quote age: the state as a word, the elapsed time, and under it the stored time it was read with its zone. The limit the policy applied is named when the quote is past it (it is always in Price Details). */
 const ageCellFull = p => { const o = p.current?.offer, v = p.best_venue; if (!v) return `<td class="muted">No quote</td>`; const st = o ? o.status : v.quote_status; const age = o?.verified_age_min ?? v.verified_age_min;
-  return `<td class="qa"><span class="age ${esc(st)}"><i></i>${esc(titleCase(st || "unknown"))}</span> <span class="tnum">${esc(ago(age))}</span><span class="sub">${v.captured_ts ? esc(clockTz(v.captured_ts)) : "no capture time"}${o && st !== "fresh" ? ` · Limit ${Math.round(o.stale_after_min)} Min` : ""}</span></td>`; };
+  return `<td class="qa"><span class="age ${esc(st)}"><i></i>${esc(titleCase(st || "unknown"))}</span> <span class="tnum">${esc(ago(age))}</span><span class="sub">${v.captured_ts ? esc(clockTz(v.captured_ts)) : "no capture time"}${o && st !== "fresh" ? ` · Limit ${Math.round(o.stale_after_min)} min` : ""}</span></td>`; };
 const ageWords = p => { const o = p.current?.offer, v = p.best_venue, st = o ? o.status : v.quote_status, a = o?.verified_age_min ?? v.verified_age_min;
   return a == null ? "age unknown" : (st && st !== "fresh" ? st + ", " : "") + ageText(a); };
 const ageCell = (p, compact = false) => { const o = p.current?.offer; const v = p.best_venue; if (!v) return `<span class="muted">N/A</span>`; const st = o ? o.status : v.quote_status;
@@ -102,7 +102,7 @@ function portfolioCards() {
   const pf = S.board?.portfolio || {}; const st = S.status || {}; const bank = pf.bankroll ?? st.bankroll;
   return `<div class="pstrip" role="group" aria-label="Portfolio and data status">
     <div class="pc lead ${pf.remaining != null && pf.remaining <= 0 ? "warn" : ""}" title="The total exposure limit, less what is really at risk and what this board would add"><div class="k">Risk headroom left</div><div class="v">${money(pf.remaining ?? 0)}</div><div class="s">Of the ${money(pf.caps?.total ?? 0)} cap</div></div>
-    <div class="pc" title="Money really at risk: the pending bets in your journal${pf.scopes?.paper?.n ? `. Paper orders (${money(pf.scopes.paper.total)}) are kept apart and use none of it` : ""}"><div class="k">Actual logged risk</div><div class="v">${money(pf.open ?? 0)}</div><div class="s">${pf.open_positions || 0} Pending bet${pf.open_positions === 1 ? "" : "s"}</div></div>
+    <div class="pc" title="Money really at risk: the pending bets in your journal${pf.scopes?.paper?.n ? `. Paper orders (${money(pf.scopes.paper.total)}) are kept apart and use none of it` : ""}"><div class="k">Actual logged risk</div><div class="v">${money(pf.open ?? 0)}</div><div class="s">${pf.open_positions || 0} pending bet${pf.open_positions === 1 ? "" : "s"}</div></div>
     <div class="pc"><div class="k">Bankroll</div><div class="v">${money(bank)}</div><div class="s">1u ${money(st.user?.unit_size)}</div></div>
   </div>`;
 }

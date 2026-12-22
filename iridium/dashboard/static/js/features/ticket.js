@@ -29,7 +29,7 @@ function body(t) {
       ${fact(r.source === "pinnacle" ? "Pinnacle no-vig" : "No Pinnacle price", pct(r.fair), `${r.age_min == null ? "Age unknown" : r.age_min < 1 ? "Just now" : `${esc(ageText(r.age_min))} old`} · Doubt ${r.uncertainty == null ? "unknown" : `${(100 * r.uncertainty).toFixed(1)} pts`}${r.power == null ? "" : `<br>Proportional ${pct(r.proportional)} · Power ${pct(r.power)} · Shin ${pct(r.shin)}`}`)}
       ${m ? fact("Or post A Bid at", c1(m.price), `Saves ${money(m.fee_saved, 2)} in fees${t.venue === "kalshi" ? ` where makers pay none${m.price_if_fee !== m.price ? `; ${m.price_if_fee == null ? "no bid works" : c1(m.price_if_fee)} where they pay` : ""}` : ""}. Posted bids fill less often when you are right.`, "", "wide") : ""}
     </div>
-    <div class="tk-score"><div class="flex between"><b>Score ${s.passed} Of ${s.of}</b><span class="chip ${s.unproven ? "warn" : ""}">${s.unproven ? "Unproven · " : ""}${s.graded} Of ${s.needed} Graded</span></div>
+    <div class="tk-score"><div class="flex between"><b>Score ${s.passed} of ${s.of}</b><span class="chip ${s.unproven ? "warn" : ""}">${s.unproven ? "Unproven · " : ""}${s.graded} of ${s.needed} graded</span></div>
       <ul>${s.checks.map(k => `<li class="${k.pass === true ? "pos" : k.pass === false ? "neg" : "muted"}"><i aria-hidden="true"></i>${esc(k.label)}<span class="sr-only">: ${k.pass === true ? "yes" : k.pass === false ? "no" : "unknown"}</span></li>`).join("")}</ul></div>
     ${form}${slot("ticket.foot", t)}`;
 }

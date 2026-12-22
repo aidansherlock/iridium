@@ -68,7 +68,7 @@ export function renderSettings(root) {
         <div><span>Credits left</span><b>${credits}${st.credits_remaining != null && st.credits_remaining !== "" && ST.health?.credits?.used != null ? ` <small>${esc(String(ST.health.credits.used))} used by the last scan</small>` : ""}</b></div>
         <div><span>Next scan</span><b id="scan-estimate">${estimateHtml(saved)}</b></div>
         ${slot("settings.scan", st)}
-        ${st.automation?.enabled ? `<div><span>Automation</span><b><span class="chip warn">Every ${Number(st.automation.rescan_min)} Min</span> <small>games inside ${st.automation.horizon_hours} h, reserve ${st.automation.credits_reserve} credits</small></b></div>` : ""}
+        ${st.automation?.enabled ? `<div><span>Automation</span><b><span class="chip warn">Every ${Number(st.automation.rescan_min)} min</span> <small>games inside ${st.automation.horizon_hours} h, reserve ${st.automation.credits_reserve} credits</small></b></div>` : ""}
         ${st.analyst_external ? `<div><span>AI Explanations</span><b><span class="chip warn">External</span> <small>Evidence packet sent to api.anthropic.com · never your stake or bankroll</small></b></div>` : ""}</div>
       <div class="sgroup">Leagues to scan</div>
       <div class="scanbox">${leagueChecks(PRIMARY, on_)}</div>
@@ -171,7 +171,7 @@ function estimateHtml(saved) {
   if (!e || ST.estimateKey !== key) return `<span class="muted">estimating…</span>`;
   if (e.error) return `<span class="miss">${esc(e.error)}</span>`;
   if (e.mode !== "live") return `<span>0 Credits</span> <small>Demo · No API use</small>`;
-  return `<span class="${e.allowed ? "" : "warn"}">About ${e.total} Credits</span> <small>${e.n_leagues} league${e.n_leagues === 1 ? "" : "s"} × ${e.regions} regions × ${e.markets} markets + ${e.scores_credits} scores${e.remaining != null ? ` · ${e.remaining} left, reserve ${e.reserve}` : ""}${e.allowed ? "" : ` · <span class="warn">blocked by the reserve</span>`}</small>`;
+  return `<span class="${e.allowed ? "" : "warn"}">About ${e.total} credits</span> <small>${e.n_leagues} league${e.n_leagues === 1 ? "" : "s"} × ${e.regions} regions × ${e.markets} markets + ${e.scores_credits} scores${e.remaining != null ? ` · ${e.remaining} left, reserve ${e.reserve}` : ""}${e.allowed ? "" : ` · <span class="warn">blocked by the reserve</span>`}</small>`;
 }
 async function loadEstimate(saved) {
   const key = saved.sports.join(",") + "|" + saved.mode;

@@ -46,7 +46,7 @@ function tiles(g) {
   const meter = (v, most, cls = "") => most == null ? "" : `<div class="bar ${cls}" aria-hidden="true"><i style="width:${fill(v, most)}%"></i></div>`;
   const share = s.side_share ? `${pct(s.side_share, 0)} in parlays or outside sport` : "";
   return `<div class="tiles">
-    ${tile(r.budget == null ? s.bets : `${s.bets} Of ${r.budget}`, "Bets today", s.since_result == null ? "No result yet" : `Last result ${s.since_result} min ago`, meter(s.bets, r.budget, r.budget != null && s.bets >= r.budget ? "bad" : ""))}
+    ${tile(r.budget == null ? s.bets : `${s.bets} of ${r.budget}`, "Bets today", s.since_result == null ? "No result yet" : `Last result ${s.since_result} min ago`, meter(s.bets, r.budget, r.budget != null && s.bets >= r.budget ? "bad" : ""))}
     ${tile(`<span class="${tone(s.result)}">${usd(s.result, 2)}</span>`, "Result today", stop == null ? (r.loss_pct == null ? "Loss stop is off" : "Set your bankroll for a loss stop") : `Stop at ${minus(money(-stop, 2))}`, meter(-s.low, stop, "bad"))}
     ${tile(usd(s.risked, 2), "Risked today", share || (s.usual == null ? "No usual stake yet" : `Usual stake ${money(s.usual, 2)}`))}
     <div class="tile"><div class="v">${s.deposits}</div><div class="l">Deposits today</div><form class="watchform gd-dep" data-submit="gd.deposit" aria-label="Note a deposit"><label><span>Amount</span><input name="amount" type="number" min="0.01" step="0.01" inputmode="decimal" required></label><button type="submit" class="btn ghost sm">Add deposit</button></form></div></div>`;
@@ -68,7 +68,7 @@ function ruleCard(g) {
   const r = g.rules, own = Object.fromEntries(g.own.map(x => [x.rule, x])), gap = Object.fromEntries(g.unknown.map(x => [x.rule, x.text]));
   const row = (rule, control, sub) => {
     const o = own[rule];
-    return `<li><div><b>${esc(g.names[rule])}</b><span class="sub">${gap[rule] ? `<span class="warn">${esc(gap[rule])}</span>` : sub}</span>${o ? `<span class="sub">Your history: ${bets(o.n)}, <b class="${tone(o.pnl)}">${usd(o.pnl)}</b></span>` : ""}</div><div class="gd-c">${control}</div></li>`;
+    return `<li><div><b>${esc(sentence(g.names[rule]))}</b><span class="sub">${gap[rule] ? `<span class="warn">${esc(gap[rule])}</span>` : sub}</span>${o ? `<span class="sub">Your history: ${bets(o.n)}, <b class="${tone(o.pnl)}">${usd(o.pnl)}</b></span>` : ""}</div><div class="gd-c">${control}</div></li>`;
   };
   return `<section class="card" aria-labelledby="gd-r"><h2 id="gd-r">Your rules</h2><form data-submit="gd.rules" aria-label="Session Guard rules"><ul class="gd-rules">
     ${row("budget", num("budget", r.budget, "a day", {min: 1, max: 50, label: "Bets a day"}), "Tickets close after this many bets")}

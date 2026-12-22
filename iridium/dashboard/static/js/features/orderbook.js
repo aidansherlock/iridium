@@ -20,5 +20,5 @@ addSlot("settings.health", h => {
     <div class="kv"><b>Status</b><span>${state} <small class="muted">Public market data only · Paper research · Places nothing</small></span>
     <b>Last snapshot</b><span>${o.last_snapshot ? esc(stamp(o.last_snapshot)) : "None yet"}</span>
     <b>Mode</b><span>${o.log_unmatched ? "All open game markets" : "Matched games only"}</span>
-    <b>Markets logged</b><span>${n(o.markets_logged)} Now · ${n(o.markets_tracked)} Matched to A Tracked game${o.why_none ? ` <small class="muted">${esc(o.why_none)}</small>` : ""}</span></div>${list}`;
+    <b>Markets logged</b><span>${n(o.markets_logged)} Now · ${n(o.markets_tracked)} matched to A Tracked game${o.why_none ? ` <small class="muted">${esc(o.why_none)}</small>` : ""}</span></div>${list}`;
 });

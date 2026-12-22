@@ -120,7 +120,7 @@ function renderStatus() {
   const el = document.getElementById("status-chips");
   if (!st) { el.innerHTML = S.errors.status ? `<span class="pill"><span class="dot" style="background:var(--bad)"></span>Server unreachable</span>` : ""; return; }
   const mode = st.last_mode || st.mode;
-  el.innerHTML = `<span class="pill ${esc(mode)}"><span class="dot"></span>${esc(mode.toUpperCase())}</span><span class="pill">Last scan · ${st.last_scan ? esc(when(st.last_scan)) : "Never"}</span>${st.credits_remaining ? `<span class="pill${lowCredits ? " low" : ""}"${lowCredits ? ` title="${esc(lowCredits)}"` : ""}>${lowCredits ? '<span class="dot"></span>' : ""}${esc(st.credits_remaining)} Credits${lowCredits ? '<span class="sr-only"> (running low)</span>' : ""}</span>` : ""}` + focusChip();
+  el.innerHTML = `<span class="pill ${esc(mode)}"><span class="dot"></span>${esc(mode.toUpperCase())}</span><span class="pill">Last scan · ${st.last_scan ? esc(when(st.last_scan)) : "Never"}</span>${st.credits_remaining ? `<span class="pill${lowCredits ? " low" : ""}"${lowCredits ? ` title="${esc(lowCredits)}"` : ""}>${lowCredits ? '<span class="dot"></span>' : ""}${esc(st.credits_remaining)} credits${lowCredits ? '<span class="sr-only"> (running low)</span>' : ""}</span>` : ""}` + focusChip();
   creditCheck(st);
   if (st.running && !scanning) scanState("Scanning…", true); else if (!st.running && !scanning) scanState("Scan", false);   // the button follows the server's real state
 }

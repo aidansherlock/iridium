@@ -39,7 +39,7 @@ async function watch(state) {
   if (l) toast(l.refused || `${l.fetched} markets read${l.failed ? `, ${l.failed} to ask again` : ""}.`, !!l.refused);
   reload();
 }
-const asked = () => R.asking.total ? `${R.asking.done} Of ${R.asking.total} Markets` : "Asking…";
+const asked = () => R.asking.total ? `${R.asking.done} of ${R.asking.total} Markets` : "Asking…";
 on("rc.ask", async () => { if (R.asking) return; try { watch(await post("/api/trades/fetch")); } catch (e) { toast(e.message, true); } });
 on("rc.venue", v => { R.venue = v; reload(); });
 on("rc.table", (a, el) => { R.table = el.value; emit(); });

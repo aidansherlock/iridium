@@ -23,7 +23,7 @@ function budgetHtml() {
   const b = P.budget; if (!b) return `<span class="muted">reading…</span>`;
   const per = Object.entries(b.per_game || {}).filter(([, n]) => n).map(([s, n]) => `${esc(s.toUpperCase())} ${n}`).join(" · ");
   const last = b.last ? ` · last call estimated ${b.last.estimated}, actual ${b.last.actual} (${esc(stamp(b.last.ts))})` : "";
-  return (b.automated ? `${b.spent_today} Of ${b.daily_budget} Credits today` : "Automatic sweeps off")
+  return (b.automated ? `${b.spent_today} of ${b.daily_budget} credits today` : "Automatic sweeps off")
     + ` <small data-part="prop-credits">${b.automated ? `every ${b.sweep_min} min · ` : "set PROP_DAILY_CREDITS to turn them on · "}per game: ${per || "n/a"}${last}</small>`;
 }
 addSlot("settings.scan", () => { loadBudget(); return `<div><span>Player props</span><b id="prop-budget">${budgetHtml()}</b></div>`; });

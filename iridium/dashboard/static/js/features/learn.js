@@ -46,7 +46,7 @@ export const LESSONS = [
 
 const scores = () => prefs().learn || {};
 const done = () => LESSONS.every(l => scores()[l.id] === l.quiz.length);
-const chip = l => { const s = scores()[l.id]; return s == null ? `<span class="chip outline">Not started</span>` : `<span class="chip ${s === l.quiz.length ? "good" : "warn"}">${s} Of ${l.quiz.length}</span>`; };
+const chip = l => { const s = scores()[l.id]; return s == null ? `<span class="chip outline">Not started</span>` : `<span class="chip ${s === l.quiz.length ? "good" : "warn"}">${s} of ${l.quiz.length}</span>`; };
 
 function openList() {
   modal(`<div class="flex between"><h2 style="margin:0">Learn</h2>${closeBtn()}</div>
@@ -79,7 +79,7 @@ on("learn.pick", ([qi, oi], el) => {
   const score = run.picked.filter((x, i) => x === l.quiz[i][2]).length;
   const best = Math.max(score, scores()[l.id] || 0); setPref("learn", {...scores(), [l.id]: best});
   const root = el.closest("[role=dialog]"), next = LESSONS[LESSONS.findIndex(x => x.id === l.id) + 1];
-  root.querySelector("[data-lscore]").innerHTML = `<b>${score} Of ${l.quiz.length}</b> ${score === l.quiz.length ? "All three right." : "Read the notes under the ones you missed, then try again if you like."}`;
+  root.querySelector("[data-lscore]").innerHTML = `<b>${score} of ${l.quiz.length}</b> ${score === l.quiz.length ? "All three right." : "Read the notes under the ones you missed, then try again if you like."}`;
   root.querySelector("[data-lnext]").innerHTML = (score < l.quiz.length ? `<button type="button" class="btn ghost sm" ${act("learn.lesson", l.id)}>Try again</button> ` : "") + (next ? `<button type="button" class="btn sm" ${act("learn.lesson", next.id)}>Next: ${esc(next.title)}</button>` : `<button type="button" class="btn sm" ${act("learn.open")}>Done</button>`);
   announce(`${score} of ${l.quiz.length}.`);
   if (S.route.page === "home") emit();      // the Home offer leaves once all four are done
