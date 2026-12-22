@@ -6,7 +6,7 @@
 import {S, SPORTS, SPORT_NAMES, esc, act, pct, signed, pts, money, when, dshort, abbr, fmtPt, mktLabel, T, titleCase, api, latest, isStale, skel, errorBox, on, emit, demoBanner, post, toast, bookName, ptsH, PP, C, roveTabs, minus} from "../core.js";
 import {slot} from "../slots.js";
 
-export const P = {scope: "signals", env: null, sport: "", since: "", until: "", data: null, error: null, loading: false, extra: {}};
+export const P = {scope: "journal", env: null, sport: "", since: "", until: "", data: null, error: null, loading: false, extra: {}};
 
 export async function loadPerformance() {
   const env = P.env || S.status?.environment || "";
@@ -27,7 +27,7 @@ export function renderPerformance(root) {
     <label>Sport<select data-change="pf.sport"><option value="">All</option>${SPORTS.map(x => `<option value="${x}" ${P.sport === x ? "selected" : ""}>${SPORT_NAMES[x]}</option>`).join("")}</select></label>
     <label>From<input type="date" value="${esc(P.since)}" data-change="pf.since" aria-label="Bets placed from"></label><label>To<input type="date" value="${esc(P.until)}" data-change="pf.until" aria-label="Bets placed until"></label>
     <span class="grow"></span><button class="btn ghost sm" ${act("pf.settle")}>Run settlement</button></div>`;
-  const tabs = `<div class="subtabs" role="tablist" aria-label="Performance scopes">${[["signals", "Signals"], ["recommendations", "Paper orders"], ["journal", "Your bets"], ["model", "Model (Experimental)"], ["execution", "Bet CLV"], ["portfolio", "Portfolio"]].map(([k, l]) => `<button role="tab" aria-selected="${P.scope === k}" tabindex="${P.scope === k ? 0 : -1}" ${act("pf.scope", k)}>${l}</button>`).join("")}</div>`;
+  const tabs = `<div class="subtabs" role="tablist" aria-label="Performance scopes">${[["journal", "Your bets"], ["signals", "Signals"], ["recommendations", "Paper orders"], ["model", "Model (Experimental)"], ["execution", "Bet CLV"], ["portfolio", "Portfolio"]].map(([k, l]) => `<button role="tab" aria-selected="${P.scope === k}" tabindex="${P.scope === k ? 0 : -1}" ${act("pf.scope", k)}>${l}</button>`).join("")}</div>`;
   let body = "";
   if (P.scope === "recommendations") body = recommendations(d);
   else if (P.scope === "journal") body = journalScope(d);
