@@ -65,8 +65,8 @@ sealing test was touched.
 
 - A line that carries a raw colour could not be edited without failing the brand lock, so a few labels on those lines
   keep their old capitals.
-- Missing values still read "N/A" in about 116 places; `docs/BRAND.md` says "Unavailable". The app dims "N/A" by matching
-  that text (`app.js`), and the longer word would widen narrow tables, so it was left for a decision.
+- Missing values read "Unavailable" (172 places, were "N/A"), still dimmed by the same rule in `app.js`. Text the server
+  writes (a fill receipt's "fee N/A") and the "N/A" tier choice in the record-bet form are unchanged.
 - `.cell.hot` on Research now marks itself by colour alone.
 - Contrast was measured against the nearest solid background, not against the moving backdrop.
 - Not measured: load speed, layout shift, real touch input. The demo scan's quotes are all stale, so priced picks were
