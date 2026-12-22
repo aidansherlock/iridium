@@ -19,26 +19,26 @@ def test_the_two_new_files_are_switched_on():
     app = text(STATIC / "js" / "app.js")
     assert 'from "./pages/autopsy.js"' in app and 'autopsy: "Execution review"' in app and "renderAutopsy(root)" in app
     assert 'autopsy: "Execution review"' in text(STATIC / "js" / "cmdk.js")              # the command menu lists it too
-    assert 'slot("lens.receipt", p)' in text(STATIC / "js" / "lens.js")                   # the plan sits inside the Price Details receipt
+    assert 'slot("lens.receipt", p)' in text(STATIC / "js" / "lens.js")                   # the plan sits inside the Price details receipt
     assert "Maker desk and execution autopsy" in text(STATIC / "css" / "app.css")         # its styles are under their own heading
 
 
-@pytest.mark.parametrize("label", ["Maker Limit Plan", "Target Maker Bid", "Maker EV", "Fee Saved vs Taker", "Cancel Trigger", "Cancel if Pinnacle drops below",
-                                   "Arm Cancel Guard", "Settlement Rules Check", "Active Cancel Guards", "SAFE", "CANCEL NOW", "STALE REF", "TIPOFF SOON", "Filled", "Cancelled",
+@pytest.mark.parametrize("label", ["Maker limit plan", "Target maker bid", "Maker EV", "Fee saved vs taker", "Cancel trigger", "Cancel if Pinnacle drops below",
+                                   "Arm cancel guard", "Settlement rules check", "Active cancel guards", "SAFE", "CANCEL NOW", "STALE REF", "TIPOFF SOON", "Filled", "Cancelled",
                                    "/api/maker-guards"])
 def test_the_receipt_and_the_guard_panel_carry_their_labels(label):
     assert label in text(MAKER)
 
 
-@pytest.mark.parametrize("label", ["Load Demo Autopsy (Sample Data)", "DEMO DATA", "Total Fills", "Taker Fees Paid", "Maker Counterfactual Savings", "Picked-Off / Post-Tipoff Fills",
-                                   "Combo (KXMVE) Share", "Fee Tax & Early Exits", "Combos vs Straight & Price-Bucket Calibration", "Fee-Adj Breakeven", "Actual Win %", "95% CI",
-                                   "Settlement Anomalies", "Pinnacle CLV & Pick-Off Log", "Unknown", "/api/autopsy/import", "/api/autopsy/demo"])
+@pytest.mark.parametrize("label", ["Load demo autopsy (Sample data)", "DEMO DATA", "Total fills", "Taker fees paid", "Maker counterfactual savings", "Picked-Off / Post-tipoff fills",
+                                   "Combo (KXMVE) Share", "Fee tax & early exits", "Combos vs straight & price-bucket calibration", "Fee-adj breakeven", "Actual win %", "95% CI",
+                                   "Settlement anomalies", "Pinnacle CLV & pick-off log", "Unknown", "/api/autopsy/import", "/api/autopsy/demo"])
 def test_the_autopsy_page_carries_its_labels(label):
     assert label in text(PAGE)
 
 
-@pytest.mark.parametrize("label", ["Report Card", "Kalshi Cash Check", "Matches Your Cash Record", "What Cost You Most", "Where The Money Went", "Your Price Against The Close", "Venue Close", "Pinnacle Close",
-                                   "Luck Or Edge", "Hindsight", "How Many Bets Until We Know", "Get Results", "Delete History", "Only market names are sent.", "This cannot be undone."])
+@pytest.mark.parametrize("label", ["Report card", "Kalshi cash check", "Matches your cash record", "What cost you most", "Where the money went", "Your price against the close", "Venue close", "Pinnacle close",
+                                   "Luck or edge", "Hindsight", "How many bets until we know", "Get results", "Delete history", "Only market names are sent.", "This cannot be undone."])
 def test_the_report_card_carries_its_labels(label):
     assert label in text(CARD)
 
