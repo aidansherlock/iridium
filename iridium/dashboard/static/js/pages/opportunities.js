@@ -10,6 +10,7 @@ import {ELIG_WHY, evPct, stakeTxt, isDemo, priced} from "../core.js";
 import {S, esc, act, pct, signed, pts, money, amer, fmtPt, mktLabel, when, clock, stamp, ageText, units, titleCase, crest, abbr, SPORT_NAMES, ELIG_LABEL, FAM, sigType, T, drawer, modal, closeBtn, closeDialogs, inLeague, evOf, noScan, leagueEmpty, demoBanner, degradedBanner, rescanBanner, on, emit, bookName, bookShort, myBooks, hrefTo, go, stateOf, degraded, toast, announce, prefs, setPref, copyBtn, ago, kellyX, maxBetPct, REASON_SHORT, setFocus as setFocusCore, ptsH, scopeOf, lastObserved} from "../core.js";
 import {minus, tzName} from "../core.js";
 import {api, boardUrl} from "../core.js";
+import {sentence} from "../core.js";
 import {togglePin} from "../compare.js";
 import {logPick} from "../logform.js";
 import {slot, first} from "../slots.js";
@@ -117,7 +118,7 @@ const SCOPE_TIP = {us_markets: "Prediction markets and exchanges open to US cust
 function scopeBar() {
   const list = S.board?.available_scopes || []; if (!list.length) return "";
   return `<div class="toolbar scope" role="group" aria-label="Venue scope">
-    <div class="seg" role="group" aria-label="Venues counted toward the plan">${list.map(s => `<button type="button" aria-pressed="${S.board.scope === s.key}" title="${esc(SCOPE_TIP[s.key] || s.label)}. Re-read from the last scan (0 API credits)." ${act("opp.scope", s.key)}>${esc(s.label)}</button>`).join("")}</div></div>`;
+    <div class="seg" role="group" aria-label="Venues counted toward the plan">${list.map(s => `<button type="button" aria-pressed="${S.board.scope === s.key}" title="${esc(SCOPE_TIP[s.key] || s.label)}. Re-read from the last scan (0 API credits)." ${act("opp.scope", s.key)}>${esc(sentence(s.label))}</button>`).join("")}</div></div>`;
 }
 function capNotice(all) {
   const n = all.filter(p => (p.current?.reasons || p.reason_codes || []).includes("exposure_limit")).length;
@@ -265,7 +266,7 @@ on("opp.scope", async k => {
   try { S.board = await api(boardUrl()); S.lastOk.board = Date.now(); delete S.errors.board; }
   catch (e) { setPref("boardScope", was); toast("The board could not be re-read for that scope: " + e.message, true); return; }
   O.capRows = false; O.rendered = false; emit();
-  const label = (S.board.available_scopes || []).find(s => s.key === S.board.scope)?.label || k;
+  const label = (S.board.available_scopes || []).find(s => s.key === S.board.scope)?.label || k; 
   announce(`Venue scope ${label}. The board was re-read from the last scan; no credits used.`);
 });
 on("opp.capRows", () => { O.capRows = !O.capRows; if (O.capRows) O.filter = "all"; O.rendered = false; emit(); });

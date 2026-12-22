@@ -5,6 +5,7 @@
 // ============================================================================
 import {S, api, post, esc, act, on, emit, toast, money, minus, pts, pct, go, skel, errorBox, boardUrl, closeDialogs} from "../core.js";
 import {addSlot} from "../slots.js";
+import {sentence} from "../core.js";
 
 const G = {data: null, error: null, loading: false};
 const usd = (x, d = 0) => x == null ? `<span class="miss">Unknown</span>` : minus(money(x, d));
@@ -36,7 +37,7 @@ export function renderGuard(root) {
 function top(g) {
   const shut = g.closed.length;
   return `<div class="rc-head"><h2>Today</h2><span class="chip ${shut ? "warn" : "good"}">${shut ? "Tickets closed" : "Tickets open"}</span>${g.environment === "demo" ? `<span class="chip warn">DEMO DATA</span>` : ""}</div>
-    ${[...g.closed.map(t => `<div class="warnbox"><b>${esc(t.name)}</b> ${esc(t.text)}</div>`)].join("")}`;
+    ${[...g.closed.map(t => `<div class="warnbox"><b>${esc(sentence(t.name))}</b> ${esc(t.text)}</div>`)].join("")}`;
 }
 
 function tiles(g) {
@@ -105,7 +106,7 @@ function week(g) {
     ${line("Tickets skipped", told(m.skipped, "would have returned"), would(m.skipped))}
     ${line("Overrides", told(m.overrides, "returned"), would(m.overrides))}
     ${line("Against the Pinnacle close", c.n ? `${c.beat} of ${c.n} tickets beat it after the fee` : "After the fee", c.mean == null ? `<span class="muted">No close yet</span>` : `<span class="${tone(c.mean)}">${minus(pts(c.mean, 1))}</span>`)}
-    ${line("Costliest pattern", m.pattern ? `${esc(m.pattern.name)} · ${bets(m.pattern.n)}` : `${bets(m.bets)} this week`, m.pattern ? `<span class="neg">${usd(m.pattern.pnl, 2)}</span>` : `<span class="muted">None</span>`)}
+    ${line("Costliest pattern", m.pattern ? `${esc(sentence(m.pattern.name))} · ${bets(m.pattern.n)}` : `${bets(m.bets)} this week`, m.pattern ? `<span class="neg">${usd(m.pattern.pnl, 2)}</span>` : `<span class="muted">None</span>`)}
     ${g.channels.length ? `<li><div><b>Send it every week</b><span class="sub">Counts only. No amounts leave this computer</span></div><div class="gd-c"><label class="switch"><input type="checkbox" data-change="gd.weekly" ${g.rules.mirror_push ? "checked" : ""} aria-label="Send the week to my phone">${g.rules.mirror_push ? "On" : "Off"}</label></div></li>` : ""}</ul></section>`;
 }
 on("gd.weekly", async (a, el) => { try { await post("/api/guard/rules", {rules: {mirror_push: el.checked}}); } catch (e) { toast(e.message, true); } await load(); emit(); });
@@ -119,7 +120,7 @@ function past(g) {
 on("gd.import", () => go("autopsy"));
 
 // ---------------------------------------------------------------- the bet form: the rule, and why
-const why = list => `<div class="warnbox gd-ask" role="status">${list.map(t => `<div><b>${esc(t.name)}</b> ${esc(t.text)}</div>`).join("")}
+const why = list => `<div class="warnbox gd-ask" role="status">${list.map(t => `<div><b>${esc(sentence(t.name))}</b> ${esc(t.text)}</div>`).join("")}
   <label class="f">Record it anyway because<input name="guard_reason" type="text" maxlength="300" autocomplete="off"></label><div class="gd-save"><button type="button" class="btn ghost sm" ${act("gd.stop")}>Do not place it</button></div></div>`;
 addSlot("logform.guard", pre => `<div data-gd-ask style="grid-column:1/-1">${pre.guard?.length ? why(pre.guard) : ""}</div>`);
 addSlot("logform.opened", async pre => {

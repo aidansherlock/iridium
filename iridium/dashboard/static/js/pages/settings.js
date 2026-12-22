@@ -4,6 +4,7 @@
 // ============================================================================
 import {S, SPORTS, SPORT_NAMES, esc, act, money, when, ageText, api, post, toast, optimistic, on, emit, modal, closeBtn, closeDialogs, loadStatus, bookName, T, skeleton, errorBox, prefs, setPref, applyAppearance, copyBtn, ago, settingsChanged, motionPref, copyText, shiftRun} from "../core.js";
 import {boardUrl, go} from "../core.js";
+import {sentence} from "../core.js";
 import {slot, each} from "../slots.js";
 import {invalidateRecords} from "../logform.js";
 
@@ -41,7 +42,7 @@ export function renderSettings(root) {
       <details class="sdet" id="set-venues" ${document.getElementById("set-venues")?.open ? "open" : ""}><summary>Individual venues · <span id="set-vcount">${vcount(mine.size)}</span></summary>
         <div class="vlist" style="margin-top:10px">${venueRows(dir, mine)}</div>
         <div class="small">With none ticked, the US venues are used.</div></details>
-      <div class="form" style="margin-top:14px"><label class="f">Default board scope<select name="board_scope">${scope ? "" : `<option value="" selected>Automatic</option>`}${scopes.map(s => `<option value="${esc(s.key)}" ${scope === s.key ? "selected" : ""}>${esc(s.label)}</option>`).join("")}</select></label></div>
+      <div class="form" style="margin-top:14px"><label class="f">Default board scope<select name="board_scope">${scope ? "" : `<option value="" selected>Automatic</option>`}${scopes.map(s => `<option value="${esc(s.key)}" ${scope === s.key ? "selected" : ""}>${esc(sentence(s.label))}</option>`).join("")}</select></label></div>
       <div class="muted small" style="margin-top:8px">Saving re-reads the board from the last scan. No API credits are used.</div>
       <div class="srows" style="margin-top:10px">${slot("settings.profile", u)}</div></div>
     <div class="card sc"><div class="sh"><h2>Bankroll and risk caps</h2>${repriceNote}</div>

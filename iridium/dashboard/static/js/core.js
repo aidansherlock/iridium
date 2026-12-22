@@ -155,6 +155,8 @@ export const money = (x, d = 0) => { if (x == null) return "N/A"; const k = prec
 export const ago = min => min == null ? "age unknown" : (min < 0 ? "clock error" : min < 1 ? "just now" : ageText(min) + " ago");
 /** Sentence case for a value the server sends in lower case: the first letter only. (The name is older than the rule.) A venue's
  *  name is a name, so bookName capitalises each word itself. */
+/** A label the server sends in Title Case, shown in sentence case: the first word keeps its capital, an all-caps word (US) stays. */
+export const sentence = s => String(s || "").replace(/(?<=[\s-])[A-Z](?=[a-z])/g, c => c.toLowerCase());
 export const titleCase = s => String(s || "").replace(/^[a-z]/, c => c.toUpperCase());
 export const amerNum = dec => dec >= 2 ? Math.round((dec - 1) * 100) : Math.round(-100 / (dec - 1));
 export const amer = dec => (!dec || dec <= 1) ? "N/A" : fmtAm(amerNum(dec));
