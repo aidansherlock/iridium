@@ -85,3 +85,19 @@ def test_the_balance_counts_only_bets_settled_since_the_bankroll_was_stated(j):
     assert ticket.balance(j.store, s, "live")["amount"] == 1100.0      # not 1,200: the win is already inside the stated figure
     j.settle(bet(j, stake=50), "WIN")                         # +50 after the restatement
     assert ticket.balance(j.store, s, "live") == {"amount": 1150.0, "stated": 1100.0, "settled_since": 50.0, "restated": True}
+
+
+# ------------------------------------------------------------------ P1-4: a calendar day is the reader's own day
+def test_the_last_day_of_the_month_is_the_same_day_in_every_timezone():
+    import re, shutil, subprocess
+    from pathlib import Path
+    js = Path(__file__).resolve().parents[1] / "dashboard" / "static" / "js"
+    for f in ("pages/journal.js", "logform.js"):
+        assert "toISOString().slice(0, 10)" not in (js / f).read_text(encoding="utf-8"), f       # a UTC day is the wrong day east or west of Greenwich
+    if not shutil.which("node"):
+        pytest.skip("node is not installed")
+    fn = re.search(r"export const localDay = (.+);", (js / "core.js").read_text(encoding="utf-8")).group(1)
+    # 31 December 2026 and 29 February 2028 (a leap year), as the page builds them: new Date(year, month, 0)
+    script = "process.env.TZ = process.argv[1]; const localDay = %s; console.log(localDay(new Date(2026, 12, 0)), localDay(new Date(2028, 2, 0)));" % fn
+    for tz in ("Asia/Tokyo", "Pacific/Auckland", "UTC", "America/New_York", "Pacific/Honolulu"):
+        assert subprocess.run(["node", "-e", script, tz], capture_output=True, text=True, timeout=30).stdout.split() == ["2026-12-31", "2028-02-29"], tz

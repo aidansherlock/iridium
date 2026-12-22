@@ -154,6 +154,8 @@ export const pts = (x, d = 2) => x == null ? "N/A" : ((x >= 0 ? "+" : "") + (100
 export const ptsH = (x, d = 2) => pts(x, d).replace(/ pp$/, ' <span class="u">pp</span>');
 export const PP = '<span class="u">pp</span>';
 export const money = (x, d = 0) => { if (x == null) return "N/A"; const k = prec(x, d) > d ? 2 : d; return (x < 0 ? "-$" : "$") + Math.abs(x).toLocaleString(undefined, {minimumFractionDigits: k, maximumFractionDigits: k}); };
+/** A Date as the reader's own calendar day, YYYY-MM-DD. Never toISOString(): that is the UTC day, a day off east or west of Greenwich. */
+export const localDay = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 /** "just now", "5 min ago", "age unknown": one phrasing everywhere. */
 export const ago = min => min == null ? "age unknown" : (min < 0 ? "clock error" : min < 1 ? "just now" : ageText(min) + " ago");
 export const titleCase = s => String(s || "").replace(/\b([a-z])/g, c => c.toUpperCase());

@@ -2,7 +2,7 @@
 // Journal: what you actually bet, graded honestly. One cohort (environment + range + sport)
 // feeds the tiles, the P&L chart, the calendar, the table and the export. Edits are audited.
 // ============================================================================
-import {S, SPORTS, SPORT_NAMES, sportName, MARKET_LABEL, ELIG_LABEL, REASON_TEXT, titleCase, esc, act, pct, signed, pts, money, amer, when, stamp, dshort, dlong, unitSize, units, T, api, post, patch, del, latest, isStale, toast, skeleton, skel, optimistic, undoable, errorBox, on, emit, bookName, modal, drawer, closeBtn, closeDialogs, fmtPt, demoBanner, copyBtn, hrefTo, ptsH, PP, C} from "../core.js";
+import {localDay, S, SPORTS, SPORT_NAMES, sportName, MARKET_LABEL, ELIG_LABEL, REASON_TEXT, titleCase, esc, act, pct, signed, pts, money, amer, when, stamp, dshort, dlong, unitSize, units, T, api, post, patch, del, latest, isStale, toast, skeleton, skel, optimistic, undoable, errorBox, on, emit, bookName, modal, drawer, closeBtn, closeDialogs, fmtPt, demoBanner, copyBtn, hrefTo, ptsH, PP, C} from "../core.js";
 import {slot} from "../slots.js";
 import {pnlChart} from "../charts.js";
 import {openLogForm, invalidateRecords} from "../logform.js";
@@ -10,14 +10,14 @@ import {popDays} from "../motion.js";
 
 export const J = {period: "all", range: "month", basis: "placed", year: null, month: null, sport: "", env: null, data: null, loading: false, error: null, selDay: null, selPeriod: null};
 /** The chart period a date belongs to (the same grouping the P&L chart uses). */
-export function periodKey(date, period) { if (period === "daily" || period === "all") return date; if (period === "monthly") return date.slice(0, 7); const dt = new Date(date + "T12:00:00"); const day = (dt.getDay() + 6) % 7; const mon = new Date(dt); mon.setDate(dt.getDate() - day); return mon.toISOString().slice(0, 10); }
+export function periodKey(date, period) { if (period === "daily" || period === "all") return date; if (period === "monthly") return date.slice(0, 7); const dt = new Date(date + "T12:00:00"); const day = (dt.getDay() + 6) % 7; const mon = new Date(dt); mon.setDate(dt.getDate() - day); return localDay(mon); }
 const entryDate = r => r.basis_date || r.placed_on || "";
 const selectedRows = rows => rows.filter(r => (!J.selDay || entryDate(r) === J.selDay) && (!J.selPeriod || periodKey(entryDate(r), J.period) === J.selPeriod));
 const CAL_ICON = '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
 
 function periodSeries(daily, period) {
   if (period === "all") { let t = 0; return daily.map(d => { t += d.profit; return {label: d.date, v: +t.toFixed(2)}; }); }
-  const key = d => { const dt = new Date(d.date + "T12:00:00"); if (period === "daily") return d.date; if (period === "monthly") return d.date.slice(0, 7); const day = (dt.getDay() + 6) % 7; const mon = new Date(dt); mon.setDate(dt.getDate() - day); return mon.toISOString().slice(0, 10); };
+  const key = d => { const dt = new Date(d.date + "T12:00:00"); if (period === "daily") return d.date; if (period === "monthly") return d.date.slice(0, 7); const day = (dt.getDay() + 6) % 7; const mon = new Date(dt); mon.setDate(dt.getDate() - day); return localDay(mon); };
   const g = {}; daily.forEach(d => { const k = periodKey(d.date, period); g[k] = (g[k] || 0) + d.profit; });
   return Object.entries(g).sort().map(([k, v]) => ({label: k, v: +v.toFixed(2)}));
 }
@@ -25,7 +25,7 @@ function periodSeries(daily, period) {
 /** The cohort's date range on the chosen basis: one definition, sent to the server, used by every panel and the CSV. */
 export function cohortQuery() {
   const env = J.env || S.status?.environment || "";
-  const iso = d => d.toISOString().slice(0, 10);
+  const iso = localDay;
   let since = "", until = "";
   const now = new Date();
   if (J.range === "week") { const a = new Date(now); a.setDate(now.getDate() - 6); since = iso(a); }
@@ -107,7 +107,7 @@ function curveCard(d) {
 }
 function calendarCard(d) {
   const m = d.month; const first = new Date(J.year, J.month - 1, 1); const pad = (first.getDay() + 6) % 7; const days = new Date(J.year, J.month, 0).getDate();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDay(new Date());
   const cells = [];
   for (let i = 0; i < pad; i++) cells.push(`<div class="day pad"></div>`);
   for (let dd = 1; dd <= days; dd++) { const key = `${J.year}-${String(J.month).padStart(2, "0")}-${String(dd).padStart(2, "0")}`; const x = m.days[key]; const cls = x ? (x.settled ? (x.profit > 0 ? "w" : (x.profit < 0 ? "l" : "")) : "open") : "quiet";
