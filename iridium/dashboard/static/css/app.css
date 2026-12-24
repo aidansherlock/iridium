@@ -422,7 +422,8 @@ body:has(#intro.out) .app,body:has(#intro.out) .bottom,body:has(#intro.out) #doc
 /* The intro is one video (static/video/intro.mp4, played by js/introplay.js) on the page's own dark, which is the video's edge colour, so no frame shows.
    Wide screens show the whole 16:9 picture. An upright phone shows its middle at 1.5 times the screen's width: the mark and the word sit there, the rest is the dark. */
 #intro video{width:100%;height:100%;object-fit:contain;pointer-events:none;flex:none}
-@media (orientation:portrait){ #intro video{width:150vw;height:auto} }
+#intro video{width:62%;height:62%;-webkit-mask-image:linear-gradient(to right,transparent,var(--bg0) 14%,var(--bg0) 86%,transparent),linear-gradient(to bottom,transparent,var(--bg0) 14%,var(--bg0) 86%,transparent);mask-image:linear-gradient(to right,transparent,var(--bg0) 14%,var(--bg0) 86%,transparent),linear-gradient(to bottom,transparent,var(--bg0) 14%,var(--bg0) 86%,transparent);-webkit-mask-composite:source-in;mask-composite:intersect}   /* a smaller mark, and the film's own backdrop fades out at its edges so no box shows around it (the mask reads only the opacity of the colour) */
+@media (orientation:portrait){ #intro video{width:110vw;height:auto} }
 @font-face{font-family:Outfit;font-weight:100 900;font-display:block;src:url(/static/fonts/outfit-variable.woff2) format("woff2")}
 /* ---------- mobile ---------- */
 .bottom{display:none}
@@ -1739,3 +1740,5 @@ input[type=number]{appearance:textfield;-moz-appearance:textfield} input[type=nu
 @media (max-width:640px){ .rc:not(.sq) .ax{font-size:18px} }
 .lens .lactions .lm-own{flex:1 1 150px;min-width:0;align-self:center;line-height:1.3}
 .tbl.desk .rowbtn{line-height:normal}
+/* the collapsed rail: every icon and the mark sit on the rail's centre line (the hidden label's gap and a one-sided padding had pushed them off it) */
+@media (min-width:1024px){ html:not([data-nav="wide"]) nav.side a.item,html:not([data-nav="wide"]) nav.side .navtog,html:not([data-nav="wide"]) nav.side .brand{justify-content:center;padding-left:0;padding-right:0;gap:0} }
