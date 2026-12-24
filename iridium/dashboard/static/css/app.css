@@ -1774,3 +1774,6 @@ header.top:has(.selchip) .topbtn{min-width:0} .topbtn kbd{white-space:nowrap}   
 /* ===== Model, not explain (2026-12-23) ===== */
 /* A number field has no spinner on any screen. It still takes typed numbers, shows the numeric keypad on a phone, and the arrow keys still step it. */
 input[type=number]{appearance:textfield;-moz-appearance:textfield} input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+/* The Bets table has no cell borders. A row lightens under the pointer and under keyboard focus; on a touch screen, where nothing hovers, spacing alone parts the rows. */
+.tbl.bets th,.tbl.bets td{border:0} .tbl.bets tr.jrow{transition:background var(--fast)} .tbl.bets tr.jrow:hover td,.tbl.bets tr.jrow:focus-visible td,.tbl.bets tr.jrow:focus-within td{background:var(--bg2)}
+@media (hover:none){ .tbl.bets{border-collapse:separate;border-spacing:0 8px} }
