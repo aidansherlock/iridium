@@ -7,9 +7,9 @@
 //     The axis is labelled in the unit the reader chose (American, decimal or probability); American odds jump at plus and
 //     minus 100, so they are only ever labels on the probability scale, never the scale.
 //   * Quotes are steps. A quote holds from one observation to the next. Where the feed has no observation (the venue was
-//     absent or suspended at a capture, or the captures themselves stop for a silent stretch) the solid line stops and a
-//     thinner dashed step joins the last price seen to the next one (Aidan's word, 24 December 2026): the stretch is drawn
-//     as not observed, the crosshair says so there, and the Table gives its length.
+//     absent or suspended at a capture, or the captures themselves stop for a silent stretch) a step in the line's own
+//     style joins the last price seen to the next one (Aidan's word, 24 December 2026: joined, and solid). The crosshair
+//     says "no observation" inside that stretch and the Table gives its length.
 //   * Time runs true: the axis is real time, so a silent hour is as wide as a busy one.
 //   * The crosshair reads the value each line shows at that moment (its last stored observation there, with the time of
 //     the observation), and the gap between the venue and the reference there.
@@ -121,7 +121,7 @@ async function mount(el) {
   const STYLE = {ref: {color: C.t1, width: 2.5, type: "solid", dot: 7}, venue: {color: C.cyan, width: 3, type: "solid", dot: 8}, other: {color: C.violet, width: 1.5, type: "dotted", dot: 4}};
   // one line per series. A value holds to the next observation (a step). A dot and the price sit on each observation where
   // the price changed, so every step shows what it moved to. Where the feed had no observation the pieces are joined by a
-  // thinner dashed step (the last price seen, then the next one): drawn as not observed, and the Table gives the stretch.
+  // step in the line's own style (the last price seen, then the next one); the crosshair and the Table say nothing was seen.
   const changes = shown.filter(s => s.key !== "other").reduce((n, s) => n + s.runs.flat().filter((x, i, a) => i && fmtP(x.v) !== fmtP(a[i - 1].v)).length, 0);      // a step is a change in the price as it is written
   const priced = words && changes <= 16;                                                  // more steps than that and the prices would sit on each other
   const lines = shown.flatMap(s => {
@@ -132,7 +132,7 @@ async function mount(el) {
     const joins = s.runs.slice(1).flatMap((r, ri) => { const a = s.runs[ri][s.runs[ri].length - 1]; return [[a.t, a.v], [r[0].t, r[0].v], [r[0].t + 1, null]]; });
     const base = {type: "line", step: "end", yAxisIndex: apart ? 1 : 0, connectNulls: false, silent: true, itemStyle: {color: st.color}};
     return [{...base, id: s.key, name: s.name, data, symbol: "circle", showSymbol: true, z: s.key === "venue" ? 4 : 3, lineStyle: {color: st.color, width: st.width, type: st.type}, labelLayout: {hideOverlap: true}},
-      ...(joins.length ? [{...base, id: s.key + "-join", data: joins, symbol: "none", z: 2, lineStyle: {color: st.color, width: Math.max(1, st.width - 1), type: "dashed", opacity: 0.75}}] : [])];
+      ...(joins.length ? [{...base, id: s.key + "-join", data: joins, symbol: "none", z: 2, lineStyle: {color: st.color, width: st.width, type: st.type}}] : [])];
   });
   // marks: each sits on the observation it describes (the reference's, or the venue's for a suspension); an entry sits at its own price and time
   const MARK = {first: ["circle", C.t2, "top"], move: ["triangle", C.t1, "bottom"], suspension: ["rect", C.warn, "top"], close: ["rect", C.t2, "top"]};
