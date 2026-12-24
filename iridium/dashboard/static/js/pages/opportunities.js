@@ -14,7 +14,7 @@ import {sentence} from "../core.js";
 import {togglePin} from "../compare.js";
 import {logPick} from "../logform.js";
 import {slot, first} from "../slots.js";
-import {mountLens, selText, playable, actionable, priceRow, copyPriceText} from "../lens.js";
+import {mountLens, selText, playable, actionable, priceRow, copyPriceText, ageS} from "../lens.js";
 import {sincePanel, flashChanged} from "../since.js";
 
 const O = {filter: "eligible", sort: "ev", dir: -1, open: null, pendingRefresh: false, q: "", market: "", venue: "", cols: {tier: false, move: false}, views: [], lensW: Number(prefs().lensW) || 46, rendered: false, capRows: false};
@@ -42,7 +42,6 @@ const rows = () => {
   return ps.sort((a, b) => (key(a) - key(b)) * O.dir || b.confluence - a.confluence || String(a.selection_key).localeCompare(String(b.selection_key)));   // a total order: the list never shuffles between renders
 };
 /** A quote's source and age in a few tokens: "DK · 2m", and the word when it is not fresh ("DK · 45m · stale"). */
-const ageS = a => a == null ? "age unknown" : (a < 0 ? "clock error" : (a < 1 ? Math.max(1, Math.round(a * 60)) + "s" : (a < 60 ? Math.round(a) + "m" : (a < 1440 ? (a / 60).toFixed(1) + "h" : Math.round(a / 1440) + "d"))));
 const srcAge = p => { const v = p.best_venue, o = p.current?.offer; const st = o ? o.status : v.quote_status; return `${esc(bookShort(v.venue))} · ${ageS(o?.verified_age_min ?? v.verified_age_min)}${st && st !== "fresh" ? " · " + esc(st) : ""}`; };
 const venueCode = v => `<small aria-label="${esc(v.name || bookName(v.venue))}">${esc(bookShort(v.venue))}</small>`;
 const priceCell = (p, compact = false) => {

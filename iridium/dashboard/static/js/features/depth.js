@@ -34,7 +34,7 @@ async function load(p, k) {
   for (const el of document.querySelectorAll("[data-depth]")) if (el.dataset.depth === k) el.innerHTML = html(cache.get(k));
 }
 addSlot("lens.depth", p => {
-  if (!(p.all_venues || []).some(v => v.raw_price != null)) return "";      // no prediction market prices this selection
+  if (p.best_venue?.raw_price == null) return "";      // an exchange section: shown only when the contract in the panel is an exchange contract
   const k = keyOf(p), d = cache.get(k);
   if (!d) load(p, k);
   return `<h3>Depth at the ask</h3><div data-depth="${esc(k)}">${d ? html(d) : `<div class="skeleton" style="min-height:40px"></div>`}</div>`;

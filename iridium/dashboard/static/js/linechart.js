@@ -15,6 +15,7 @@
 // ============================================================================
 import {C, S, esc, api, fmtAm, amerNum, bookName, bookShort, stamp, prefs, setPref} from "./core.js";
 
+const PAD = 8;                // empty slots at each end, so a mark on the first or last observation has room
 const SLOTS = 240;            // time slots across the chart: an observation is drawn within span / 240 of its true time
 const SILENT = 2;             // a stretch between captures longer than twice the typical gap is silence: the lines stop there
 const WINDOWS = [["1h", "1H", 3600e3], ["6h", "6H", 6 * 3600e3], ["24h", "24H", 24 * 3600e3], ["all", "All", Infinity]];
@@ -36,7 +37,8 @@ function loadLib() {
     document.head.append(s);
   }));
 }
-const fetchOnce = url => { const scan = S.status?.scan_id ?? null; if (cacheScan !== scan) { for (const k of Object.keys(CACHE)) delete CACHE[k]; cacheScan = scan; } return CACHE[url] || (CACHE[url] = api(url).catch(e => { delete CACHE[url]; throw e; })); };
+export const fetchOnce = url => { const scan = S.status?.scan_id ?? null; if (cacheScan !== scan) { for (const k of Object.keys(CACHE)) delete CACHE[k]; cacheScan = scan; } return CACHE[url] || (CACHE[url] = api(url).catch(e => { delete CACHE[url]; throw e; })); };
+export const panelUrl = (key, venue) => `/api/panel?selection_key=${encodeURIComponent(key)}${venue ? "&venue=" + encodeURIComponent(venue) : ""}`;
 const pathUrl = (id, market, side) => `/api/pricepath/${encodeURIComponent(id)}?market=${encodeURIComponent(market)}&side=${encodeURIComponent(side)}`;
 
 /** The observations of one series as runs: a run is a stretch of consecutive captures, none silent, at each of which the
@@ -82,7 +84,7 @@ export function unmountLines(root = document) { for (const [el, kill] of LIVE) i
 async function mount(el) {
   unmountLines(document.createElement("div"));                    // drop charts whose slot has left the page
   const [id, market, side] = el.dataset.lc.split("|"); const o = JSON.parse(el.dataset.lcOpts || "{}");
-  const [rec, panel] = await Promise.all([fetchOnce(pathUrl(id, market, side)), o.panelKey ? fetchOnce(`/api/panel?selection_key=${encodeURIComponent(o.panelKey)}${o.venue ? "&venue=" + encodeURIComponent(o.venue) : ""}`).catch(() => null) : null]);
+  const [rec, panel] = await Promise.all([fetchOnce(pathUrl(id, market, side)), o.panelKey ? fetchOnce(panelUrl(o.panelKey, o.panelVenue)).catch(() => null) : null]);
   const mv = panel?.movement || null;
   const otherName = mv?.other_side || o.other || null;
   const other = otherName ? await fetchOnce(pathUrl(id, market, otherName)).catch(() => null) : null;
@@ -94,32 +96,36 @@ async function mount(el) {
   const state = {win: "all", table: false};
   el.innerHTML = `<div class="lc-bar"><span class="lc-read" role="status" aria-live="off"></span><span class="grow"></span>
       ${win.length > 1 ? `<div class="seg sm" role="group" aria-label="Time window">${win.map(([k, l]) => `<button type="button" data-lc-win="${k}" aria-pressed="${k === "all"}">${l}</button>`).join("")}</div>` : ""}
-      <div class="seg sm" role="group" aria-label="Price unit">${UNITS.map(([k, l]) => `<button type="button" data-lc-unit="${k}" aria-pressed="${k === unit()}">${l}</button>`).join("")}</div>
+      ${o.compact ? "" : `<div class="seg sm" role="group" aria-label="Price unit">${UNITS.map(([k, l]) => `<button type="button" data-lc-unit="${k}" aria-pressed="${k === unit()}">${l}</button>`).join("")}</div>`}
       <button type="button" class="btn link" data-lc-table aria-expanded="false">Table</button></div>
-    <div class="lc-plot" style="height:${o.h || 200}px" aria-hidden="true"></div>
+    <div class="lc-plot" style="height:${o.h || 200}px" role="img" aria-label="${esc(`Line movement chart: ${m.series.map(s => s.name).join(", ")}. ${mv?.sentence || ""} The Table button shows every observation.`)}"></div>
     ${mv?.sentence ? `<p class="lc-say">${esc(mv.sentence)}</p>` : ""}
-    <div class="lc-tbl sr-only">${tableHtml(m, rec)}</div>`;
+    <div class="lc-tbl" hidden>${tableHtml(m, rec)}</div>`;
   const read = el.querySelector(".lc-read"), plot = el.querySelector(".lc-plot");
-  const rest = () => { read.innerHTML = m.series.map(s => `<span class="lc-k ${s.key}"><i></i>${esc(s.name)}</span>`).join(""); };
+  const rest = () => { read.innerHTML = m.series.map(s => `<span class="lc-k ${s.key}"${s.key === "other" ? ' title="Drawn on its own scale of the same height, so its shape can be read beside this side"' : ""}><i></i>${esc(o.compact ? s.short : s.name)}</span>`).join(""); };
   rest();
-  if (obs < 2) { plot.innerHTML = `<div class="muted small">One observation so far: ${esc(m.series.map(s => s.short + " " + fmtP(s.runs[0][0].v)).join(", "))}. A line needs two.</div>`; plot.removeAttribute("aria-hidden"); plot.style.height = "auto"; wire(); return; }
+  if (obs < 2) { plot.innerHTML = `<div class="muted small">One observation so far: ${esc(m.series.map(s => s.short + " " + fmtP(s.runs[0][0].v)).join(", "))}. A line needs two.</div>`; plot.removeAttribute("role"); plot.removeAttribute("aria-label"); plot.style.height = "auto"; wire(); return; }
   const L = await loadLib();
   // the even time grid: slot i is t0 + i * step; the library's clock is seconds
   const step = Math.max(1000, Math.ceil((m.t1 - m.t0) / SLOTS / 1000) * 1000), slot = t => Math.round((t - m.t0) / step), sec = i => Math.floor(m.t0 / 1000) + i * Math.round(step / 1000);
   const tOf = s => m.t0 + Math.round((s - Math.floor(m.t0 / 1000)) / Math.round(step / 1000)) * step;
   const chart = L.createChart(plot, {autoSize: true, layout: {background: {type: L.ColorType.Solid, color: "transparent"}, textColor: C.t3, fontFamily: getComputedStyle(document.body).fontFamily, fontSize: 12, attributionLogo: true},
     grid: {vertLines: {visible: false}, horzLines: {color: C.line, style: L.LineStyle.Dotted}}, rightPriceScale: {borderVisible: false, scaleMargins: {top: 0.16, bottom: 0.12}},
-    timeScale: {borderVisible: false, timeVisible: true, secondsVisible: false, fixLeftEdge: true, fixRightEdge: true, tickMarkFormatter: s => new Date(tOf(s)).toLocaleString([], m.t1 - m.t0 > 20 * 3600e3 ? {weekday: "short", hour: "numeric"} : {hour: "numeric", minute: "2-digit"})},
+    timeScale: {borderVisible: false, timeVisible: true, secondsVisible: false, tickMarkFormatter: s => new Date(tOf(s)).toLocaleString([], m.t1 - m.t0 > 20 * 3600e3 ? {weekday: "short", hour: "numeric"} : {hour: "numeric", minute: "2-digit"})},
     localization: {timeFormatter: s => stamp(new Date(tOf(s)).toISOString()), priceFormatter: p => fmtP(p)},
     crosshair: {mode: L.CrosshairMode.Magnet, vertLine: {color: C.line2, labelBackgroundColor: C.selected}, horzLine: {visible: false, labelVisible: false}}, handleScroll: false, handleScale: false});
   const frame = chart.addSeries(L.LineSeries, {color: "transparent", lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false});
-  frame.setData(Array.from({length: slot(m.t1) + 1}, (_, i) => ({time: sec(i)})));
+  frame.setData(Array.from({length: slot(m.t1) + 1 + 2 * PAD}, (_, i) => ({time: sec(i - PAD)})));
+  const ext = keys => { const vs = m.series.filter(s => keys.includes(s.key)).flatMap(s => s.runs.flat().map(x => x.v)); return vs.length ? [Math.min(...vs), Math.max(...vs)] : null; };
+  const eMain = ext(["ref", "venue"]) || ext(["other"]), eOth = ext(["other"]) || eMain, half = Math.max(0.01, 0.6 * Math.max(eMain[1] - eMain[0], eOth[1] - eOth[0]));
+  const scaleOf = e => () => ({priceRange: {minValue: (e[0] + e[1]) / 2 - half, maxValue: (e[0] + e[1]) / 2 + half}});
   const STYLE = {ref: {color: C.t1, lineWidth: 2}, venue: {color: C.cyan, lineWidth: 2}, other: {color: C.violet, lineWidth: 1, lineStyle: L.LineStyle.Dotted}};
   const drawn = {};
   for (const s of m.series) drawn[s.key] = s.runs.map((r, ri) => {
     const data = new Map(); r.forEach(x => data.set(slot(x.t), x.v));                       // two observations inside one slot: the later one stands
-    const ser = chart.addSeries(L.LineSeries, {...STYLE[s.key], lineType: L.LineType.WithSteps, priceLineVisible: false, crosshairMarkerVisible: false, pointMarkersVisible: data.size === 1,
-      lastValueVisible: ri === s.runs.length - 1, title: ri === s.runs.length - 1 ? s.short : "", priceFormat: {type: "custom", minMove: 0.0001, formatter: p => fmtP(p)}});
+    const own = s.key === "other" && m.series.length > 1;
+    const ser = chart.addSeries(L.LineSeries, {...STYLE[s.key], ...(own ? {priceScaleId: "other"} : {}), autoscaleInfoProvider: scaleOf(own ? eOth : eMain), lineType: L.LineType.WithSteps, priceLineVisible: false, crosshairMarkerVisible: false, pointMarkersVisible: data.size === 1,
+      lastValueVisible: !own && ri === s.runs.length - 1, title: !o.compact && ri === s.runs.length - 1 ? s.short : "", priceFormat: {type: "custom", minMove: 0.0001, formatter: p => fmtP(p)}});
     ser.setData([...data].sort((a, b) => a[0] - b[0]).map(([i, value]) => ({time: sec(i), value})));
     return {ser, r, slots: [...data.keys()]};
   });
@@ -132,9 +138,10 @@ async function mount(el) {
     if (!hit) continue;
     const [shape, position, color] = SHAPE[k.kind] || SHAPE.move;
     const up = k.kind === "move" && /^[\u2212-]/.test(k.label || "");
-    (byRun.get(hit.d) || byRun.set(hit.d, []).get(hit.d)).push({time: sec(slot(hit.near.t)), position, shape: up ? "arrowDown" : shape, color, text: k.label || ""});
+    (byRun.get(hit.d) || byRun.set(hit.d, []).get(hit.d)).push({time: sec(slot(hit.near.t)), position, shape: up ? "arrowDown" : shape, color, text: k.kind === "move" ? (k.label || "") : ({first: "first", entry: "entry", close: "close", suspension: "susp."}[k.kind] || "")});
   }
   for (const [d, marks] of byRun) L.createSeriesMarkers(d.ser, marks.sort((a, b) => a.time - b.time));
+  chart.priceScale("other").applyOptions({visible: false, scaleMargins: {top: 0.16, bottom: 0.12}});
   chart.timeScale().fitContent();
   // the crosshair: every series at that moment, and the venue's gap to the reference there
   const readAt = t => { const v = Object.fromEntries(m.series.map(s => [s.key, m.valueAt(s, t)]));
@@ -143,7 +150,7 @@ async function mount(el) {
   LIVE.set(el, () => { try { chart.remove(); } catch (e) {} });
   function wire() {
     el.querySelectorAll("[data-lc-unit]").forEach(b => b.addEventListener("click", () => { setPref("oddsUnit", b.dataset.lcUnit); el.removeAttribute("data-lc-on"); const kill = LIVE.get(el); if (kill) { kill(); LIVE.delete(el); } el.dataset.lcOn = "1"; mount(el); }));
-    const tb = el.querySelector("[data-lc-table]"); tb.addEventListener("click", () => { state.table = !state.table; tb.setAttribute("aria-expanded", String(state.table)); el.querySelector(".lc-tbl").classList.toggle("sr-only", !state.table); });
+    const tb = el.querySelector("[data-lc-table]"); tb.addEventListener("click", () => { state.table = !state.table; tb.setAttribute("aria-expanded", String(state.table)); el.querySelector(".lc-tbl").hidden = !state.table; });
     el.querySelectorAll("[data-lc-win]").forEach(b => b.addEventListener("click", () => { const w = WINDOWS.find(x => x[0] === b.dataset.lcWin)[2];
       el.querySelectorAll("[data-lc-win]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
       if (w === Infinity) chart.timeScale().fitContent(); else chart.timeScale().setVisibleRange({from: sec(slot(Math.max(m.t0, m.t1 - w))), to: sec(slot(m.t1))}); }));

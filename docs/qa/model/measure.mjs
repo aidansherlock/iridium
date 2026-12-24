@@ -40,6 +40,7 @@ const measure = sel => {
   return {
     words: words(root.innerText),
     sections: all("h2, h3, h4, summary, .gh, .sgroup, .eyebrow").length,
+    blocks: all("[data-block]").length,
     tabs: all("[role=tab]").length,
     labelledRows: all("dt, label, .lrow, .mkfacts > div, .mkparts > span, .facts > div > span:first-child").length,
     cells: cells.length, cellLinesMax: cellLines.length ? Math.max(...cellLines) : 0, cellsOver1Line: cellLines.filter(n => n > 1).length, cellsOver2Lines: cellLines.filter(n => n > 2).length,

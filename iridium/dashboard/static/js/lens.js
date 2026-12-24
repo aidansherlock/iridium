@@ -6,12 +6,13 @@
 // The most important numbers are visible at once; calculations and source records sit behind expanders.
 // Every number comes from the board payload or from the pricing engine (/api/whatif); nothing is estimated here.
 // ============================================================================
-import {C, S, esc, act, pct, pts, money, amer, fmtPt, mktLabel, when, stamp, stampFull, lastObserved, ageText, units, titleCase, SPORT_NAMES, ELIG_LABEL, REASON_TEXT, FAM, sigType, T, api, latest, isStale, evOf, hrefTo, stateOf, scopeOf, degraded, bookName, myBooks, copyBtn, closeBtn, on, ago, kellyX, maxBetPct, prefs, setPref, dlong, ptsH, post, del, toast, undoable, copyText, roveTabs} from "./core.js";
+import {C, S, esc, act, fmtAm, pct, pts, money, amer, fmtPt, mktLabel, when, stamp, stampFull, lastObserved, ageText, units, titleCase, SPORT_NAMES, ELIG_LABEL, REASON_TEXT, FAM, sigType, T, api, latest, isStale, evOf, hrefTo, stateOf, scopeOf, degraded, bookName, myBooks, copyBtn, closeBtn, on, ago, kellyX, maxBetPct, prefs, setPref, dlong, ptsH, post, del, toast, undoable, copyText, roveTabs} from "./core.js";
 import {minus, tzName, evPct, stakeTxt, priced} from "./core.js";
 import {slot} from "./slots.js";
-import {oddsChart, initTimelines} from "./charts.js";
+import {initTimelines} from "./charts.js";
+import {lineSlot, mountLines, fetchOnce, panelUrl} from "./linechart.js";
 
-export const L = {key: null, data: {}, openVenue: null, opts: {}, calc: prefs().lensCalc === true, tab: ["prices", "evidence", "risk", "history"].includes(prefs().lensTab) ? prefs().lensTab : "prices"};
+export const L = {key: null, venue: null, data: {}, openVenue: null, opts: {}, tab: ["prices", "evidence", "risk", "history"].includes(prefs().lensTab) ? prefs().lensTab : "prices"};
 export const TABS = [["prices", "Prices"], ["evidence", "Evidence"], ["risk", "Risk"], ["history", "History"]];
 on("lens.venue", v => { L.openVenue = L.openVenue === v ? null : v; refreshLens(L.opts, "body"); });
 on("lens.tab", t => { const box = document.querySelector("#lens .lcalc"); if (box && !box.open) box.open = true; else if (L.tab === t) return; L.tab = t; setPref("lensTab", t); refreshLens(L.opts, "body"); const b = document.querySelector(`#lens .ltabs [data-arg='${JSON.stringify(t).replace(/'/g, "&#39;")}']`); if (b) b.focus({preventScroll: true}); });
@@ -25,13 +26,14 @@ const pickOf = key => (S.board?.picks || []).find(x => x.selection_key === key);
 /** The engine numbers (what-if ladder), the stored history and the watches for a selection, loaded INDEPENDENTLY and cached
  *  per scan: one failing request leaves the other parts usable, and each part can be retried on its own. */
 const PARTS = {
+  panel: key => fetchOnce(panelUrl(key, L.venue)),
   whatif: key => api(`/api/whatif?selection_key=${encodeURIComponent(key)}`),
   history: key => api(`/api/history?selection_key=${encodeURIComponent(key)}&environment=${encodeURIComponent(S.status?.environment || "")}`),
   watches: key => api(`/api/watches?selection_key=${encodeURIComponent(key)}&environment=${encodeURIComponent(S.status?.environment || "")}`).then(r => r.watches || []),
 };
 export async function loadLensData(key, only = null) {
   const scan = S.status?.scan_id ?? 0;
-  const cur = L.data[key] && L.data[key].scan === scan ? L.data[key] : (L.data[key] = {scan, whatif: null, history: null, watches: null, errors: {}, loading: {}});
+  const cur = L.data[key] && L.data[key].scan === scan ? L.data[key] : (L.data[key] = {scan, panel: null, whatif: null, history: null, watches: null, errors: {}, loading: {}});
   const names = only ? [only] : Object.keys(PARTS).filter(n => cur[n] == null && !cur.errors[n]);
   if (!names.length) return cur;
   names.forEach(n => { cur.loading[n] = true; delete cur.errors[n]; });
@@ -42,8 +44,55 @@ export async function loadLensData(key, only = null) {
 /** A failed part: the error, and a retry that re-requests ONLY that part. */
 const partError = (d, name, what) => d && d.errors && d.errors[name] ? `<div class="errbox" role="alert">${esc(what)} could not be loaded: ${esc(d.errors[name])} <button type="button" class="btn ghost sm" ${act("lens.retry", name)}>Retry</button></div>` : "";
 on("lens.retry", async name => { if (!L.key) return; await loadLensData(L.key, name); refreshLens(L.opts, "parts"); });
-/** Markers for the timeline: saved decisions and journal entries (stored records only). */
-export const historyEvents = h => h ? [...(h.decisions || []).map(d => ({t: new Date(d.created).getTime(), kind: "dec", label: `Decision ${ELIG_LABEL[d.eligibility] || d.eligibility} · ${stamp(d.created)}`, data: d})), ...(h.journal || []).map(j => ({t: new Date(j.placed_at || j.created).getTime(), kind: "jr", label: `Journal: $${j.stake} at ${amer(j.odds_decimal)} · ${stamp(j.placed_at || j.created)}`, data: j}))] : [];
+
+// ------------------------------------------------------------------ the model: five blocks, drawn from /api/panel
+/** A price age in a few characters: "12s", "2m", "1.5h", "2d". Unknown says so. */
+export const ageS = a => a == null ? "age unknown" : (a < 0 ? "clock error" : (a < 1 ? Math.max(1, Math.round(a * 60)) + "s" : (a < 60 ? Math.round(a) + "m" : (a < 1440 ? (a / 60).toFixed(1) + "h" : Math.round(a / 1440) + "d"))));
+const stepPx = (s, unit) => unit === "cents" ? Math.round(100 * s.prob) + "\u00a2" : minus(fmtAm(s.american));
+const evSpan = x => x == null ? `<span class="miss">EV unknown</span>` : `<span class="${x > 0 ? "pos" : (x < 0 ? "neg" : "")}">${esc(minus(evPct(x)))}</span>`;
+const rowPx = r => r.raw_price != null ? "$" + Number(r.raw_price).toFixed(2) : (r.american != null ? minus(fmtAm(r.american)) : "no price");
+const rowAge = r => `${esc(ageS(r.age_min))}${r.quote_status && r.quote_status !== "fresh" ? ` · <span class="${esc(r.quote_status)}">${esc(r.quote_status)}</span>` : ""}`;
+/** The probability spectrum: what the offered price implies, Pinnacle's no-vig probability, and the range that probability takes
+ *  across the four devig methods. That range is a spread across methods; it is labelled as that and is nobody's estimate. */
+function spectrum(sp) {
+  if (!sp || sp.fair == null) return `<p class="muted small">No reference price for this line.</p>`;
+  const b = sp.band, vals = [sp.offered, sp.fair, b?.lo, b?.hi].filter(x => x != null);
+  let lo = Math.min(...vals), hi = Math.max(...vals); const span = Math.max(0.03, (hi - lo) * 1.6), mid = (lo + hi) / 2; lo = mid - span / 2; hi = mid + span / 2;
+  const W = 400, X = x => (8 + (W - 16) * (x - lo) / (hi - lo)).toFixed(1), p1 = x => (100 * x).toFixed(1);
+  const range = b ? `${p1(b.lo)} to ${p1(b.hi)}%` : "";
+  const say = `Offered price implies ${sp.offered != null ? p1(sp.offered) + "%" : "nothing: no price"}. Pinnacle no-vig ${p1(sp.fair)}%.${b ? ` Across the four devig methods ${range}: ${Object.entries(b.methods).map(([k, x]) => `${k} ${p1(x)}%`).join(", ")}.` : ""}`;
+  return `<svg class="lm-spec" viewBox="0 0 ${W} 26" role="img" aria-label="${esc(say)}"><title>${esc(say)}</title><line x1="8" y1="13" x2="${W - 8}" y2="13" stroke="${C.line2}" stroke-width="2"/>
+      ${b ? `<rect x="${X(b.lo)}" y="6" width="${Math.max(3, X(b.hi) - X(b.lo)).toFixed(1)}" height="14" rx="3" fill="${C.t3}" opacity=".45"/>` : ""}
+      <line x1="${X(sp.fair)}" y1="2" x2="${X(sp.fair)}" y2="24" stroke="${C.t1}" stroke-width="2"/>${sp.offered != null ? `<circle cx="${X(sp.offered)}" cy="13" r="5.5" fill="${C.cyan}" stroke="${C.canvas}" stroke-width="2"/>` : ""}</svg>
+    <div class="lm-lg"><span class="k off"><i></i>Offered <b>${sp.offered != null ? p1(sp.offered) + "%" : "no price"}</b></span><span class="k fair"><i></i>Pinnacle no-vig <b>${p1(sp.fair)}%</b></span>${b ? `<span class="k band"><i></i>Devig methods <b>${range}</b></span>` : ""}</div>`;
+}
+/** Execution, only for a Kalshi or Polymarket quote whose order book was read: the cost of filling through each level. */
+function executionBlock(ex) {
+  const ls = ex.levels, W = 400, H = 70, maxQ = ls[ls.length - 1].cum_size, cs = ls.map(l => l.avg_cost), lo = Math.min(...cs) - 0.005, hi = Math.max(...cs) + 0.005;
+  const X = q => (8 + (W - 16) * q / maxQ).toFixed(1), Y = c => (H - 8 - (H - 16) * (c - lo) / (hi - lo)).toFixed(1);
+  let path = `M8 ${Y(ls[0].avg_cost)}`; ls.forEach((l, i) => { path += ` L${X(l.cum_size)} ${Y(l.avg_cost)}`; if (ls[i + 1]) path += ` L${X(l.cum_size)} ${Y(ls[i + 1].avg_cost)}`; });
+  const neg = ex.negative_at, cents = c => (100 * c).toFixed(1) + "\u00a2";
+  const say = `Order book, asks, cumulative: ${ls.map(l => `${Math.round(l.cum_size)} shares at ${cents(l.avg_cost)} all-in, net ${minus(evPct(l.ev))}`).join("; ")}.`;
+  return `<section class="lm-b" data-block="execution" aria-label="Execution"><h3>Execution</h3><svg class="lm-depth" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(say)}"><title>${esc(say)}</title><path d="${path}" fill="none" stroke="${C.cyan}" stroke-width="2"/>${neg ? `<line x1="${X(ls[neg.level].cum_size)}" y1="4" x2="${X(ls[neg.level].cum_size)}" y2="${H - 4}" stroke="${C.warn}" stroke-dasharray="3 3"/>` : ""}</svg>
+    <div class="lm-lg"><span>${ex.avg_cost_at_size != null ? `Average <b>${cents(ex.avg_cost_at_size)}</b> for ${Math.round(ex.size_wanted)} shares, after fees` : `Top level <b>${cents(ls[0].avg_cost)}</b> after fees`}</span><span>${neg ? `Net value negative from <b>$${Number(neg.price).toFixed(2)}</b>` : `Positive through ${ls.length} levels`}</span></div></section>`;
+}
+/** The five blocks the panel opens on: verdict, spectrum, line movement, venues, price steps. A sixth, execution, only where an
+ *  order book was read. Every figure is a field of /api/panel; one that is not there says so. */
+export function lensModel(p, d) {
+  const m = d?.panel;
+  if (!m) return d?.errors?.panel ? partError(d, "panel", "The price model") : `<div class="skeleton" style="min-height:420px"></div>`;
+  const v = m.verdict, sens = m.sensitivity, mp = sens?.min_positive;
+  const verdict = v && v.venue ? `<b class="lm-ev">${evSpan(v.ev)}</b><span class="lm-u">after fees</span><span class="grow"></span><span class="lm-at"><b>${esc(rowPx(v))}</b> ${esc(v.venue_name)} · ${rowAge(v)}</span>` : `<span class="miss">No venue quotes this contract.</span>`;
+  const rows = (m.ladder || []).slice(0, 4), sel = (m.ladder || []).find(r => r.selected); if (sel && !rows.includes(sel)) rows[3] = sel;   // four rows, the chosen venue always among them
+  const ladder = rows.map(r => `<button type="button" class="lm-row" aria-pressed="${!!r.selected}" ${act("lens.pick", r.venue)}><span class="nm">${esc(r.name)}</span><b class="n">${esc(rowPx(r))}</b><span class="n">${evSpan(r.ev)}</span><span class="n age">${rowAge(r)}</span></button>`).join("");
+  const strip = sens ? `<div class="lm-strip" role="list">${sens.steps.map(s => `<span role="listitem" class="${s.offered ? "now" : ""}"><b>${esc(stepPx(s, sens.unit))}</b>${evSpan(s.ev)}</span>`).join("")}${mp && (mp.american != null || mp.prob != null) ? `<span role="listitem" class="be">Break-even<b>${esc(sens.unit === "cents" ? Math.round(100 * mp.prob) + "\u00a2" : minus(fmtAm(mp.american)))}</b></span>` : ""}</div>` : `<p class="muted small">Fee unknown, so no price steps.</p>`;
+  return `<section class="lm-b lm-verdict" data-block="verdict" aria-label="Verdict">${verdict}</section>
+    <section class="lm-b" data-block="spectrum" aria-label="Probability spectrum">${spectrum(m.spectrum)}</section>
+    <section class="lm-b" data-block="movement" aria-label="Line movement">${m.movement ? lineSlot(`${p.event.id}|${p.market}|${p.side}`, {venue: v?.venue || null, panelVenue: L.venue, line: p.point ?? null, panelKey: p.selection_key, h: 92, compact: true}) : `<p class="muted small">No Pinnacle observation on this line yet.</p>`}</section>
+    <section class="lm-b" data-block="ladder" aria-label="Venues on this contract"><div class="lm-ladder" role="group" aria-label="Choose a venue">${ladder || `<p class="muted small">No venue quotes this exact contract.</p>`}</div></section>
+    <section class="lm-b" data-block="sensitivity" aria-label="Price sensitivity">${strip}</section>${m.execution ? executionBlock(m.execution) : ""}`;
+}
+on("lens.pick", async v => { if (!L.key || L.venue === v) return; L.venue = v; await loadLensData(L.key, "panel"); refreshLens(L.opts, "parts"); });
 
 // ------------------------------------------------------------------ pieces
 export function copyPriceText(p) {
@@ -212,54 +261,11 @@ export function lensHead(p, opts = {}) {
   const c = p.contract || {};
   return `<div class="lhead"><div class="lrow1"><div class="grow" style="min-width:0"><div class="eyebrow">${esc(SPORT_NAMES[p.event.sport])} · ${esc(when(p.event.commence))}${opts.historical ? ` · <span class="histbadge">Historical view</span>` : ""}</div>
       <h2>${esc(selText(p))} <span class="muted" style="font-weight:500;font-size:var(--fs-13)">${esc(mktLabel(p.event.sport, p.market))}</span></h2>
-      <div class="muted small">${esc(p.event.away)} @ ${esc(p.event.home)} · ${esc(c.period === "full_game" ? "Full game, Overtime counts" : (c.period || "Full game"))}${p.event.sport === "soccer" && p.market === "h2h" ? " · 1X2 (a draw loses)" : ""}</div></div>
-      <div class="flex" style="gap:6px;flex:none;align-items:flex-start">${eligChip(p)}<span class="tier ${esc(p.tier)}" aria-label="Tier ${esc(p.tier)}">${esc(p.tier)}</span>${opts.mobile ? closeBtn("drawer") : `<button class="btn ghost sm" ${act("opp.lensOff")} aria-label="Close the detail panel">Close</button>`}</div></div>
-    <div class="ltabs"><span class="grow"></span><span class="ltools">${copyBtn(copyPriceText(p), "Copy order details", "Order details copied")}${copyBtn(summaryText(p), "Copy summary", "Summary copied")}<button type="button" class="copybtn" ${act("dock.pin", {type: "opp", key: p.selection_key, label: selText(p), sub: `${p.event.away} @ ${p.event.home}`})}>＋ Compare</button></span></div></div>`;
+      <div class="muted small" title="${esc(c.period === "full_game" ? "Full game, overtime counts" : (c.period || "Full game"))}">${esc(p.event.away)} @ ${esc(p.event.home)}${p.event.sport === "soccer" && p.market === "h2h" ? " · 1X2 (a draw loses)" : ""}</div></div>
+      <div class="flex" style="gap:6px;flex:none;align-items:flex-start">${eligChip(p)}<span class="tier ${esc(p.tier)}" aria-label="Tier ${esc(p.tier)}">${esc(p.tier)}</span>${opts.mobile ? closeBtn("drawer") : `<button class="btn ghost sm" ${act("opp.lensOff")} aria-label="Close the detail panel">Close</button>`}</div></div></div>`;
 }
-/** The brief: the selection's price, what it is measured against, the difference after fees, and what speaks for and against it.
- *  Every line is a field of the board payload. A line with nothing behind it is left out, and a figure that is not there says so.
- *  The board's stake (fractional Kelly under the exposure caps) is the one shown here; the Bet Ticket's, which is also cut for the
- *  doubt in the reference, is in the calculation under its own name. */
 /** The tabs belong to the calculation they page through, so they sit inside it, under its heading. */
 const lensTabs = () => `<div class="ltabs lcalc-tabs"><div role="tablist" aria-label="Calculation sections" style="display:contents">${TABS.map(([k, l]) => `<button type="button" role="tab" aria-selected="${L.tab === k}" tabindex="${L.tab === k ? 0 : -1}" ${act("lens.tab", k)}>${l}</button>`).join("")}</div></div>`;
-function briefPoints(p) {
-  const v = p.best_venue, o = p.current?.offer, status = o ? o.status : v?.quote_status, age = o ? o.verified_age_min : v?.verified_age_min;
-  const sigs = (p.signals || []).filter(s => s.side === p.side && s.market === p.market).sort((a, b) => b.score - a.score);
-  const supports = sigs.slice(0, 2).map(s => `${FAM[s.family] || s.family}: ${(s.explanation || [])[0] || sigType(s.type)}`);
-  if (v && status === "fresh" && age != null) supports.push(`Quote verified ${ago(age)}.`);
-  const against = (p.conflicts || []).slice(0, 2).map(c => String(c).replace(/ \(\d+\)$/, "") + ".");
-  if (p.model_prob != null && p.model_prob < p.fair_prob - 0.02) against.push(`Model estimate ${pct(p.model_prob)} is below the no-vig ${pct(p.fair_prob)}.`);
-  if (v && status && status !== "fresh") against.push(`Quote is ${status}.`);
-  if (v && v.raw_price != null && v.verification !== "book_read") against.push("Order book not read. Size at this price is unknown.");
-  else if (v && v.partial && v.size != null) against.push(`Only ${Math.round(v.size)} contracts are available at this price.`);
-  return {supports: supports.slice(0, 3), against: against.slice(0, 3)};
-}
-export function lensBrief(p) {
-  const v = p.best_venue, cur = p.current, pf = p.portfolio || {};
-  const reasons = cur?.reasons || p.reason_codes || [];
-  const stakeOk = actionable(p) && p.stake > 0;
-  const cost = v && v.decimal > 1 ? 1 / v.decimal : null, feeUnknown = !!v && v.fee_known === false;
-  const known = priced(p) && !feeUnknown, gap = known ? Math.abs(100 * p.edge) : null;
-  const signal = !v ? "Price unavailable." : (feeUnknown ? "Fee not confirmed, so the difference after fees is not known." : !known ? "Difference not worked out for this quote." : (gap < 0.005 ? "Price matches the benchmark after fees." : `Price is ${gap.toFixed(2)} points ${p.edge > 0 ? "below" : "above"} the benchmark after fees.`));
-  const why = feeUnknown ? "Fee not confirmed." : (REASON_TEXT[reasons[0]] || p.ticket?.note || p.ticket?.verdict || "No reason was recorded.");
-  const miss = t => `<span class="miss">${t}</span>`;
-  const row = (k, val, sub = "", cls = "") => `<dt>${k}</dt><dd class="${cls}">${val}${sub ? `<small>${sub}</small>` : ""}</dd>`;
-  const {supports, against} = briefPoints(p);
-  const list = (xs, none) => xs.length ? `<ul>${xs.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : `<p class="muted">${none}</p>`;
-  const demo = (S.status?.last_mode || S.status?.mode) === "demo";
-  return `<section class="lbrief" aria-label="Summary"><dl>
-    ${row(v ? esc(v.name || bookName(v.venue)) : "Price", v ? esc(minus(priceTxt(v))) : miss("Unavailable"), v ? `${lastObserved(p) ? "last observed" : "available price"}${myBooks().includes(v.venue) ? " · yours" : ""}` : "")}
-    ${row("Estimated fair probability", pct(p.fair_prob), `${esc(p.fair_source === "pinnacle" ? "Pinnacle" : p.fair_source)} no-vig`)}
-    ${row("Cost after fees", cost != null && !feeUnknown ? cents(cost) : miss("Unavailable"), v ? (v.raw_price == null ? "no separate fee" : (feeUnknown ? miss("fee not confirmed") : `includes ${money(v.fee, 2)} fee`)) : "")}
-    ${row("Difference", known ? `<span class="${p.edge > 0 ? "pos" : (p.edge < 0 ? "neg" : "")}">${esc(minus(pts(p.edge)))}</span>` : miss("Unavailable"), known ? `net EV ${esc(minus(evPctC(p.ev)))} of the stake` : "", "lead")}
-    ${row("Suggested stake", stakeOk ? stakeTxt(p.stake) : miss("Unavailable"), stakeOk ? `${units(p.stake).toLowerCase()} · ${pct(p.kelly_pct, 2)} of bankroll${pf.binding ? ` · ${esc(pf.binding)} cap` : ""}` : "")}
-  </dl>
-  <h3>Signal</h3><p>${signal}</p>
-  <h3>Supports</h3>${list(supports, "No signal on this side. The price alone is not evidence.")}
-  <h3>Against</h3>${list(against, "No counter-signal recorded.")}
-  ${stakeOk ? "" : `<p class="warn" role="status">Stake unavailable. ${esc(why)}</p>`}
-  <p class="muted small">${stateOf(p) === "research_only" ? "Research only, not a recommendation. " : ""}You place the order yourself. Iridium never places orders.${demo ? " Synthetic demo data." : ""}${degraded() ? ' <span class="warn">Status refresh failed.</span>' : ""}</p></section>`;
-}
 /** Price Details: the receipt for one contract, as plain label and value rows. Every row is a field of the board payload or a
  *  calculation the engine already made (docs/HOW_IT_WORKS.md); nothing is estimated here, and a value that is not there says so.
  *    Contract            side, line, market, event, period, tie rule and resolution source (p.contract)
@@ -287,8 +293,7 @@ export function receipt(p) {
     ${row("Contract", `${esc(selText(p))} · ${esc(mktLabel(p.event.sport, p.market))} · ${esc(p.event.away)} @ ${esc(p.event.home)}<small>${esc(c.period === "full_game" || !c.period ? "Full game" : c.period)}${c.overtime ? ", Overtime counts" : ""}${c.tie_rule === "push" && c.tie_probability > 0 ? " · A Tie pushes" : (c.venue_contract ? ` · tie: ${esc(c.venue_contract.tie_rule)}` : "")}${c.resolution_source ? ` · settles on the ${esc(c.resolution_source)}` : ""}</small>`)}
     ${row("Quote venue", v ? `${esc(v.name || bookName(v.venue))} <small>${esc(kind)} · ${esc(read)}${myBooks().includes(v.venue) ? " · yours" : ""}</small>` : miss("no venue quotes this contract"))}
     ${row(lastObserved(p) ? "Last observed price" : "Quoted price", v && v.decimal > 1 ? `<span class="numeric">${v.raw_price != null ? "$" + Number(v.raw_price).toFixed(2) + " a share" : minus(amer(v.decimal))}</span> <small>${v.raw_price != null ? `${minus(amer(v.decimal))} After fees · ` : "American odds · "}${cents(1 / v.decimal)} For each $1 Paid out</small>` : miss("unavailable"))}
-    ${row("Side and size", `Buy ${esc(selText(p))} <small>${sizeTxt}</small>`)}
-    ${row("Fee", feeTxt)}
+    ${v && v.raw_price != null ? row("Side and size", `Buy ${esc(selText(p))} <small>${sizeTxt}</small>`) + row("Fee", feeTxt) : ""}
     ${row("Net EV", priced(p) ? `<span class="numeric ${p.ev > 0 ? "pos" : (p.ev < 0 ? "neg" : "")}">${minus(evPctC(p.ev))}</span> <small>of the money risked, after fees · edge ${minus(pts(p.edge))} (no-vig probability less the implied cost)</small>` : miss("unavailable: no price to value"))}
     ${row("Price changed", `<span title="${esc("Book's time: " + stampFull(v?.source_ts))}">${v && v.source_ts ? esc(stamp(v.source_ts)) + " (" + esc(ago(o ? o.price_age_min : v.price_age_min)) + ")" + tz(v.source_ts) : miss("not reported by the feed")}</span>`)}
     ${row("Availability verified", `<span title="${esc("Fetched: " + stampFull(v?.captured_ts))}">${v && v.captured_ts ? esc(stamp(v.captured_ts)) + " (" + esc(ago(o ? o.verified_age_min : v.verified_age_min)) + ")" + tz(v.captured_ts) + " · " + esc(v.verification) + " · " : ""}${o ? `<span class="${esc(o.status)}">${esc(o.status)}</span>` : (v ? `<span class="${esc(v.quote_status)}">${esc(v.quote_status)}</span>` : miss("unavailable"))}</span>${o && o.stale_after_min != null ? ` <small>Stale after ${Math.round(o.stale_after_min)} min for this feed and time to start</small>` : ""}`)}
@@ -375,11 +380,10 @@ function riskTab(p, w, d = null) {
     <details class="deep"><summary>How this was built</summary><div class="dbody"><div class="explain">${esc((p.explanation || []).join("\n"))}</div></div></details></section>`;
 }
 function historyTab(p, data) {
-  const e = evOf(p.event.id); const hist = data?.history; const events = historyEvents(hist);
+  const hist = data?.history;
   const recs = hist ? [...(hist.decisions || []).map(d => ({t: d.created, kind: "Decision", text: `${ELIG_LABEL[d.eligibility] || d.eligibility} · ${amer(d.decimal)}${d.venue ? " at " + bookName(d.venue) : ""} · No-Vig ${pct(d.fair_prob)} · Stake ${money(d.stake, 2)}`})), ...(hist.journal || []).map(j => ({t: j.placed_at || j.created, kind: "Journal", text: `${money(j.stake, 2)} at ${amer(j.odds_decimal)}${j.venue ? " · " + bookName(j.venue) : ""} · ${j.result || "PENDING"}`}))].sort((a, b) => new Date(b.t) - new Date(a.t)) : null;
   return `<section class="lq" aria-label="History"><div data-part="history">${partError(data, "history", "Your record on this selection")}
-    <h3 style="margin-top:0">Pinnacle price path</h3>${e ? oddsChart(e, p.market, p.side, {W: 560, H: 200, timeline: true, events}) : '<div class="muted small">No history for this game in the last scan.</div>'}
-    <h3>Your record on this selection</h3>${recs ? (recs.length ? `<div class="hist">${recs.map(r => `<div class="hrec"><span class="w">${esc(r.kind)}</span><span class="grow">${esc(r.text)}</span><span class="d">${esc(when(r.t))}</span></div>`).join("")}</div><div class="muted small" style="margin-top:6px">${hist.decisions?.length || 0} Saved decision${(hist.decisions?.length || 0) === 1 ? "" : "s"} · ${hist.journal?.length || 0} Journal entr${(hist.journal?.length || 0) === 1 ? "y" : "ies"} · ${esc(hist.environment || "")}</div>` : `<div class="none">No saved decision or journal entry for this exact selection yet.</div>`) : (data && data.errors && data.errors.history ? `<div class="none">Not loaded.</div>` : `<div class="skeleton" style="min-height:40px"></div>`)}
+    <h3 style="margin-top:0">Your record on this selection</h3>${recs ? (recs.length ? `<div class="hist">${recs.map(r => `<div class="hrec"><span class="w">${esc(r.kind)}</span><span class="grow">${esc(r.text)}</span><span class="d">${esc(when(r.t))}</span></div>`).join("")}</div><div class="muted small" style="margin-top:6px">${hist.decisions?.length || 0} Saved decision${(hist.decisions?.length || 0) === 1 ? "" : "s"} · ${hist.journal?.length || 0} Journal entr${(hist.journal?.length || 0) === 1 ? "y" : "ies"} · ${esc(hist.environment || "")}</div>` : `<div class="none">No saved decision or journal entry for this exact selection yet.</div>`) : (data && data.errors && data.errors.history ? `<div class="none">Not loaded.</div>` : `<div class="skeleton" style="min-height:40px"></div>`)}
     <div class="flex" style="margin-top:12px;gap:8px"><a class="btn ghost sm" href="${hrefTo("markets", [], {sel: p.selection_key})}">Open in markets</a><a class="btn ghost sm" href="${hrefTo("research", ["game", p.event.id], {tab: "markets"})}">Game markets</a></div></div></section>`;
 }
 export function lensBody(p, data) {
@@ -390,7 +394,8 @@ export function lensBody(p, data) {
 export function lensHtml(p, data, opts = {}) {
   const stakeOk = actionable(p) && p.stake > 0;
   const actions = slot("lens.note", p) + `<div class="lactions"><button class="btn ${stakeOk ? "good" : "ghost"}" ${act("log.pick", {id: p.event.id, market: p.market, side: p.side})} title="Record a bet you placed yourself; Iridium never places orders">Record bet</button><button class="btn ghost" ${act("opp.explain", p.selection_key)} title="The thesis, the strongest counterargument and what would change the call">Pressure-Test</button><a class="btn ghost" href="${hrefTo("research", ["game", p.event.id])}">Game research</a></div>`;
-  return lensHead(p, opts) + lensBrief(p) + `<details class="lcalc" ${L.calc ? "open" : ""}><summary>View calculation</summary>${lensTabs()}${slot("lens.top", p)}<div class="lbody in" role="tabpanel">${lensBody(p, data)}</div></details>` + actions;
+  const tools = `<div class="ltabs lm-tools"><span class="ltools">${copyBtn(copyPriceText(p), "Copy order details", "Order details copied")}${copyBtn(summaryText(p), "Copy summary", "Summary copied")}<button type="button" class="copybtn" ${act("dock.pin", {type: "opp", key: p.selection_key, label: selText(p), sub: `${p.event.away} @ ${p.event.home}`})}>＋ Compare</button></span></div>`;
+  return lensHead(p, opts) + `<div class="lm" data-part="model">${lensModel(p, data)}</div><details class="lcalc"><summary>Details</summary>${tools}${lensTabs()}${slot("lens.top", p)}<div class="lbody in" role="tabpanel">${lensBody(p, data)}</div></details>` + actions;
 }
 export const eligChip = p => { if (degraded() && stateOf(p) !== "research_only") return `<span class="elig unverified">Status unknown</span>`; const now = stateOf(p); return `<span class="elig ${esc(now)}">${esc(ELIG_LABEL[now] || now)}</span>${p.current && p.current.changed ? `<span class="muted small">was ${esc(ELIG_LABEL[p.eligibility] || p.eligibility)}</span>` : ""}`; };
 export const priceRow = (p, x, lab) => x ? `<div class="kv" style="margin-bottom:8px"><b>${esc(lab)}</b><span><b>${x.raw_price != null ? "$" + Number(x.raw_price).toFixed(2) + " (" + amer(x.decimal) + " after fees)" : amer(x.decimal)}</b> at ${esc(x.name || bookName(x.venue))}${x.point != null && p.market !== "h2h" ? `, line ${esc(fmtPt(p.market, x.point).trim())}` : ""}</span><b>Price changed</b><span title="${esc("Book's time: " + stampFull(x.source_ts))}">${x.source_ts ? stamp(x.source_ts) + " (" + ago(x.price_age_min) + ")" : "not reported by the feed"}</span><b>Availability verified</b><span title="${esc("Fetched: " + stampFull(x.captured_ts))}">${x.captured_ts ? stamp(x.captured_ts) + " (" + ago(x.verified_age_min) + ") · " + esc(x.verification) : "Unavailable"} · <span class="${esc(x.quote_status)}">${esc(x.quote_status)}</span>${x.status_reason ? " · " + esc(x.status_reason) : ""}</span>${x.raw_price != null ? `<b>Size</b><span>${x.size != null ? Math.round(x.size) + " shares on the book" : "not read"}${x.fee ? ` · fee ${money(x.fee, 2)} for the order` : (x.fee_known ? "" : " · fee unknown")}${x.partial ? " · partial fill" : ""}</span>` : ""}</div>` : "";
@@ -401,8 +406,9 @@ const dataFor = key => (L.data[key] && L.data[key].scan === (S.status?.scan_id ?
 export async function mountLens(el, key, opts = {}) {
   const p = pickOf(key); if (!el || !p) return;
   const same = L.key === key && el.querySelector(".lhead");
+  if (L.key !== key) L.venue = null;
   L.key = key; L.opts = opts; L.openVenue = null;
-  if (same) refreshLens(opts, "all"); else { el.innerHTML = lensHtml(p, dataFor(key), opts); initTimelines(el); roveTabs(el); }
+  if (same) refreshLens(opts, "all"); else { el.innerHTML = lensHtml(p, dataFor(key), opts); initTimelines(el); roveTabs(el); mountLines(el); }
   try {
     await loadLensData(key);
     if (L.key !== key || !el.isConnected) return;
@@ -413,9 +419,10 @@ export async function mountLens(el, key, opts = {}) {
  *  summary and scroll position never move. */
 function fillParts(el, p) {
   const d = dataFor(p.selection_key); const w = d?.whatif;
-  const parts = {ladder: () => venueLadder(p, w, d), constraints: () => constraints(p, w, d), watches: () => watchBox(p, d),
+  const parts = {model: () => lensModel(p, d), ladder: () => venueLadder(p, w, d), constraints: () => constraints(p, w, d), watches: () => watchBox(p, d),
     history: () => { const tmp = document.createElement("div"); tmp.innerHTML = historyTab(p, d); return tmp.querySelector("[data-part=history]").innerHTML; }};
-  el.querySelectorAll("[data-part]").forEach(part => { const f = parts[part.dataset.part]; if (f) { part.innerHTML = f(); initTimelines(part); } });
+  el.querySelectorAll("[data-part]").forEach(part => { const f = parts[part.dataset.part]; if (!f) return; const html = f(); if (part.dataset.part === "model" && part._html === html) return;   // the model is redrawn only when its figures changed, so the chart is not rebuilt
+    part._html = html; part.innerHTML = html; initTimelines(part); mountLines(part); });
 }
 /** Re-render the panel for the current key: "all" (the whole panel), "body" (the section only, with the short transition), "parts" (the loaded parts in place). */
 export function refreshLens(opts = {}, what = "all") {
@@ -429,8 +436,6 @@ export function refreshLens(opts = {}, what = "all") {
     body.classList.remove("in"); void body.offsetWidth; body.innerHTML = lensBody(p, d); body.classList.add("in"); initTimelines(body);
     return;
   }
-  el.innerHTML = lensHtml(p, d, opts); initTimelines(el); roveTabs(el);
+  el.innerHTML = lensHtml(p, d, opts); initTimelines(el); roveTabs(el); mountLines(el);
 }
 
-// The calculation stays as the reader left it, on this contract and the next.
-document.addEventListener("toggle", e => { if (e.target.classList?.contains("lcalc")) { L.calc = e.target.open; setPref("lensCalc", L.calc); } }, true);
