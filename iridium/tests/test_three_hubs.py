@@ -17,6 +17,7 @@ def test_three_hubs_and_old_addresses():
     home, sett = read("js/pages/home.js"), read("js/pages/settings.js")              # repeated buttons stay out (docs/qa/buttons/judge.mjs is the browser judge)
     for gone in ('aria-label="Open journal"', 'aria-label="All bets"', 'aria-label="Open opportunities"', 'aria-label="Record bet"', "Scan now</button></div>`,"):
         assert gone not in home, gone
+    assert "mk.jump" not in read("js/pages/markets.js")            # the chip strip repeated the table rows under it
     assert "st.alertTest" not in sett and 'act("log.pick"' not in app.split("function focusChip")[1].split("\n}")[0]
 
 

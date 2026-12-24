@@ -2,25 +2,18 @@
 // Markets: Pinnacle movement, compact by default. One row per exact selection; the evidence
 // (narrative, chart, components) expands on request. Then the hit-rate tracker by rating.
 // ============================================================================
-import {S, esc, act, pct, pts, PP, money, amer, fmtAm, fmtPt, mktLabel, when, clock, ageText, crest, abbr, SPORT_NAMES, T, modal, closeBtn, inLeague, evOf, noScan, leagueEmpty, demoBanner, on, emit, bookName, loadLedger, api, hrefTo, setFocus, ptsH, C} from "../core.js";
+import {S, esc, act, pct, pts, PP, money, amer, fmtAm, fmtPt, mktLabel, when, clock, ageText, abbr, SPORT_NAMES, T, modal, closeBtn, inLeague, evOf, noScan, leagueEmpty, demoBanner, on, emit, bookName, loadLedger, api, hrefTo, setFocus, ptsH, C} from "../core.js";
 import {lineSlot, mountLines} from "../linechart.js";
 
 const M = {tier: "all", flag: "", open: null, trackMin: 85, bandView: "cum"};
 const FLAG_LABEL = {line_move: "Line move", steam: "Fast move", reference_divergence: "Reference divergence", consensus_divergence: "Consensus lean", soft_book_lag: "Soft book lag", key_number_cross: "Key number", late_move: "Late move", cross_market_confirm: "Cross market"};
 const mktShort = (sport, m, side) => m === "h2h" ? "ML" : (m === "totals" ? (String(side).toLowerCase() === "over" ? "O" : "U") : ({mlb: "RL", nhl: "PL"}[sport] || "SP"));
 const sideCode = s => s.market === "totals" ? (String(s.side).toLowerCase() === "over" ? "OVER " : "UNDER ") + (s.point ?? "") : abbr(s.side) + (s.market === "spreads" && s.point != null ? " " + (s.point > 0 ? "+" + s.point : s.point) : "");
-const tierCls = s => s.tier === "EXCEPTIONAL" ? "x" : (s.tier === "ELITE" ? "e" : (s.tier === "STRONG" ? "s" : ""));
 const rec = r => r ? `${r.wins}-${r.losses}${r.pushes ? "-" + r.pushes : ""}` : "Unavailable";
 
 /** A no-vig move in points without its unit: the column head carries "pp". */
 const ppn = x => pts(x).replace(/ pp$/, "");
 const fullSel = s => `${s.side}${fmtPt(s.market, s.point)}`;
-
-function boardStrip(rows) {
-  const top = rows.slice().sort((a, b) => b.score - a.score).slice(0, 12);
-  if (!top.length) return "";
-  return `<div class="strip" role="group" aria-label="Today's ranked moves">${top.map((s, i) => `<button class="bs ${tierCls(s)}" ${act("mk.jump", s.selection_key)} title="${esc(`${i + 1} · ${fullSel(s)} · ${mktLabel(s.sport, s.market)}`)}">${crest(s.sport, s.market === "totals" ? (evOf(s.event_id)?.event.home || "") : s.side, "sm")}<span class="cd" style="grid-row:1/3">${esc(sideCode(s))}</span><span class="sc">${Math.round(s.score)}</span></button>`).join("")}</div>`;
-}
 
 function valueCell(ev) {
   if (ev.edge_at_best_soft != null && ev.edge_at_best_soft > 0 && ev.best_soft_book) return `<b class="pos">${ppn(ev.edge_at_best_soft)}</b><span class="sub">${esc(bookName(ev.best_soft_book))} ${amer(ev.best_soft_decimal)}</span>`;
@@ -85,7 +78,7 @@ export function renderMarkets(root) {
   const at = rows.findIndex(s => s.selection_key === M.open);
   const table = `<div class="card flush hide-m"><div class="tblwrap" tabindex="0" role="group" aria-label="Table">${at < 0 ? tbl(rows, true) : tbl(rows.slice(0, at + 1), true) + `<div style="background:var(--bg0);padding:12px 14px;border-bottom:1px solid var(--line)">${evidence(rows[at], evOf(rows[at].event_id))}</div>` + (at + 1 < rows.length ? tbl(rows.slice(at + 1), false) : "")}
     ${rows.length ? "" : `<div class="empty"${noneTip}>${none}</div>`}</div></div>`;
-  root.innerHTML = demoBanner() + boardStrip(all) + filters + cards + table + trackerCard();
+  root.innerHTML = demoBanner() + filters + cards + table + trackerCard();
   mountLines(root);
   if (sel) { const r = document.getElementById("row-" + sel); if (r && r.offsetParent) r.scrollIntoView({block: "center"}); else { const m = document.getElementById("mrow-" + sel); if (m) m.scrollIntoView({block: "center"}); } }
 }
@@ -113,4 +106,3 @@ on("mk.track", t => { M.trackMin = t; emit(); });
 on("mk.bands", v => { M.bandView = v; emit(); });
 const focusOn = key => { const s = (S.pinnacle || []).find(x => x.selection_key === key); const e = s && evOf(s.event_id); if (s && e) setFocus({key, eventId: s.event_id, market: s.market, side: s.side, label: `${s.side}${fmtPt(s.market, s.point)}`, sub: `${abbr(e.event.away)} @ ${abbr(e.event.home)}`, sport: s.sport}); };
 on("mk.open", key => { M.open = M.open === key ? null : key; if (M.open) focusOn(key); emit(); });
-on("mk.jump", key => { M.open = key; focusOn(key); emit(); const r = document.getElementById("row-" + key); const t = r && r.offsetParent ? r : document.getElementById("mrow-" + key); if (t) t.scrollIntoView({behavior: "smooth", block: "center"}); });
