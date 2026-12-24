@@ -1,0 +1,1 @@
+var e=`__iridiumSignal`,t=globalThis[e]??(globalThis[e]={value:null,listeners:new Set});function n(e){t.value=e,t.listeners.forEach(t=>t(e))}function r(e){return t.listeners.add(e),t.value&&e(t.value),()=>{t.listeners.delete(e)}}export{n,r as t};
