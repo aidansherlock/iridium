@@ -5,6 +5,7 @@
 // ============================================================================
 import {S, SPORTS, SPORT_NAMES, esc, act, pct, signed, pts, money, when, dshort, abbr, fmtPt, mktLabel, T, titleCase, api, latest, isStale, skel, errorBox, on, emit, demoBanner, post, toast, bookName, ptsH, PP, C, roveTabs, minus} from "../core.js";
 import {slot} from "../slots.js";
+import {researchResults, clvChart, reliability as relDiagram} from "../recordcharts.js";
 
 export const P = {scope: "journal", env: null, sport: "", since: "", until: "", data: null, error: null, loading: false, extra: {}};
 
@@ -100,11 +101,15 @@ function ticketBands(t) {
 }
 function signals(d) {
   const o = d.signals.overall || {};
+  const rr = P.extra["research:" + d.environment];
+  if (!rr && !asking.has("research:" + d.environment)) { asking.add("research:" + d.environment); researchResults(d.environment).then(r => { P.extra["research:" + d.environment] = r; }).catch(() => { P.extra["research:" + d.environment] = {}; }).finally(() => { asking.delete("research:" + d.environment); emit(); }); }
+  const draw = rr ? `<div class="grid two"><div class="card">${clvChart(rr.clv, "signals", "Signal movement to the close, over time")}</div><div class="card">${relDiagram(rr.calibration, x => x.signals?.pinnacle_at_fire, "Pinnacle at the signal against outcome")}</div></div>` : "";
   const range = o.first_fired ? `${esc(dshort(o.first_fired))} to ${esc(dshort(o.last_fired))}` : "No signals yet";
   return `<div class="tiles"><div class="tile hero"><div class="v">${o.beat_close_rate != null ? pct(o.beat_close_rate, 0) : "Unavailable"}</div><div class="l">${T("clv", "Beat the close rate")}</div><div class="s">${o.graded_close || 0} qualified closes · ${o.close_unqualified || 0} Unqualified</div></div>
     <div class="tile"><div class="v">${ptsH(o.avg_clv_points)}</div><div class="l">${T("signal_clv", "Avg. Signal CLV (pp)")}</div><div class="s">${o.graded_close || 0} qualified closes</div></div>
     <div class="tile"><div class="v">${o.win_rate != null ? pct(o.win_rate, 0) : "Unavailable"}</div><div class="l">Win rate</div><div class="s">${o.results || 0} decided · Pushes excluded</div></div>
     <div class="tile"><div class="v">${o.fired || 0}</div><div class="l">Signals fired</div><div class="s">${range}</div></div></div>
+    ${draw}
     ${ticketBands(d.tickets)}
     <div class="grid two"><div class="card"><h2>${T("bands", "Rating bands")}</h2><div class="tblwrap" tabindex="0" role="group" aria-label="Table"><table class="tbl compact keep"><thead><tr><th>Band</th><th class="num">Fired</th><th class="num">Record</th><th class="num">Win rate</th><th class="num">Beat the close</th><th class="num">Avg. Signal CLV (${PP})</th></tr></thead><tbody>
       ${(d.signals.bands || []).map(b => `<tr><td><b>${esc(b.label)}</b></td><td class="num">${b.fired}</td><td class="num">${b.results ? b.wins + "-" + b.losses : "Unavailable"}</td><td class="num">${b.win_rate != null ? pct(b.win_rate, 0) : "Unavailable"}${iv(b)}${b.small_sample && b.results ? ' <span class="chip warn">Small sample</span>' : ""}</td><td class="num">${b.beat_rate != null ? pct(b.beat_rate, 0) + `<span class="sub">Of ${b.graded_close}</span>` : "Unavailable"}</td><td class="num">${ptsH(b.avg_clv_points)}</td></tr>`).join("")}</tbody></table></div></div>

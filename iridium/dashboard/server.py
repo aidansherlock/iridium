@@ -17,6 +17,7 @@ Endpoints (all JSON unless noted):
   GET  /api/event/{id}        one game, everything
   GET  /api/pricepath/{id}    one selection's recorded quotes, no-vig benchmark and forecasts (the Research chart)
   GET  /api/panel             one selection's contract panel: verdict, devig range, venue ladder, price steps, movement, book walk (?selection_key=&venue=)
+  GET  /api/research-results  the research folder's result files in the data folder (CLV over time with its interval, the reliability table)
   GET  /api/arbs              arbitrage opportunities
   GET  /api/ledger            reliability report (?sport&environment)
   GET  /api/decisions         immutable decision snapshots (?environment&sport&limit)
@@ -1341,6 +1342,13 @@ def register_routes(app: App) -> None:
         return {"event_id": params["event_id"], "current": store.get_result(params["event_id"]), "version": store.result_version(params["event_id"]), "history": store.result_history(params["event_id"])}
 
     # ---------------------------------------------------------------- advanced research (never changes a stake)
+    @app.route("GET", "/api/research-results")
+    def research_results(params, q, body):
+        """The versioned result files a person copied from the research folder into <data folder>/research: closing-line value
+        over time with its bootstrap interval, and the reliability table. Read as written; nothing is computed here."""
+        from ..engine import research_files
+        return research_files.read_all(Path(settings.db_path).parent, app.environment(q))
+
     @app.route("GET", "/api/calibration")
     def calibration(params, q, body):
         from ..engine import research
