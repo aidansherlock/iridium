@@ -1,0 +1,2270 @@
+{
+ "tag": "baseline",
+ "base": "http://127.0.0.1:18931",
+ "when": "2026-12-24T03:20:55.435Z",
+ "states": {
+  "home@1440": {
+   "words": 380,
+   "sections": 0,
+   "tabs": 0,
+   "labelledRows": 0,
+   "cells": 0,
+   "cellLinesMax": 0,
+   "cellsOver1Line": 0,
+   "cellsOver2Lines": 0,
+   "helpers": 1,
+   "helperWordsAvg": 10,
+   "helpersOver5Words": 1,
+   "helperList": [
+    {
+     "words": 10,
+     "text": "A real person reads every message. Replies are not instant."
+    }
+   ],
+   "numberInputs": 0,
+   "visibleSpinners": 0,
+   "selects": 0,
+   "tableCells": 0,
+   "cellsWithBorder": 0,
+   "borderWidths": {},
+   "scoreParts": false,
+   "overflowPx": 614
+  },
+  "opportunities@1440": {
+   "words": 471,
+   "sections": 1,
+   "tabs": 0,
+   "labelledRows": 0,
+   "cells": 48,
+   "cellLinesMax": 4,
+   "cellsOver1Line": 48,
+   "cellsOver2Lines": 14,
+   "helpers": 44,
+   "helperWordsAvg": 4.8,
+   "helpersOver5Words": 11,
+   "helperList": [
+    {
+     "words": 12,
+     "text": "BOS @ MIL · NBA · Thu 11:00 PM · Full game"
+    },
+    {
+     "words": 4,
+     "text": "DraftKings · just now"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 2,
+     "text": "stake $3.96"
+    },
+    {
+     "words": 12,
+     "text": "LAL @ MIN · NBA · Thu 5:00 PM · Full game"
+    },
+    {
+     "words": 4,
+     "text": "BetRivers · just now"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 2,
+     "text": "stake $5.00"
+    },
+    {
+     "words": 14,
+     "text": "SF @ BAL · NFL · Thu 1:30 PM · Full game, Tie pushes"
+    },
+    {
+     "words": 4,
+     "text": "DraftKings · just now"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 2,
+     "text": "Under minimum"
+    },
+    {
+     "words": 12,
+     "text": "DAL @ OKC · NBA · Thu 1:00 PM · Full game"
+    },
+    {
+     "words": 4,
+     "text": "DraftKings · just now"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 2,
+     "text": "Under minimum"
+    },
+    {
+     "words": 12,
+     "text": "PHI @ DAL · NFL · Thu 1:30 AM · Full game"
+    },
+    {
+     "words": 4,
+     "text": "BetMGM · just now"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 2,
+     "text": "No edge"
+    },
+    {
+     "words": 12,
+     "text": "NYK @ DEN · NBA · Fri 3:30 AM · Full game"
+    },
+    {
+     "words": 4,
+     "text": "DraftKings · just now"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 2,
+     "text": "No edge"
+    },
+    {
+     "words": 12,
+     "text": "BOS @ MIL · NBA · Thu 11:00 PM · Full game"
+    },
+    {
+     "words": 4,
+     "text": "BetMGM · just now"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 2,
+     "text": "No edge"
+    },
+    {
+     "words": 12,
+     "text": "BUF @ CIN · NFL · Thu 6:00 AM · Full game"
+    },
+    {
+     "words": 4,
+     "text": "BetMGM · just now"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 2,
+     "text": "No edge"
+    },
+    {
+     "words": 12,
+     "text": "SF @ BAL · NFL · Thu 1:30 PM · Full game"
+    },
+    {
+     "words": 4,
+     "text": "Caesars · just now"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 2,
+     "text": "No edge"
+    },
+    {
+     "words": 12,
+     "text": "DAL @ OKC · NBA · Thu 1:00 PM · Full game"
+    },
+    {
+     "words": 4,
+     "text": "FanDuel · just now"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 2,
+     "text": "No edge"
+    },
+    {
+     "words": 12,
+     "text": "SF @ BAL · NFL · Thu 1:30 PM · Full game"
+    },
+    {
+     "words": 4,
+     "text": "BetMGM · just now"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 2,
+     "text": "No edge"
+    }
+   ],
+   "numberInputs": 0,
+   "visibleSpinners": 0,
+   "selects": 0,
+   "tableCells": 60,
+   "cellsWithBorder": 40,
+   "borderWidths": {
+    "0/0/0/0": 20,
+    "0/0/1/0": 40
+   },
+   "scoreParts": false,
+   "overflowPx": 368
+  },
+  "markets@1440": {
+   "words": 506,
+   "sections": 1,
+   "tabs": 0,
+   "labelledRows": 0,
+   "cells": 155,
+   "cellLinesMax": 4,
+   "cellsOver1Line": 60,
+   "cellsOver2Lines": 9,
+   "helpers": 37,
+   "helperWordsAvg": 3.7,
+   "helpersOver5Words": 6,
+   "helperList": [
+    {
+     "words": 5,
+     "text": "NBA · Thu 1:00 PM"
+    },
+    {
+     "words": 1,
+     "text": "Moneyline"
+    },
+    {
+     "words": 3,
+     "text": "+3.37 pp no-vig"
+    },
+    {
+     "words": 2,
+     "text": "DraftKings -125"
+    },
+    {
+     "words": 5,
+     "text": "NBA · Thu 11:00 PM"
+    },
+    {
+     "words": 1,
+     "text": "Moneyline"
+    },
+    {
+     "words": 3,
+     "text": "+2.97 pp no-vig"
+    },
+    {
+     "words": 2,
+     "text": "DraftKings +143"
+    },
+    {
+     "words": 5,
+     "text": "NBA · Thu 5:00 PM"
+    },
+    {
+     "words": 1,
+     "text": "Moneyline"
+    },
+    {
+     "words": 3,
+     "text": "+3.32 pp no-vig"
+    },
+    {
+     "words": 2,
+     "text": "BetRivers -210"
+    },
+    {
+     "words": 5,
+     "text": "NFL · Thu 1:30 PM"
+    },
+    {
+     "words": 1,
+     "text": "Spread"
+    },
+    {
+     "words": 8,
+     "text": "+0.75 pp no-vig · Line 4 to 3"
+    },
+    {
+     "words": 5,
+     "text": "NBA · Thu 1:00 PM"
+    },
+    {
+     "words": 1,
+     "text": "Spread"
+    },
+    {
+     "words": 8,
+     "text": "-0.58 pp no-vig · Line -1.5 to -3"
+    },
+    {
+     "words": 5,
+     "text": "NFL · Thu 1:30 PM"
+    },
+    {
+     "words": 1,
+     "text": "Moneyline"
+    },
+    {
+     "words": 3,
+     "text": "+2.87 pp no-vig"
+    },
+    {
+     "words": 2,
+     "text": "DraftKings +142"
+    },
+    {
+     "words": 5,
+     "text": "NBA · Thu 11:00 PM"
+    },
+    {
+     "words": 1,
+     "text": "Spread"
+    },
+    {
+     "words": 8,
+     "text": "+0.60 pp no-vig · Line 2 to 0.5"
+    },
+    {
+     "words": 5,
+     "text": "NBA · Thu 5:00 PM"
+    },
+    {
+     "words": 1,
+     "text": "Spread"
+    },
+    {
+     "words": 8,
+     "text": "+0.98 pp no-vig · Line -5 to -6.5"
+    },
+    {
+     "words": 5,
+     "text": "NFL · Thu 5:30 PM"
+    },
+    {
+     "words": 1,
+     "text": "Total"
+    },
+    {
+     "words": 8,
+     "text": "+0.31 pp no-vig · Line 46 to 47"
+    },
+    {
+     "words": 5,
+     "text": "NFL · Thu 6:00 AM"
+    },
+    {
+     "words": 1,
+     "text": "Total"
+    },
+    {
+     "words": 8,
+     "text": "+1.36 pp no-vig · Line 45 to 46"
+    },
+    {
+     "words": 3,
+     "text": "0% to 66%"
+    },
+    {
+     "words": 3,
+     "text": "Of 2 qualified"
+    },
+    {
+     "words": 2,
+     "text": "None yet"
+    }
+   ],
+   "numberInputs": 0,
+   "visibleSpinners": 0,
+   "selects": 0,
+   "tableCells": 173,
+   "cellsWithBorder": 138,
+   "borderWidths": {
+    "0/0/0/0": 35,
+    "0/0/1/0": 138
+   },
+   "scoreParts": false,
+   "overflowPx": 624
+  },
+  "research@1440": {
+   "words": 255,
+   "sections": 8,
+   "tabs": 0,
+   "labelledRows": 0,
+   "cells": 0,
+   "cellLinesMax": 0,
+   "cellsOver1Line": 0,
+   "cellsOver2Lines": 0,
+   "helpers": 1,
+   "helperWordsAvg": 2,
+   "helpersOver5Words": 0,
+   "helperList": [
+    {
+     "words": 2,
+     "text": "8 games"
+    }
+   ],
+   "numberInputs": 0,
+   "visibleSpinners": 0,
+   "selects": 0,
+   "tableCells": 0,
+   "cellsWithBorder": 0,
+   "borderWidths": {},
+   "scoreParts": false,
+   "overflowPx": 0
+  },
+  "performance@1440": {
+   "words": 149,
+   "sections": 1,
+   "tabs": 6,
+   "labelledRows": 4,
+   "cells": 18,
+   "cellLinesMax": 2,
+   "cellsOver1Line": 4,
+   "cellsOver2Lines": 0,
+   "helpers": 5,
+   "helperWordsAvg": 9.2,
+   "helpersOver5Words": 1,
+   "helperList": [
+    {
+     "words": 2,
+     "text": "n 0"
+    },
+    {
+     "words": 2,
+     "text": "t unavailable"
+    },
+    {
+     "words": 2,
+     "text": "n 0"
+    },
+    {
+     "words": 2,
+     "text": "t unavailable"
+    },
+    {
+     "words": 38,
+     "text": "Taken: calls with a bet in your journal. Passed: calls the desk made that you did not log. Both are graded against the Pinnacle close. A sma"
+    }
+   ],
+   "numberInputs": 0,
+   "visibleSpinners": 0,
+   "selects": 2,
+   "tableCells": 21,
+   "cellsWithBorder": 12,
+   "borderWidths": {
+    "0/0/0/0": 9,
+    "0/0/1/0": 12
+   },
+   "scoreParts": false,
+   "overflowPx": 0
+  },
+  "record@1440": {
+   "words": 273,
+   "sections": 0,
+   "tabs": 3,
+   "labelledRows": 0,
+   "cells": 63,
+   "cellLinesMax": 2,
+   "cellsOver1Line": 21,
+   "cellsOver2Lines": 0,
+   "helpers": 14,
+   "helperWordsAvg": 6.4,
+   "helpersOver5Words": 2,
+   "helperList": [
+    {
+     "words": 18,
+     "text": "Synthetic demo data. A sample of what a graded record looks like. None of these calls was made."
+    },
+    {
+     "words": 2,
+     "text": "18:30 UTC"
+    },
+    {
+     "words": 3,
+     "text": "NFL · Spread"
+    },
+    {
+     "words": 2,
+     "text": "18:30 UTC"
+    },
+    {
+     "words": 3,
+     "text": "NBA · Moneyline"
+    },
+    {
+     "words": 2,
+     "text": "18:30 UTC"
+    },
+    {
+     "words": 3,
+     "text": "NBA · Moneyline"
+    },
+    {
+     "words": 2,
+     "text": "18:30 UTC"
+    },
+    {
+     "words": 3,
+     "text": "NFL · Moneyline"
+    },
+    {
+     "words": 2,
+     "text": "18:30 UTC"
+    },
+    {
+     "words": 3,
+     "text": "NBA · Moneyline"
+    },
+    {
+     "words": 2,
+     "text": "18:30 UTC"
+    },
+    {
+     "words": 3,
+     "text": "NBA · Moneyline"
+    },
+    {
+     "words": 41,
+     "text": "A sample of what a graded record looks like. None of these calls was made. It is not a record of profit, and a small sample is not proof of "
+    }
+   ],
+   "numberInputs": 0,
+   "visibleSpinners": 0,
+   "selects": 0,
+   "tableCells": 70,
+   "cellsWithBorder": 54,
+   "borderWidths": {
+    "0/0/0/0": 16,
+    "0/0/1/0": 54
+   },
+   "scoreParts": false,
+   "overflowPx": 4
+  },
+  "autopsy@1440": {
+   "words": 74,
+   "sections": 2,
+   "tabs": 0,
+   "labelledRows": 1,
+   "cells": 0,
+   "cellLinesMax": 0,
+   "cellsOver1Line": 0,
+   "cellsOver2Lines": 0,
+   "helpers": 2,
+   "helperWordsAvg": 16,
+   "helpersOver5Words": 2,
+   "helperList": [
+    {
+     "words": 19,
+     "text": "No guard is armed. Open a contract on the board and use Arm cancel guard in its price details."
+    },
+    {
+     "words": 13,
+     "text": "A Kalshi or Polymarket US export. Read on this computer and never uploaded."
+    }
+   ],
+   "numberInputs": 0,
+   "visibleSpinners": 0,
+   "selects": 0,
+   "tableCells": 0,
+   "cellsWithBorder": 0,
+   "borderWidths": {},
+   "scoreParts": false,
+   "overflowPx": 0
+  },
+  "journal@1440": {
+   "words": 713,
+   "sections": 10,
+   "tabs": 0,
+   "labelledRows": 2,
+   "cells": 137,
+   "cellLinesMax": 4,
+   "cellsOver1Line": 80,
+   "cellsOver2Lines": 16,
+   "helpers": 55,
+   "helperWordsAvg": 3.4,
+   "helpersOver5Words": 1,
+   "helperList": [
+    {
+     "words": 5,
+     "text": "Last settlement Wed 10:20 PM"
+    },
+    {
+     "words": 4,
+     "text": "Cumulative · 14 settled"
+    },
+    {
+     "words": 3,
+     "text": "Goal · December"
+    },
+    {
+     "words": 1,
+     "text": "21%"
+    },
+    {
+     "words": 6,
+     "text": "Settled bets · rating at placement"
+    },
+    {
+     "words": 3,
+     "text": "Nothing settled yet"
+    },
+    {
+     "words": 3,
+     "text": "28 audited changes"
+    },
+    {
+     "words": 5,
+     "text": "NBA · BetRivers · demo"
+    },
+    {
+     "words": 1,
+     "text": "Moneyline"
+    },
+    {
+     "words": 4,
+     "text": "4.5 Units at $10"
+    },
+    {
+     "words": 5,
+     "text": "NBA · DraftKings · demo"
+    },
+    {
+     "words": 1,
+     "text": "Moneyline"
+    },
+    {
+     "words": 4,
+     "text": "4.5 Units at $10"
+    },
+    {
+     "words": 5,
+     "text": "NBA · DraftKings · demo"
+    },
+    {
+     "words": 1,
+     "text": "Moneyline"
+    },
+    {
+     "words": 4,
+     "text": "2.5 Units at $10"
+    },
+    {
+     "words": 5,
+     "text": "NBA · DraftKings · demo"
+    },
+    {
+     "words": 1,
+     "text": "Moneyline"
+    },
+    {
+     "words": 4,
+     "text": "3 Units at $10"
+    },
+    {
+     "words": 5,
+     "text": "NBA · DraftKings · demo"
+    },
+    {
+     "words": 1,
+     "text": "Moneyline"
+    },
+    {
+     "words": 4,
+     "text": "2.5 Units at $10"
+    },
+    {
+     "words": 5,
+     "text": "NFL · DraftKings · demo"
+    },
+    {
+     "words": 1,
+     "text": "Moneyline"
+    },
+    {
+     "words": 4,
+     "text": "2.5 Units at $10"
+    },
+    {
+     "words": 5,
+     "text": "NFL · DraftKings · demo"
+    },
+    {
+     "words": 1,
+     "text": "Moneyline"
+    },
+    {
+     "words": 4,
+     "text": "3 Units at $10"
+    },
+    {
+     "words": 5,
+     "text": "NBA · DraftKings · demo"
+    },
+    {
+     "words": 1,
+     "text": "Moneyline"
+    },
+    {
+     "words": 4,
+     "text": "2.5 Units at $10"
+    },
+    {
+     "words": 5,
+     "text": "NBA · DraftKings · demo"
+    },
+    {
+     "words": 1,
+     "text": "Moneyline"
+    },
+    {
+     "words": 4,
+     "text": "2.5 Units at $10"
+    },
+    {
+     "words": 5,
+     "text": "NBA · DraftKings · demo"
+    },
+    {
+     "words": 1,
+     "text": "Moneyline"
+    },
+    {
+     "words": 4,
+     "text": "3 Units at $10"
+    },
+    {
+     "words": 5,
+     "text": "NBA · DraftKings · demo"
+    },
+    {
+     "words": 1,
+     "text": "Moneyline"
+    },
+    {
+     "words": 4,
+     "text": "2.5 Units at $10"
+    },
+    {
+     "words": 5,
+     "text": "NFL · DraftKings · demo"
+    },
+    {
+     "words": 1,
+     "text": "Moneyline"
+    },
+    {
+     "words": 4,
+     "text": "2.5 Units at $10"
+    },
+    {
+     "words": 5,
+     "text": "NFL · DraftKings · demo"
+    },
+    {
+     "words": 1,
+     "text": "Moneyline"
+    },
+    {
+     "words": 4,
+     "text": "3 Units at $10"
+    },
+    {
+     "words": 5,
+     "text": "NBA · DraftKings · demo"
+    },
+    {
+     "words": 1,
+     "text": "Moneyline"
+    },
+    {
+     "words": 4,
+     "text": "3 Units at $10"
+    },
+    {
+     "words": 5,
+     "text": "NFL · DraftKings · demo"
+    },
+    {
+     "words": 1,
+     "text": "Moneyline"
+    },
+    {
+     "words": 4,
+     "text": "3 Units at $10"
+    },
+    {
+     "words": 5,
+     "text": "NFL · DraftKings · demo"
+    },
+    {
+     "words": 1,
+     "text": "Moneyline"
+    },
+    {
+     "words": 4,
+     "text": "2.5 Units at $10"
+    }
+   ],
+   "numberInputs": 0,
+   "visibleSpinners": 0,
+   "selects": 2,
+   "tableCells": 170,
+   "cellsWithBorder": 144,
+   "borderWidths": {
+    "0/0/0/0": 26,
+    "0/0/1/0": 144
+   },
+   "scoreParts": false,
+   "overflowPx": 1986
+  },
+  "guard@1440": {
+   "words": 280,
+   "sections": 4,
+   "tabs": 0,
+   "labelledRows": 5,
+   "cells": 0,
+   "cellLinesMax": 0,
+   "cellsOver1Line": 0,
+   "cellsOver2Lines": 0,
+   "helpers": 16,
+   "helperWordsAvg": 5.8,
+   "helpersOver5Words": 9,
+   "helperList": [
+    {
+     "words": 6,
+     "text": "Tickets close after this many bets"
+    },
+    {
+     "words": 10,
+     "text": "A pause after a win over this share of bankroll"
+    },
+    {
+     "words": 8,
+     "text": "Down this share of bankroll ends the day"
+    },
+    {
+     "words": 8,
+     "text": "Needs 5 bets in the last 30 days."
+    },
+    {
+     "words": 5,
+     "text": "Not used on sample data"
+    },
+    {
+     "words": 8,
+     "text": "A second one closes tickets until 6 AM"
+    },
+    {
+     "words": 10,
+     "text": "Allowing it also needs 0 of 50 settled live bets"
+    },
+    {
+     "words": 6,
+     "text": "No stake is suggested while off"
+    },
+    {
+     "words": 6,
+     "text": "No stake is suggested while off"
+    },
+    {
+     "words": 3,
+     "text": "None this week"
+    },
+    {
+     "words": 3,
+     "text": "None this week"
+    },
+    {
+     "words": 3,
+     "text": "None this week"
+    },
+    {
+     "words": 3,
+     "text": "After the fee"
+    },
+    {
+     "words": 4,
+     "text": "0 Bets this week"
+    },
+    {
+     "words": 4,
+     "text": "No trades imported yet."
+    },
+    {
+     "words": 6,
+     "text": "Gambling problem? Call or text 1-800-GAMBLER."
+    }
+   ],
+   "numberInputs": 6,
+   "visibleSpinners": 6,
+   "selects": 2,
+   "tableCells": 0,
+   "cellsWithBorder": 0,
+   "borderWidths": {},
+   "scoreParts": false,
+   "overflowPx": 217
+  },
+  "settings@1440": {
+   "words": 551,
+   "sections": 21,
+   "tabs": 0,
+   "labelledRows": 28,
+   "cells": 12,
+   "cellLinesMax": 2,
+   "cellsOver1Line": 2,
+   "cellsOver2Lines": 0,
+   "helpers": 3,
+   "helperWordsAvg": 11.3,
+   "helpersOver5Words": 3,
+   "helperList": [
+    {
+     "words": 13,
+     "text": "Saving re-reads the board from the last scan. No API credits are used."
+    },
+    {
+     "words": 10,
+     "text": "Public market data only · Paper research · Places nothing"
+    },
+    {
+     "words": 11,
+     "text": "The logger has not run yet, so there is no file."
+    }
+   ],
+   "numberInputs": 13,
+   "visibleSpinners": 13,
+   "selects": 3,
+   "tableCells": 15,
+   "cellsWithBorder": 8,
+   "borderWidths": {
+    "0/0/0/0": 7,
+    "0/0/1/0": 8
+   },
+   "scoreParts": false,
+   "overflowPx": 1640
+  },
+  "markets-open@1440": {
+   "words": 635,
+   "sections": 2,
+   "tabs": 0,
+   "labelledRows": 14,
+   "cells": 156,
+   "cellLinesMax": 26,
+   "cellsOver1Line": 60,
+   "cellsOver2Lines": 10,
+   "helpers": 37,
+   "helperWordsAvg": 3.7,
+   "helpersOver5Words": 6,
+   "helperList": [
+    {
+     "words": 5,
+     "text": "NBA · Thu 1:00 PM"
+    },
+    {
+     "words": 1,
+     "text": "Moneyline"
+    },
+    {
+     "words": 3,
+     "text": "+3.37 pp no-vig"
+    },
+    {
+     "words": 2,
+     "text": "DraftKings -125"
+    },
+    {
+     "words": 5,
+     "text": "NBA · Thu 11:00 PM"
+    },
+    {
+     "words": 1,
+     "text": "Moneyline"
+    },
+    {
+     "words": 3,
+     "text": "+2.97 pp no-vig"
+    },
+    {
+     "words": 2,
+     "text": "DraftKings +143"
+    },
+    {
+     "words": 5,
+     "text": "NBA · Thu 5:00 PM"
+    },
+    {
+     "words": 1,
+     "text": "Moneyline"
+    },
+    {
+     "words": 3,
+     "text": "+3.32 pp no-vig"
+    },
+    {
+     "words": 2,
+     "text": "BetRivers -210"
+    },
+    {
+     "words": 5,
+     "text": "NFL · Thu 1:30 PM"
+    },
+    {
+     "words": 1,
+     "text": "Spread"
+    },
+    {
+     "words": 8,
+     "text": "+0.75 pp no-vig · Line 4 to 3"
+    },
+    {
+     "words": 5,
+     "text": "NBA · Thu 1:00 PM"
+    },
+    {
+     "words": 1,
+     "text": "Spread"
+    },
+    {
+     "words": 8,
+     "text": "-0.58 pp no-vig · Line -1.5 to -3"
+    },
+    {
+     "words": 5,
+     "text": "NFL · Thu 1:30 PM"
+    },
+    {
+     "words": 1,
+     "text": "Moneyline"
+    },
+    {
+     "words": 3,
+     "text": "+2.87 pp no-vig"
+    },
+    {
+     "words": 2,
+     "text": "DraftKings +142"
+    },
+    {
+     "words": 5,
+     "text": "NBA · Thu 11:00 PM"
+    },
+    {
+     "words": 1,
+     "text": "Spread"
+    },
+    {
+     "words": 8,
+     "text": "+0.60 pp no-vig · Line 2 to 0.5"
+    },
+    {
+     "words": 5,
+     "text": "NBA · Thu 5:00 PM"
+    },
+    {
+     "words": 1,
+     "text": "Spread"
+    },
+    {
+     "words": 8,
+     "text": "+0.98 pp no-vig · Line -5 to -6.5"
+    },
+    {
+     "words": 5,
+     "text": "NFL · Thu 5:30 PM"
+    },
+    {
+     "words": 1,
+     "text": "Total"
+    },
+    {
+     "words": 8,
+     "text": "+0.31 pp no-vig · Line 46 to 47"
+    },
+    {
+     "words": 5,
+     "text": "NFL · Thu 6:00 AM"
+    },
+    {
+     "words": 1,
+     "text": "Total"
+    },
+    {
+     "words": 8,
+     "text": "+1.36 pp no-vig · Line 45 to 46"
+    },
+    {
+     "words": 3,
+     "text": "0% to 66%"
+    },
+    {
+     "words": 3,
+     "text": "Of 2 qualified"
+    },
+    {
+     "words": 2,
+     "text": "None yet"
+    }
+   ],
+   "numberInputs": 0,
+   "visibleSpinners": 0,
+   "selects": 0,
+   "tableCells": 175,
+   "cellsWithBorder": 139,
+   "borderWidths": {
+    "0/0/0/0": 36,
+    "0/0/1/0": 139
+   },
+   "scoreParts": true,
+   "overflowPx": 1077
+  },
+  "panel@1440": {
+   "words": 142,
+   "sections": 6,
+   "tabs": 0,
+   "labelledRows": 5,
+   "cells": 0,
+   "cellLinesMax": 0,
+   "cellsOver1Line": 0,
+   "cellsOver2Lines": 0,
+   "helpers": 3,
+   "helperWordsAvg": 10,
+   "helpersOver5Words": 2,
+   "helperList": [
+    {
+     "words": 10,
+     "text": "Boston Celtics @ Milwaukee Bucks · Full game, Overtime counts"
+    },
+    {
+     "words": 3,
+     "text": "No counter-signal recorded."
+    },
+    {
+     "words": 17,
+     "text": "Research only, not a recommendation. You place the order yourself. Iridium never places orders. Synthetic demo data."
+    }
+   ],
+   "numberInputs": 0,
+   "visibleSpinners": 0,
+   "selects": 0,
+   "tableCells": 0,
+   "cellsWithBorder": 0,
+   "borderWidths": {},
+   "scoreParts": false,
+   "overflowPx": 216
+  },
+  "panel-details-open@1440": {
+   "words": 1615,
+   "sections": 16,
+   "tabs": 4,
+   "labelledRows": 45,
+   "cells": 50,
+   "cellLinesMax": 4,
+   "cellsOver1Line": 24,
+   "cellsOver2Lines": 6,
+   "helpers": 14,
+   "helperWordsAvg": 22.9,
+   "helpersOver5Words": 11,
+   "helperList": [
+    {
+     "words": 10,
+     "text": "Boston Celtics @ Milwaukee Bucks · Full game, Overtime counts"
+    },
+    {
+     "words": 3,
+     "text": "No counter-signal recorded."
+    },
+    {
+     "words": 17,
+     "text": "Research only, not a recommendation. You place the order yourself. Iridium never places orders. Synthetic demo data."
+    },
+    {
+     "words": 14,
+     "text": "Sportsbooks often limit accounts that win, sometimes within days. Limited at DraftKings? Mark it"
+    },
+    {
+     "words": 27,
+     "text": "The cancel trigger is worked out on this computer from these numbers and checked at each scan. You place and cancel the order yourself, at t"
+    },
+    {
+     "words": 97,
+     "text": "Settlement rules check Note Overtime rule not read. Sportsbooks count overtime on a moneyline in this league. The venue's own rule for overt"
+    },
+    {
+     "words": 11,
+     "text": "General contract summary only; verify the full exchange rulebook before trading."
+    },
+    {
+     "words": 11,
+     "text": "Scale: cost per $1 of payout. Green band: price below no-vig."
+    },
+    {
+     "words": 16,
+     "text": "Pinnacle no-vig 43.1% · break-even +132 · above this line the price beats it after fees"
+    },
+    {
+     "words": 5,
+     "text": "Displayed price, No book read"
+    },
+    {
+     "words": 31,
+     "text": "This is a displayed price, not a book that was read, so the size behind it is unknown. Depth appears when the venue's order book is read on "
+    },
+    {
+     "words": 5,
+     "text": "Displayed price, No book read"
+    },
+    {
+     "words": 31,
+     "text": "This is a displayed price, not a book that was read, so the size behind it is unknown. Depth appears when the venue's order book is read on "
+    },
+    {
+     "words": 43,
+     "text": "Sizes and prices are the asks as read at the scan. The fee is the venue's own, at that size. A level's EV is for the contracts at that price"
+    }
+   ],
+   "numberInputs": 5,
+   "visibleSpinners": 5,
+   "selects": 6,
+   "tableCells": 0,
+   "cellsWithBorder": 0,
+   "borderWidths": {},
+   "scoreParts": false,
+   "overflowPx": 4525
+  },
+  "home@390": {
+   "words": 351,
+   "sections": 0,
+   "tabs": 0,
+   "labelledRows": 0,
+   "cells": 0,
+   "cellLinesMax": 0,
+   "cellsOver1Line": 0,
+   "cellsOver2Lines": 0,
+   "helpers": 1,
+   "helperWordsAvg": 10,
+   "helpersOver5Words": 1,
+   "helperList": [
+    {
+     "words": 10,
+     "text": "A real person reads every message. Replies are not instant."
+    }
+   ],
+   "numberInputs": 0,
+   "visibleSpinners": 0,
+   "selects": 0,
+   "tableCells": 0,
+   "cellsWithBorder": 0,
+   "borderWidths": {},
+   "scoreParts": false,
+   "overflowPx": 1723
+  },
+  "opportunities@390": {
+   "words": 404,
+   "sections": 12,
+   "tabs": 0,
+   "labelledRows": 0,
+   "cells": 0,
+   "cellLinesMax": 0,
+   "cellsOver1Line": 0,
+   "cellsOver2Lines": 0,
+   "helpers": 11,
+   "helperWordsAvg": 5,
+   "helpersOver5Words": 0,
+   "helperList": [
+    {
+     "words": 5,
+     "text": "BOS @ MIL · Moneyline"
+    },
+    {
+     "words": 5,
+     "text": "LAL @ MIN · Moneyline"
+    },
+    {
+     "words": 5,
+     "text": "SF @ BAL · Moneyline"
+    },
+    {
+     "words": 5,
+     "text": "DAL @ OKC · Moneyline"
+    },
+    {
+     "words": 5,
+     "text": "PHI @ DAL · Total"
+    },
+    {
+     "words": 5,
+     "text": "NYK @ DEN · Spread"
+    },
+    {
+     "words": 5,
+     "text": "BOS @ MIL · Total"
+    },
+    {
+     "words": 5,
+     "text": "BUF @ CIN · Spread"
+    },
+    {
+     "words": 5,
+     "text": "SF @ BAL · Spread"
+    },
+    {
+     "words": 5,
+     "text": "DAL @ OKC · Spread"
+    },
+    {
+     "words": 5,
+     "text": "SF @ BAL · Total"
+    }
+   ],
+   "numberInputs": 0,
+   "visibleSpinners": 0,
+   "selects": 0,
+   "tableCells": 0,
+   "cellsWithBorder": 0,
+   "borderWidths": {},
+   "scoreParts": false,
+   "overflowPx": 2245
+  },
+  "markets@390": {
+   "words": 451,
+   "sections": 1,
+   "tabs": 0,
+   "labelledRows": 0,
+   "cells": 56,
+   "cellLinesMax": 4,
+   "cellsOver1Line": 4,
+   "cellsOver2Lines": 3,
+   "helpers": 23,
+   "helperWordsAvg": 3.8,
+   "helpersOver5Words": 0,
+   "helperList": [
+    {
+     "words": 5,
+     "text": "DAL @ OKC · Moneyline"
+    },
+    {
+     "words": 3,
+     "text": "+3.37 pp no-vig"
+    },
+    {
+     "words": 5,
+     "text": "BOS @ MIL · Moneyline"
+    },
+    {
+     "words": 3,
+     "text": "+2.97 pp no-vig"
+    },
+    {
+     "words": 5,
+     "text": "LAL @ MIN · Moneyline"
+    },
+    {
+     "words": 3,
+     "text": "+3.32 pp no-vig"
+    },
+    {
+     "words": 5,
+     "text": "SF @ BAL · Spread"
+    },
+    {
+     "words": 3,
+     "text": "+0.75 pp no-vig"
+    },
+    {
+     "words": 5,
+     "text": "DAL @ OKC · Spread"
+    },
+    {
+     "words": 3,
+     "text": "-0.58 pp no-vig"
+    },
+    {
+     "words": 5,
+     "text": "SF @ BAL · Moneyline"
+    },
+    {
+     "words": 3,
+     "text": "+2.87 pp no-vig"
+    },
+    {
+     "words": 5,
+     "text": "BOS @ MIL · Spread"
+    },
+    {
+     "words": 3,
+     "text": "+0.60 pp no-vig"
+    },
+    {
+     "words": 5,
+     "text": "LAL @ MIN · Spread"
+    },
+    {
+     "words": 3,
+     "text": "+0.98 pp no-vig"
+    },
+    {
+     "words": 5,
+     "text": "GB @ MIA · Total"
+    },
+    {
+     "words": 3,
+     "text": "+0.31 pp no-vig"
+    },
+    {
+     "words": 5,
+     "text": "BUF @ CIN · Total"
+    },
+    {
+     "words": 3,
+     "text": "+1.36 pp no-vig"
+    },
+    {
+     "words": 3,
+     "text": "0% to 66%"
+    },
+    {
+     "words": 3,
+     "text": "Of 2 qualified"
+    },
+    {
+     "words": 2,
+     "text": "None yet"
+    }
+   ],
+   "numberInputs": 0,
+   "visibleSpinners": 0,
+   "selects": 0,
+   "tableCells": 63,
+   "cellsWithBorder": 48,
+   "borderWidths": {
+    "0/0/0/0": 15,
+    "0/0/1/0": 48
+   },
+   "scoreParts": false,
+   "overflowPx": 2081
+  },
+  "research@390": {
+   "words": 207,
+   "sections": 8,
+   "tabs": 0,
+   "labelledRows": 0,
+   "cells": 0,
+   "cellLinesMax": 0,
+   "cellsOver1Line": 0,
+   "cellsOver2Lines": 0,
+   "helpers": 1,
+   "helperWordsAvg": 2,
+   "helpersOver5Words": 0,
+   "helperList": [
+    {
+     "words": 2,
+     "text": "8 games"
+    }
+   ],
+   "numberInputs": 0,
+   "visibleSpinners": 0,
+   "selects": 0,
+   "tableCells": 0,
+   "cellsWithBorder": 0,
+   "borderWidths": {},
+   "scoreParts": false,
+   "overflowPx": 1189
+  },
+  "performance@390": {
+   "words": 149,
+   "sections": 1,
+   "tabs": 6,
+   "labelledRows": 4,
+   "cells": 18,
+   "cellLinesMax": 3,
+   "cellsOver1Line": 4,
+   "cellsOver2Lines": 2,
+   "helpers": 5,
+   "helperWordsAvg": 9.2,
+   "helpersOver5Words": 1,
+   "helperList": [
+    {
+     "words": 2,
+     "text": "n 0"
+    },
+    {
+     "words": 2,
+     "text": "t unavailable"
+    },
+    {
+     "words": 2,
+     "text": "n 0"
+    },
+    {
+     "words": 2,
+     "text": "t unavailable"
+    },
+    {
+     "words": 38,
+     "text": "Taken: calls with a bet in your journal. Passed: calls the desk made that you did not log. Both are graded against the Pinnacle close. A sma"
+    }
+   ],
+   "numberInputs": 0,
+   "visibleSpinners": 0,
+   "selects": 2,
+   "tableCells": 21,
+   "cellsWithBorder": 12,
+   "borderWidths": {
+    "0/0/0/0": 9,
+    "0/0/1/0": 12
+   },
+   "scoreParts": false,
+   "overflowPx": 483
+  },
+  "record@390": {
+   "words": 273,
+   "sections": 0,
+   "tabs": 3,
+   "labelledRows": 0,
+   "cells": 63,
+   "cellLinesMax": 6,
+   "cellsOver1Line": 25,
+   "cellsOver2Lines": 15,
+   "helpers": 14,
+   "helperWordsAvg": 6.4,
+   "helpersOver5Words": 2,
+   "helperList": [
+    {
+     "words": 18,
+     "text": "Synthetic demo data. A sample of what a graded record looks like. None of these calls was made."
+    },
+    {
+     "words": 2,
+     "text": "18:30 UTC"
+    },
+    {
+     "words": 3,
+     "text": "NFL · Spread"
+    },
+    {
+     "words": 2,
+     "text": "18:30 UTC"
+    },
+    {
+     "words": 3,
+     "text": "NBA · Moneyline"
+    },
+    {
+     "words": 2,
+     "text": "18:30 UTC"
+    },
+    {
+     "words": 3,
+     "text": "NBA · Moneyline"
+    },
+    {
+     "words": 2,
+     "text": "18:30 UTC"
+    },
+    {
+     "words": 3,
+     "text": "NFL · Moneyline"
+    },
+    {
+     "words": 2,
+     "text": "18:30 UTC"
+    },
+    {
+     "words": 3,
+     "text": "NBA · Moneyline"
+    },
+    {
+     "words": 2,
+     "text": "18:30 UTC"
+    },
+    {
+     "words": 3,
+     "text": "NBA · Moneyline"
+    },
+    {
+     "words": 41,
+     "text": "A sample of what a graded record looks like. None of these calls was made. It is not a record of profit, and a small sample is not proof of "
+    }
+   ],
+   "numberInputs": 0,
+   "visibleSpinners": 0,
+   "selects": 0,
+   "tableCells": 70,
+   "cellsWithBorder": 54,
+   "borderWidths": {
+    "0/0/0/0": 16,
+    "0/0/1/0": 54
+   },
+   "scoreParts": false,
+   "overflowPx": 676
+  },
+  "autopsy@390": {
+   "words": 74,
+   "sections": 2,
+   "tabs": 0,
+   "labelledRows": 1,
+   "cells": 0,
+   "cellLinesMax": 0,
+   "cellsOver1Line": 0,
+   "cellsOver2Lines": 0,
+   "helpers": 2,
+   "helperWordsAvg": 16,
+   "helpersOver5Words": 2,
+   "helperList": [
+    {
+     "words": 19,
+     "text": "No guard is armed. Open a contract on the board and use Arm cancel guard in its price details."
+    },
+    {
+     "words": 13,
+     "text": "A Kalshi or Polymarket US export. Read on this computer and never uploaded."
+    }
+   ],
+   "numberInputs": 0,
+   "visibleSpinners": 0,
+   "selects": 0,
+   "tableCells": 0,
+   "cellsWithBorder": 0,
+   "borderWidths": {},
+   "scoreParts": false,
+   "overflowPx": 0
+  },
+  "journal@390": {
+   "words": 699,
+   "sections": 10,
+   "tabs": 0,
+   "labelledRows": 2,
+   "cells": 137,
+   "cellLinesMax": 7,
+   "cellsOver1Line": 96,
+   "cellsOver2Lines": 48,
+   "helpers": 55,
+   "helperWordsAvg": 3.4,
+   "helpersOver5Words": 1,
+   "helperList": [
+    {
+     "words": 5,
+     "text": "Last settlement Wed 10:20 PM"
+    },
+    {
+     "words": 4,
+     "text": "Cumulative · 14 settled"
+    },
+    {
+     "words": 3,
+     "text": "Goal · December"
+    },
+    {
+     "words": 1,
+     "text": "21%"
+    },
+    {
+     "words": 6,
+     "text": "Settled bets · rating at placement"
+    },
+    {
+     "words": 3,
+     "text": "Nothing settled yet"
+    },
+    {
+     "words": 3,
+     "text": "28 audited changes"
+    },
+    {
+     "words": 5,
+     "text": "NBA · BetRivers · demo"
+    },
+    {
+     "words": 1,
+     "text": "Moneyline"
+    },
+    {
+     "words": 4,
+     "text": "4.5 Units at $10"
+    },
+    {
+     "words": 5,
+     "text": "NBA · DraftKings · demo"
+    },
+    {
+     "words": 1,
+     "text": "Moneyline"
+    },
+    {
+     "words": 4,
+     "text": "4.5 Units at $10"
+    },
+    {
+     "words": 5,
+     "text": "NBA · DraftKings · demo"
+    },
+    {
+     "words": 1,
+     "text": "Moneyline"
+    },
+    {
+     "words": 4,
+     "text": "2.5 Units at $10"
+    },
+    {
+     "words": 5,
+     "text": "NBA · DraftKings · demo"
+    },
+    {
+     "words": 1,
+     "text": "Moneyline"
+    },
+    {
+     "words": 4,
+     "text": "3 Units at $10"
+    },
+    {
+     "words": 5,
+     "text": "NBA · DraftKings · demo"
+    },
+    {
+     "words": 1,
+     "text": "Moneyline"
+    },
+    {
+     "words": 4,
+     "text": "2.5 Units at $10"
+    },
+    {
+     "words": 5,
+     "text": "NFL · DraftKings · demo"
+    },
+    {
+     "words": 1,
+     "text": "Moneyline"
+    },
+    {
+     "words": 4,
+     "text": "2.5 Units at $10"
+    },
+    {
+     "words": 5,
+     "text": "NFL · DraftKings · demo"
+    },
+    {
+     "words": 1,
+     "text": "Moneyline"
+    },
+    {
+     "words": 4,
+     "text": "3 Units at $10"
+    },
+    {
+     "words": 5,
+     "text": "NBA · DraftKings · demo"
+    },
+    {
+     "words": 1,
+     "text": "Moneyline"
+    },
+    {
+     "words": 4,
+     "text": "2.5 Units at $10"
+    },
+    {
+     "words": 5,
+     "text": "NBA · DraftKings · demo"
+    },
+    {
+     "words": 1,
+     "text": "Moneyline"
+    },
+    {
+     "words": 4,
+     "text": "2.5 Units at $10"
+    },
+    {
+     "words": 5,
+     "text": "NBA · DraftKings · demo"
+    },
+    {
+     "words": 1,
+     "text": "Moneyline"
+    },
+    {
+     "words": 4,
+     "text": "3 Units at $10"
+    },
+    {
+     "words": 5,
+     "text": "NBA · DraftKings · demo"
+    },
+    {
+     "words": 1,
+     "text": "Moneyline"
+    },
+    {
+     "words": 4,
+     "text": "2.5 Units at $10"
+    },
+    {
+     "words": 5,
+     "text": "NFL · DraftKings · demo"
+    },
+    {
+     "words": 1,
+     "text": "Moneyline"
+    },
+    {
+     "words": 4,
+     "text": "2.5 Units at $10"
+    },
+    {
+     "words": 5,
+     "text": "NFL · DraftKings · demo"
+    },
+    {
+     "words": 1,
+     "text": "Moneyline"
+    },
+    {
+     "words": 4,
+     "text": "3 Units at $10"
+    },
+    {
+     "words": 5,
+     "text": "NBA · DraftKings · demo"
+    },
+    {
+     "words": 1,
+     "text": "Moneyline"
+    },
+    {
+     "words": 4,
+     "text": "3 Units at $10"
+    },
+    {
+     "words": 5,
+     "text": "NFL · DraftKings · demo"
+    },
+    {
+     "words": 1,
+     "text": "Moneyline"
+    },
+    {
+     "words": 4,
+     "text": "3 Units at $10"
+    },
+    {
+     "words": 5,
+     "text": "NFL · DraftKings · demo"
+    },
+    {
+     "words": 1,
+     "text": "Moneyline"
+    },
+    {
+     "words": 4,
+     "text": "2.5 Units at $10"
+    }
+   ],
+   "numberInputs": 0,
+   "visibleSpinners": 0,
+   "selects": 2,
+   "tableCells": 170,
+   "cellsWithBorder": 144,
+   "borderWidths": {
+    "0/0/0/0": 26,
+    "0/0/1/0": 144
+   },
+   "scoreParts": false,
+   "overflowPx": 4177
+  },
+  "guard@390": {
+   "words": 280,
+   "sections": 4,
+   "tabs": 0,
+   "labelledRows": 5,
+   "cells": 0,
+   "cellLinesMax": 0,
+   "cellsOver1Line": 0,
+   "cellsOver2Lines": 0,
+   "helpers": 16,
+   "helperWordsAvg": 5.8,
+   "helpersOver5Words": 9,
+   "helperList": [
+    {
+     "words": 6,
+     "text": "Tickets close after this many bets"
+    },
+    {
+     "words": 10,
+     "text": "A pause after a win over this share of bankroll"
+    },
+    {
+     "words": 8,
+     "text": "Down this share of bankroll ends the day"
+    },
+    {
+     "words": 8,
+     "text": "Needs 5 bets in the last 30 days."
+    },
+    {
+     "words": 5,
+     "text": "Not used on sample data"
+    },
+    {
+     "words": 8,
+     "text": "A second one closes tickets until 6 AM"
+    },
+    {
+     "words": 10,
+     "text": "Allowing it also needs 0 of 50 settled live bets"
+    },
+    {
+     "words": 6,
+     "text": "No stake is suggested while off"
+    },
+    {
+     "words": 6,
+     "text": "No stake is suggested while off"
+    },
+    {
+     "words": 3,
+     "text": "None this week"
+    },
+    {
+     "words": 3,
+     "text": "None this week"
+    },
+    {
+     "words": 3,
+     "text": "None this week"
+    },
+    {
+     "words": 3,
+     "text": "After the fee"
+    },
+    {
+     "words": 4,
+     "text": "0 Bets this week"
+    },
+    {
+     "words": 4,
+     "text": "No trades imported yet."
+    },
+    {
+     "words": 6,
+     "text": "Gambling problem? Call or text 1-800-GAMBLER."
+    }
+   ],
+   "numberInputs": 6,
+   "visibleSpinners": 6,
+   "selects": 2,
+   "tableCells": 0,
+   "cellsWithBorder": 0,
+   "borderWidths": {},
+   "scoreParts": false,
+   "overflowPx": 1238
+  },
+  "settings@390": {
+   "words": 551,
+   "sections": 21,
+   "tabs": 0,
+   "labelledRows": 28,
+   "cells": 12,
+   "cellLinesMax": 2,
+   "cellsOver1Line": 2,
+   "cellsOver2Lines": 0,
+   "helpers": 3,
+   "helperWordsAvg": 11.3,
+   "helpersOver5Words": 3,
+   "helperList": [
+    {
+     "words": 13,
+     "text": "Saving re-reads the board from the last scan. No API credits are used."
+    },
+    {
+     "words": 10,
+     "text": "Public market data only · Paper research · Places nothing"
+    },
+    {
+     "words": 11,
+     "text": "The logger has not run yet, so there is no file."
+    }
+   ],
+   "numberInputs": 13,
+   "visibleSpinners": 13,
+   "selects": 3,
+   "tableCells": 15,
+   "cellsWithBorder": 8,
+   "borderWidths": {
+    "0/0/0/0": 7,
+    "0/0/1/0": 8
+   },
+   "scoreParts": false,
+   "overflowPx": 4456
+  },
+  "markets-open@390": {
+   "words": 580,
+   "sections": 2,
+   "tabs": 0,
+   "labelledRows": 14,
+   "cells": 56,
+   "cellLinesMax": 4,
+   "cellsOver1Line": 4,
+   "cellsOver2Lines": 3,
+   "helpers": 23,
+   "helperWordsAvg": 3.8,
+   "helpersOver5Words": 0,
+   "helperList": [
+    {
+     "words": 5,
+     "text": "DAL @ OKC · Moneyline"
+    },
+    {
+     "words": 3,
+     "text": "+3.37 pp no-vig"
+    },
+    {
+     "words": 5,
+     "text": "BOS @ MIL · Moneyline"
+    },
+    {
+     "words": 3,
+     "text": "+2.97 pp no-vig"
+    },
+    {
+     "words": 5,
+     "text": "LAL @ MIN · Moneyline"
+    },
+    {
+     "words": 3,
+     "text": "+3.32 pp no-vig"
+    },
+    {
+     "words": 5,
+     "text": "SF @ BAL · Spread"
+    },
+    {
+     "words": 3,
+     "text": "+0.75 pp no-vig"
+    },
+    {
+     "words": 5,
+     "text": "DAL @ OKC · Spread"
+    },
+    {
+     "words": 3,
+     "text": "-0.58 pp no-vig"
+    },
+    {
+     "words": 5,
+     "text": "SF @ BAL · Moneyline"
+    },
+    {
+     "words": 3,
+     "text": "+2.87 pp no-vig"
+    },
+    {
+     "words": 5,
+     "text": "BOS @ MIL · Spread"
+    },
+    {
+     "words": 3,
+     "text": "+0.60 pp no-vig"
+    },
+    {
+     "words": 5,
+     "text": "LAL @ MIN · Spread"
+    },
+    {
+     "words": 3,
+     "text": "+0.98 pp no-vig"
+    },
+    {
+     "words": 5,
+     "text": "GB @ MIA · Total"
+    },
+    {
+     "words": 3,
+     "text": "+0.31 pp no-vig"
+    },
+    {
+     "words": 5,
+     "text": "BUF @ CIN · Total"
+    },
+    {
+     "words": 3,
+     "text": "+1.36 pp no-vig"
+    },
+    {
+     "words": 3,
+     "text": "0% to 66%"
+    },
+    {
+     "words": 3,
+     "text": "Of 2 qualified"
+    },
+    {
+     "words": 2,
+     "text": "None yet"
+    }
+   ],
+   "numberInputs": 0,
+   "visibleSpinners": 0,
+   "selects": 0,
+   "tableCells": 63,
+   "cellsWithBorder": 48,
+   "borderWidths": {
+    "0/0/0/0": 15,
+    "0/0/1/0": 48
+   },
+   "scoreParts": true,
+   "overflowPx": 2951
+  },
+  "panel@390": {
+   "words": 137,
+   "sections": 6,
+   "tabs": 0,
+   "labelledRows": 5,
+   "cells": 0,
+   "cellLinesMax": 0,
+   "cellsOver1Line": 0,
+   "cellsOver2Lines": 0,
+   "helpers": 3,
+   "helperWordsAvg": 10,
+   "helpersOver5Words": 2,
+   "helperList": [
+    {
+     "words": 10,
+     "text": "Boston Celtics @ Milwaukee Bucks · Full game, Overtime counts"
+    },
+    {
+     "words": 3,
+     "text": "No counter-signal recorded."
+    },
+    {
+     "words": 17,
+     "text": "Research only, not a recommendation. You place the order yourself. Iridium never places orders. Synthetic demo data."
+    }
+   ],
+   "numberInputs": 0,
+   "visibleSpinners": 0,
+   "selects": 0,
+   "tableCells": 0,
+   "cellsWithBorder": 0,
+   "borderWidths": {},
+   "scoreParts": false,
+   "overflowPx": 249
+  },
+  "panel-details-open@390": {
+   "words": 1600,
+   "sections": 16,
+   "tabs": 4,
+   "labelledRows": 45,
+   "cells": 30,
+   "cellLinesMax": 5,
+   "cellsOver1Line": 17,
+   "cellsOver2Lines": 11,
+   "helpers": 14,
+   "helperWordsAvg": 22.9,
+   "helpersOver5Words": 11,
+   "helperList": [
+    {
+     "words": 10,
+     "text": "Boston Celtics @ Milwaukee Bucks · Full game, Overtime counts"
+    },
+    {
+     "words": 3,
+     "text": "No counter-signal recorded."
+    },
+    {
+     "words": 17,
+     "text": "Research only, not a recommendation. You place the order yourself. Iridium never places orders. Synthetic demo data."
+    },
+    {
+     "words": 14,
+     "text": "Sportsbooks often limit accounts that win, sometimes within days. Limited at DraftKings? Mark it"
+    },
+    {
+     "words": 27,
+     "text": "The cancel trigger is worked out on this computer from these numbers and checked at each scan. You place and cancel the order yourself, at t"
+    },
+    {
+     "words": 97,
+     "text": "Settlement rules check Note Overtime rule not read. Sportsbooks count overtime on a moneyline in this league. The venue's own rule for overt"
+    },
+    {
+     "words": 11,
+     "text": "General contract summary only; verify the full exchange rulebook before trading."
+    },
+    {
+     "words": 11,
+     "text": "Scale: cost per $1 of payout. Green band: price below no-vig."
+    },
+    {
+     "words": 16,
+     "text": "Pinnacle no-vig 43.1% · break-even +132 · above this line the price beats it after fees"
+    },
+    {
+     "words": 5,
+     "text": "Displayed price, No book read"
+    },
+    {
+     "words": 31,
+     "text": "This is a displayed price, not a book that was read, so the size behind it is unknown. Depth appears when the venue's order book is read on "
+    },
+    {
+     "words": 5,
+     "text": "Displayed price, No book read"
+    },
+    {
+     "words": 31,
+     "text": "This is a displayed price, not a book that was read, so the size behind it is unknown. Depth appears when the venue's order book is read on "
+    },
+    {
+     "words": 43,
+     "text": "Sizes and prices are the asks as read at the scan. The fee is the venue's own, at that size. A level's EV is for the contracts at that price"
+    }
+   ],
+   "numberInputs": 5,
+   "visibleSpinners": 5,
+   "selects": 6,
+   "tableCells": 0,
+   "cellsWithBorder": 0,
+   "borderWidths": {},
+   "scoreParts": false,
+   "overflowPx": 5741
+  }
+ },
+ "keys": [
+  "demo-nba-mb-bc-2026-12-24|h2h|Milwaukee Bucks|",
+  "demo-nba-mt-lal-2026-12-24|h2h|Minnesota Timberwolves|",
+  "demo-nfl-br-sf4-2026-12-24|h2h|San Francisco 49ers|",
+  "demo-nba-oct-dm-2026-12-24|h2h|Oklahoma City Thunder|",
+  "demo-nfl-dc-pe-2026-12-24|totals|Over|46.5",
+  "demo-nba-dn-nyk-2026-12-24|spreads|Denver Nuggets|+1.5",
+  "demo-nba-mb-bc-2026-12-24|totals|Over|227",
+  "demo-nfl-cb-bb-2026-12-24|spreads|Buffalo Bills|+3",
+  "demo-nfl-br-sf4-2026-12-24|spreads|San Francisco 49ers|+3",
+  "demo-nba-oct-dm-2026-12-24|spreads|Oklahoma City Thunder|-3",
+  "demo-nfl-br-sf4-2026-12-24|totals|Over|46"
+ ],
+ "errors": []
+}
