@@ -1,0 +1,2906 @@
+{
+ "tag": "after",
+ "base": "http://127.0.0.1:18931",
+ "when": "2026-12-24T04:57:16.006Z",
+ "states": {
+  "home@1440": {
+   "words": 156,
+   "sections": 0,
+   "blocks": 0,
+   "tabs": 0,
+   "labelledRows": 0,
+   "cells": 0,
+   "cellLinesMax": 0,
+   "cellsOver1Line": 0,
+   "cellsOver2Lines": 0,
+   "helpers": 14,
+   "helperWordsAvg": 2.6,
+   "helpersOver5Words": 1,
+   "helperList": [
+    {
+     "words": 2,
+     "text": "14 settled"
+    },
+    {
+     "words": 3,
+     "text": "NYK @ DEN"
+    },
+    {
+     "words": 2,
+     "text": "DK -109"
+    },
+    {
+     "words": 3,
+     "text": "Thu 1:30 AM"
+    },
+    {
+     "words": 1,
+     "text": "Signals"
+    },
+    {
+     "words": 3,
+     "text": "Thu 6:00 AM"
+    },
+    {
+     "words": 1,
+     "text": "Signals"
+    },
+    {
+     "words": 3,
+     "text": "Thu 1:00 PM"
+    },
+    {
+     "words": 1,
+     "text": "Signals"
+    },
+    {
+     "words": 3,
+     "text": "Thu 1:30 PM"
+    },
+    {
+     "words": 1,
+     "text": "Signals"
+    },
+    {
+     "words": 2,
+     "text": "at risk"
+    },
+    {
+     "words": 2,
+     "text": "at risk"
+    },
+    {
+     "words": 10,
+     "text": "A real person reads every message. Replies are not instant."
+    }
+   ],
+   "numberInputs": 0,
+   "visibleSpinners": 0,
+   "selects": 0,
+   "tableCells": 0,
+   "cellsWithBorder": 0,
+   "borderWidths": {},
+   "scoreParts": false,
+   "overflowPx": 459
+  },
+  "opportunities@1440": {
+   "words": 226,
+   "sections": 1,
+   "blocks": 0,
+   "tabs": 0,
+   "labelledRows": 0,
+   "cells": 48,
+   "cellLinesMax": 2,
+   "cellsOver1Line": 36,
+   "cellsOver2Lines": 0,
+   "helpers": 33,
+   "helperWordsAvg": 3.3,
+   "helpersOver5Words": 0,
+   "helperList": [
+    {
+     "words": 3,
+     "text": "BOS @ MIL"
+    },
+    {
+     "words": 5,
+     "text": "DK · 1.6h · expired"
+    },
+    {
+     "words": 2,
+     "text": "Expired quote"
+    },
+    {
+     "words": 3,
+     "text": "SF @ BAL"
+    },
+    {
+     "words": 5,
+     "text": "DK · 1.6h · expired"
+    },
+    {
+     "words": 2,
+     "text": "Expired quote"
+    },
+    {
+     "words": 3,
+     "text": "SF @ BAL"
+    },
+    {
+     "words": 5,
+     "text": "CZR · 1.6h · expired"
+    },
+    {
+     "words": 2,
+     "text": "Expired quote"
+    },
+    {
+     "words": 3,
+     "text": "LAL @ MIN"
+    },
+    {
+     "words": 5,
+     "text": "BR · 1.6h · expired"
+    },
+    {
+     "words": 2,
+     "text": "Expired quote"
+    },
+    {
+     "words": 3,
+     "text": "BOS @ MIL"
+    },
+    {
+     "words": 5,
+     "text": "POLY · 1.6h · expired"
+    },
+    {
+     "words": 2,
+     "text": "Expired quote"
+    },
+    {
+     "words": 3,
+     "text": "SF @ BAL"
+    },
+    {
+     "words": 5,
+     "text": "MGM · 1.6h · expired"
+    },
+    {
+     "words": 2,
+     "text": "Expired quote"
+    },
+    {
+     "words": 3,
+     "text": "BUF @ CIN"
+    },
+    {
+     "words": 5,
+     "text": "MGM · 1.6h · expired"
+    },
+    {
+     "words": 2,
+     "text": "Expired quote"
+    },
+    {
+     "words": 3,
+     "text": "PHI @ DAL"
+    },
+    {
+     "words": 5,
+     "text": "MGM · 1.6h · expired"
+    },
+    {
+     "words": 2,
+     "text": "Expired quote"
+    },
+    {
+     "words": 3,
+     "text": "NYK @ DEN"
+    },
+    {
+     "words": 5,
+     "text": "DK · 1.6h · stale"
+    },
+    {
+     "words": 2,
+     "text": "Stale quote"
+    },
+    {
+     "words": 3,
+     "text": "DAL @ OKC"
+    },
+    {
+     "words": 5,
+     "text": "DK · 1.6h · expired"
+    },
+    {
+     "words": 2,
+     "text": "Expired quote"
+    },
+    {
+     "words": 3,
+     "text": "DAL @ OKC"
+    },
+    {
+     "words": 5,
+     "text": "FD · 1.6h · expired"
+    },
+    {
+     "words": 2,
+     "text": "Expired quote"
+    }
+   ],
+   "numberInputs": 0,
+   "visibleSpinners": 0,
+   "selects": 0,
+   "tableCells": 60,
+   "cellsWithBorder": 40,
+   "borderWidths": {
+    "0/0/0/0": 20,
+    "0/0/1/0": 40
+   },
+   "scoreParts": false,
+   "overflowPx": 339
+  },
+  "markets@1440": {
+   "words": 238,
+   "sections": 2,
+   "blocks": 0,
+   "tabs": 0,
+   "labelledRows": 0,
+   "cells": 77,
+   "cellLinesMax": 2,
+   "cellsOver1Line": 36,
+   "cellsOver2Lines": 0,
+   "helpers": 24,
+   "helperWordsAvg": 2,
+   "helpersOver5Words": 0,
+   "helperList": [
+    {
+     "words": 3,
+     "text": "Thu 1:00 PM"
+    },
+    {
+     "words": 1,
+     "text": "Moneyline"
+    },
+    {
+     "words": 2,
+     "text": "DraftKings -125"
+    },
+    {
+     "words": 3,
+     "text": "Thu 11:00 PM"
+    },
+    {
+     "words": 1,
+     "text": "Moneyline"
+    },
+    {
+     "words": 2,
+     "text": "DraftKings +143"
+    },
+    {
+     "words": 3,
+     "text": "Thu 5:00 PM"
+    },
+    {
+     "words": 1,
+     "text": "Moneyline"
+    },
+    {
+     "words": 2,
+     "text": "BetRivers -210"
+    },
+    {
+     "words": 3,
+     "text": "Thu 1:30 PM"
+    },
+    {
+     "words": 1,
+     "text": "Spread"
+    },
+    {
+     "words": 3,
+     "text": "Thu 1:00 PM"
+    },
+    {
+     "words": 1,
+     "text": "Spread"
+    },
+    {
+     "words": 3,
+     "text": "Thu 1:30 PM"
+    },
+    {
+     "words": 1,
+     "text": "Moneyline"
+    },
+    {
+     "words": 2,
+     "text": "DraftKings +142"
+    },
+    {
+     "words": 3,
+     "text": "Thu 11:00 PM"
+    },
+    {
+     "words": 1,
+     "text": "Spread"
+    },
+    {
+     "words": 3,
+     "text": "Thu 5:00 PM"
+    },
+    {
+     "words": 1,
+     "text": "Spread"
+    },
+    {
+     "words": 3,
+     "text": "Thu 5:30 PM"
+    },
+    {
+     "words": 1,
+     "text": "Total"
+    },
+    {
+     "words": 3,
+     "text": "Thu 6:00 AM"
+    },
+    {
+     "words": 1,
+     "text": "Total"
+    }
+   ],
+   "numberInputs": 0,
+   "visibleSpinners": 0,
+   "selects": 0,
+   "tableCells": 99,
+   "cellsWithBorder": 80,
+   "borderWidths": {
+    "0/0/0/0": 19,
+    "0/0/1/0": 80
+   },
+   "scoreParts": false,
+   "overflowPx": 206
+  },
+  "research@1440": {
+   "words": 253,
+   "sections": 8,
+   "blocks": 0,
+   "tabs": 0,
+   "labelledRows": 0,
+   "cells": 0,
+   "cellLinesMax": 0,
+   "cellsOver1Line": 0,
+   "cellsOver2Lines": 0,
+   "helpers": 48,
+   "helperWordsAvg": 1,
+   "helpersOver5Words": 0,
+   "helperList": [
+    {
+     "words": 1,
+     "text": "Kalshi"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Polymarket"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Polymarket"
+    },
+    {
+     "words": 1,
+     "text": "Polymarket"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Polymarket"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "DraftKings"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "DraftKings"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Kalshi"
+    },
+    {
+     "words": 1,
+     "text": "Polymarket"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Kalshi"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "BetRivers"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Polymarket"
+    },
+    {
+     "words": 1,
+     "text": "Kalshi"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "DraftKings"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Kalshi"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    }
+   ],
+   "numberInputs": 0,
+   "visibleSpinners": 0,
+   "selects": 0,
+   "tableCells": 0,
+   "cellsWithBorder": 0,
+   "borderWidths": {},
+   "scoreParts": false,
+   "overflowPx": 0
+  },
+  "performance@1440": {
+   "words": 149,
+   "sections": 1,
+   "blocks": 0,
+   "tabs": 6,
+   "labelledRows": 4,
+   "cells": 18,
+   "cellLinesMax": 2,
+   "cellsOver1Line": 4,
+   "cellsOver2Lines": 0,
+   "helpers": 5,
+   "helperWordsAvg": 9.2,
+   "helpersOver5Words": 1,
+   "helperList": [
+    {
+     "words": 2,
+     "text": "n 0"
+    },
+    {
+     "words": 2,
+     "text": "t unavailable"
+    },
+    {
+     "words": 2,
+     "text": "n 0"
+    },
+    {
+     "words": 2,
+     "text": "t unavailable"
+    },
+    {
+     "words": 38,
+     "text": "Taken: calls with a bet in your journal. Passed: calls the desk made that you did not log. Both are graded against the Pinnacle close. A sma"
+    }
+   ],
+   "numberInputs": 0,
+   "visibleSpinners": 0,
+   "selects": 2,
+   "tableCells": 21,
+   "cellsWithBorder": 12,
+   "borderWidths": {
+    "0/0/0/0": 9,
+    "0/0/1/0": 12
+   },
+   "scoreParts": false,
+   "overflowPx": 0
+  },
+  "record@1440": {
+   "words": 256,
+   "sections": 2,
+   "blocks": 0,
+   "tabs": 3,
+   "labelledRows": 0,
+   "cells": 63,
+   "cellLinesMax": 2,
+   "cellsOver1Line": 18,
+   "cellsOver2Lines": 0,
+   "helpers": 16,
+   "helperWordsAvg": 7.2,
+   "helpersOver5Words": 4,
+   "helperList": [
+    {
+     "words": 18,
+     "text": "Synthetic demo data. A sample of what a graded record looks like. None of these calls was made."
+    },
+    {
+     "words": 15,
+     "text": "No graded call yet under the preregistered rule. synthetic demo data · 2026-12-14 to 2026-12-22"
+    },
+    {
+     "words": 11,
+     "text": "No decided call yet. synthetic demo data · 2026-12-14 to 2026-12-22"
+    },
+    {
+     "words": 2,
+     "text": "18:30 UTC"
+    },
+    {
+     "words": 3,
+     "text": "NFL · Spread"
+    },
+    {
+     "words": 2,
+     "text": "18:30 UTC"
+    },
+    {
+     "words": 3,
+     "text": "NBA · Moneyline"
+    },
+    {
+     "words": 2,
+     "text": "18:30 UTC"
+    },
+    {
+     "words": 3,
+     "text": "NBA · Moneyline"
+    },
+    {
+     "words": 2,
+     "text": "18:30 UTC"
+    },
+    {
+     "words": 3,
+     "text": "NFL · Moneyline"
+    },
+    {
+     "words": 2,
+     "text": "18:30 UTC"
+    },
+    {
+     "words": 3,
+     "text": "NBA · Moneyline"
+    },
+    {
+     "words": 2,
+     "text": "18:30 UTC"
+    },
+    {
+     "words": 3,
+     "text": "NBA · Moneyline"
+    },
+    {
+     "words": 41,
+     "text": "A sample of what a graded record looks like. None of these calls was made. It is not a record of profit, and a small sample is not proof of "
+    }
+   ],
+   "numberInputs": 0,
+   "visibleSpinners": 0,
+   "selects": 0,
+   "tableCells": 70,
+   "cellsWithBorder": 54,
+   "borderWidths": {
+    "0/0/0/0": 16,
+    "0/0/1/0": 54
+   },
+   "scoreParts": false,
+   "overflowPx": 98
+  },
+  "autopsy@1440": {
+   "words": 34,
+   "sections": 2,
+   "blocks": 0,
+   "tabs": 0,
+   "labelledRows": 1,
+   "cells": 0,
+   "cellLinesMax": 0,
+   "cellsOver1Line": 0,
+   "cellsOver2Lines": 0,
+   "helpers": 3,
+   "helperWordsAvg": 5.3,
+   "helpersOver5Words": 1,
+   "helperList": [
+    {
+     "words": 4,
+     "text": "No guard is armed."
+    },
+    {
+     "words": 8,
+     "text": "A Kalshi or Polymarket US export. Never uploaded."
+    },
+    {
+     "words": 4,
+     "text": "No export read yet."
+    }
+   ],
+   "numberInputs": 0,
+   "visibleSpinners": 0,
+   "selects": 0,
+   "tableCells": 0,
+   "cellsWithBorder": 0,
+   "borderWidths": {},
+   "scoreParts": false,
+   "overflowPx": 0
+  },
+  "journal@1440": {
+   "words": 415,
+   "sections": 5,
+   "blocks": 0,
+   "tabs": 0,
+   "labelledRows": 2,
+   "cells": 137,
+   "cellLinesMax": 2,
+   "cellsOver1Line": 80,
+   "cellsOver2Lines": 0,
+   "helpers": 53,
+   "helperWordsAvg": 1.4,
+   "helpersOver5Words": 1,
+   "helperList": [
+    {
+     "words": 4,
+     "text": "Settled Wed 10:20 PM"
+    },
+    {
+     "words": 16,
+     "text": "Bankroll $1,000 Balance $1,063.08 Open risk $90 ROI, All time +16.6% CLV +1.14 pp n 14"
+    },
+    {
+     "words": 2,
+     "text": "December goal"
+    },
+    {
+     "words": 1,
+     "text": "21%"
+    },
+    {
+     "words": 3,
+     "text": "28 audited changes"
+    },
+    {
+     "words": 1,
+     "text": "Demo"
+    },
+    {
+     "words": 1,
+     "text": "BetRivers"
+    },
+    {
+     "words": 1,
+     "text": "4.5u"
+    },
+    {
+     "words": 1,
+     "text": "Demo"
+    },
+    {
+     "words": 1,
+     "text": "DraftKings"
+    },
+    {
+     "words": 1,
+     "text": "4.5u"
+    },
+    {
+     "words": 1,
+     "text": "Demo"
+    },
+    {
+     "words": 1,
+     "text": "DraftKings"
+    },
+    {
+     "words": 1,
+     "text": "2.5u"
+    },
+    {
+     "words": 1,
+     "text": "Demo"
+    },
+    {
+     "words": 1,
+     "text": "DraftKings"
+    },
+    {
+     "words": 1,
+     "text": "3u"
+    },
+    {
+     "words": 1,
+     "text": "Demo"
+    },
+    {
+     "words": 1,
+     "text": "DraftKings"
+    },
+    {
+     "words": 1,
+     "text": "2.5u"
+    },
+    {
+     "words": 1,
+     "text": "Demo"
+    },
+    {
+     "words": 1,
+     "text": "DraftKings"
+    },
+    {
+     "words": 1,
+     "text": "2.5u"
+    },
+    {
+     "words": 1,
+     "text": "Demo"
+    },
+    {
+     "words": 1,
+     "text": "DraftKings"
+    },
+    {
+     "words": 1,
+     "text": "3u"
+    },
+    {
+     "words": 1,
+     "text": "Demo"
+    },
+    {
+     "words": 1,
+     "text": "DraftKings"
+    },
+    {
+     "words": 1,
+     "text": "2.5u"
+    },
+    {
+     "words": 1,
+     "text": "Demo"
+    },
+    {
+     "words": 1,
+     "text": "DraftKings"
+    },
+    {
+     "words": 1,
+     "text": "2.5u"
+    },
+    {
+     "words": 1,
+     "text": "Demo"
+    },
+    {
+     "words": 1,
+     "text": "DraftKings"
+    },
+    {
+     "words": 1,
+     "text": "3u"
+    },
+    {
+     "words": 1,
+     "text": "Demo"
+    },
+    {
+     "words": 1,
+     "text": "DraftKings"
+    },
+    {
+     "words": 1,
+     "text": "2.5u"
+    },
+    {
+     "words": 1,
+     "text": "Demo"
+    },
+    {
+     "words": 1,
+     "text": "DraftKings"
+    },
+    {
+     "words": 1,
+     "text": "2.5u"
+    },
+    {
+     "words": 1,
+     "text": "Demo"
+    },
+    {
+     "words": 1,
+     "text": "DraftKings"
+    },
+    {
+     "words": 1,
+     "text": "3u"
+    },
+    {
+     "words": 1,
+     "text": "Demo"
+    },
+    {
+     "words": 1,
+     "text": "DraftKings"
+    },
+    {
+     "words": 1,
+     "text": "3u"
+    },
+    {
+     "words": 1,
+     "text": "Demo"
+    },
+    {
+     "words": 1,
+     "text": "DraftKings"
+    },
+    {
+     "words": 1,
+     "text": "3u"
+    },
+    {
+     "words": 1,
+     "text": "Demo"
+    },
+    {
+     "words": 1,
+     "text": "DraftKings"
+    },
+    {
+     "words": 1,
+     "text": "2.5u"
+    }
+   ],
+   "numberInputs": 0,
+   "visibleSpinners": 0,
+   "selects": 2,
+   "tableCells": 170,
+   "cellsWithBorder": 0,
+   "borderWidths": {
+    "0/0/0/0": 170
+   },
+   "scoreParts": false,
+   "overflowPx": 1260
+  },
+  "guard@1440": {
+   "words": 222,
+   "sections": 4,
+   "blocks": 0,
+   "tabs": 0,
+   "labelledRows": 5,
+   "cells": 0,
+   "cellLinesMax": 0,
+   "cellsOver1Line": 0,
+   "cellsOver2Lines": 0,
+   "helpers": 16,
+   "helperWordsAvg": 5.3,
+   "helpersOver5Words": 9,
+   "helperList": [
+    {
+     "words": 6,
+     "text": "Tickets close after this many bets"
+    },
+    {
+     "words": 10,
+     "text": "A pause after a win over this share of bankroll"
+    },
+    {
+     "words": 8,
+     "text": "Down this share of bankroll ends the day"
+    },
+    {
+     "words": 8,
+     "text": "Needs 5 bets in the last 30 days."
+    },
+    {
+     "words": 5,
+     "text": "Not used on sample data"
+    },
+    {
+     "words": 8,
+     "text": "A second one closes tickets until 6 AM"
+    },
+    {
+     "words": 10,
+     "text": "Allowing it also needs 0 of 50 settled live bets"
+    },
+    {
+     "words": 6,
+     "text": "No stake is suggested while off"
+    },
+    {
+     "words": 6,
+     "text": "No stake is suggested while off"
+    },
+    {
+     "words": 1,
+     "text": "None"
+    },
+    {
+     "words": 1,
+     "text": "None"
+    },
+    {
+     "words": 1,
+     "text": "None"
+    },
+    {
+     "words": 3,
+     "text": "After the fee"
+    },
+    {
+     "words": 2,
+     "text": "0 Bets"
+    },
+    {
+     "words": 4,
+     "text": "No trades imported yet."
+    },
+    {
+     "words": 6,
+     "text": "Gambling problem? Call or text 1-800-GAMBLER."
+    }
+   ],
+   "numberInputs": 6,
+   "visibleSpinners": 0,
+   "selects": 2,
+   "tableCells": 0,
+   "cellsWithBorder": 0,
+   "borderWidths": {},
+   "scoreParts": false,
+   "overflowPx": 196
+  },
+  "settings@1440": {
+   "words": 275,
+   "sections": 19,
+   "blocks": 0,
+   "tabs": 0,
+   "labelledRows": 28,
+   "cells": 12,
+   "cellLinesMax": 2,
+   "cellsOver1Line": 2,
+   "cellsOver2Lines": 0,
+   "helpers": 7,
+   "helperWordsAvg": 3.3,
+   "helpersOver5Words": 0,
+   "helperList": [
+    {
+     "words": 4,
+     "text": "Demo, no API use"
+    },
+    {
+     "words": 2,
+     "text": "Sweeps off"
+    },
+    {
+     "words": 2,
+     "text": "2 Active"
+    },
+    {
+     "words": 2,
+     "text": "Credentials redacted"
+    },
+    {
+     "words": 5,
+     "text": "Synthetic, seeded Wed 10:20 PM"
+    },
+    {
+     "words": 4,
+     "text": "Commercial, 8 sources off"
+    },
+    {
+     "words": 4,
+     "text": "Public data, paper only"
+    }
+   ],
+   "numberInputs": 13,
+   "visibleSpinners": 0,
+   "selects": 3,
+   "tableCells": 15,
+   "cellsWithBorder": 8,
+   "borderWidths": {
+    "0/0/0/0": 7,
+    "0/0/1/0": 8
+   },
+   "scoreParts": false,
+   "overflowPx": 1536
+  },
+  "markets-open@1440": {
+   "words": 302,
+   "sections": 3,
+   "blocks": 0,
+   "tabs": 0,
+   "labelledRows": 0,
+   "cells": 77,
+   "cellLinesMax": 2,
+   "cellsOver1Line": 36,
+   "cellsOver2Lines": 0,
+   "helpers": 25,
+   "helperWordsAvg": 2.3,
+   "helpersOver5Words": 1,
+   "helperList": [
+    {
+     "words": 3,
+     "text": "Thu 1:00 PM"
+    },
+    {
+     "words": 1,
+     "text": "Moneyline"
+    },
+    {
+     "words": 2,
+     "text": "DraftKings -125"
+    },
+    {
+     "words": 9,
+     "text": "Notable: a lean, not a play on its own"
+    },
+    {
+     "words": 3,
+     "text": "Thu 11:00 PM"
+    },
+    {
+     "words": 1,
+     "text": "Moneyline"
+    },
+    {
+     "words": 2,
+     "text": "DraftKings +143"
+    },
+    {
+     "words": 3,
+     "text": "Thu 5:00 PM"
+    },
+    {
+     "words": 1,
+     "text": "Moneyline"
+    },
+    {
+     "words": 2,
+     "text": "BetRivers -210"
+    },
+    {
+     "words": 3,
+     "text": "Thu 1:30 PM"
+    },
+    {
+     "words": 1,
+     "text": "Spread"
+    },
+    {
+     "words": 3,
+     "text": "Thu 1:00 PM"
+    },
+    {
+     "words": 1,
+     "text": "Spread"
+    },
+    {
+     "words": 3,
+     "text": "Thu 1:30 PM"
+    },
+    {
+     "words": 1,
+     "text": "Moneyline"
+    },
+    {
+     "words": 2,
+     "text": "DraftKings +142"
+    },
+    {
+     "words": 3,
+     "text": "Thu 11:00 PM"
+    },
+    {
+     "words": 1,
+     "text": "Spread"
+    },
+    {
+     "words": 3,
+     "text": "Thu 5:00 PM"
+    },
+    {
+     "words": 1,
+     "text": "Spread"
+    },
+    {
+     "words": 3,
+     "text": "Thu 5:30 PM"
+    },
+    {
+     "words": 1,
+     "text": "Total"
+    },
+    {
+     "words": 3,
+     "text": "Thu 6:00 AM"
+    },
+    {
+     "words": 1,
+     "text": "Total"
+    }
+   ],
+   "numberInputs": 0,
+   "visibleSpinners": 0,
+   "selects": 0,
+   "tableCells": 105,
+   "cellsWithBorder": 72,
+   "borderWidths": {
+    "0/0/0/0": 33,
+    "0/0/1/0": 72
+   },
+   "scoreParts": false,
+   "overflowPx": 633
+  },
+  "panel@1440": {
+   "words": 116,
+   "sections": 3,
+   "blocks": 5,
+   "tabs": 0,
+   "labelledRows": 0,
+   "cells": 0,
+   "cellLinesMax": 0,
+   "cellsOver1Line": 0,
+   "cellsOver2Lines": 0,
+   "helpers": 2,
+   "helperWordsAvg": 7,
+   "helpersOver5Words": 1,
+   "helperList": [
+    {
+     "words": 5,
+     "text": "Boston Celtics @ Milwaukee Bucks"
+    },
+    {
+     "words": 9,
+     "text": "You place the order yourself. Iridium never places orders."
+    }
+   ],
+   "numberInputs": 0,
+   "visibleSpinners": 0,
+   "selects": 0,
+   "tableCells": 6,
+   "cellsWithBorder": 0,
+   "borderWidths": {
+    "0/0/0/0": 6
+   },
+   "scoreParts": false,
+   "overflowPx": 0
+  },
+  "panel-details-open@1440": {
+   "words": 1459,
+   "sections": 12,
+   "blocks": 5,
+   "tabs": 4,
+   "labelledRows": 37,
+   "cells": 50,
+   "cellLinesMax": 3,
+   "cellsOver1Line": 24,
+   "cellsOver2Lines": 10,
+   "helpers": 49,
+   "helperWordsAvg": 10.3,
+   "helpersOver5Words": 25,
+   "helperList": [
+    {
+     "words": 5,
+     "text": "Boston Celtics @ Milwaukee Bucks"
+    },
+    {
+     "words": 14,
+     "text": "Sportsbooks often limit accounts that win, sometimes within days. Limited at DraftKings? Mark it"
+    },
+    {
+     "words": 9,
+     "text": "$0.47 on $10.00 · Room for error +0.3 pts"
+    },
+    {
+     "words": 4,
+     "text": "No fee on top"
+    },
+    {
+     "words": 15,
+     "text": "1.6 h old · Doubt 1.7 pts Proportional 43.3% · Power 43.1% · Shin 43.2%"
+    },
+    {
+     "words": 10,
+     "text": "Full game, Overtime counts · settles on the official score"
+    },
+    {
+     "words": 10,
+     "text": "sportsbook · Displayed price from The odds feed · yours"
+    },
+    {
+     "words": 9,
+     "text": "American odds · 41.1¢ For each $1 Paid out"
+    },
+    {
+     "words": 11,
+     "text": "Stale after 30 min for this feed and time to start"
+    },
+    {
+     "words": 24,
+     "text": "power devig · expired, 1.6 h old when measured Dec 23, 11:57 PM EST · the reference at this scan, not a closing price"
+    },
+    {
+     "words": 22,
+     "text": "The offer is older than the freshness limit; re-scan to refresh it. The reference price is far too old to estimate from."
+    },
+    {
+     "words": 13,
+     "text": "no maker fee (M = 0) · Maker EV +2.58% · 42.00¢ all-in"
+    },
+    {
+     "words": 13,
+     "text": "maker fee tier (M = 1) · Maker EV +1.54% · 42.43¢ all-in"
+    },
+    {
+     "words": 30,
+     "text": "the highest whole-cent bid that keeps 1.5% after its fee, for 100 contracts, against Pinnacle no-vig 43.1% · a taker order clears the same b"
+    },
+    {
+     "words": 16,
+     "text": "per 100 contracts, M = 0 · a taker pays $1.71 at that price for −1.44%"
+    },
+    {
+     "words": 16,
+     "text": "per 100 contracts, M = 1 · a taker pays $1.71 at that price for −1.44%"
+    },
+    {
+     "words": 3,
+     "text": "M = 0"
+    },
+    {
+     "words": 3,
+     "text": "M = 1"
+    },
+    {
+     "words": 18,
+     "text": "Cancel 10 min before start · at the trigger the resting bid is worth 0% after its fee"
+    },
+    {
+     "words": 7,
+     "text": "M = 0 · (−3¢ inventory lean)"
+    },
+    {
+     "words": 7,
+     "text": "M = 1 · (−3¢ inventory lean)"
+    },
+    {
+     "words": 18,
+     "text": "Ref: PINNACLE · the target bid, leaned down as your pending bets on this game fill its cap"
+    },
+    {
+     "words": 3,
+     "text": "M = 0"
+    },
+    {
+     "words": 3,
+     "text": "M = 1"
+    },
+    {
+     "words": 27,
+     "text": "the lowest resting ask that works a held YES share flat at fair value or better after the maker fee · a resting order may not fill"
+    },
+    {
+     "words": 11,
+     "text": "$45 of the $50 game cap in pending journal bets (90%)"
+    },
+    {
+     "words": 27,
+     "text": "The cancel trigger is worked out on this computer from these numbers and checked at each scan. You place and cancel the order yourself, at t"
+    },
+    {
+     "words": 97,
+     "text": "Settlement rules check Note Overtime rule not read. Sportsbooks count overtime on a moneyline in this league. The venue's own rule for overt"
+    },
+    {
+     "words": 11,
+     "text": "Scale: cost per $1 of payout. Green band: price below no-vig."
+    },
+    {
+     "words": 1,
+     "text": "41.1¢"
+    },
+    {
+     "words": 1,
+     "text": "expired"
+    },
+    {
+     "words": 1,
+     "text": "41.7¢"
+    },
+    {
+     "words": 1,
+     "text": "expired"
+    },
+    {
+     "words": 16,
+     "text": "Pinnacle no-vig 43.1% · break-even +132 · above this line the price beats it after fees"
+    },
+    {
+     "words": 1,
+     "text": "44.4¢"
+    },
+    {
+     "words": 1,
+     "text": "expired"
+    },
+    {
+     "words": 1,
+     "text": "44.9¢"
+    },
+    {
+     "words": 1,
+     "text": "expired"
+    },
+    {
+     "words": 1,
+     "text": "45.4¢"
+    },
+    {
+     "words": 1,
+     "text": "expired"
+    },
+    {
+     "words": 3,
+     "text": "+119 After fees"
+    },
+    {
+     "words": 1,
+     "text": "expired"
+    },
+    {
+     "words": 1,
+     "text": "46.0¢"
+    },
+    {
+     "words": 1,
+     "text": "expired"
+    },
+    {
+     "words": 1,
+     "text": "46.2¢"
+    },
+    {
+     "words": 1,
+     "text": "expired"
+    },
+    {
+     "words": 3,
+     "text": "+126 After fees"
+    },
+    {
+     "words": 1,
+     "text": "expired"
+    },
+    {
+     "words": 9,
+     "text": "You place the order yourself. Iridium never places orders."
+    }
+   ],
+   "numberInputs": 5,
+   "visibleSpinners": 0,
+   "selects": 6,
+   "tableCells": 6,
+   "cellsWithBorder": 0,
+   "borderWidths": {
+    "0/0/0/0": 6
+   },
+   "scoreParts": false,
+   "overflowPx": 4014
+  },
+  "home@390": {
+   "words": 154,
+   "sections": 0,
+   "blocks": 0,
+   "tabs": 0,
+   "labelledRows": 0,
+   "cells": 0,
+   "cellLinesMax": 0,
+   "cellsOver1Line": 0,
+   "cellsOver2Lines": 0,
+   "helpers": 14,
+   "helperWordsAvg": 2.6,
+   "helpersOver5Words": 1,
+   "helperList": [
+    {
+     "words": 2,
+     "text": "14 settled"
+    },
+    {
+     "words": 3,
+     "text": "NYK @ DEN"
+    },
+    {
+     "words": 2,
+     "text": "DK -109"
+    },
+    {
+     "words": 3,
+     "text": "Thu 1:30 AM"
+    },
+    {
+     "words": 1,
+     "text": "Signals"
+    },
+    {
+     "words": 3,
+     "text": "Thu 6:00 AM"
+    },
+    {
+     "words": 1,
+     "text": "Signals"
+    },
+    {
+     "words": 3,
+     "text": "Thu 1:00 PM"
+    },
+    {
+     "words": 1,
+     "text": "Signals"
+    },
+    {
+     "words": 3,
+     "text": "Thu 1:30 PM"
+    },
+    {
+     "words": 1,
+     "text": "Signals"
+    },
+    {
+     "words": 2,
+     "text": "at risk"
+    },
+    {
+     "words": 2,
+     "text": "at risk"
+    },
+    {
+     "words": 10,
+     "text": "A real person reads every message. Replies are not instant."
+    }
+   ],
+   "numberInputs": 0,
+   "visibleSpinners": 0,
+   "selects": 0,
+   "tableCells": 0,
+   "cellsWithBorder": 0,
+   "borderWidths": {},
+   "scoreParts": false,
+   "overflowPx": 1403
+  },
+  "opportunities@390": {
+   "words": 181,
+   "sections": 12,
+   "blocks": 0,
+   "tabs": 0,
+   "labelledRows": 0,
+   "cells": 0,
+   "cellLinesMax": 0,
+   "cellsOver1Line": 0,
+   "cellsOver2Lines": 0,
+   "helpers": 22,
+   "helperWordsAvg": 1.5,
+   "helpersOver5Words": 0,
+   "helperList": [
+    {
+     "words": 1,
+     "text": "DK"
+    },
+    {
+     "words": 2,
+     "text": "EV Unavailable"
+    },
+    {
+     "words": 1,
+     "text": "DK"
+    },
+    {
+     "words": 2,
+     "text": "EV Unavailable"
+    },
+    {
+     "words": 1,
+     "text": "CZR"
+    },
+    {
+     "words": 2,
+     "text": "EV Unavailable"
+    },
+    {
+     "words": 1,
+     "text": "BR"
+    },
+    {
+     "words": 2,
+     "text": "EV Unavailable"
+    },
+    {
+     "words": 1,
+     "text": "POLY"
+    },
+    {
+     "words": 2,
+     "text": "EV Unavailable"
+    },
+    {
+     "words": 1,
+     "text": "MGM"
+    },
+    {
+     "words": 2,
+     "text": "EV Unavailable"
+    },
+    {
+     "words": 1,
+     "text": "MGM"
+    },
+    {
+     "words": 2,
+     "text": "EV Unavailable"
+    },
+    {
+     "words": 1,
+     "text": "MGM"
+    },
+    {
+     "words": 2,
+     "text": "EV Unavailable"
+    },
+    {
+     "words": 1,
+     "text": "DK"
+    },
+    {
+     "words": 2,
+     "text": "EV Unavailable"
+    },
+    {
+     "words": 1,
+     "text": "DK"
+    },
+    {
+     "words": 2,
+     "text": "EV Unavailable"
+    },
+    {
+     "words": 1,
+     "text": "FD"
+    },
+    {
+     "words": 2,
+     "text": "EV Unavailable"
+    }
+   ],
+   "numberInputs": 0,
+   "visibleSpinners": 0,
+   "selects": 0,
+   "tableCells": 0,
+   "cellsWithBorder": 0,
+   "borderWidths": {},
+   "scoreParts": false,
+   "overflowPx": 1480
+  },
+  "markets@390": {
+   "words": 276,
+   "sections": 2,
+   "blocks": 0,
+   "tabs": 0,
+   "labelledRows": 0,
+   "cells": 0,
+   "cellLinesMax": 0,
+   "cellsOver1Line": 0,
+   "cellsOver2Lines": 0,
+   "helpers": 20,
+   "helperWordsAvg": 3,
+   "helpersOver5Words": 0,
+   "helperList": [
+    {
+     "words": 5,
+     "text": "DAL @ OKC · Moneyline"
+    },
+    {
+     "words": 1,
+     "text": "Move"
+    },
+    {
+     "words": 5,
+     "text": "BOS @ MIL · Moneyline"
+    },
+    {
+     "words": 1,
+     "text": "Move"
+    },
+    {
+     "words": 5,
+     "text": "LAL @ MIN · Moneyline"
+    },
+    {
+     "words": 1,
+     "text": "Move"
+    },
+    {
+     "words": 5,
+     "text": "SF @ BAL · Spread"
+    },
+    {
+     "words": 1,
+     "text": "Move"
+    },
+    {
+     "words": 5,
+     "text": "DAL @ OKC · Spread"
+    },
+    {
+     "words": 1,
+     "text": "Move"
+    },
+    {
+     "words": 5,
+     "text": "SF @ BAL · Moneyline"
+    },
+    {
+     "words": 1,
+     "text": "Move"
+    },
+    {
+     "words": 5,
+     "text": "BOS @ MIL · Spread"
+    },
+    {
+     "words": 1,
+     "text": "Move"
+    },
+    {
+     "words": 5,
+     "text": "LAL @ MIN · Spread"
+    },
+    {
+     "words": 1,
+     "text": "Move"
+    },
+    {
+     "words": 5,
+     "text": "GB @ MIA · Total"
+    },
+    {
+     "words": 1,
+     "text": "Move"
+    },
+    {
+     "words": 5,
+     "text": "BUF @ CIN · Total"
+    },
+    {
+     "words": 1,
+     "text": "Move"
+    }
+   ],
+   "numberInputs": 0,
+   "visibleSpinners": 0,
+   "selects": 0,
+   "tableCells": 0,
+   "cellsWithBorder": 0,
+   "borderWidths": {},
+   "scoreParts": false,
+   "overflowPx": 1285
+  },
+  "research@390": {
+   "words": 205,
+   "sections": 8,
+   "blocks": 0,
+   "tabs": 0,
+   "labelledRows": 0,
+   "cells": 0,
+   "cellLinesMax": 0,
+   "cellsOver1Line": 0,
+   "cellsOver2Lines": 0,
+   "helpers": 32,
+   "helperWordsAvg": 1,
+   "helpersOver5Words": 0,
+   "helperList": [
+    {
+     "words": 1,
+     "text": "Kalshi"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Polymarket"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Polymarket"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Polymarket"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "DraftKings"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "DraftKings"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Kalshi"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Kalshi"
+    },
+    {
+     "words": 1,
+     "text": "BetRivers"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Polymarket"
+    },
+    {
+     "words": 1,
+     "text": "Kalshi"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "DraftKings"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Kalshi"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    }
+   ],
+   "numberInputs": 0,
+   "visibleSpinners": 0,
+   "selects": 0,
+   "tableCells": 0,
+   "cellsWithBorder": 0,
+   "borderWidths": {},
+   "scoreParts": false,
+   "overflowPx": 1189
+  },
+  "performance@390": {
+   "words": 149,
+   "sections": 1,
+   "blocks": 0,
+   "tabs": 6,
+   "labelledRows": 4,
+   "cells": 18,
+   "cellLinesMax": 3,
+   "cellsOver1Line": 4,
+   "cellsOver2Lines": 2,
+   "helpers": 5,
+   "helperWordsAvg": 9.2,
+   "helpersOver5Words": 1,
+   "helperList": [
+    {
+     "words": 2,
+     "text": "n 0"
+    },
+    {
+     "words": 2,
+     "text": "t unavailable"
+    },
+    {
+     "words": 2,
+     "text": "n 0"
+    },
+    {
+     "words": 2,
+     "text": "t unavailable"
+    },
+    {
+     "words": 38,
+     "text": "Taken: calls with a bet in your journal. Passed: calls the desk made that you did not log. Both are graded against the Pinnacle close. A sma"
+    }
+   ],
+   "numberInputs": 0,
+   "visibleSpinners": 0,
+   "selects": 2,
+   "tableCells": 21,
+   "cellsWithBorder": 12,
+   "borderWidths": {
+    "0/0/0/0": 9,
+    "0/0/1/0": 12
+   },
+   "scoreParts": false,
+   "overflowPx": 483
+  },
+  "record@390": {
+   "words": 256,
+   "sections": 2,
+   "blocks": 0,
+   "tabs": 3,
+   "labelledRows": 0,
+   "cells": 63,
+   "cellLinesMax": 6,
+   "cellsOver1Line": 25,
+   "cellsOver2Lines": 12,
+   "helpers": 16,
+   "helperWordsAvg": 7.2,
+   "helpersOver5Words": 4,
+   "helperList": [
+    {
+     "words": 18,
+     "text": "Synthetic demo data. A sample of what a graded record looks like. None of these calls was made."
+    },
+    {
+     "words": 15,
+     "text": "No graded call yet under the preregistered rule. synthetic demo data · 2026-12-14 to 2026-12-22"
+    },
+    {
+     "words": 11,
+     "text": "No decided call yet. synthetic demo data · 2026-12-14 to 2026-12-22"
+    },
+    {
+     "words": 2,
+     "text": "18:30 UTC"
+    },
+    {
+     "words": 3,
+     "text": "NFL · Spread"
+    },
+    {
+     "words": 2,
+     "text": "18:30 UTC"
+    },
+    {
+     "words": 3,
+     "text": "NBA · Moneyline"
+    },
+    {
+     "words": 2,
+     "text": "18:30 UTC"
+    },
+    {
+     "words": 3,
+     "text": "NBA · Moneyline"
+    },
+    {
+     "words": 2,
+     "text": "18:30 UTC"
+    },
+    {
+     "words": 3,
+     "text": "NFL · Moneyline"
+    },
+    {
+     "words": 2,
+     "text": "18:30 UTC"
+    },
+    {
+     "words": 3,
+     "text": "NBA · Moneyline"
+    },
+    {
+     "words": 2,
+     "text": "18:30 UTC"
+    },
+    {
+     "words": 3,
+     "text": "NBA · Moneyline"
+    },
+    {
+     "words": 41,
+     "text": "A sample of what a graded record looks like. None of these calls was made. It is not a record of profit, and a small sample is not proof of "
+    }
+   ],
+   "numberInputs": 0,
+   "visibleSpinners": 0,
+   "selects": 0,
+   "tableCells": 70,
+   "cellsWithBorder": 54,
+   "borderWidths": {
+    "0/0/0/0": 16,
+    "0/0/1/0": 54
+   },
+   "scoreParts": false,
+   "overflowPx": 853
+  },
+  "autopsy@390": {
+   "words": 34,
+   "sections": 2,
+   "blocks": 0,
+   "tabs": 0,
+   "labelledRows": 1,
+   "cells": 0,
+   "cellLinesMax": 0,
+   "cellsOver1Line": 0,
+   "cellsOver2Lines": 0,
+   "helpers": 3,
+   "helperWordsAvg": 5.3,
+   "helpersOver5Words": 1,
+   "helperList": [
+    {
+     "words": 4,
+     "text": "No guard is armed."
+    },
+    {
+     "words": 8,
+     "text": "A Kalshi or Polymarket US export. Never uploaded."
+    },
+    {
+     "words": 4,
+     "text": "No export read yet."
+    }
+   ],
+   "numberInputs": 0,
+   "visibleSpinners": 0,
+   "selects": 0,
+   "tableCells": 0,
+   "cellsWithBorder": 0,
+   "borderWidths": {},
+   "scoreParts": false,
+   "overflowPx": 0
+  },
+  "journal@390": {
+   "words": 415,
+   "sections": 5,
+   "blocks": 0,
+   "tabs": 0,
+   "labelledRows": 2,
+   "cells": 137,
+   "cellLinesMax": 2,
+   "cellsOver1Line": 80,
+   "cellsOver2Lines": 0,
+   "helpers": 53,
+   "helperWordsAvg": 1.4,
+   "helpersOver5Words": 1,
+   "helperList": [
+    {
+     "words": 4,
+     "text": "Settled Wed 10:20 PM"
+    },
+    {
+     "words": 16,
+     "text": "Bankroll $1,000 Balance $1,063.08 Open risk $90 ROI, All time +16.6% CLV +1.14 pp n 14"
+    },
+    {
+     "words": 2,
+     "text": "December goal"
+    },
+    {
+     "words": 1,
+     "text": "21%"
+    },
+    {
+     "words": 3,
+     "text": "28 audited changes"
+    },
+    {
+     "words": 1,
+     "text": "Demo"
+    },
+    {
+     "words": 1,
+     "text": "BetRivers"
+    },
+    {
+     "words": 1,
+     "text": "4.5u"
+    },
+    {
+     "words": 1,
+     "text": "Demo"
+    },
+    {
+     "words": 1,
+     "text": "DraftKings"
+    },
+    {
+     "words": 1,
+     "text": "4.5u"
+    },
+    {
+     "words": 1,
+     "text": "Demo"
+    },
+    {
+     "words": 1,
+     "text": "DraftKings"
+    },
+    {
+     "words": 1,
+     "text": "2.5u"
+    },
+    {
+     "words": 1,
+     "text": "Demo"
+    },
+    {
+     "words": 1,
+     "text": "DraftKings"
+    },
+    {
+     "words": 1,
+     "text": "3u"
+    },
+    {
+     "words": 1,
+     "text": "Demo"
+    },
+    {
+     "words": 1,
+     "text": "DraftKings"
+    },
+    {
+     "words": 1,
+     "text": "2.5u"
+    },
+    {
+     "words": 1,
+     "text": "Demo"
+    },
+    {
+     "words": 1,
+     "text": "DraftKings"
+    },
+    {
+     "words": 1,
+     "text": "2.5u"
+    },
+    {
+     "words": 1,
+     "text": "Demo"
+    },
+    {
+     "words": 1,
+     "text": "DraftKings"
+    },
+    {
+     "words": 1,
+     "text": "3u"
+    },
+    {
+     "words": 1,
+     "text": "Demo"
+    },
+    {
+     "words": 1,
+     "text": "DraftKings"
+    },
+    {
+     "words": 1,
+     "text": "2.5u"
+    },
+    {
+     "words": 1,
+     "text": "Demo"
+    },
+    {
+     "words": 1,
+     "text": "DraftKings"
+    },
+    {
+     "words": 1,
+     "text": "2.5u"
+    },
+    {
+     "words": 1,
+     "text": "Demo"
+    },
+    {
+     "words": 1,
+     "text": "DraftKings"
+    },
+    {
+     "words": 1,
+     "text": "3u"
+    },
+    {
+     "words": 1,
+     "text": "Demo"
+    },
+    {
+     "words": 1,
+     "text": "DraftKings"
+    },
+    {
+     "words": 1,
+     "text": "2.5u"
+    },
+    {
+     "words": 1,
+     "text": "Demo"
+    },
+    {
+     "words": 1,
+     "text": "DraftKings"
+    },
+    {
+     "words": 1,
+     "text": "2.5u"
+    },
+    {
+     "words": 1,
+     "text": "Demo"
+    },
+    {
+     "words": 1,
+     "text": "DraftKings"
+    },
+    {
+     "words": 1,
+     "text": "3u"
+    },
+    {
+     "words": 1,
+     "text": "Demo"
+    },
+    {
+     "words": 1,
+     "text": "DraftKings"
+    },
+    {
+     "words": 1,
+     "text": "3u"
+    },
+    {
+     "words": 1,
+     "text": "Demo"
+    },
+    {
+     "words": 1,
+     "text": "DraftKings"
+    },
+    {
+     "words": 1,
+     "text": "3u"
+    },
+    {
+     "words": 1,
+     "text": "Demo"
+    },
+    {
+     "words": 1,
+     "text": "DraftKings"
+    },
+    {
+     "words": 1,
+     "text": "2.5u"
+    }
+   ],
+   "numberInputs": 0,
+   "visibleSpinners": 0,
+   "selects": 2,
+   "tableCells": 170,
+   "cellsWithBorder": 0,
+   "borderWidths": {
+    "0/0/0/0": 170
+   },
+   "scoreParts": false,
+   "overflowPx": 2311
+  },
+  "guard@390": {
+   "words": 222,
+   "sections": 4,
+   "blocks": 0,
+   "tabs": 0,
+   "labelledRows": 5,
+   "cells": 0,
+   "cellLinesMax": 0,
+   "cellsOver1Line": 0,
+   "cellsOver2Lines": 0,
+   "helpers": 16,
+   "helperWordsAvg": 5.3,
+   "helpersOver5Words": 9,
+   "helperList": [
+    {
+     "words": 6,
+     "text": "Tickets close after this many bets"
+    },
+    {
+     "words": 10,
+     "text": "A pause after a win over this share of bankroll"
+    },
+    {
+     "words": 8,
+     "text": "Down this share of bankroll ends the day"
+    },
+    {
+     "words": 8,
+     "text": "Needs 5 bets in the last 30 days."
+    },
+    {
+     "words": 5,
+     "text": "Not used on sample data"
+    },
+    {
+     "words": 8,
+     "text": "A second one closes tickets until 6 AM"
+    },
+    {
+     "words": 10,
+     "text": "Allowing it also needs 0 of 50 settled live bets"
+    },
+    {
+     "words": 6,
+     "text": "No stake is suggested while off"
+    },
+    {
+     "words": 6,
+     "text": "No stake is suggested while off"
+    },
+    {
+     "words": 1,
+     "text": "None"
+    },
+    {
+     "words": 1,
+     "text": "None"
+    },
+    {
+     "words": 1,
+     "text": "None"
+    },
+    {
+     "words": 3,
+     "text": "After the fee"
+    },
+    {
+     "words": 2,
+     "text": "0 Bets"
+    },
+    {
+     "words": 4,
+     "text": "No trades imported yet."
+    },
+    {
+     "words": 6,
+     "text": "Gambling problem? Call or text 1-800-GAMBLER."
+    }
+   ],
+   "numberInputs": 6,
+   "visibleSpinners": 0,
+   "selects": 2,
+   "tableCells": 0,
+   "cellsWithBorder": 0,
+   "borderWidths": {},
+   "scoreParts": false,
+   "overflowPx": 1216
+  },
+  "settings@390": {
+   "words": 275,
+   "sections": 19,
+   "blocks": 0,
+   "tabs": 0,
+   "labelledRows": 28,
+   "cells": 12,
+   "cellLinesMax": 2,
+   "cellsOver1Line": 2,
+   "cellsOver2Lines": 0,
+   "helpers": 7,
+   "helperWordsAvg": 3.3,
+   "helpersOver5Words": 0,
+   "helperList": [
+    {
+     "words": 4,
+     "text": "Demo, no API use"
+    },
+    {
+     "words": 2,
+     "text": "Sweeps off"
+    },
+    {
+     "words": 2,
+     "text": "2 Active"
+    },
+    {
+     "words": 2,
+     "text": "Credentials redacted"
+    },
+    {
+     "words": 5,
+     "text": "Synthetic, seeded Wed 10:20 PM"
+    },
+    {
+     "words": 4,
+     "text": "Commercial, 8 sources off"
+    },
+    {
+     "words": 4,
+     "text": "Public data, paper only"
+    }
+   ],
+   "numberInputs": 13,
+   "visibleSpinners": 0,
+   "selects": 3,
+   "tableCells": 15,
+   "cellsWithBorder": 8,
+   "borderWidths": {
+    "0/0/0/0": 7,
+    "0/0/1/0": 8
+   },
+   "scoreParts": false,
+   "overflowPx": 3773
+  },
+  "markets-open@390": {
+   "words": 340,
+   "sections": 3,
+   "blocks": 0,
+   "tabs": 0,
+   "labelledRows": 0,
+   "cells": 0,
+   "cellLinesMax": 0,
+   "cellsOver1Line": 0,
+   "cellsOver2Lines": 0,
+   "helpers": 21,
+   "helperWordsAvg": 3.3,
+   "helpersOver5Words": 1,
+   "helperList": [
+    {
+     "words": 5,
+     "text": "DAL @ OKC · Moneyline"
+    },
+    {
+     "words": 1,
+     "text": "Move"
+    },
+    {
+     "words": 9,
+     "text": "Notable: a lean, not a play on its own"
+    },
+    {
+     "words": 5,
+     "text": "BOS @ MIL · Moneyline"
+    },
+    {
+     "words": 1,
+     "text": "Move"
+    },
+    {
+     "words": 5,
+     "text": "LAL @ MIN · Moneyline"
+    },
+    {
+     "words": 1,
+     "text": "Move"
+    },
+    {
+     "words": 5,
+     "text": "SF @ BAL · Spread"
+    },
+    {
+     "words": 1,
+     "text": "Move"
+    },
+    {
+     "words": 5,
+     "text": "DAL @ OKC · Spread"
+    },
+    {
+     "words": 1,
+     "text": "Move"
+    },
+    {
+     "words": 5,
+     "text": "SF @ BAL · Moneyline"
+    },
+    {
+     "words": 1,
+     "text": "Move"
+    },
+    {
+     "words": 5,
+     "text": "BOS @ MIL · Spread"
+    },
+    {
+     "words": 1,
+     "text": "Move"
+    },
+    {
+     "words": 5,
+     "text": "LAL @ MIN · Spread"
+    },
+    {
+     "words": 1,
+     "text": "Move"
+    },
+    {
+     "words": 5,
+     "text": "GB @ MIA · Total"
+    },
+    {
+     "words": 1,
+     "text": "Move"
+    },
+    {
+     "words": 5,
+     "text": "BUF @ CIN · Total"
+    },
+    {
+     "words": 1,
+     "text": "Move"
+    }
+   ],
+   "numberInputs": 0,
+   "visibleSpinners": 0,
+   "selects": 0,
+   "tableCells": 6,
+   "cellsWithBorder": 0,
+   "borderWidths": {
+    "0/0/0/0": 6
+   },
+   "scoreParts": false,
+   "overflowPx": 2017
+  },
+  "panel@390": {
+   "words": 117,
+   "sections": 3,
+   "blocks": 5,
+   "tabs": 0,
+   "labelledRows": 0,
+   "cells": 0,
+   "cellLinesMax": 0,
+   "cellsOver1Line": 0,
+   "cellsOver2Lines": 0,
+   "helpers": 2,
+   "helperWordsAvg": 7,
+   "helpersOver5Words": 1,
+   "helperList": [
+    {
+     "words": 5,
+     "text": "Boston Celtics @ Milwaukee Bucks"
+    },
+    {
+     "words": 9,
+     "text": "You place the order yourself. Iridium never places orders."
+    }
+   ],
+   "numberInputs": 0,
+   "visibleSpinners": 0,
+   "selects": 0,
+   "tableCells": 6,
+   "cellsWithBorder": 0,
+   "borderWidths": {
+    "0/0/0/0": 6
+   },
+   "scoreParts": false,
+   "overflowPx": 143
+  },
+  "panel-details-open@390": {
+   "words": 1438,
+   "sections": 12,
+   "blocks": 5,
+   "tabs": 4,
+   "labelledRows": 37,
+   "cells": 30,
+   "cellLinesMax": 5,
+   "cellsOver1Line": 17,
+   "cellsOver2Lines": 11,
+   "helpers": 49,
+   "helperWordsAvg": 10.8,
+   "helpersOver5Words": 25,
+   "helperList": [
+    {
+     "words": 5,
+     "text": "Boston Celtics @ Milwaukee Bucks"
+    },
+    {
+     "words": 14,
+     "text": "Sportsbooks often limit accounts that win, sometimes within days. Limited at DraftKings? Mark it"
+    },
+    {
+     "words": 9,
+     "text": "$0.47 on $10.00 · Room for error +0.2 pts"
+    },
+    {
+     "words": 4,
+     "text": "No fee on top"
+    },
+    {
+     "words": 15,
+     "text": "1.6 h old · Doubt 1.7 pts Proportional 43.3% · Power 43.1% · Shin 43.2%"
+    },
+    {
+     "words": 10,
+     "text": "Full game, Overtime counts · settles on the official score"
+    },
+    {
+     "words": 10,
+     "text": "sportsbook · Displayed price from The odds feed · yours"
+    },
+    {
+     "words": 9,
+     "text": "American odds · 41.1¢ For each $1 Paid out"
+    },
+    {
+     "words": 11,
+     "text": "Stale after 30 min for this feed and time to start"
+    },
+    {
+     "words": 24,
+     "text": "power devig · expired, 1.6 h old when measured Dec 23, 11:58 PM EST · the reference at this scan, not a closing price"
+    },
+    {
+     "words": 22,
+     "text": "The offer is older than the freshness limit; re-scan to refresh it. The reference price is far too old to estimate from."
+    },
+    {
+     "words": 13,
+     "text": "no maker fee (M = 0) · Maker EV +2.58% · 42.00¢ all-in"
+    },
+    {
+     "words": 13,
+     "text": "maker fee tier (M = 1) · Maker EV +1.54% · 42.43¢ all-in"
+    },
+    {
+     "words": 30,
+     "text": "the highest whole-cent bid that keeps 1.5% after its fee, for 100 contracts, against Pinnacle no-vig 43.1% · a taker order clears the same b"
+    },
+    {
+     "words": 16,
+     "text": "per 100 contracts, M = 0 · a taker pays $1.71 at that price for −1.44%"
+    },
+    {
+     "words": 16,
+     "text": "per 100 contracts, M = 1 · a taker pays $1.71 at that price for −1.44%"
+    },
+    {
+     "words": 3,
+     "text": "M = 0"
+    },
+    {
+     "words": 3,
+     "text": "M = 1"
+    },
+    {
+     "words": 18,
+     "text": "Cancel 10 min before start · at the trigger the resting bid is worth 0% after its fee"
+    },
+    {
+     "words": 7,
+     "text": "M = 0 · (−3¢ inventory lean)"
+    },
+    {
+     "words": 7,
+     "text": "M = 1 · (−3¢ inventory lean)"
+    },
+    {
+     "words": 18,
+     "text": "Ref: PINNACLE · the target bid, leaned down as your pending bets on this game fill its cap"
+    },
+    {
+     "words": 3,
+     "text": "M = 0"
+    },
+    {
+     "words": 3,
+     "text": "M = 1"
+    },
+    {
+     "words": 27,
+     "text": "the lowest resting ask that works a held YES share flat at fair value or better after the maker fee · a resting order may not fill"
+    },
+    {
+     "words": 11,
+     "text": "$45 of the $50 game cap in pending journal bets (90%)"
+    },
+    {
+     "words": 27,
+     "text": "The cancel trigger is worked out on this computer from these numbers and checked at each scan. You place and cancel the order yourself, at t"
+    },
+    {
+     "words": 97,
+     "text": "Settlement rules check Note Overtime rule not read. Sportsbooks count overtime on a moneyline in this league. The venue's own rule for overt"
+    },
+    {
+     "words": 11,
+     "text": "Scale: cost per $1 of payout. Green band: price below no-vig."
+    },
+    {
+     "words": 4,
+     "text": "expired · 1.6 h"
+    },
+    {
+     "words": 1,
+     "text": "41.1¢"
+    },
+    {
+     "words": 4,
+     "text": "expired · 1.6 h"
+    },
+    {
+     "words": 1,
+     "text": "41.7¢"
+    },
+    {
+     "words": 16,
+     "text": "Pinnacle no-vig 43.1% · break-even +132 · above this line the price beats it after fees"
+    },
+    {
+     "words": 4,
+     "text": "expired · 1.6 h"
+    },
+    {
+     "words": 1,
+     "text": "44.4¢"
+    },
+    {
+     "words": 4,
+     "text": "expired · 1.6 h"
+    },
+    {
+     "words": 1,
+     "text": "44.9¢"
+    },
+    {
+     "words": 4,
+     "text": "expired · 1.6 h"
+    },
+    {
+     "words": 1,
+     "text": "45.4¢"
+    },
+    {
+     "words": 4,
+     "text": "expired · 1.6 h"
+    },
+    {
+     "words": 3,
+     "text": "+119 After fees"
+    },
+    {
+     "words": 4,
+     "text": "expired · 1.6 h"
+    },
+    {
+     "words": 1,
+     "text": "46.0¢"
+    },
+    {
+     "words": 4,
+     "text": "expired · 1.6 h"
+    },
+    {
+     "words": 1,
+     "text": "46.2¢"
+    },
+    {
+     "words": 4,
+     "text": "expired · 1.6 h"
+    },
+    {
+     "words": 3,
+     "text": "+126 After fees"
+    },
+    {
+     "words": 9,
+     "text": "You place the order yourself. Iridium never places orders."
+    }
+   ],
+   "numberInputs": 5,
+   "visibleSpinners": 0,
+   "selects": 6,
+   "tableCells": 6,
+   "cellsWithBorder": 0,
+   "borderWidths": {
+    "0/0/0/0": 6
+   },
+   "scoreParts": false,
+   "overflowPx": 5110
+  }
+ },
+ "keys": [
+  "demo-nba-mb-bc-2026-12-24|h2h|Milwaukee Bucks|",
+  "demo-nfl-br-sf4-2026-12-24|h2h|San Francisco 49ers|",
+  "demo-nfl-br-sf4-2026-12-24|spreads|San Francisco 49ers|+3",
+  "demo-nba-mt-lal-2026-12-24|h2h|Minnesota Timberwolves|",
+  "demo-nba-mb-bc-2026-12-24|totals|Over|227",
+  "demo-nfl-br-sf4-2026-12-24|totals|Over|46",
+  "demo-nfl-cb-bb-2026-12-24|spreads|Buffalo Bills|+3",
+  "demo-nfl-dc-pe-2026-12-24|totals|Over|46.5",
+  "demo-nba-dn-nyk-2026-12-24|spreads|Denver Nuggets|+1.5",
+  "demo-nba-oct-dm-2026-12-24|h2h|Oklahoma City Thunder|",
+  "demo-nba-oct-dm-2026-12-24|spreads|Oklahoma City Thunder|-3"
+ ],
+ "errors": []
+}
