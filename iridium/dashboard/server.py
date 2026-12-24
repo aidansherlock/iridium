@@ -16,6 +16,7 @@ Endpoints (all JSON unless noted):
   GET  /api/events            every game from the latest scan (compact)
   GET  /api/event/{id}        one game, everything
   GET  /api/pricepath/{id}    one selection's recorded quotes, no-vig benchmark and forecasts (the Research chart)
+  GET  /api/panel             one selection's contract panel: verdict, devig range, venue ladder, price steps, movement, book walk (?selection_key=&venue=)
   GET  /api/arbs              arbitrage opportunities
   GET  /api/ledger            reliability report (?sport&environment)
   GET  /api/decisions         immutable decision snapshots (?environment&sport&limit)
@@ -1414,6 +1415,19 @@ def register_routes(app: App) -> None:
             return w
         except KeyError:
             raise HTTPError(404, "That selection is not on the current board.")
+
+    @app.route("GET", "/api/panel")
+    def panel(params, q, body):
+        """The contract panel for one selection (?selection_key=&venue=): every number its small models draw, from the pricing
+        engine and the recorded quotes. A selection with a Pinnacle movement signal but no board pick answers with movement only."""
+        from ..engine import panel as panel_mod
+        from ..engine.scan import apply_user_settings
+        try:
+            return panel_mod.build(app.need_last(), apply_user_settings(settings, store), store, str(q.get("selection_key") or ""), q.get("venue") or None, app.environment(q))
+        except KeyError:
+            raise HTTPError(404, "That selection is not on the current board.")
+        except ValueError as e:
+            raise HTTPError(400, str(e))
 
     def ticket_desk(q: Dict[str, str]) -> tuple:
         """What a ticket is worked out from: the last scan read for the venues in scope, the user's settings and the day's bankroll."""
