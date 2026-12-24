@@ -39,7 +39,7 @@ await page.screenshot({path: `${out}/chart-markets-1440.png`});
 const tbl = await page.evaluate(() => { const t = [...document.querySelectorAll("#page .lc-table")].pop(); return {rows: t.querySelectorAll("tbody tr").length, gapRows: [...t.querySelectorAll(".lc-gaprow")].map(r => r.textContent.trim()), head: [...t.querySelectorAll("thead th")].map(h => h.textContent)}; });
 console.log("table:", JSON.stringify(tbl));
 console.log("sentence:", await page.locator("#page .lc:visible .lc-say").innerText().catch(() => "(none)"));
-console.log("attribution logo link:", await page.evaluate(() => { const a = document.querySelector("#page .lc a[href*='tradingview']"); return a ? a.href : null; }));
+console.log("links inside the chart:", await page.evaluate(() => document.querySelectorAll("#page .lc-plot a").length));
 console.log("requests to other hosts:", ext.length, ext.slice(0, 3), " page errors:", errs.length, errs.slice(0, 3));
 fs.writeFileSync(`${out}/chart-check.json`, JSON.stringify({chosen: best, reading, table: tbl, externalRequests: ext, errors: errs}, null, 1));
 await browser.close();

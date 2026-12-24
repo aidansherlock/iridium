@@ -1,0 +1,52 @@
+[logic] medium | confirmed | The last observation of every run (and a run of one observation) is drawn but the crosshair cannot read it
+   where: iridium/dashboard/static/js/linechart.js:161 (obsAt), with xAxis.axisPointer snap:false at line 154
+   fix: In the updateAxisPointer handler, snap before reading: if the pointer is within the dot's half width (convert about 4 px to time with chart.convertFromPixel) of an observation, call readAt with that observation's own time. Leave obsAt and model.valueAt as they are.
+   verify: Reproduced with real mouse hover on the 6th row of #/opportunities?filter=all (script C:/Users/aidan/AppData/Local/Temp/claude/s/889670420961/scratchpad/review/verify.mjs). The venue's one-observation
+[logic] medium | confirmed | A journal entry made after the last capture disappears in the 1H, 6H and 24H windows
+   where: iridium/dashboard/static/js/linechart.js:148 (entry clamp) against lines 175-176 (window handler)
+   fix: Clamp entries to [m.t0, m.t1] instead of the padded ends (one change on line 148), so the mark is inside every window that ends at t1.
+   verify: Reproduced with an entry mark added to the /api/panel reply in my own browser only (the demo data has none). The entry is clamped at line 148 to t1 + 4% of the full span = 31.20 h after t0; the window
+[logic] low | confirmed | Time axis labels repeat in the 1H and 6H windows, so the axis cannot tell the time
+   where: iridium/dashboard/static/js/linechart.js:149 (tick) and 173-176 (window handler)
+   fix: Make tick depend on the visible range: keep a variable for the shown span, set it in the window handler, and use hour:minute when it is under 20 h.
+   verify: Reproduced. On the 30 h record, axis.getViewLabels() in 1H returns 'Wed 9 PM' five times then 'Wed 10 PM' four times; 6H ends 'Wed 10 PM','Wed 10 PM'; 24H and All have no repeats. The drawn axis in C:
+[logic] low | confirmed | Extra axis labels at the forced min and max crowd or duplicate the regular ticks
+   where: iridium/dashboard/static/js/linechart.js:155 (yAxis with ...range(eMain))
+   fix: Add showMinLabel:false and showMaxLabel:false to the yAxis axisLabel.
+   verify: Confirmed for the crowding in the contract panel, not for a visible duplicate on Markets. Panel: y labels are '+105','+104','+100','-104','-108' and both '+104' and '+105' are drawn about 14 px apart 
+[logic] low | confirmed | Two chart instances and their ResizeObservers stay alive after the panel is closed, until some other chart mounts
+   where: iridium/dashboard/static/js/linechart.js:85, 88, 168-169; callers in js/lens.js lines 434, 448, 462
+   fix: Call the exported unmountLines(el) from the panel's close path in lens.js, or leave as is and accept the bounded leftover.
+   verify: The leftover is real, but I counted one, not two. Counting only the chart's own ResizeObservers (callback contains chart.resize): after five row opens made 5, disconnected 4 with one canvas on the pag
+[visual] high | confirmed | Plot is squeezed to 20-65% of the canvas: the right margin is reserved twice (grid.right 92 plus containLabel making room for the end labels again)
+   where: iridium/dashboard/static/js/linechart.js:152 (grid: {left: 4, right: 92, ..., containLabel: true}) together with endLabel at line 128
+   fix: Tried on the live chart only (setOption in the page, nothing on disk): grid {left: 44, right: 92, containLabel: false} gives right-of-plot exactly 92 px, Markets plot 1146 px (89%), end labels still inside the canvas (end at 1227 of 1282). Just lowering right to 8 with containLabel still on leaves 1
+   verify: Reproduced at 1440x960 against the revision described (grid {left:4, right:92, containLabel:true} plus endLabel): panel canvas 518 px, grid x 39, width 336 (65%), 143 px right of the plot; after picki
+[visual] medium | confirmed | After pressing 1H the time axis repeats the same label ('Wed 9 PM' four times, 'Wed 10 PM' three times)
+   where: iridium/dashboard/static/js/linechart.js:149 (tick uses the full span, not the visible window) and the window handler at lines 173-176
+   fix: Choose the format from the visible window: keep the current window length in a variable the handler updates, and have tick() use {hour, minute} when it is 20 h or less.
+   verify: Reproduced. After clicking 1H the x axis view labels read 'Wed 9 PM' x5 then 'Wed 10 PM' x4 in the contract panel and on Markets at 1440x960, and the same on Markets at 390x844 (hideOverlap may drop s
+[visual] medium | confirmed | Move mark label is struck through by the reference line and its arrow ('+1.8 pp' reads '+1.█ pp')
+   where: iridium/dashboard/static/js/linechart.js:136 and 145 (move label position 'bottom' / 'top', centred on the observation where the step's vertical riser is drawn)
+   fix: Put the move label to the side of the mark (position 'left', or 'right' when the mark is near the left edge) so it is clear of the riser.
+   verify: Seen in my own screenshots of Markets first row at 1440x960, in both the reviewed revision (C:/Users/aidan/AppData/Local/Temp/claude/s/889670420961/scratchpad/review/vr-d-markets.png) and the newer on
+[visual] medium | confirmed | Markets chart is a blank skeleton after the viewport crosses the table/card breakpoint
+   where: iridium/dashboard/static/js/linechart.js:84 (mountLines skips a slot with no offsetParent and nothing mounts it later); slot markup from iridium/dashboard/stati
+   fix: Call mountLines again when the hidden slot becomes visible (for example from a matchMedia change listener on the breakpoint, or a ResizeObserver on the page root).
+   verify: Reproduced. Markets, first row open at 1440x960: two '#page .lc' slots, the visible one mounted (data-lc-on, canvas), the other hidden with only the skeleton. Resize to 1000x800 and wait 4.5 s: the no
+[visual] low | confirmed | Lowest two axis labels sit 12 px apart with 12 px text when the axis minimum falls just below a tick
+   where: iridium/dashboard/static/js/linechart.js:155 (yAxis min/max from range() are non-round, so ECharts adds a label at the bound next to the nearest tick)
+   fix: Hide the bound labels (axisLabel showMinLabel/showMaxLabel false) or set hideOverlap on the y axis labels.
+   verify: Measured in the contract panel at 1440x960 with Pinnacle selected: y ticks at 216 px (the non-round axis minimum) and 204 px (0.40), 12 px apart with 12 px labels; in C:/Users/aidan/AppData/Local/Temp
+[visual] low | confirmed | Journal entry mark in the contract panel is a lime dot with no word, and it covers the venue's last observation
+   where: iridium/dashboard/static/js/linechart.js:148 (label(!o.compact, 'bottom', 'entry'): no label when compact)
+   fix: Add an 'Entry' key to the panel's legend row when an entry mark exists, or show the word when there is room.
+   verify: Seen in C:/Users/aidan/AppData/Local/Temp/claude/s/889670420961/scratchpad/review/vr3-d-panel0.png (lime dot drawn on top of the DraftKings end dot at +143/+142) and vr-d-panel-pin.png in the same fol
+[leftovers] low | refuted | Credits paragraph for the chart library lost its closing </p>
+   where: D:/D/Downloads/Projects/Iridium/Iridium/iridium-model/iridium/dashboard/static/js/features/licence.js:18
+   fix: Add </p> at the end of line 18, after 'static/vendor/echarts.'
+   verify: The working copy of D:/D/Downloads/Projects/Iridium/Iridium/iridium-model/iridium/dashboard/static/js/features/licence.js line 18 ends '...ship with the app in static/vendor/echarts.</p>' and line 19 
+[leftovers] low | confirmed | vendor/echarts/README.txt is staged with a stale description; the correction is unstaged
+   where: D:/D/Downloads/Projects/Iridium/Iridium/iridium-model/iridium/dashboard/static/vendor/echarts/README.txt (git status 'AM')
+   fix: Stage the working copy of README.txt before committing (git add of that one file).
+   verify: git status shows 'AM' for iridium/dashboard/static/vendor/echarts/README.txt. The staged copy (git show :path) reads 'bundled for offline use by the Research price-and-value chart (js/pricepath.js)'; 

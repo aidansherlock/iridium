@@ -1,5 +1,5 @@
 {
- "when": "2026-12-24T06:09:20.860Z",
+ "when": "2026-12-24T09:05:06.028Z",
  "limits": {
   "lcp_ms": 2500,
   "click_ms": 200,
@@ -21,19 +21,19 @@
    "cls": 0.0186
   },
   "research@1440": {
-   "lcp_ms": 988,
+   "lcp_ms": 984,
    "cls": 0
   },
   "record@1440": {
-   "lcp_ms": 1244,
+   "lcp_ms": 1280,
    "cls": 0
   },
   "performance@1440": {
-   "lcp_ms": 1136,
+   "lcp_ms": 1112,
    "cls": 0
   },
   "journal@1440": {
-   "lcp_ms": 984,
+   "lcp_ms": 968,
    "cls": 0
   },
   "opportunities@390": {
@@ -44,32 +44,32 @@
    "cls": 0.0001
   },
   "markets@390": {
-   "lcp_ms": 1148,
-   "cls": 0
-  },
-  "research@390": {
-   "lcp_ms": 1120,
-   "cls": 0
-  },
-  "record@390": {
    "lcp_ms": 1132,
    "cls": 0
   },
+  "research@390": {
+   "lcp_ms": 1116,
+   "cls": 0
+  },
+  "record@390": {
+   "lcp_ms": 1116,
+   "cls": 0
+  },
   "performance@390": {
-   "lcp_ms": 1096,
+   "lcp_ms": 1116,
    "cls": 0
   },
   "journal@390": {
-   "lcp_ms": 1232,
+   "lcp_ms": 1248,
    "cls": 0
   }
  },
  "clicks": {
   "open the contract panel@1440": 15,
-  "choose another venue (row marked)@1440": 19,
-  "open a move (chart slot)@1440": 9,
-  "open the contract panel@390": 7,
-  "choose another venue (row marked)@390": 20
+  "choose another venue (row marked)@1440": 23,
+  "open a move (chart slot)@1440": 8,
+  "open the contract panel@390": 8,
+  "choose another venue (row marked)@390": 23
  },
  "over_limit": []
 }

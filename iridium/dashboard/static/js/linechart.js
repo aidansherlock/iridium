@@ -1,5 +1,5 @@
 // ============================================================================
-// linechart: the line movement chart (TradingView Lightweight Charts 5.4, bundled in /static/vendor/lightweight-charts).
+// linechart: the line movement chart (Apache ECharts 6.1, bundled in /static/vendor/echarts).
 // One question, at a glance: is this venue lagging the market, or has the market itself moved?
 //   * Two series on a PROBABILITY axis: the no-vig reference and the selected venue's break-even. The other side is drawn
 //     (dotted, on its own scale, and the legend says so) only in the full chart of a market where it is not simply one minus
@@ -7,10 +7,11 @@
 //     The axis is labelled in the unit the reader chose (American, decimal or probability); American odds jump at plus and
 //     minus 100, so they are only ever labels on the probability scale, never the scale.
 //   * Quotes are steps. A quote holds from one observation to the next. Where the feed has no observation (the venue was
-//     absent or suspended at a capture, or the captures themselves stop for a silent stretch) the line stops and a gap is
-//     left: two quotes are never joined across a silent period.
-//   * Time runs true: every observation is placed on an even grid of time slots, so a silent hour is as wide as a busy one.
-//   * The crosshair reads the values the lines show at that time slot (the same numbers that were plotted, with the time of
+//     absent or suspended at a capture, or the captures themselves stop for a silent stretch) the solid line stops and a
+//     thinner dashed step joins the last price seen to the next one (Aidan's word, 24 December 2026): the stretch is drawn
+//     as not observed, the crosshair says so there, and the Table gives its length.
+//   * Time runs true: the axis is real time, so a silent hour is as wide as a busy one.
+//   * The crosshair reads the value each line shows at that moment (its last stored observation there, with the time of
 //     the observation), and the gap between the venue and the reference there.
 //   * A journal entry is marked at its own price and time, not on the venue's line.
 //   * The same observations are a table, for a screen reader and for a reader who wants the figures.
@@ -19,8 +20,6 @@
 // ============================================================================
 import {C, S, esc, api, fmtAm, amerNum, bookName, bookShort, stamp, prefs, setPref} from "./core.js";
 
-const PAD = 8;                // empty slots at each end, so a mark on the first or last observation has room
-const SLOTS = 240;            // time slots across the chart: an observation is drawn within span / 240 of its true time
 const SILENT = 2;             // a stretch between captures longer than twice the typical gap is silence: the lines stop there
 const WINDOWS = [["1h", "1H", 3600e3], ["6h", "6H", 6 * 3600e3], ["24h", "24H", 24 * 3600e3], ["all", "All", Infinity]];
 const UNITS = [["american", "American"], ["decimal", "Decimal"], ["prob", "%"]];
@@ -36,8 +35,8 @@ const pp = d => d == null ? "" : (d >= 0 ? "+" : "\u2212") + Math.abs(100 * d).t
 
 function loadLib() {
   return lib || (lib = new Promise((res, rej) => {
-    const s = document.createElement("script"); s.src = "/static/vendor/lightweight-charts/lightweight-charts.standalone.production.js";
-    s.onload = () => res(window.LightweightCharts); s.onerror = () => { lib = null; rej(new Error("The chart library did not load.")); };
+    const s = document.createElement("script"); s.src = "/static/vendor/echarts/echarts.min.js";
+    s.onload = () => res(window.echarts); s.onerror = () => { lib = null; rej(new Error("The chart library did not load.")); };
     document.head.append(s);
   }));
 }
@@ -108,81 +107,83 @@ async function mount(el) {
     ${mv?.sentence ? `<p class="lc-say">${esc(mv.sentence)}</p>` : ""}
     <div class="lc-tbl" hidden>${tableHtml(m, rec, own)}</div>`;
   const read = el.querySelector(".lc-read"), plot = el.querySelector(".lc-plot");
-  const rest = () => { read.innerHTML = shown.map(s => `<span class="lc-k ${s.key}"><i></i>${esc(o.compact ? s.short : s.name)}${s.key === "other" && own ? " (own scale)" : ""}</span>`).join(""); };
+  const rest = () => { read.innerHTML = shown.map(s => `<span class="lc-k ${s.key}"><i></i>${esc(o.compact ? s.short : s.name)}${s.key === "other" && own ? " (own scale)" : ""} <b>${esc(fmtP(s.runs[s.runs.length - 1].slice(-1)[0].v))}</b></span>`).join(""); };
   rest();
   if (obs < 2) { plot.innerHTML = `<div class="muted small">One observation so far: ${esc(shown.map(s => s.short + " " + fmtP(s.runs[0][0].v)).join(", "))}. A line needs two.</div>`; plot.removeAttribute("role"); plot.removeAttribute("aria-label"); plot.style.height = "auto"; wire(); return; }
-  const L = await loadLib();
-  // the even time grid: slot i is t0 + i * step; the library's clock is seconds
-  const step = Math.max(1000, Math.ceil((m.t1 - m.t0) / SLOTS / 1000) * 1000), slot = t => Math.round((t - m.t0) / step), sec = i => Math.floor(m.t0 / 1000) + i * Math.round(step / 1000);
-  const iOf = s => Math.round((s - Math.floor(m.t0 / 1000)) / Math.round(step / 1000)), tOf = s => m.t0 + iOf(s) * step;
+  const E = await loadLib();
+  const span = Math.max(60e3, m.t1 - m.t0), padMs = span * 0.04;                          // the time axis is real time, so a silent hour is as wide as a busy one
   const words = !o.compact || (o.h || 200) >= 160;                                       // a plot under 160 px has no room for words on its marks
-  const margins = words ? {top: 0.2, bottom: 0.24} : {top: 0.1, bottom: 0.1};
-  const chart = L.createChart(plot, {autoSize: true, layout: {background: {type: L.ColorType.Solid, color: "transparent"}, textColor: C.t3, fontFamily: getComputedStyle(document.body).fontFamily, fontSize: 12, attributionLogo: true},
-    grid: {vertLines: {visible: false}, horzLines: {color: C.line, style: L.LineStyle.Dotted}}, rightPriceScale: {borderVisible: false, scaleMargins: margins},
-    timeScale: {borderVisible: false, timeVisible: true, secondsVisible: false, tickMarkFormatter: s => new Date(tOf(s)).toLocaleString([], m.t1 - m.t0 > 20 * 3600e3 ? {weekday: "short", hour: "numeric"} : {hour: "numeric", minute: "2-digit"})},
-    localization: {timeFormatter: s => stamp(new Date(tOf(s)).toISOString()), priceFormatter: p => fmtP(p)},
-    crosshair: {mode: L.CrosshairMode.Magnet, vertLine: {color: C.line2, labelBackgroundColor: C.selected}, horzLine: {visible: false, labelVisible: false}}, handleScroll: false, handleScale: false});
-  const frame = chart.addSeries(L.LineSeries, {color: "transparent", lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false});
-  frame.setData(Array.from({length: slot(m.t1) + 1 + 2 * PAD}, (_, i) => ({time: sec(i - PAD)})));
+  const font = getComputedStyle(document.body).fontFamily;
   const entries = (mv?.marks || []).filter(k => k.kind === "entry" && k.prob != null);      // an entry is drawn at its own price, so the scale must hold it
   const ext = keys => { const vs = shown.filter(s => keys.includes(s.key)).flatMap(s => s.runs.flat().map(x => x.v)).concat(keys.includes("ref") ? entries.map(k => k.prob) : []); return vs.length ? [Math.min(...vs), Math.max(...vs)] : null; };
   const eMain = ext(["ref", "venue"]) || ext(["other"]), eOth = ext(["other"]) || eMain, half = Math.max(0.01, 0.6 * Math.max(eMain[1] - eMain[0], eOth[1] - eOth[0]));
-  const scaleOf = e => () => ({priceRange: {minValue: (e[0] + e[1]) / 2 - half, maxValue: (e[0] + e[1]) / 2 + half}});
-  const STYLE = {ref: {color: C.t1, lineWidth: 2}, venue: {color: C.cyan, lineWidth: 3}, other: {color: C.violet, lineWidth: 1, lineStyle: L.LineStyle.Dotted}};
-  const drawn = {};
-  const custom = {type: "custom", minMove: 0.0001, formatter: p => fmtP(p)};
-  for (const s of shown) drawn[s.key] = s.runs.map((r, ri) => {
-    const data = new Map(); r.forEach(x => data.set(slot(x.t), x));                         // two observations inside one slot: the later one stands
-    const apart = own && s.key === "other";
-    const ser = chart.addSeries(L.LineSeries, {...STYLE[s.key], ...(apart ? {priceScaleId: "other"} : {}), autoscaleInfoProvider: scaleOf(apart ? eOth : eMain), lineType: L.LineType.WithSteps, priceLineVisible: false, crosshairMarkerVisible: false, pointMarkersVisible: true, pointMarkersRadius: s.key === "other" ? 2 : 3,      // a dot on every stored observation, so each step shows where the price was read
-     
-      lastValueVisible: !apart && ri === s.runs.length - 1, priceFormat: custom});
-    ser.setData([...data].map(([i, x]) => ({time: sec(i), value: x.v})));
-    return {ser, r, slots: [...data.keys()], data};
+  const range = e => ({min: (e[0] + e[1]) / 2 - half, max: (e[0] + e[1]) / 2 + half});      // both scales are the same height, each centred on its own series
+  const STYLE = {ref: {color: C.t1, width: 2.5, type: "solid", dot: 7}, venue: {color: C.cyan, width: 3, type: "solid", dot: 8}, other: {color: C.violet, width: 1.5, type: "dotted", dot: 4}};
+  // one line per series. A value holds to the next observation (a step). A dot and the price sit on each observation where
+  // the price changed, so every step shows what it moved to. Where the feed had no observation the pieces are joined by a
+  // thinner dashed step (the last price seen, then the next one): drawn as not observed, and the Table gives the stretch.
+  const changes = shown.filter(s => s.key !== "other").reduce((n, s) => n + s.runs.flat().filter((x, i, a) => i && fmtP(x.v) !== fmtP(a[i - 1].v)).length, 0);      // a step is a change in the price as it is written
+  const priced = words && changes <= 16;                                                  // more steps than that and the prices would sit on each other
+  const lines = shown.flatMap(s => {
+    const apart = own && s.key === "other", st = STYLE[s.key], all = s.runs.flat();
+    const point = (x, i) => { const prev = i ? all[i - 1].v : null, moved = i === 0 || fmtP(x.v) !== fmtP(prev), end = i === all.length - 1;
+      return {value: [x.t, x.v], symbolSize: moved || end ? st.dot : 0, label: {show: priced && moved && i > 0 && s.key !== "other", position: x.v > prev ? "top" : "bottom", formatter: () => fmtP(x.v), color: st.color, fontFamily: font, fontSize: 11, fontWeight: 600, distance: 5}}; };
+    let n = 0; const data = s.runs.flatMap((r, ri) => [...r.map(x => point(x, n++)), ...(ri < s.runs.length - 1 ? [[r[r.length - 1].t + 1, null]] : [])]);
+    const joins = s.runs.slice(1).flatMap((r, ri) => { const a = s.runs[ri][s.runs[ri].length - 1]; return [[a.t, a.v], [r[0].t, r[0].v], [r[0].t + 1, null]]; });
+    const base = {type: "line", step: "end", yAxisIndex: apart ? 1 : 0, connectNulls: false, silent: true, itemStyle: {color: st.color}};
+    return [{...base, id: s.key, name: s.name, data, symbol: "circle", showSymbol: true, z: s.key === "venue" ? 4 : 3, lineStyle: {color: st.color, width: st.width, type: st.type}, labelLayout: {hideOverlap: true}},
+      ...(joins.length ? [{...base, id: s.key + "-join", data: joins, symbol: "none", z: 2, lineStyle: {color: st.color, width: Math.max(1, st.width - 1), type: "dashed", opacity: 0.75}}] : [])];
   });
-  // marks: each sits on the observation it describes (the reference's, or the venue's for an entry or a suspension)
-  const SHAPE = {first: ["circle", "aboveBar", C.t2], move: ["arrowUp", "belowBar", C.t1], suspension: ["square", "aboveBar", C.warn], entry: ["circle", "belowBar", C.volt], close: ["square", "aboveBar", C.t2]};
-  const byRun = new Map();
+  // marks: each sits on the observation it describes (the reference's, or the venue's for a suspension); an entry sits at its own price and time
+  const MARK = {first: ["circle", C.t2, "top"], move: ["triangle", C.t1, "bottom"], suspension: ["rect", C.warn, "top"], close: ["rect", C.t2, "top"]};
+  const label = (show, position, text) => ({show: show && !!text, position, formatter: () => text, color: C.t2, fontFamily: font, fontSize: 11, distance: 6});
+  const marks = [];
   for (const k of mv?.marks || []) {
-    if (k.kind === "entry") continue;                                                       // drawn below, at the entry's own price
-    const t = ms(k.ts), key = k.kind === "suspension" && drawn.venue ? "venue" : "ref";
-    const hit = (drawn[key] || []).map(d => ({d, near: d.r.reduce((b, x) => Math.abs(x.t - t) < Math.abs(b.t - t) ? x : b, d.r[0])})).sort((a, b) => Math.abs(a.near.t - t) - Math.abs(b.near.t - t))[0];
-    if (!hit) continue;
-    const [shape, position, color] = SHAPE[k.kind] || SHAPE.move;
-    const up = k.kind === "move" && /^[\u2212-]/.test(k.label || "");
-    (byRun.get(hit.d) || byRun.set(hit.d, []).get(hit.d)).push({time: sec(slot(hit.near.t)), position, shape: up ? "arrowDown" : shape, color, text: !words ? "" : (k.kind === "move" ? (k.label || "") : ({first: "first", close: "close", suspension: "off"}[k.kind] || ""))});
+    if (k.kind === "entry") continue;
+    const t = ms(k.ts), s = shown.find(x => x.key === (k.kind === "suspension" && shown.some(y => y.key === "venue") ? "venue" : "ref"));
+    if (!s) continue;
+    const near = s.runs.flat().reduce((b, x) => Math.abs(x.t - t) < Math.abs(b.t - t) ? x : b);
+    const [symbol, color, position] = MARK[k.kind] || MARK.move, down = k.kind === "move" && /^[\u2212-]/.test(k.label || "");
+    marks.push({value: [near.t, near.v], symbol, symbolRotate: down ? 180 : 0, symbolSize: 11, itemStyle: {color}, label: label(words, k.kind === "move" ? "left" : position, k.kind === "move" ? (k.label || "") : ({first: "first", close: "close", suspension: "off"}[k.kind] || ""))});
   }
-  for (const [d, marks] of byRun) L.createSeriesMarkers(d.ser, marks.sort((a, b) => a.time - b.time));
-  for (const k of entries) {
-    // ponytail: an entry made outside the charted span is held at the nearest end of the time axis; widen the axis if entries far from any capture matter
-    const time = sec(Math.max(-PAD, Math.min(slot(m.t1) + PAD, slot(ms(k.ts)))));
-    const ser = chart.addSeries(L.LineSeries, {color: C.volt, lineVisible: false, autoscaleInfoProvider: scaleOf(eMain), priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, priceFormat: custom});
-    ser.setData([{time, value: k.prob}]);
-    L.createSeriesMarkers(ser, [{time, position: "inBar", shape: "circle", color: C.volt, text: o.compact ? "" : "entry"}]);
-  }
-  chart.priceScale("other").applyOptions({visible: false, scaleMargins: margins});
-  chart.timeScale().fitContent();
-  // the crosshair: what each line shows at that slot (the observation plotted there, or the last one before it inside the same
-  // run), and the venue's gap to the reference there. The time is the observation's own. The short panel chart leaves the time
-  // to the axis label and says "none" for a line with no observation there, so the readout stays on the legend's one row and
-  // the plot does not move under the pointer.
-  const plotted = (key, i) => { for (const d of drawn[key] || []) if (i >= d.slots[0] && i <= d.slots[d.slots.length - 1]) { let hit = null; for (const k of d.slots) { if (k <= i) hit = d.data.get(k); else break; } return hit; } return null; };
-  const readSlot = i => { const at = Object.fromEntries(shown.map(s => [s.key, plotted(s.key, i)])), v = Object.fromEntries(shown.map(s => [s.key, at[s.key]?.v ?? null]));
-    const seen = Object.values(at).filter(Boolean).map(x => x.t), t = seen.length ? Math.max(...seen) : m.t0 + i * step;
+  // ponytail: an entry made outside the charted span is held at the nearest end of the time axis; widen the axis if entries far from any capture matter
+  for (const k of entries) marks.push({value: [Math.max(m.t0, Math.min(m.t1, ms(k.ts))), k.prob], symbol: "circle", symbolSize: 11, itemStyle: {color: C.volt}, label: label(words, "left", "entry")});      // inside every time window, and named
+  const view = {min: m.t0 - padMs, max: m.t1 + padMs};                                   // the time range on screen: the window buttons change it
+  const tick = v => new Date(v).toLocaleString([], view.max - view.min > 20 * 3600e3 ? {weekday: "short", hour: "numeric"} : {hour: "numeric", minute: "2-digit"});
+  const chart = E.init(plot, null, {renderer: "canvas"});
+  chart.setOption({animation: false, textStyle: {fontFamily: font}, axisPointer: {triggerOn: "mousemove|click"},
+    grid: {left: 10, right: 4, top: words ? 24 : 10, bottom: 4, containLabel: true},
+    xAxis: {type: "time", min: m.t0 - padMs, max: m.t1 + padMs, axisLine: {show: false}, axisTick: {show: false}, splitLine: {show: false}, axisLabel: {color: C.t3, fontSize: 12, formatter: tick, hideOverlap: true},
+      axisPointer: {show: true, type: "line", snap: false, triggerTooltip: false, lineStyle: {color: C.line2, type: "dashed"}, label: {show: !o.compact, formatter: p => stamp(new Date(p.value).toISOString()), backgroundColor: C.selected, color: C.t1, fontFamily: font, fontSize: 12}}},
+    yAxis: [{type: "value", position: "right", ...range(eMain), splitNumber: 4, axisLine: {show: false}, axisTick: {show: false}, axisLabel: {color: C.t3, fontSize: 12, formatter: v => fmtP(v), showMinLabel: false, showMaxLabel: false}, splitLine: {lineStyle: {color: C.line, opacity: 0.45}}, axisPointer: {show: false}},
+      {type: "value", show: false, ...range(eOth), axisPointer: {show: false}}],
+    series: [...lines, {id: "marks", type: "scatter", data: marks, z: 6, silent: true}]});
+  // the crosshair: what each line shows at that moment (its last observation at or before it inside the same run), and the
+  // venue's gap to the reference there. The time is the observation's own. The panel chart leaves the time to the axis and says
+  // "none" for a line with no observation there, so the readout stays on the legend's one row and the plot does not move.
+  const obsAt = (s, t) => { for (const r of s.runs) if (t >= r[0].t && t <= r[r.length - 1].t) { let hit = null; for (const x of r) { if (x.t <= t) hit = x; else break; } return hit; } return null; };
+  const readAt = t => { const at = Object.fromEntries(shown.map(s => [s.key, obsAt(s, t)])), v = Object.fromEntries(shown.map(s => [s.key, at[s.key]?.v ?? null]));
+    const seen = Object.values(at).filter(Boolean).map(x => x.t), when = seen.length ? Math.max(...seen) : t;
     if (o.compact && !seen.length) { read.innerHTML = `<span class="lc-t">no observation</span>`; return; }      // said once, so the row cannot wrap
-    read.innerHTML = (o.compact ? "" : `<span class="lc-t">${esc(stamp(new Date(t).toISOString()))}</span>`) + shown.map(s => `<span class="lc-k ${s.key}"><i></i>${esc(s.short)} <b>${esc(o.compact && v[s.key] == null ? "none" : fmtP(v[s.key]))}</b></span>`).join("") + (v.venue != null && v.ref != null ? `<span class="lc-gap">gap <b>${esc(pp(v.ref - v.venue))}</b></span>` : ""); };
-  const readAt = t => readSlot(slot(t));
-  chart.subscribeCrosshairMove(p => { if (p.time == null || !p.point) rest(); else readSlot(iOf(p.time)); });
-  LIVE.set(el, () => { try { chart.remove(); } catch (e) {} });
+    read.innerHTML = (o.compact ? "" : `<span class="lc-t">${esc(stamp(new Date(when).toISOString()))}</span>`) + shown.map(s => `<span class="lc-k ${s.key}"><i></i>${esc(s.short)} <b>${esc(o.compact && v[s.key] == null ? "none" : fmtP(v[s.key]))}</b></span>`).join("") + (v.venue != null && v.ref != null ? `<span class="lc-gap">gap <b>${esc(pp(v.ref - v.venue))}</b></span>` : ""); };
+  // the pointer snaps to an observation within six pixels, so the last dot of a line (and a line of one dot) can be read
+  const stamps = [...new Set(shown.flatMap(s => s.runs.flat().map(x => x.t)))].sort((a, b) => a - b);
+  const snap = t => { const tol = 6 * (view.max - view.min) / Math.max(1, chart.getWidth()), near = stamps.reduce((b, x) => Math.abs(x - t) < Math.abs(b - t) ? x : b, stamps[0]); return Math.abs(near - t) <= tol ? near : t; };
+  chart.on("updateAxisPointer", e => { const a = (e.axesInfo || []).find(x => x.axisDim === "x"); if (a) readAt(snap(a.value)); else rest(); });
+  chart.getZr().on("globalout", rest);
+  const ro = new ResizeObserver(() => chart.resize()); ro.observe(plot);
+  LIVE.set(el, () => { ro.disconnect(); try { chart.dispose(); } catch (e) {} });
   function wire() {
     el.querySelectorAll("[data-lc-unit]").forEach(b => b.addEventListener("click", () => { setPref("oddsUnit", b.dataset.lcUnit); el.removeAttribute("data-lc-on"); const kill = LIVE.get(el); if (kill) { kill(); LIVE.delete(el); } el.dataset.lcOn = "1"; mount(el); }));
     const tb = el.querySelector("[data-lc-table]"); tb.addEventListener("click", () => { state.table = !state.table; tb.setAttribute("aria-expanded", String(state.table)); el.querySelector(".lc-tbl").hidden = !state.table; });
     el.querySelectorAll("[data-lc-win]").forEach(b => b.addEventListener("click", () => { const w = WINDOWS.find(x => x[0] === b.dataset.lcWin)[2];
       el.querySelectorAll("[data-lc-win]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
-      if (w === Infinity) chart.timeScale().fitContent(); else chart.timeScale().setVisibleRange({from: sec(slot(Math.max(m.t0, m.t1 - w))), to: sec(slot(m.t1))}); }));
+      const from = w === Infinity ? m.t0 : Math.max(m.t0, m.t1 - w), pad = (m.t1 - from) * 0.04;
+      view.min = from - pad; view.max = m.t1 + pad;
+      chart.setOption({xAxis: {min: view.min, max: view.max}}); }));
   }
   wire();
-  el.lcTest = {model: m, readAt, sec, slot};                         // for the checks in docs/qa: what the crosshair reads at a time
+  el.lcTest = {model: m, readAt};                         // for the checks in docs/qa: what the crosshair reads at a time
 }
 
 /** The same observations as rows: one per capture, each series as it stood, "no observation" where the feed had none. */
