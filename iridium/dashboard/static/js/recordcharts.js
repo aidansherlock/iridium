@@ -2,7 +2,9 @@
 // recordcharts: the two drawings on Record and Performance. Both read a result file written by the research folder and
 // served as it is by /api/research-results; nothing is computed here beyond placing a number on a scale.
 //   clvChart      closing-line value over time: the running mean with its 95% bootstrap interval (resampled by game).
-//                 A point with too few graded rows is drawn hollow and its interval dashed, and the caption says so.
+//                 Points sit at their dates, so a day with no graded row is a gap. A point with too few graded rows is drawn
+//                 hollow. The series is cumulative, so the interval is dashed and the caption says "too few" only while the
+//                 latest point has too few.
 //   reliability   forecast against outcome by bin, on the diagonal of a perfect forecast, with n printed on every bin.
 //                 A bin with too few calls is drawn hollow and says "too few". No result is described as skill.
 // Each drawing has the same figures as a table behind a closed disclosure.
@@ -24,12 +26,13 @@ export function clvChart(r, which, title) {
   if (!pts.length) return `<h3>${esc(title)}</h3><p class="muted small">No graded call yet${which === "orders" ? " under the preregistered rule" : ""}. ${stamp(f)}</p>`;
   const W = 520, H = 150, Lm = 46, Rm = 10, Tm = 10, Bm = 22;
   const ys = pts.flatMap(p => [p.mean, p.lo, p.hi]).filter(v => v != null).concat([0]); let lo = Math.min(...ys), hi = Math.max(...ys); const pad = (hi - lo || 0.002) * 0.12; lo -= pad; hi += pad;
-  const X = i => pts.length === 1 ? (Lm + W - Rm) / 2 : Lm + (W - Lm - Rm) * i / (pts.length - 1), Y = v => Tm + (H - Tm - Bm) * (hi - v) / (hi - lo);
-  const band = pts.filter(p => p.lo != null && p.hi != null), few = pts.some(p => p.too_few);
+  const day = p => new Date(p.t).getTime(), span = day(pts[pts.length - 1]) - day(pts[0]);      // time runs true: a point sits at its date, not at its place in the list
+  const X = i => span > 0 ? Lm + (W - Lm - Rm) * (day(pts[i]) - day(pts[0])) / span : (Lm + W - Rm) / 2, Y = v => Tm + (H - Tm - Bm) * (hi - v) / (hi - lo);
+  const last = s.final || pts[pts.length - 1];
+  const band = pts.filter(p => p.lo != null && p.hi != null), few = last.too_few != null ? !!last.too_few : last.n < (f.method.min_n || 30);
   const area = band.length > 1 ? `<path d="M${band.map(p => `${X(pts.indexOf(p)).toFixed(1)} ${Y(p.hi).toFixed(1)}`).join(" L")} L${band.slice().reverse().map(p => `${X(pts.indexOf(p)).toFixed(1)} ${Y(p.lo).toFixed(1)}`).join(" L")} Z" fill="${C.t3}" opacity=".22" stroke="${C.t3}" stroke-width="1" ${few ? 'stroke-dasharray="4 3"' : ""}/>` : "";
   const whisk = band.length === 1 ? `<line x1="${X(0)}" y1="${Y(band[0].lo)}" x2="${X(0)}" y2="${Y(band[0].hi)}" stroke="${C.t3}" stroke-width="2"/>` : "";
   const ticks = [lo + pad, 0, hi - pad].filter((v, i, a) => a.indexOf(v) === i).map(v => `<text class="ax" x="${Lm - 6}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end">${esc(pp(v, 1).replace(" pp", ""))}</text>`).join("");
-  const last = s.final || pts[pts.length - 1];
   const say = `${title}: ${pts.length} daily points from ${pts[0].t} to ${last.t}. Latest mean ${pp(last.mean)}, 95% interval ${pp(last.lo)} to ${pp(last.hi)}, ${last.n} graded, ${last.n_games} games.${few ? " Fewer than " + (f.method.min_n || 30) + " graded: too few to read." : ""}`;
   return `<h3>${esc(title)}</h3><svg class="rc" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(say)}"><title>${esc(say)}</title>
       <line x1="${Lm}" y1="${Y(0).toFixed(1)}" x2="${W - Rm}" y2="${Y(0).toFixed(1)}" stroke="${C.line2}" stroke-dasharray="2 3"/>${ticks}${area}${whisk}

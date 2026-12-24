@@ -1725,8 +1725,10 @@ input[type=number]{appearance:textfield;-moz-appearance:textfield} input[type=nu
 .lm-row .n{text-align:right} .lm-row .age{color:var(--text-context);font-size:var(--fs-12)} .lm-row:hover{background:var(--bg2)} .lm-row[aria-pressed=true]{background:var(--bg3);box-shadow:inset 2px 0 0 var(--acc)} .lm-row .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lm-strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr)) auto;gap:4px;font-variant-numeric:lining-nums tabular-nums} .lm-strip>span{display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 2px;border-radius:var(--r2);background:var(--bg2);font-size:var(--fs-12)} .lm-strip b{font-weight:600;font-size:var(--fs-13)}
 .lm-strip .now{box-shadow:inset 0 0 0 1px var(--acc)} .lm-strip>.be{background:none;align-items:flex-end;color:var(--t2);padding-left:8px} .lm .lc{gap:4px} .lm .lc-say{font-size:var(--fs-12);line-height:1.4} .lm+.lcalc{margin-top:6px} .lm+.lcalc>summary{min-height:32px} .lens .lm~.lactions{padding-top:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))} .lm .lc-bar{min-height:24px} .lm-cap{margin:var(--s1) 0 0;font-size:var(--fs-12);color:var(--t2)} .lm-cap b{color:var(--t1);font-weight:600} .lm-tools{padding:var(--s2) 20px 0;justify-content:flex-end}
-@media (max-width:719px){ .lm{padding:var(--s3) 14px 0} .lm-row{grid-template-columns:minmax(0,1fr) 60px 68px 76px} }
-@media (pointer:coarse){ .lm-row{min-height:44px} }
+.lm-row .age span{color:inherit} .lm-lg .off.unk i{background:none;box-shadow:inset 0 0 0 2px var(--acc)} .lens .lm~.lactions{row-gap:4px} .lm+.lcalc>summary{min-height:28px}
+@media (min-width:1024px){ .lens .lrow1>.flex{flex-wrap:wrap;justify-content:flex-end;gap:4px 6px;max-width:10.5rem} }
+@media (max-width:719px){ .lm{padding:var(--s3) 14px 0;gap:var(--s4)} .lm-row{grid-template-columns:minmax(0,1fr) 56px 64px 84px} .lm-strip{grid-template-columns:repeat(4,minmax(0,1fr))} .lm .lc-read{flex:1 0 100%} .lens .lm~.lactions{gap:6px} .lens .lm~.lactions .btn{padding-left:8px;padding-right:8px} }
+@media (pointer:coarse){ .lm-row{min-height:44px} .lm+.lcalc>summary{min-height:44px} }
 /* The desk's own menus open like the dropdowns: the leagues behind More arrive with the same short rise. */
 @keyframes menuin{from{opacity:0;transform:translateY(-6px) scale(.96)}} .league.rev{animation:menuin .2s cubic-bezier(.22,1,.36,1) both}
 /* Record and Performance drawings (js/recordcharts.js): CLV over time with its interval, and the reliability diagram. */
@@ -1734,5 +1736,6 @@ input[type=number]{appearance:textfield;-moz-appearance:textfield} input[type=nu
 .rc-cap{margin:var(--s1) 0 0;font-size:var(--fs-12);color:var(--t2);font-variant-numeric:lining-nums tabular-nums} .rc-cap b{color:var(--t1);font-weight:600;font-size:var(--fs-14)}
 .rc-tbl{margin-top:var(--s1)} .rc-tbl>summary{cursor:pointer;font-size:var(--fs-12);color:var(--acc);min-height:24px;display:inline-flex;align-items:center}
 @media (pointer:coarse){ .rc-tbl>summary{min-height:44px} }
+@media (max-width:640px){ .rc:not(.sq) .ax{font-size:18px} }
 .lens .lactions .lm-own{flex:1 1 150px;min-width:0;align-self:center;line-height:1.3}
 .tbl.desk .rowbtn{line-height:normal}

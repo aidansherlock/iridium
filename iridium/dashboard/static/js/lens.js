@@ -7,7 +7,7 @@
 // Every number comes from the board payload or from the pricing engine (/api/whatif); nothing is estimated here.
 // ============================================================================
 import {C, S, esc, act, fmtAm, pct, pts, money, amer, fmtPt, mktLabel, when, stamp, stampFull, lastObserved, ageText, units, titleCase, SPORT_NAMES, ELIG_LABEL, REASON_TEXT, FAM, sigType, T, api, latest, isStale, evOf, hrefTo, stateOf, scopeOf, degraded, bookName, myBooks, copyBtn, closeBtn, on, ago, kellyX, maxBetPct, prefs, setPref, dlong, ptsH, post, del, toast, undoable, copyText, roveTabs} from "./core.js";
-import {minus, tzName, evPct, stakeTxt, priced} from "./core.js";
+import {minus, tzName, evPct, stakeTxt, priced, announce} from "./core.js";
 import {slot} from "./slots.js";
 import {initTimelines} from "./charts.js";
 import {lineSlot, mountLines, fetchOnce, panelUrl} from "./linechart.js";
@@ -51,50 +51,69 @@ on("lens.retry", async name => { if (!L.key) return; await loadLensData(L.key, n
 /** A price age in a few characters: "12s", "2m", "1.5h", "2d". Unknown says so. */
 export const ageS = a => a == null ? "age unknown" : (a < 0 ? "clock error" : (a < 1 ? Math.max(1, Math.round(a * 60)) + "s" : (a < 60 ? Math.round(a) + "m" : (a < 1440 ? (a / 60).toFixed(1) + "h" : Math.round(a / 1440) + "d"))));
 const stepPx = (s, unit) => unit === "cents" ? Math.round(100 * s.prob) + "\u00a2" : minus(fmtAm(s.american));
-const evSpan = x => x == null ? `<span class="miss">EV unknown</span>` : `<span class="${x > 0 ? "pos" : (x < 0 ? "neg" : "")}">${esc(minus(evPct(x)))}</span>`;
+/** A quote that is not fresh keeps its figure and its sign and loses the green or red: a stale price is dimmed and named, never scored. */
+const live = s => !s || s === "fresh";
+const basis = s => live(s) ? "after fees" : `at ${/^[aeiou]/.test(s) ? "an" : "a"} ${s} price`;
+const evSpan = (x, status, short) => x == null ? `<span class="miss">${short ? "unknown" : "EV unknown"}</span>` : `<span class="${live(status) ? (x > 0 ? "pos" : (x < 0 ? "neg" : "")) : "muted"}">${esc(minus(evPct(x)))}</span>`;
 const rowPx = r => r.raw_price != null ? "$" + Number(r.raw_price).toFixed(2) : (r.american != null ? minus(fmtAm(r.american)) : "no price");
-const rowAge = r => `${esc(ageS(r.age_min))}${r.quote_status && r.quote_status !== "fresh" ? ` · <span class="${esc(r.quote_status)}">${esc(r.quote_status)}</span>` : ""}`;
-/** The probability spectrum: what the offered price implies, Pinnacle's no-vig probability, and the range that probability takes
- *  across the four devig methods. That range is a spread across methods; it is labelled as that and is nobody's estimate. */
-function spectrum(sp) {
+/** The age of a ladder row. Its status word is printed only where it differs from the one the verdict line already says. */
+const rowAge = (r, said) => `${esc(ageS(r.age_min))}${!live(r.quote_status) && r.quote_status !== said ? ` · <span class="${esc(r.quote_status)}">${esc(r.quote_status)}</span>` : ""}`;
+/** The probability spectrum: what the offered price implies, the reference's no-vig probability, and the range that probability takes
+ *  across the four devig methods. That range is a spread across methods; it is labelled as that and is nobody's estimate.
+ *  The band between the two marks is green where the offer costs less than the reference and red where it costs more. When the
+ *  venue's fee is unknown the mark is the ask before the fee: it is drawn hollow, named as that, and no band is drawn. */
+function spectrum(sp, v) {
   if (!sp || sp.fair == null) return `<p class="muted small">No reference price for this line.</p>`;
   const b = sp.band, vals = [sp.offered, sp.fair, b?.lo, b?.hi].filter(x => x != null);
   let lo = Math.min(...vals), hi = Math.max(...vals); const span = Math.max(0.03, (hi - lo) * 1.6), mid = (lo + hi) / 2; lo = mid - span / 2; hi = mid + span / 2;
   const W = 400, X = x => (8 + (W - 16) * (x - lo) / (hi - lo)).toFixed(1), p1 = x => (100 * x).toFixed(1);
   const range = b ? `${p1(b.lo)} to ${p1(b.hi)}%` : "";
-  const say = `Offered price implies ${sp.offered != null ? p1(sp.offered) + "%" : "nothing: no price"}. Pinnacle no-vig ${p1(sp.fair)}%.${b ? ` Across the four devig methods ${range}: ${Object.entries(b.methods).map(([k, x]) => `${k} ${p1(x)}%`).join(", ")}.` : ""}`;
+  const unk = sp.fee_known === false || (sp.fee_known == null && !!v && v.exchange && v.ev == null);      // an older payload has no flag: a share with no EV is one whose fee is unknown
+  const ref = `${sp.fair_source === "pinnacle" ? "Pinnacle" : (titleCase(String(sp.fair_source || "").replace("_", " ")) || "Reference")} no-vig`;
+  const gap = sp.offered != null && !unk ? `<rect x="${Math.min(X(sp.offered), X(sp.fair))}" y="9" width="${Math.abs(X(sp.offered) - X(sp.fair)).toFixed(1)}" height="8" fill="${sp.offered < sp.fair ? C.good : C.bad}" opacity=".28"/>` : "";
+  const say = `${unk ? "The ask before the fee, which is unknown," : "Offered price"} implies ${sp.offered != null ? p1(sp.offered) + "%" : "nothing: no price"}. ${ref} ${p1(sp.fair)}%.${sp.crosses && !unk ? " The offer sits inside the devig range, so the sign of the edge depends on the method." : ""}${b ? ` Across the four devig methods ${range}: ${Object.entries(b.methods).map(([k, x]) => `${k} ${p1(x)}%`).join(", ")}.` : ""}`;
   return `<svg class="lm-spec" viewBox="0 0 ${W} 26" role="img" aria-label="${esc(say)}"><title>${esc(say)}</title><line x1="8" y1="13" x2="${W - 8}" y2="13" stroke="${C.line2}" stroke-width="2"/>
       ${b ? `<rect x="${X(b.lo)}" y="6" width="${Math.max(3, X(b.hi) - X(b.lo)).toFixed(1)}" height="14" rx="3" fill="${C.t3}" opacity=".45"/>` : ""}
-      <line x1="${X(sp.fair)}" y1="2" x2="${X(sp.fair)}" y2="24" stroke="${C.t1}" stroke-width="2"/>${sp.offered != null ? `<circle cx="${X(sp.offered)}" cy="13" r="5.5" fill="${C.cyan}" stroke="${C.canvas}" stroke-width="2"/>` : ""}</svg>
-    <div class="lm-lg"><span class="k off"><i></i>Offered <b>${sp.offered != null ? p1(sp.offered) + "%" : "no price"}</b></span><span class="k fair"><i></i>Pinnacle no-vig <b>${p1(sp.fair)}%</b></span>${b ? `<span class="k band"><i></i>Devig methods <b>${range}</b></span>` : ""}</div>`;
+      ${gap}<line x1="${X(sp.fair)}" y1="2" x2="${X(sp.fair)}" y2="24" stroke="${C.t1}" stroke-width="2"/>${sp.offered != null ? `<circle cx="${X(sp.offered)}" cy="13" r="${unk ? 4.5 : 5.5}" fill="${unk ? C.canvas : C.cyan}" stroke="${unk ? C.cyan : C.canvas}" stroke-width="2"/>` : ""}</svg>
+    <div class="lm-lg"><span class="k off${unk ? " unk" : ""}"><i></i>${unk ? "Before fee" : "Offered"} <b>${sp.offered != null ? p1(sp.offered) + "%" : "no price"}</b></span><span class="k fair"><i></i>${esc(ref)} <b>${p1(sp.fair)}%</b></span>${b ? `<span class="k band"><i></i>${sp.crosses && !unk ? "Inside devig range" : "Devig methods"} <b>${range}</b></span>` : ""}</div>`;
 }
-/** Execution, only for a Kalshi or Polymarket quote whose order book was read: the cost of filling through each level. */
+/** Execution, only for a Kalshi or Polymarket quote whose order book was read: the average all-in cost of filling through each
+ *  level, joined point to point (an average climbs inside a level, it does not jump). The dashed line stands where the first
+ *  level with a negative net value begins: at the left edge when the top of the book is already negative. */
 function executionBlock(ex) {
-  const ls = ex.levels, W = 400, H = 70, maxQ = ls[ls.length - 1].cum_size, cs = ls.map(l => l.avg_cost), lo = Math.min(...cs) - 0.005, hi = Math.max(...cs) + 0.005;
-  const X = q => (8 + (W - 16) * q / maxQ).toFixed(1), Y = c => (H - 8 - (H - 16) * (c - lo) / (hi - lo)).toFixed(1);
-  let path = `M8 ${Y(ls[0].avg_cost)}`; ls.forEach((l, i) => { path += ` L${X(l.cum_size)} ${Y(l.avg_cost)}`; if (ls[i + 1]) path += ` L${X(l.cum_size)} ${Y(ls[i + 1].avg_cost)}`; });
-  const neg = ex.negative_at, cents = c => (100 * c).toFixed(1) + "\u00a2";
+  const ls = ex.levels, W = 518, H = 40, maxQ = ls[ls.length - 1].cum_size, cs = ls.map(l => l.avg_cost), lo = Math.min(...cs) - 0.005, hi = Math.max(...cs) + 0.005;
+  const X = q => (8 + (W - 16) * q / maxQ).toFixed(1), Y = c => (H - 6 - (H - 12) * (c - lo) / (hi - lo)).toFixed(1);
+  const path = `M8 ${Y(ls[0].avg_cost)}` + ls.map(l => ` L${X(l.cum_size)} ${Y(l.avg_cost)}`).join("");
+  const neg = ex.negative_at, nx = neg ? X(neg.level ? ls[neg.level - 1].cum_size : 0) : null, cents = c => (100 * c).toFixed(1) + "\u00a2";
   const say = `Order book, asks, cumulative: ${ls.map(l => `${Math.round(l.cum_size)} shares at ${cents(l.avg_cost)} all-in, net ${minus(evPct(l.ev))}`).join("; ")}.`;
-  return `<section class="lm-b" data-block="execution" aria-label="Execution"><h3>Execution</h3><svg class="lm-depth" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(say)}"><title>${esc(say)}</title><path d="${path}" fill="none" stroke="${C.cyan}" stroke-width="2"/>${neg ? `<line x1="${X(ls[neg.level].cum_size)}" y1="4" x2="${X(ls[neg.level].cum_size)}" y2="${H - 4}" stroke="${C.warn}" stroke-dasharray="3 3"/>` : ""}</svg>
-    <div class="lm-lg"><span>${ex.avg_cost_at_size != null ? `Average <b>${cents(ex.avg_cost_at_size)}</b> for ${Math.round(ex.size_wanted)} shares, after fees` : `Top level <b>${cents(ls[0].avg_cost)}</b> after fees`}</span><span>${neg ? `Net value negative from <b>$${Number(neg.price).toFixed(2)}</b>` : `Net positive, ${ls.length} levels`}</span></div></section>`;
+  const first = ex.avg_cost_at_size != null ? `Average <b>${cents(ex.avg_cost_at_size)}</b> for ${Math.round(ex.size_wanted)} shares, after fees` : (ex.size_wanted ? `Book cannot fill <b>${Math.round(ex.size_wanted)}</b> shares` : `<b>${Math.round(ls[0].cum_size)}</b> shares at <b>${cents(ls[0].avg_cost)}</b>, ${esc(minus(evPct(ls[0].ev)))}`);
+  return `<section class="lm-b" data-block="execution" aria-label="Execution"><svg class="lm-depth" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(say)}"><title>${esc(say)}</title><path d="${path}" fill="none" stroke="${C.cyan}" stroke-width="2"/>${neg ? `<line x1="${nx}" y1="3" x2="${nx}" y2="${H - 3}" stroke="${C.warn}" stroke-dasharray="3 3"/>` : ""}</svg>
+    <div class="lm-lg"><span>${first}</span><span>${neg ? `Net value negative from <b>$${Number(neg.price).toFixed(2)}</b>` : `Net positive, ${ls.length} levels`}</span></div></section>`;
 }
 /** The five blocks the panel opens on: verdict, spectrum, line movement, venues, price steps. A sixth, execution, only where an
- *  order book was read. Every figure is a field of /api/panel; one that is not there says so. */
+ *  order book was read. Every figure is a field of /api/panel; one that is not there says so.
+ *  Venue rows: four (three beside an execution block), always the chosen venue and any venue whose order book was read, then the
+ *  best net EV. The break-even of a share price is cut down to a tenth of a cent, never rounded up past the price that breaks even. */
 export function lensModel(p, d) {
   const m = d?.panel;
   if (!m) return d?.errors?.panel ? partError(d, "panel", "The price model") : `<div class="skeleton" style="min-height:420px"></div>`;
   const v = m.verdict, sens = m.sensitivity, mp = sens?.min_positive;
-  const verdict = v && v.venue ? `<b class="lm-ev">${evSpan(v.ev)}</b><span class="lm-u">after fees</span><span class="grow"></span><span class="lm-at"><b>${esc(rowPx(v))}</b> ${esc(v.venue_name)} · ${rowAge(v)}</span>` : `<span class="miss">No venue quotes this contract.</span>`;
-  const rows = (m.ladder || []).slice(0, 4), sel = (m.ladder || []).find(r => r.selected); if (sel && !rows.includes(sel)) rows[3] = sel;   // four rows, the chosen venue always among them
-  const ladder = rows.map(r => `<button type="button" class="lm-row" aria-pressed="${!!r.selected}" ${act("lens.pick", r.venue)}><span class="nm">${esc(r.name)}</span><b class="n">${esc(rowPx(r))}</b><span class="n">${evSpan(r.ev)}</span><span class="n age">${rowAge(r)}</span></button>`).join("");
-  const strip = sens ? `<div class="lm-strip" role="list">${sens.steps.map(s => `<span role="listitem" class="${s.offered ? "now" : ""}"><b>${esc(stepPx(s, sens.unit))}</b>${evSpan(s.ev)}</span>`).join("")}${mp && (mp.american != null || mp.prob != null) ? `<span role="listitem" class="be">Break-even<b>${esc(sens.unit === "cents" ? Math.round(100 * mp.prob) + "\u00a2" : minus(fmtAm(mp.american)))}</b></span>` : ""}</div>` : `<p class="muted small">Fee unknown, so no price steps.</p>`;
+  const st = v?.quote_status;
+  const verdict = v && v.venue ? `<b class="lm-ev">${evSpan(v.ev, st)}</b><span class="lm-u">${v.ev == null && live(st) ? "" : esc(basis(st))}</span><span class="grow"></span><span class="lm-at"><b>${esc(rowPx(v))}</b> ${esc(v.venue_name)} · ${esc(ageS(v.age_min))}</span>` : `<span class="miss">No venue quotes this contract.</span>`;
+  const all = m.ladder || [], must = all.filter(r => r.selected || r.verification === "book_read"), free = all.filter(r => !must.includes(r)).slice(0, Math.max(0, (m.execution ? 3 : 4) - must.length)), rows = all.filter(r => must.includes(r) || free.includes(r));
+  const ladder = rows.map(r => `<button type="button" class="lm-row" aria-pressed="${!!r.selected}" ${act("lens.pick", r.venue)}><span class="nm">${esc(r.name)}</span><b class="n">${esc(rowPx(r))}</b><span class="n">${evSpan(r.ev, r.quote_status, true)}</span><span class="n age">${rowAge(r, st)}</span></button>`).join("");
+  const strip = sens ? `<div class="lm-strip" role="list">${sens.steps.map(s => `<span role="listitem" class="${s.offered ? "now" : ""}"><b>${esc(stepPx(s, sens.unit))}</b>${evSpan(s.ev, st)}</span>`).join("")}${mp && (mp.american != null || mp.prob != null) ? `<span role="listitem" class="be">Break-even<b>${esc(sens.unit === "cents" ? (Math.floor(1000 * mp.prob + 1e-6) / 10).toFixed(1) + "\u00a2" : minus(fmtAm(mp.american)))}</b></span>` : ""}</div>` : `<p class="muted small">Fee unknown, so no price steps.</p>`;
   return `<section class="lm-b lm-verdict" data-block="verdict" aria-label="Verdict">${verdict}</section>
-    <section class="lm-b" data-block="spectrum" aria-label="Probability spectrum">${spectrum(m.spectrum)}</section>
-    <section class="lm-b" data-block="movement" aria-label="Line movement">${m.movement ? lineSlot(`${p.event.id}|${p.market}|${p.side}`, {venue: v?.venue || null, panelVenue: venueFor(p.selection_key), line: p.point ?? null, panelKey: p.selection_key, h: 70, compact: true}) : `<p class="muted small">No Pinnacle observation on this line yet.</p>`}</section>
+    <section class="lm-b" data-block="spectrum" aria-label="Probability spectrum">${spectrum(m.spectrum, v)}</section>
+    <section class="lm-b" data-block="movement" aria-label="Line movement">${m.movement ? lineSlot(`${p.event.id}|${p.market}|${p.side}`, {venue: v?.venue || null, panelVenue: venueFor(p.selection_key), line: p.point ?? null, panelKey: p.selection_key, h: matchMedia("(max-width:719px)").matches ? 120 : 80, compact: true}) : `<p class="muted small">No Pinnacle observation on this line yet.</p>`}</section>
     <section class="lm-b" data-block="ladder" aria-label="Venues on this contract"><div class="lm-ladder" role="group" aria-label="Choose a venue">${ladder || `<p class="muted small">No venue quotes this exact contract.</p>`}</div></section>
     <section class="lm-b" data-block="sensitivity" aria-label="Price sensitivity">${strip}</section>${m.execution ? executionBlock(m.execution) : ""}`;
 }
-on("lens.pick", async v => { if (!L.key || L.venue === v) return; L.venue = v; await loadLensData(L.key, "panel"); refreshLens(L.opts, "parts"); });
+on("lens.pick", async v => { if (!L.key || L.venue === v) return; L.venue = v; await loadLensData(L.key, "panel"); refreshLens(L.opts, "parts");
+  // the redraw replaced the pressed row: put the keyboard back on it and say what the verdict now reads
+  const row = document.querySelector('#lens .lm-row[aria-pressed="true"]'), vd = L.data[L.key]?.panel?.verdict;
+  if (row) row.focus({preventScroll: true});
+  if (vd && vd.venue === v) announce(`${vd.venue_name}: ${vd.ev == null ? "EV unknown" : minus(evPct(vd.ev))}${vd.ev == null && live(vd.quote_status) ? "" : " " + basis(vd.quote_status)}`); });
 
 // ------------------------------------------------------------------ pieces
 export function copyPriceText(p) {
