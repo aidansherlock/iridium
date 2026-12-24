@@ -1696,7 +1696,6 @@ header.top:has(.selchip) .topbtn{min-width:0} .topbtn kbd{white-space:nowrap}   
 .mkscore{display:flex;align-items:center;gap:10px} .mkscore>b{font-size:var(--fs-32);font-weight:600;line-height:1;font-variant-numeric:tabular-nums} .mkscore .bar{height:8px;margin-bottom:6px}
 .mkfacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:var(--s2) var(--s4);margin-top:var(--s4);padding:var(--s3) 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .mkfacts>div{display:flex;flex-direction:column;gap:2px;min-width:0} .mkfacts span{font-size:var(--fs-12);color:var(--t3)} .mkfacts b{font-size:var(--fs-13);font-weight:600;overflow-wrap:anywhere}
-.mkparts{display:grid;grid-template-columns:max-content minmax(60px,1fr) max-content;gap:6px var(--s3);align-items:center;font-size:var(--fs-12)} .mkparts span{color:var(--t2)} .mkparts b{font-weight:500;color:var(--t3);text-align:right;font-variant-numeric:tabular-nums}
 
 /* The bet ticket (js/features/ticket.js) */
 .tk{padding:14px 20px;border-bottom:1px solid var(--line)} .tk h3{margin:0 0 var(--s3)}
