@@ -53,16 +53,17 @@ def test_a_figure_that_is_only_read_has_no_box():
     assert css.count(":focus-visible") >= 15
 
 
-def test_the_pick_panel_leads_with_a_brief_and_keeps_the_calculation_one_action_away():
+def test_the_pick_panel_leads_with_its_five_blocks_and_keeps_the_calculation_one_action_away():
+    # the brief of labelled sentences gave way to five blocks drawn from /api/panel (brief of 23 December 2026); the numbers are pinned in test_panel.py
     js = (STATIC / "js" / "lens.js").read_text(encoding="utf-8")
-    brief = js.split("export function lensBrief(p) {")[1].split("\n}\n")[0]
-    for label in ("Estimated fair probability", "Cost after fees", "Difference", "Suggested stake", "Supports", "Against", "Stake unavailable.", "Price unavailable.", "Iridium never places orders."):
-        assert label in brief, label
-    # one unit per figure: the difference is in points (pts), the cost in cents, the fair price a probability
-    assert "pts(p.edge)" in brief and "cents(cost)" in brief and "pct(p.fair_prob)" in brief
-    # unknown stays unknown: no fee, no difference and no stake is ever printed as a number it does not have
-    assert "fee not confirmed" in brief and 'known ? `<span' in brief and 'stakeOk ? stakeTxt(p.stake) : miss("Unavailable")' in brief
-    assert '<details class="lcalc"' in js and "<summary>View calculation</summary>" in js
+    assert "export function lensBrief" not in js
+    blocks = [js.index(f'data-block="{b}"') for b in ("verdict", "spectrum", "movement", "ladder", "sensitivity")]
+    assert blocks == sorted(blocks)                           # in reading order: is it good, where it sits, what it did, where else, how easily it goes
+    assert "m.execution ? executionBlock(" in js              # the sixth block only where an order book was read
+    # unknown stays unknown: no EV, no price and no age is ever printed as a number it does not have
+    for word in ("EV unknown", "Unavailable", "no price", "age unknown", "Iridium never places orders."):
+        assert word in js, word
+    assert '<details class="lcalc"' in js and "<summary>Details</summary>" in js
     assert 'class="lbody in" role="tabpanel"' in js           # the tab body keeps its animation hook
 
 
