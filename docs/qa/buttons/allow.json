@@ -1,0 +1,150 @@
+{
+ "rules": [
+  {
+   "key": "go:#/opportunities",
+   "regions": [
+    "top bar",
+    "section strip",
+    "phone bar"
+   ],
+   "reason": "Below 1024 px: the logo is the brand's way home, the phone bar's Desk opens the section, and the section strip's first tab is that same page (a section's tabs include its own page)."
+  },
+  {
+   "key": "go:#/journal",
+   "regions": [
+    "section strip",
+    "phone bar"
+   ],
+   "reason": "Below 1024 px: the Bets strip's first tab is the page the phone bar's Bets opens."
+  },
+  {
+   "key": "go:#/performance",
+   "regions": [
+    "section strip",
+    "phone bar"
+   ],
+   "reason": "Below 1024 px: the Performance strip's first tab is the page the phone bar's Performance opens."
+  },
+  {
+   "key": "act:modal.close",
+   "regions": [
+    "dialog"
+   ],
+   "sameRegion": true,
+   "reason": "A dialog has a corner Close and the form's own Cancel beside Save: the standard pair."
+  },
+  {
+   "key": "act:scan.run",
+   "regions": [
+    "top bar",
+    "page"
+   ],
+   "reason": "The top bar's Scan is the home. A second one appears only inside a message that a scan is missing, stale or older than Settings: the fix sits with the warning."
+  },
+  {
+   "key": "act:log.open",
+   "regions": [
+    "top bar",
+    "page"
+   ],
+   "reason": "Bets page from 1024 px: its Record bet records into the environment the Bets page is showing; the top bar's is the global one. Question for Aidan."
+  },
+  {
+   "key": "act:log.open",
+   "regions": [
+    "page",
+    "phone bar"
+   ],
+   "reason": "Bets page below 1024 px: the same page button beside the phone bar's Add bet. Question for Aidan."
+  },
+  {
+   "key": "go:#/research/game/*",
+   "regions": [
+    "top bar",
+    "contract panel"
+   ],
+   "reason": "The top bar's selection strip keeps a route to the selection's game on every page; with the panel open it sits beside the panel's Game research. Question for Aidan."
+  },
+  {
+   "key": "go:#/research/game/*",
+   "regions": [
+    "top bar",
+    "page"
+   ],
+   "reason": "The same strip beside an open Markets row's Game research. Question for Aidan."
+  },
+  {
+   "key": "go:#/opportunities?open=*",
+   "regions": [
+    "top bar",
+    "page"
+   ],
+   "reason": "The selection strip's route back to the contract on the board, beside a Markets row's Open on board or a Research row's link. Question for Aidan."
+  },
+  {
+   "key": "act:term.explain:*",
+   "regions": [
+    "page"
+   ],
+   "sameRegion": true,
+   "reason": "One explain button per column or tile that uses the term: each sits on its own heading."
+  },
+  {
+   "key": "act:prop.rule:*",
+   "regions": [
+    "page"
+   ],
+   "sameRegion": true,
+   "reason": "One settlement-rule button per prop row: a row-level control."
+  },
+  {
+   "key": "open:Settles differently from a sportsbook",
+   "regions": [
+    "page"
+   ],
+   "sameRegion": true,
+   "reason": "One disclosure per prop row: a row-level control."
+  },
+  {
+   "key": "go:#/research/game/*",
+   "regions": [
+    "contract panel"
+   ],
+   "sameRegion": true,
+   "reason": "Evidence cards: each card links to the source of its own evidence; two cards can share a source page."
+  },
+  {
+   "key": "go:#/markets?sel=*",
+   "regions": [
+    "contract panel"
+   ],
+   "sameRegion": true,
+   "reason": "Evidence cards: each card links to the source of its own evidence."
+  },
+  {
+   "key": "go:#/markets?sel=*",
+   "regions": [
+    "top bar",
+    "contract panel"
+   ],
+   "sameRegion": true,
+   "reason": "The panel's Evidence cards and its History tab's Open in markets beside the top bar's selection strip. Below 1024 px the strip is hidden, so the panel's link is the only one. Question for Aidan."
+  },
+  {
+   "key": "open:Risk meters*",
+   "regions": [
+    "page",
+    "contract panel"
+   ],
+   "reason": "The risk meters on the Desk and again in the panel's Risk tab. On a phone the panel covers the page, so the panel's copy is the only one in view. Question for Aidan."
+  },
+  {
+   "key": "act:jr.clearSel",
+   "regions": [
+    "page"
+   ],
+   "sameRegion": true,
+   "reason": "Bets with a day selected: the x on the day chip and Show all on the filtered table both clear it. Question for Aidan."
+  }
+ ]
+}

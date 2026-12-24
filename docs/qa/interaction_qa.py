@@ -196,7 +196,7 @@ async def main():
         if await rows.count():
             await rows.first.focus(); await page.keyboard.press("Enter"); await page.wait_for_timeout(900)
             ok("Enter on a row opens the detail panel", await page.locator("#lens").count() == 1)
-            ok("the top bar shows the selection in focus with Board / Markets / Research / Record", await page.locator(".selchip a:has-text('Board')").count() == 1 and await page.locator(".selchip a:has-text('Markets')").count() == 1 and await page.locator(".selchip a:has-text('Research')").count() == 1 and await page.locator(".selchip button:has-text('Record')").count() == 1)
+            ok("the top bar shows the selection in focus with Board / Markets / Research (recording is on the selection itself)", await page.locator(".selchip a:has-text('Board')").count() == 1 and await page.locator(".selchip a:has-text('Markets')").count() == 1 and await page.locator(".selchip a:has-text('Research')").count() == 1 and await page.locator(".selchip button:has-text('Record')").count() == 0)
             await page.locator("#lens .lactions a:has-text('Game Research')").click(); await page.wait_for_timeout(1200)
             ok("Game Research link navigates", "/research/game/" in page.url, page.url)
             ok("Research shows the same selection On The Board, marked as the one in focus", await page.locator(".onboard .ob.sel").count() == 1)
