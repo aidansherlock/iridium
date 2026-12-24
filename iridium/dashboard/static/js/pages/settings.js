@@ -72,7 +72,7 @@ export function renderSettings(root) {
       <details class="sdet" ${SPORTS.some(s => !PRIMARY.includes(s) && on_.has(s)) ? "open" : ""}><summary>More leagues</summary><div class="small muted" style="margin:6px 0">Each league costs credits per scan</div><div class="scanbox">${leagueChecks(SPORTS.filter(s => !PRIMARY.includes(s)), on_)}</div></details>
       <div class="flex" style="margin-top:10px"><button class="btn ghost sm" ${act("st.all", true)}>All</button><button class="btn ghost sm" ${act("st.all", false)}>None</button></div>
       <div class="sgroup">Alerts</div>
-      <div class="srows"><div><span>Push alerts</span><b><label class="switch"><input type="checkbox" data-change="st.alert" ${saved.alert ? "checked" : ""}>Each scan</label> <button class="btn link" ${act("st.alertTest")}>Test</button><span class="muted small" id="alert-out"></span></b></div>
+      <div class="srows"><div><span>Push alerts</span><b><label class="switch"><input type="checkbox" data-change="st.alert" ${saved.alert ? "checked" : ""}>Each scan</label></b></div>
         <div><span>Watch alerts</span><b><label class="switch"><input type="checkbox" data-change="st.notifyWatches" ${u.notify_watches === false ? "" : "checked"}>On trigger</label> <small>${st.watches_active || 0} Active</small></b></div></div>
       <div style="display:grid;gap:10px;margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
         <label class="f">Discord webhook<input id="al-discord" type="password" autocomplete="off" spellcheck="false" placeholder="https://discord.com/api/webhooks/..." value="${esc(u.discord_webhook || "")}"></label>
@@ -224,7 +224,6 @@ async function saveAlerts() {
 }
 on("st.alertSave", async () => { try { await saveAlerts(); } catch (e) { document.getElementById("alert-out2").textContent = "Not saved: " + e.message; } });
 on("st.alertSend", async () => { try { if (!(await saveAlerts())) return; const r = await post("/api/alerts/test"); document.getElementById("alert-out2").textContent = r.none ? "No channel is set up yet: add a webhook or a topic." : Object.entries(r).map(([k, v]) => `${k}: ${/^2\d\d$/.test(v) ? "sent" : v}`).join(" · ").slice(0, 160); } catch (e) { document.getElementById("alert-out2").textContent = "Failed: " + e.message; } });
-on("st.alertTest", async () => { const out = document.getElementById("alert-out"); out.textContent = "sending…"; try { const r = await post("/api/alert-test"); out.textContent = JSON.stringify(r).slice(0, 120); } catch (e) { out.textContent = "failed: " + e.message; } });
 
 // ---- first-run setup / settings dialog
 let setupBooks = new Set();

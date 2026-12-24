@@ -91,7 +91,6 @@ function renderNav() {
   const sub = document.getElementById("subnav");
   sub.hidden = !group || S.route.parts[0] === "game";
   sub.innerHTML = sub.hidden ? "" : listed(group).map(([k, label]) => `<a href="${hrefTo(k)}" ${k === page ? 'aria-current="page"' : ""}>${label}</a>`).join("");
-
   document.getElementById("page-title").textContent = S.route.parts[0] === "game" ? "Game research" : PAGES[page];
   document.title = `${PAGES[page]} · Iridium`;
 }

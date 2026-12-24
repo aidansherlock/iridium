@@ -14,6 +14,10 @@ def test_three_hubs_and_old_addresses():
         assert f'["{page}", "' in app, page            # every page sits in a hub
     assert '["record", "Closing line value"]' in app and 'tracker: "journal", reports: "performance", clv: "record"' in core and '|| "opportunities"' in core
     assert 'id="subnav"' in read("index.html") and 'id="top-settings"' not in read("index.html")      # Settings has one home per layout: the rail, or the phone bar
+    home, sett = read("js/pages/home.js"), read("js/pages/settings.js")              # repeated buttons stay out (docs/qa/buttons/judge.mjs is the browser judge)
+    for gone in ('aria-label="Open journal"', 'aria-label="All bets"', 'aria-label="Open opportunities"', 'aria-label="Record bet"', "Scan now</button></div>`,"):
+        assert gone not in home, gone
+    assert "st.alertTest" not in sett and 'act("log.pick"' not in app.split("function focusChip")[1].split("\n}")[0]
 
 
 def test_simple_is_the_default_and_blocked_rows_stay_plain():
