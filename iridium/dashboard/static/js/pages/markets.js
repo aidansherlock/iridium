@@ -3,9 +3,7 @@
 // (narrative, chart, components) expands on request. Then the hit-rate tracker by rating.
 // ============================================================================
 import {S, esc, act, pct, pts, money, amer, fmtAm, fmtPt, mktLabel, when, clock, ageText, crest, abbr, SPORT_NAMES, T, modal, closeBtn, inLeague, evOf, noScan, leagueEmpty, demoBanner, on, emit, bookName, loadLedger, api, hrefTo, setFocus, ptsH, C} from "../core.js";
-import {oddsChart} from "../charts.js";
-import {pathSlot, mountPaths, setPathEvents} from "../pricepath.js";
-import {historyEvents} from "../lens.js";
+import {lineSlot, mountLines} from "../linechart.js";
 
 const M = {tier: "all", flag: "", open: null, trackMin: 85, bandView: "cum"};
 const FLAG_LABEL = {line_move: "Line move", steam: "Fast move", reference_divergence: "Reference divergence", consensus_divergence: "Consensus lean", soft_book_lag: "Soft book lag", key_number_cross: "Key number", late_move: "Late move", cross_market_confirm: "Cross market"};
@@ -29,7 +27,7 @@ function evidence(s, e) {
   const ev = s.evidence || {}; const st = ev.story || {};
   const fact = (lab, val, cls = "") => `<div><span>${esc(lab)}</span><b class="${esc(cls)}">${esc(val)}</b></div>`;
   return `<div class="grid two" style="gap:16px">
-    <div>${e ? oddsChart(e, s.market, s.side, {W: 560, H: 220}) : ""}<div class="flex" style="margin-top:8px">${(S.board?.picks || []).some(p => p.selection_key === s.selection_key) ? `<a class="btn ghost sm" href="${hrefTo("opportunities", [], {open: s.selection_key})}">Open on board</a>` : ""}<button class="btn ghost sm" ${act("mk.enhance", s.selection_key)}>Enhance chart</button><a class="btn ghost sm" href="${hrefTo("research", ["game", s.event_id])}">Game research</a><button class="btn good sm" ${act("log.pick", {id: s.event_id, market: s.market, side: s.side})} title="Record a bet you placed yourself; Iridium never places orders">Record bet</button></div></div>
+    <div>${e ? lineSlot(`${s.event_id}|${s.market}|${s.side}`, {venue: ev.best_soft_book || null, line: s.point ?? null, panelKey: s.selection_key, h: 240}) : ""}<div class="flex" style="margin-top:8px">${(S.board?.picks || []).some(p => p.selection_key === s.selection_key) ? `<a class="btn ghost sm" href="${hrefTo("opportunities", [], {open: s.selection_key})}">Open on board</a>` : ""}<a class="btn ghost sm" href="${hrefTo("research", ["game", s.event_id])}">Game research</a><button class="btn good sm" ${act("log.pick", {id: s.event_id, market: s.market, side: s.side})} title="Record a bet you placed yourself; Iridium never places orders">Record bet</button></div></div>
     <div class="mkside">
       <div class="mkscore"><b>${Math.round(s.score)}</b><span class="muted">/ 100</span><div class="grow"><div class="bar"><i style="width:${Math.max(0, Math.min(100, Math.round(s.score)))}%"></i></div><div class="small">${esc(st.verdict || "")}</div></div></div>
       <div class="mkfacts">${fact("Path", st.path_text || "Unavailable")}${fact("Held", st.held === true ? "Yes" : (st.held === false ? "Gave back" : "Too soon"), st.held === true ? "pos" : (st.held === false ? "neg" : ""))}${fact("Reversals", String(st.reversals ?? "Unavailable"), st.reversals >= 2 ? "neg" : "")}${fact("Chart quality", st.chart_quality || "Unavailable")}${fact("Pinnacle quote", st.quote_age_min != null ? ageText(st.quote_age_min) + " · " + (st.quote_status || "") : "Age not reported", st.quote_status || "")}</div>
@@ -71,6 +69,7 @@ export function renderMarkets(root) {
     ${rows.length ? "" : `<tr><td colspan="9" class="empty">${all.length ? "No moves match that filter." : "No Pinnacle moves in this league yet. Moves appear once two or more scans have captured a price."}</td></tr>`}
     </tbody></table></div></div>`;
   root.innerHTML = demoBanner() + boardStrip(all) + filters + cards + table + trackerCard();
+  mountLines(root);
   if (sel) { const r = document.getElementById("row-" + sel); if (r && r.offsetParent) r.scrollIntoView({block: "center"}); else { const m = document.getElementById("mrow-" + sel); if (m) m.scrollIntoView({block: "center"}); } }
 }
 
@@ -98,21 +97,3 @@ on("mk.bands", v => { M.bandView = v; emit(); });
 const focusOn = key => { const s = (S.pinnacle || []).find(x => x.selection_key === key); const e = s && evOf(s.event_id); if (s && e) setFocus({key, eventId: s.event_id, market: s.market, side: s.side, label: `${s.side}${fmtPt(s.market, s.point)}`, sub: `${abbr(e.event.away)} @ ${abbr(e.event.home)}`, sport: s.sport}); };
 on("mk.open", key => { M.open = M.open === key ? null : key; if (M.open) focusOn(key); emit(); });
 on("mk.jump", key => { M.open = key; focusOn(key); emit(); const r = document.getElementById("row-" + key); const t = r && r.offsetParent ? r : document.getElementById("mrow-" + key); if (t) t.scrollIntoView({behavior: "smooth", block: "center"}); });
-on("mk.enhance", key => enhance(key));
-
-export async function enhance(key) {
-  M.enh = key; M.hist = M.hist || {};
-  const s = (S.pinnacle || []).find(x => x.selection_key === key) || null;
-  const [id, market, side] = key.split("|");
-  const e = evOf(id); if (!e) return;
-  const st = s?.evidence?.story || {};
-  modal(`<div class="flex between" style="margin-bottom:8px"><div><div class="muted xs" style="color:var(--acc);font-weight:600">${esc(SPORT_NAMES[e.event.sport])} · ${esc(mktLabel(e.event.sport, market))} · ${esc(when(e.event.commence))}</div><h2 style="margin:4px 0 0">${esc(e.event.away)} <span class="muted">@</span> ${esc(e.event.home)} <span style="color:${C.cyan}">${esc(side)}${esc(fmtPt(market, s?.point))}</span></h2></div>${closeBtn()}</div>
-    <div style="margin-top:10px">${pathSlot(id, market, side, {big: true})}</div>`, "", "Odds movement chart");
-  const slot = `${id}|${market}|${side}`;      // the chart is per (game, market, side); its line selector picks the exact line
-  setPathEvents(slot, M.hist[key] || []);
-  mountPaths(document.getElementById("modal-root"));
-  if (!M.hist[key]) {
-    try { const h = await api(`/api/history?selection_key=${encodeURIComponent(key)}&environment=${encodeURIComponent(S.status?.environment || "")}`); M.hist[key] = historyEvents(h); setPathEvents(slot, M.hist[key]); }
-    catch (err) { M.hist[key] = []; }
-  }
-}

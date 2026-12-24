@@ -26,7 +26,8 @@ GATED_HOSTS = {"site.api.espn.com", "site.web.api.espn.com", "a.espncdn.com", "s
 # hosts that appear in the code as links or cited terms pages and are never fetched
 LINK_ONLY = {"mail.google.com", "outlook.live.com", "discord.gg", "www.python.org", "www.w3.org", "creativecommons.org", "www.visualcrossing.com", "the-odds-api.com", "collegefootballdata.com", "collegebasketballdata.com",
              "www.weather.gov", "sabr.org", "opendatacommons.org", "127.0.0.1", "localhost",
-             "kalshi.com", "docs.polymarket.us"}                                  # the two published fee pages markets/fees.py names; never fetched
+             "kalshi.com", "docs.polymarket.us",                                  # the two published fee pages markets/fees.py names; never fetched
+             "www.tradingview.com"}                                               # the chart library's attribution link (its licence asks for it); never fetched
 WORDS = re.compile(r"\b(inside information|fixed|guaranteed|lock|risk-free|no-risk)\b", re.I)
 
 

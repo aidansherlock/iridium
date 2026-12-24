@@ -1786,3 +1786,12 @@ input[type=number]{appearance:textfield;-moz-appearance:textfield} input[type=nu
   html[data-nav="wide"] nav.side .items{gap:4px}
   html[data-nav="wide"] nav.side a.item{min-height:44px;gap:12px} html[data-nav="wide"] nav.side a.item span{font-size:var(--fs-14)} html[data-nav="wide"] nav.side a.item svg{width:22px;height:22px}
 }
+/* The line movement chart (js/linechart.js): a reading line above the plot, the plot, one sentence, and the table of the same observations. */
+.lc{display:flex;flex-direction:column;gap:8px;min-width:0}
+.lc-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:28px;font-size:var(--fs-12)}
+.lc-read{display:flex;align-items:center;gap:4px 14px;flex-wrap:wrap;color:var(--t2);font-variant-numeric:lining-nums tabular-nums} .lc-read b{color:var(--t1);font-weight:600} .lc-t{color:var(--t3)}
+.lc-k{display:inline-flex;align-items:center;gap:6px;white-space:nowrap} .lc-k i{width:14px;height:0;border-top:2px solid var(--t1)} .lc-k.venue i{border-top-color:var(--acc)} .lc-k.other i{border-top:2px dotted var(--acc2)}
+.lc-plot{position:relative;min-width:0} .lc-say{margin:0;font-size:var(--fs-13);line-height:1.5;color:var(--t1);max-width:68ch}
+.lc .seg.sm button{padding:3px 9px;font-size:var(--fs-12);min-height:24px} .lc .btn.link{padding:0;font-size:var(--fs-12)}
+.lc-tbl{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:var(--r2)} .lc-table caption{caption-side:top;text-align:left;padding:8px;font-size:var(--fs-12);color:var(--text-context)} .lc-table th[scope=row]{font-weight:400;white-space:nowrap;position:static;background:none;color:var(--t1)} .lc-gaprow td{color:var(--warn-ink);font-size:var(--fs-12)}
+@media (pointer:coarse){ .lc .seg.sm button,.lc .btn.link{min-height:44px} }

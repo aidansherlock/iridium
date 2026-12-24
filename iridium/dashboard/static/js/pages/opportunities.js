@@ -14,7 +14,6 @@ import {sentence} from "../core.js";
 import {togglePin} from "../compare.js";
 import {logPick} from "../logform.js";
 import {slot, first} from "../slots.js";
-import {oddsChart} from "../charts.js";
 import {mountLens, selText, playable, actionable, priceRow, copyPriceText} from "../lens.js";
 import {sincePanel, flashChanged} from "../since.js";
 
