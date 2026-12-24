@@ -532,7 +532,7 @@ _NOTICES = {
         _UPDATED,
         "A price can be stale. The desk marks that. A fee or a size that is unknown stays unknown and is not treated as zero.",
         "A calculation against a no-vig reference is not a promise that the price can be traded, and a past record is not a forecast.",
-        "Betting and trading event contracts can lose money. If gambling is causing you harm, the National Problem Gambling Helpline, operated by the National Council on Problem Gambling, takes calls and texts at 1-800-MY-RESET.",
+        "Betting and trading event contracts can lose money. If gambling is causing you harm, call or text 1-800-GAMBLER.",
     )),
     "/security": ("Security", (
         _UPDATED,
