@@ -86,7 +86,7 @@ export function renderSettings(root) {
         <div><span>Feedback</span><b><button class="btn ghost sm" ${act("st.feedback")} title="${st.contact_configured ? "Opens your mail app" : (st.support?.discord ? "Copies diagnostics for Discord" : "No contact address set")}" aria-label="Send feedback">Send</button> <small>Nothing is sent automatically</small></b></div>
         ${slot("settings.support", st)}
         <div><span title="UI preferences">Preferences</span><b><button class="btn ghost sm" ${act("ap.reset")} aria-label="Reset UI preferences">Reset UI</button> <small>Never your records</small></b></div>
-        <div><span>Policies</span><b><a class="btn link" href="/privacy" target="_blank" rel="noopener">Privacy</a><a class="btn link" href="/terms" target="_blank" rel="noopener">Terms</a><a class="btn link" href="/security" target="_blank" rel="noopener">Security</a></b></div>
+        <div><span>Policies</span><b><a class="btn link" href="/privacy" target="_blank" rel="noopener">Privacy</a><a class="btn link" href="/terms" target="_blank" rel="noopener">Terms</a><a class="btn link" href="/risk" target="_blank" rel="noopener">Risk</a><a class="btn link" href="/security" target="_blank" rel="noopener">Security</a></b></div>
         <div><span>Version</span><b title="Schema v${st.schema_version ?? ""}">${esc(st.version || "")}</b></div>
         ${(st.last_mode || st.mode) === "demo" ? `<div><span>Demo dataset</span><b><button class="btn ghost sm" ${act("st.presentation", "seed")}>Seed</button> <button class="btn ghost sm" ${act("st.presentation", "reset")}>Reset</button> <small>${st.presentation?.seeded ? `Synthetic, seeded ${esc(when(st.presentation.seeded_at))}` : "Synthetic, demo only"}</small></b></div>` : ""}</div></div></div>
   </div>
