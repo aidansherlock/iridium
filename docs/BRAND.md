@@ -57,7 +57,7 @@ IRIDIUM in **Overpass Black (900)**, uppercase, ~1.2 px tracking, white→lavend
 
 **Sizes.** The scale's tokens are unchanged, but the two smallest steps moved up one: `--fs-11` is 12 px and `--fs-12` is 13 px, so nothing in the interface is under 12 px. In use: 16 / 24 for text that explains, 14 / 20 for data and controls, 13 / 18 for metadata and column heads, 28 / 34 for the desk's page title (16 px on a phone, as before), and the existing 20 / 24 / 32 for the figures that head a card. All in rem.
 
-**Weights: three.** 400 for text and values, 500 for controls and column heads, 600 for titles and the one figure that leads a card. Weight does not change down a number column; in the scan table only Net EV is 500, because it is the figure a row is read for. `font-synthesis:none` still applies: a weight the files lack is never faked.
+**Weights: three.** 400 for text and values, 500 for controls and column heads, 600 for titles and the one figure that leads a card. In the Desk table every cell has one primary line at 600 (the contract's name and each primary value) and at most one sub-line at 400 under it (since 23 December 2026, at the owner's request; before that only Net EV was 500). The sub-line is a few tokens, such as a venue code and a quote age ("DK · 2m"), and it keeps the word when a quote is not fresh ("DK · 45m · stale"). Elsewhere weight does not change down a number column. `font-synthesis:none` still applies: a weight the files lack is never faked.
 
 **Case and tracking.** Table column heads are set in the case they are written in, 13 px at weight 500, with no tracking. The small ALL CAPS labels over a value (the panel's AVAILABLE PRICE, a section's eyebrow) are kept, at 12 px with `.05em`. Sentences are never capitals.
 

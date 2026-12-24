@@ -1373,8 +1373,6 @@ td.numeric,th.numeric{text-align:end}
 .tbl.desk:not(.compact) td.st{min-width:13rem} .tbl.desk td.st .rowrec{float:right;margin-left:12px} .tbl.desk td.st .sub.why{clear:both;padding-top:3px}   /* the row's action sits level with its status, at the table's right edge; the reason reads under both */
 .tbl.desk .contract .mk{color:var(--text-context);font-size:var(--fs-12)}
 .tbl.desk .age{font-size:inherit;color:var(--t1)}   /* the state is a word in the text colour; the dot beside it is the only hue */
-.tbl.desk td.num>b{font-weight:400}
-table[aria-label="Opportunities"].desk td.num.pos[data-cell]>b,table[aria-label="Opportunities"].desk td.num.neg[data-cell]>b{font-weight:500}   /* Net EV stays the figure a row is read for */
 .lens-list .tbl.desk tbody th{font-size:var(--fs-13);min-width:0;max-width:11.5rem;padding:10px} .lens-list .tbl.desk tbody td{padding:10px}
 .lens-list .rowbtn,.lens-list .tbl.desk .contract .sub{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}   /* beside an open contract the list is a way to move between contracts: one line for the name, one for the event */
 /* a laptop-width window: tighter cells and a narrower first column, so the columns fit without the sideways scroll (which stays as the fallback below that) */
@@ -1776,3 +1774,6 @@ input[type=number]{appearance:textfield;-moz-appearance:textfield} input[type=nu
 /* The Bets table has no cell borders. A row lightens under the pointer and under keyboard focus; on a touch screen, where nothing hovers, spacing alone parts the rows. */
 .tbl.bets th,.tbl.bets td{border:0} .tbl.bets tr.jrow{transition:background var(--fast)} .tbl.bets tr.jrow:hover td,.tbl.bets tr.jrow:focus-visible td,.tbl.bets tr.jrow:focus-within td{background:var(--bg2)}
 @media (hover:none){ .tbl.bets{border-collapse:separate;border-spacing:0 8px} }
+/* The Desk table: one primary line per cell at weight 600 (every title and every primary value), and at most one sub-line under it. */
+.tbl.desk tbody .rowbtn,.tbl.desk tbody td>b,.tbl.desk tbody td .age{font-weight:600} .tbl.desk tbody .sub,.tbl.desk tbody .mk{font-weight:400}
+.tbl.desk .sub{color:var(--desk-sub,var(--text-context))}

@@ -1,0 +1,82 @@
+{
+ "current": {
+  "token": "--text-context",
+  "text": [
+   168,
+   199,
+   232
+  ],
+  "rowBg": [
+   23,
+   27,
+   34
+  ],
+  "selectedBg": [
+   24,
+   32,
+   48
+  ],
+  "onRow": 9.87,
+  "onSelectedRow": 9.32
+ },
+ "blue": {
+  "token": "--acc3",
+  "text": [
+   92,
+   157,
+   255
+  ],
+  "rowBg": [
+   24,
+   29,
+   36
+  ],
+  "selectedBg": [
+   24,
+   32,
+   48
+  ],
+  "onRow": 6.23,
+  "onSelectedRow": 5.99
+ },
+ "purple": {
+  "token": "--acc2",
+  "text": [
+   178,
+   154,
+   255
+  ],
+  "rowBg": [
+   24,
+   30,
+   37
+  ],
+  "selectedBg": [
+   24,
+   32,
+   48
+  ],
+  "onRow": 7.16,
+  "onSelectedRow": 6.96
+ },
+ "lime": {
+  "token": "--volt",
+  "text": [
+   198,
+   244,
+   50
+  ],
+  "rowBg": [
+   26,
+   32,
+   41
+  ],
+  "selectedBg": [
+   24,
+   32,
+   48
+  ],
+  "onRow": 12.78,
+  "onSelectedRow": 12.72
+ }
+}
