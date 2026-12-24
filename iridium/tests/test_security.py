@@ -227,3 +227,13 @@ def test_a_video_is_sent_whole_or_by_the_byte_range_asked_for():
     assert byte_range("bytes=-50", 1000) == (950, 999) and byte_range("bytes=990-5000", 1000) == (990, 999)
     assert byte_range("bytes=1000-", 1000) is None and byte_range("bytes=5-2", 1000) is None and byte_range("items=0-1", 1000) is None
     assert byte_range(None, 1000) is None and byte_range("bytes=-", 1000) is None and byte_range("bytes=0-1,5-6", 1000) is None
+
+
+def test_the_intro_video_answers_a_byte_range_over_the_socket(site):
+    # what Safari asks before it plays anything: the first two bytes, and it wants 206 with the range and the whole size named
+    _app, port = site
+    status, headers, body = call(port, "GET", "/static/video/intro.mp4", headers={"Range": "bytes=0-1"})
+    assert status == 206 and len(body) == 2 and headers["content-length"] == "2"
+    assert headers["content-range"] == "bytes 0-1/987261" and headers["accept-ranges"] == "bytes"
+    status, headers, body = call(port, "GET", "/static/video/intro.mp4")
+    assert status == 200 and len(body) == 987261 and headers["content-type"] == "video/mp4"

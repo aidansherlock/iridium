@@ -1,8 +1,10 @@
 // The intro video (static/video/intro.mp4). A plain script, not a module, on purpose: it runs with the first paint, before
 // the app's modules arrive, and it leaves by itself, so a module that never arrives cannot keep the video over the page.
+// If this file itself never arrives, loadguard.js takes the plate off the page (it sees that window.irIntroDone is missing).
 // Shown once per browser tab. Never shown with motion set to Reduced, with the intro switched off, or again in the same tab.
-// Sound: the browser decides. Play is asked for with sound; when the browser refuses (most do, before the first click on a
-// site) the video plays muted. No click is ever faked.
+// Sound: the browser decides. Play is asked for with sound. A browser refuses that when the page was opened without a click
+// (a typed address, a bookmark, a reload), and the video then plays muted. Reached by a click on a link of this site, it
+// plays with sound. No click is ever faked.
 (function () {
   var KEY = "iridium.intro.session";                      // set once the video has been offered in this tab: a refresh does not replay it
   var FADE = 300;                                         // matches #intro's opacity transition
@@ -28,12 +30,14 @@
     if (over) return;
     over = true;
     timers.forEach(clearTimeout);
-    document.removeEventListener("keydown", onKey, true);
     try { v.pause(); } catch (e) {}
     el.classList.add("out");
-    setTimeout(function () { el.remove(); under(false); done(); }, FADE);
+    setTimeout(function () { document.removeEventListener("keydown", onKey, true); el.remove(); under(false); done(); }, FADE);
   }
-  function onKey(e) { if (e.key === "Escape") { e.preventDefault(); end(); } }
+  function onKey(e) {                                     // no key reaches the app under the video (Ctrl+K opened the command menu there); Tab and Enter still work on Skip
+    e.stopImmediatePropagation();
+    if (e.key === "Escape") { e.preventDefault(); end(); }
+  }
   v.addEventListener("ended", end);
   v.addEventListener("error", end);
   v.addEventListener("playing", function () { if (!started) { started = true; timers.push(setTimeout(end, HARD)); } });
@@ -45,6 +49,7 @@
   var p;
   try { p = v.play(); } catch (e) { end(); return; }
   if (p && p.catch) p.catch(function () {                 // sound refused: the same video, muted
+    if (over) return;                                     // already left (Skip, Escape, the slow limit): nothing to play
     v.muted = true;
     var q = v.play();
     if (q && q.catch) q.catch(end);                       // muted play refused too (data saver, low power): no intro

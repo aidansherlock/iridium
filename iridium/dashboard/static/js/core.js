@@ -406,7 +406,7 @@ export function closeDialogs(which = "all") {
   for (const k of ["modal", "drawer"]) if (which === "all" || which === k) { const r = document.getElementById(k + "-root"); const d = r.querySelector("[role=dialog]"); if (d) { n++; leave(r.firstElementChild, d._v || 0); } r.innerHTML = ""; }   // gone from the app at once; what is seen leaving is handed to sheets.js
   if (!byBack) popDialog(n);
   if (!document.querySelector('#modal-root [role=dialog], #drawer-root [role=dialog][aria-modal="true"]')) {   // nothing blocking is left (a side panel does not count)
-    if (!document.getElementById("intro")) document.getElementById("app").removeAttribute("inert");   // while the reveal is up the app stays inert
+    if (!document.getElementById("intro")) document.getElementById("app").removeAttribute("inert");   // while the intro video is up the app stays inert
     for (const id of ["bottom-nav", "dock"]) { const x = document.getElementById(id); if (x) x.removeAttribute("inert"); }
   }
   if (!document.querySelector("#modal-root [role=dialog], #drawer-root [role=dialog]")) { if (lastFocus && lastFocus.focus) { try { lastFocus.focus(); } catch (e) {} } }
@@ -509,7 +509,7 @@ export function setPref(key, value) { const p = prefs(); p[key] = value; try { l
 export const boardUrl = () => { const s = prefs().boardScope; return "/api/board" + (s ? "?scope=" + encodeURIComponent(s) : ""); };
 /** Appearance: glow Standard / Subtle / Off, motion Full / System (follow the system) / Reduced, density comfortable / compact.
  *  Applied as data attributes the stylesheet reads; data-motion is the EFFECTIVE value, so System becomes "reduced" when the system asks for it.
- *  Motion is Full until someone chooses otherwise: the reveal and the page motion are part of the product, and a machine with
+ *  Motion is Full until someone chooses otherwise: the intro video and the page motion are part of the product, and a machine with
  *  animation effects switched off system-wide would otherwise never show them. System and Reduced are one click away in Settings. */
 const systemReduced = () => !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 export const motionPref = () => (["auto", "full", "reduced"].includes(prefs().motion) ? prefs().motion : "full");

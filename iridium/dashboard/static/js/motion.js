@@ -42,7 +42,7 @@ function syncAmbient() {
   if (!flowTried) { flowTried = true; try { flow = createFlow(); } catch (e) { flow = null; } if (flow) flow.ready.then(ok => { if (!ok) flow = null; syncAmbient(); }); }
   if (flow) {
     if (motionOn() && !lightHeld()) {
-      if (!document.querySelector("#intro:not(.out)")) flow.play();      // the opening mark covers the whole page: the light holds its first frame under it and moves as the mark dissolves, so the two never share a frame
+      if (!document.querySelector("#intro:not(.out)")) flow.play();      // the intro video covers the whole page: the light holds its first frame under it and moves as the video fades out
       // two frames of the still picture, drawn while the canvas is invisible, then the fade. Showing it on the same turn as the context was created flashed an empty black buffer and the field appeared to hitch as it started.
       flow.ready.then(ok => ok && requestAnimationFrame(() => requestAnimationFrame(() => { if (flow && motionOn() && !lightHeld()) root.classList.add("flowing"); })));
     } else { flow.pause(); root.classList.remove("flowing"); }
@@ -70,7 +70,7 @@ document.addEventListener("click", e => {
 /** Where the light's current is, in seconds at its own pace (null without the canvas). For the checks in docs/qa/motion. */
 /** `ready` defaults to already settled. The still light is CSS, so it is on screen before any script. The canvas is built on the
  *  next frame: creating the graphics context can take a moment, and that must not sit in front of the first paint. It then fades
- *  in over the still picture, already moving, including during the reveal. Waiting until the reveal had left left a black plate up
+ *  in over the still picture, already moving, including during the intro video. Waiting until the video had left left a black plate up
  *  for the whole load and a hitch when the field finally started. */
 export function initMotion(ready = Promise.resolve()) {
   let lit = false;

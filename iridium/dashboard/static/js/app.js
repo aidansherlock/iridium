@@ -254,7 +254,7 @@ function land(r, moved, detail) { holding = false; const first = lastPage === nu
   lastPage = key;
   const page = document.getElementById("page");
   returnFocus(page);
-  if (moved && !detail) arrive(page); else if (first) introDone().then(() => arrive(page)); }      // the first rise waits for the opening mark to leave: the two playing together made the mark stutter
+  if (moved && !detail) arrive(page); else if (first) introDone().then(() => arrive(page)); }      // the first rise waits for the intro video to leave: it would play unseen under it
 onChange(restoreScroll);
 
 // ------------------------------------------------------------------ shown at once, re-read behind the page
@@ -327,7 +327,7 @@ document.addEventListener("visibilitychange", cameBack); addEventListener("focus
 })();
 
 (async function boot() {
-  initMotion(); setShift(swapClick);   /* the light starts with the page, behind the reveal; waiting for the reveal left it black, then late, then a hitch when it moved */
+  initMotion(); setShift(swapClick);   /* the light starts with the page, behind the intro video; waiting for the video to leave left it black, then late, then a hitch when it moved */
   quietUnavailable();
   route();
   renderPage();
@@ -335,7 +335,7 @@ document.addEventListener("visibilitychange", cameBack); addEventListener("focus
   await loadAll();
   // a desk with nothing in its journal opens on the contracts, where the first steps are; Home stays one click away
   if (landed && S.status && !(S.status.journal?.n > 0) && !location.hash.replace(/^#\/?/, "")) go("opportunities", [], {}, true);
-  if (S.status && !S.status.user?.setup_done) introDone().then(() => setTimeout(openSetup, 300));   // the first-run dialog waits for the reveal to leave
+  if (S.status && !S.status.user?.setup_done) introDone().then(() => setTimeout(openSetup, 300));   // the first-run dialog waits for the intro video to leave
   renderSynced();
   each("app.ready", S.status);                                  // a feature may act once the desk's state is known (js/slots.js)
   setInterval(refresh, 60000);

@@ -2,10 +2,12 @@
 // of them does not arrive, none of them runs and nothing says why. This file imports nothing, so it
 // still runs. It reloads the page once by itself; if that load fails too, it says so and offers a Reload button.
 // It only hears a script that did not arrive. A script that arrived and then threw is a bug, and a reload would not help.
+// It also takes the intro plate off the page when introplay.js, the one script that can remove it, did not arrive.
 (function () {
   var KEY = "iridium.loadguard";                          // set while the one automatic reload is in flight; cleared by a good load
   var entry = document.querySelector('script[type="module"]');
   var failed = false;
+  if (!window.irIntroDone) { var intro = document.getElementById("intro"); if (intro) intro.remove(); }   // introplay.js sets irIntroDone as it starts; without it nothing else would ever lift the plate
   if (!entry) return;
   entry.addEventListener("error", function () {
     failed = true;
@@ -20,7 +22,7 @@
     page.innerHTML = '<div class="errbox" role="alert">The desk did not finish loading. Reload to try again. <button type="button" class="btn ghost sm" id="loadguard-reload">Reload</button></div>';
     var again = document.getElementById("loadguard-reload");
     again.onclick = manual;
-    again.focus();
+    (window.irIntroDone || Promise.resolve()).then(function () { again.focus(); });   // the app takes no focus until the video has left
   });
   window.addEventListener("load", function () {
     if (!failed) { try { sessionStorage.removeItem(KEY); } catch (e) {} }

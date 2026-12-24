@@ -11,11 +11,12 @@ is what the app looked like, not what this branch made of it. The tests say:
   * a line that is new in app.css, in a script or in the page shell brings no font family, no font face and no colour written
     as a number (#hex, rgb(), hsl()): a new rule is styled with the tokens and classes that already exist.
 
-One exception, at Aidan's word: the IRIDIUM word is set in Outfit, on the opening reveal and on the wordmark (2 December 2026).
+One exception, at Aidan's word: the IRIDIUM word is set in Outfit, on the wordmark (2 December 2026). It was on the opening
+reveal too, until the reveal became a video on 23 December 2026.
 For six days navigation, page titles and section headings were in Outfit as well; Aidan took that back on 8 December 2026, and
 they are IBM Plex Sans like everything else. The same day the rule that capitalised every label for the reader was removed:
 a label is shown in the case it is written in.
-Exactly three stylesheet lines are let through, word for word (`OUTFIT_FACE`, `OUTFIT_WORD`, `OUTFIT_MARK`), and the font file
+Exactly two stylesheet lines are let through, word for word (`OUTFIT_FACE`, `OUTFIT_MARK`), and the font file
 is pinned by its hash. Nothing else may name the face: not another rule, not a script, not the page beyond its one preload line.
 """
 import hashlib
@@ -66,7 +67,7 @@ def test_every_font_face_and_root_block_is_word_for_word_what_it_was():
     assert ROOT_BLOCK.findall(css) == SNAP["roots"]
 
 
-def test_the_one_exception_is_the_intro_word_in_outfit_and_nothing_else():
+def test_the_one_exception_is_the_wordmark_in_outfit_and_nothing_else():
     css = text(STATIC / "css" / "app.css")
     assert "text-transform:capitalize" not in css                       # labels are shown as written (8 December 2026)
     naming = [l.strip() for l in css.split("\n") if "Outfit" in l and FONT_RULE.search(l)]

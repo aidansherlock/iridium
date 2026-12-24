@@ -1,5 +1,6 @@
 """The page is one entry script that imports about 56 others. If one of them does not arrive, nothing starts and the intro
 stays up with nothing under it. A small plain script, loaded beside the entry script, reloads the page once and then says so.
+The same guard lifts the intro plate when the intro's own script (introplay.js) is the one that did not arrive.
 The behaviour itself is checked in a browser; this is the judge that the guard is on the page and can run at all."""
 import re
 import threading
@@ -42,6 +43,19 @@ def test_the_guard_says_so_in_words_and_offers_a_reload():
     assert "The desk did not finish loading. Reload to try again." in js
     assert '>Reload</button>' in js
     assert 'getElementById("intro-skip")' in js and "skip.click()" in js    # the intro video leaves first, so the message is never under it
+
+
+def test_the_intro_plate_leaves_even_when_its_own_script_never_arrives():
+    # the plate is in the page's markup and only introplay.js removes it; if that file does not arrive, the guard does it.
+    # The line is outside the entry script's error handler: that handler never fires when only introplay.js is missing.
+    js, play = text(STATIC / "js" / "loadguard.js"), text(STATIC / "js" / "introplay.js")
+    lift = 'if (!window.irIntroDone) { var intro = document.getElementById("intro"); if (intro) intro.remove(); }'
+    assert lift in js and js.index(lift) < js.index("if (!entry) return;") < js.index('addEventListener("error"')
+    assert "window.irIntroDone = new Promise" in play            # set as introplay.js starts, before any early return
+    assert play.index("window.irIntroDone = new Promise") < play.index("return")
+    page = text(STATIC / "index.html")                          # the guard runs after introplay.js, so a script that arrived is never mistaken for a missing one
+    assert page.index('<script src="/static/js/introplay.js"></script>') < page.index(GUARD)
+    assert "e.stopImmediatePropagation();" in play              # no key reaches the app under the video (two listeners on document: stopPropagation is not enough)
 
 
 def test_the_server_hands_the_guard_out_under_the_page_policy(tmp_path):
