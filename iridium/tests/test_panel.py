@@ -210,7 +210,7 @@ SENTENCES = [
     (fields(observations=1, net_move=0.0), "There is one observation so far and no move to describe."),
     (fields(held=None), "Pinnacle moved first, 3.4 pp toward Oklahoma City Thunder, 2.5 of them inside 90 minutes; DraftKings moved 40 minutes later; the spread moved the same way."),
     (fields(leader=None, lag_min=0.0), "Pinnacle moved 3.4 pp toward Oklahoma City Thunder, 2.5 of them inside 90 minutes; DraftKings moved in the same scan; the spread moved the same way; the move has held."),
-    (fields(leader="venue", lag_min=None, followed=None, fastest_90min=None, cross_market=None, held=False), "DraftKings moved first; Pinnacle then moved 3.4 pp toward Oklahoma City Thunder; the move partly reversed."),
+    (fields(leader="venue", lag_min=None, followed=None, fastest_90min=None, cross_market=None, held=False), "DraftKings moved first; Pinnacle has moved 3.4 pp toward Oklahoma City Thunder; the move partly reversed."),
     (fields(net_move=-0.02, leader=None, lag_min=None, followed=None), "Pinnacle moved 2.0 pp toward Dallas Mavericks."),
     (fields(net_move=-0.02, leader=None, lag_min=None, followed=None, other_side=None), "Pinnacle moved 2.0 pp away from Oklahoma City Thunder."),
     (fields(net_move=0.0003), "Pinnacle's no-vig price is where it was first seen, across 5 observations."),
@@ -248,7 +248,9 @@ def test_movement_puts_the_signal_evidence_the_path_and_the_marks_together():
     assert (m["leader"], m["lag_min"], m["followed"], m["books_followed"], m["cross_market"], m["held"], m["other_side"]) == ("reference", 40.0, True, 0.012, True, True, DAL)
     assert (m["first_seen"], m["last_seen"]) == (at(0).isoformat(), at(90).isoformat())
     assert [(k["kind"], k["label"]) for k in m["marks"]] == [("first", "First seen"), ("entry", "Your entry -110"), ("move", "+2.5 pp")]
-    assert m["sentence"] == "Pinnacle moved first, 3.1 pp toward Oklahoma City Thunder, 1.5 of them inside 90 minutes; DraftKings moved 40 minutes later; the spread moved the same way; the move has held."
+    # the template gives 30 words; the panel keeps at most SENTENCE_WORDS (20), dropping the hold and then the other market
+    assert m["sentence"] == "Pinnacle moved first, 3.1 pp toward Oklahoma City Thunder, 1.5 of them inside 90 minutes; DraftKings moved 40 minutes later."
+    assert len(m["sentence"].split()) == 20 == panel.SENTENCE_WORDS
     one = panel.movement(points[:1], {}, 0.03, OKC, "h2h", DAL)
     assert one["sentence"] == "There is one observation so far and no move to describe." and one["net_move"] == 0.0 and one["fastest_90min"] is None and one["held"] is None
     assert panel.movement([], ev, 0.03, OKC, "h2h", DAL) is None                                       # Pinnacle never seen on this line
@@ -256,9 +258,138 @@ def test_movement_puts_the_signal_evidence_the_path_and_the_marks_together():
     assert moved_number["fastest_90min"] is None                                                       # the number moved: the signal's units are not probability
 
 
+# ---------------------------------------------------------------- the reviewed defects of 24 December 2026, each pinned by hand
+def exchange_board(tie_rule, point=-3.0, fair=0.4953):
+    v = {"venue": "kalshi", "decimal": 1 / 0.5294, "raw_price": 0.51, "fee": 0.0194, "point": point, "quote_status": "fresh", "verification": "feed", "fee_known": True, "tie_rule": tie_rule}
+    pick = {"selection_key": "k", "event": {"id": "e", "sport": "nba", "commence": at(600).isoformat()}, "market": "spreads", "side": "Home", "point": point,
+            "fair_prob": fair, "fair_source": "pinnacle", "contract": {"tie_probability": 0.0}, "all_venues": [v], "best_venue": v}
+    return {"board": {"picks": [pick]}}
+
+
+def test_the_break_even_of_a_share_that_loses_on_a_push_counts_the_push_mass():
+    # NBA spread -3: the push mass is 0.3989 / 12 = 0.033242 (markets.contracts.push_probability). A Kalshi share pays nothing on a push.
+    #   P(win) = 0.4953 x (1 - 0.033242) = 0.478835, so EV is zero at an all-in cost of 47.88 cents, not at 49.53.
+    w = lens.whatif(exchange_board("loss"), S, "k")
+    row = w["venues"][0]
+    assert w["push_probability"] == A(0.033242, abs=1e-6) and row["breakeven_cost"] == 0.4788
+    assert panel.price(0.4953, 1 / 0.478835, True, "loss", S, 0.0, w["push_probability"])["ev"] == A(0.0, abs=1e-4)      # the engine agrees: zero EV there
+    assert row["ev"] == A(0.478835 / 0.5294 - 1, abs=1e-4)                                                              # -0.0955, the EV printed beside it
+    # the per-share fee is 0.0194, so the ask that breaks even is 0.4788 - 0.0194
+    assert row["breakeven_raw"] == A(0.4594, abs=1e-4)
+    # a contract that refunds a push breaks even at the reference itself, and a half line has no push to count
+    assert lens.whatif(exchange_board("push"), S, "k")["venues"][0]["breakeven_cost"] == 0.4953
+    assert lens.whatif(exchange_board("loss", point=-3.5), S, "k")["venues"][0]["breakeven_cost"] == 0.4953
+
+
+def test_the_break_even_american_price_is_rounded_to_the_bettors_side():
+    # fair 0.430819: decimal 1 / 0.430819 = 2.32116, +132.12. At +132 the EV is 2.32 x 0.430819 - 1 = -0.0005, so the price shown is +133.
+    assert lens.whatif(board(fair=0.430819), S, "k")["venues"][0]["breakeven_american"] == 133
+    # fair 0.55: decimal 1.81818, -122.22. -122 pays more than -122.22, so it is on the right side already.
+    assert lens.whatif(board(fair=0.55), S, "k")["venues"][0]["breakeven_american"] == -122
+    # an exact price stays itself: fair 0.6 is -150, fair 0.4 is +150
+    assert lens.whatif(board(fair=0.6), S, "k")["venues"][0]["breakeven_american"] == -150
+    assert lens.whatif(board(fair=0.4), S, "k")["venues"][0]["breakeven_american"] == 150
+
+
+def test_the_spectrum_puts_a_share_on_the_same_scale_as_the_reference():
+    # the reference is P(win | decided). A share that costs 0.5294 all-in and pays nothing on a push (mass 0.033242) breaks even when
+    # P(win | decided) x (1 - 0.033242) = 0.5294, so it sits at 0.5294 / 0.966758 = 0.5476 on that scale (the line chart's own figure).
+    assert panel.offered_prob(0.5294, True, "loss", 0.0, 0.033242) == A(0.5476, abs=1e-4)
+    assert panel.offered_prob(0.52, True, "loss", 0.003, 0.0) == A(0.52 / 0.997, abs=5e-5)             # an NFL tie the share loses on
+    assert panel.offered_prob(0.52, True, "half", 0.10, 0.0) == A((0.52 - 0.05) / 0.90, abs=5e-5)      # a tie that pays half: 0.10 x 0.5 comes off the cost
+    assert panel.offered_prob(0.5294, True, "push", 0.0, 0.033242) == 0.5294                           # a refunded push changes nothing
+    assert panel.offered_prob(0.5294, False, None, 0.0, 0.033242) == 0.5294                            # a sportsbook refunds it too
+    assert panel.offered_prob(None, True, "loss", 0.0, 0.03) is None                                   # no price stays no price
+
+
+def test_a_venue_whose_order_book_was_read_keeps_its_ladder_row():
+    kal = {"venue": "kalshi", "decimal": 1 / 0.60, "raw_price": 0.58, "fee": 0.02, "point": None, "quote_status": "fresh", "verification": "book_read", "fee_known": True, "tie_rule": "loss"}
+    b = board()
+    b["board"]["picks"][0]["all_venues"].append(kal)
+    rows = lens.whatif(b, S, "k")["venues"]
+    # Kalshi: (0.55 - 0.60) / 0.60 = -0.0833, the worst of seven, and still listed because its book was read
+    assert [r["venue"] for r in panel.ladder(rows, "draftkings")] == ["draftkings", "fanduel", "betmgm", "betrivers", "kalshi"]
+    lad = panel.ladder(rows, "bovada")
+    assert [r["venue"] for r in lad] == ["draftkings", "fanduel", "betmgm", "bovada", "kalshi"]         # the chosen venue (-0.0375) and the read book both stay
+    assert [r["ev"] for r in lad] == [A(0.10), A(0.0725), A(0.045), A(-0.0375), A(-0.0833, abs=1e-4)]
+    assert [r["venue"] for r in panel.ladder(rows, "kalshi")] == ["draftkings", "fanduel", "betmgm", "betrivers", "kalshi"]
+
+
+def test_the_age_a_row_shows_is_the_time_since_it_was_verified():
+    assert panel._age({"price_age_min": 180.0, "verified_age_min": 1.0}) == 1.0                         # the same order as the Details ladder
+    assert panel._age({"price_age_min": 180.0, "verified_age_min": None}) == 180.0 and panel._age({}) is None
+
+
+# Milwaukee Bucks moneyline, 22 to 24 December 2026, as recorded on the demo desk (minutes from the first capture).
+BUCKS_T = (0, 300, 600, 900, 1200, 1500, 1800, 1800.2, 1800.3)
+BUCKS_PIN = list(zip(map(at, BUCKS_T), (0.4011, 0.4051, 0.4079, 0.4135, 0.4190, 0.4274, 0.4315, 0.4310, 0.4308)))
+BUCKS_DK = list(zip(map(at, BUCKS_T), (0.42442, 0.42475, 0.42311, 0.42215, 0.42240, 0.41610, 0.41261, 0.41200, 0.41134)))
+# Over 46.5 at BetMGM, the same days.
+OVER_T = (0, 233.85, 467.7, 701.55, 935.4, 1169.25, 1403.1, 1403.4, 1403.45)
+OVER_PIN = list(zip(map(at, OVER_T), (0.4901, 0.4882, 0.4896, 0.4883, 0.4840, 0.4793, 0.4797, 0.4797, 0.4797)))
+OVER_MGM = list(zip(map(at, OVER_T), (0.51101, 0.50943, 0.50541, 0.50709, 0.49956, 0.50204, 0.49675, 0.49512, 0.49454)))
+
+
+def test_a_tick_is_not_a_move_and_a_venue_that_went_the_other_way_did_not_lead():
+    # Pinnacle's largest step is 0.4190 to 0.4274 = +0.0084 at minute 1500, so a venue step counts from half of it, 0.0042.
+    # DraftKings ticked 0.42215 to 0.42240 (+0.00025) at minute 1200 and then fell to 0.41134: it never moved that way.
+    assert panel.lag(BUCKS_PIN, BUCKS_DK) == {"leader": "reference", "lag_min": None, "followed": False}
+    pts = [{"ts": t.isoformat(), "fair": f} for t, f in BUCKS_PIN]
+    m = panel.movement(pts, {"flags": ["cross_market_confirm"]}, 0.03, "Milwaukee Bucks", "h2h", "Boston Celtics", BUCKS_DK, "DraftKings")
+    # net 0.4308 - 0.4011 = 0.0297. Twenty words: the spread clause still fits.
+    assert m["sentence"] == "Pinnacle moved first, 3.0 pp toward Milwaukee Bucks; DraftKings has not moved that way; the spread moved the same way."
+    # a venue step of exactly half the largest step counts; one under it does not
+    assert panel.lag(REF, flat(0, 30, 60, 90) + [(at(100), 0.5125)])["lag_min"] == 40.0
+    assert panel.lag(REF, flat(0, 30, 60, 90) + [(at(100), 0.5124)]) == {"leader": "reference", "lag_min": None, "followed": False}
+    # the venue stepped up before the reference and then fell below where it began: no lead is named
+    assert panel.lag(REF, [(at(0), 0.50), (at(30), 0.52), (at(60), 0.49)]) == {"leader": None, "lag_min": None, "followed": None}
+
+
+def test_a_venue_that_stepped_both_before_and_after_names_no_order():
+    # Pinnacle's largest step is 0.4840 to 0.4793 = -0.0047 at minute 1169.25 (previous observation 935.4); half is 0.00235.
+    # BetMGM fell 0.50709 to 0.49956 at minute 935.4, inside that window, and fell again 0.50204 to 0.49675 at 1403.1: the order cannot be told.
+    assert panel.lag(OVER_PIN, OVER_MGM) == {"leader": None, "lag_min": None, "followed": None}
+    pts = [{"ts": t.isoformat(), "fair": f} for t, f in OVER_PIN]
+    assert panel.movement(pts, {}, 0.03, "Over", "totals", "Under", OVER_MGM, "BetMGM")["sentence"] == "Pinnacle moved 1.0 pp toward Under."      # 0.4797 - 0.4901 = -0.0104
+
+
+def test_a_lag_under_a_minute_is_the_same_scan_and_names_no_leader():
+    # two captures of one scan, 18 seconds apart: 0.3 minutes
+    got = panel.lag(REF, flat(0, 30, 60) + [(at(60.3), 0.52)])
+    assert got == {"leader": None, "lag_min": 0.3, "followed": True}
+    assert panel.sentence(fields(leader=None, lag_min=0.3, cross_market=None, held=None), OKC, "h2h", "FanDuel") == "Pinnacle moved 3.4 pp toward Oklahoma City Thunder, 2.5 of them inside 90 minutes; FanDuel moved in the same scan."
+    assert panel.lag(REF, flat(0, 30, 60) + [(at(61), 0.52)]) == {"leader": "reference", "lag_min": 1.0, "followed": True}
+
+
+def test_no_order_is_claimed_when_the_largest_step_went_against_the_net_move():
+    # largest step +0.04 at minute 30, but the path ends 0.01 lower than it began: the sentence states the net move, so it names no leader
+    ref = [(at(0), 0.50), (at(30), 0.54), (at(60), 0.52), (at(90), 0.50), (at(120), 0.49)]
+    assert panel.lag(ref, flat(0, 30) + [(at(45), 0.53), (at(120), 0.53)]) == {"leader": None, "lag_min": None, "followed": None}
+
+
+def test_the_panel_sentence_keeps_to_twenty_words():
+    full = panel.sentence(fields(), OKC, "h2h", "DraftKings")
+    assert len(full.split()) == 30
+    assert panel.sentence(fields(), OKC, "h2h", "DraftKings", 26) == "Pinnacle moved first, 3.4 pp toward Oklahoma City Thunder, 2.5 of them inside 90 minutes; DraftKings moved 40 minutes later; the spread moved the same way."
+    assert panel.sentence(fields(), OKC, "h2h", "DraftKings", 20) == "Pinnacle moved first, 3.4 pp toward Oklahoma City Thunder, 2.5 of them inside 90 minutes; DraftKings moved 40 minutes later."
+    # only the hold and the other market are dropped: the price move and the venue clause always stay
+    assert panel.sentence(fields(), OKC, "h2h", "DraftKings", 5) == panel.sentence(fields(), OKC, "h2h", "DraftKings", 20)
+    short = fields(fastest_90min=None, leader=None, lag_min=None, followed=None)
+    assert panel.sentence(short, OKC, "h2h", None, 20) == "Pinnacle moved 3.4 pp toward Oklahoma City Thunder; the spread moved the same way; the move has held."      # 18 words: nothing dropped
+
+
+def test_the_other_market_is_denied_only_when_it_did_not_move_that_way():
+    points = [{"ts": t.isoformat(), "fair": f} for t, f in REF]
+    cm = lambda ev: panel.movement(points, ev, 0.03, OKC, "h2h", DAL)["cross_market"]
+    assert cm({"flags": ["cross_market_confirm"], "cross_market_units": 0.6}) is True
+    assert cm({"cross_market_units": 0.3}) is None                 # it moved the same way, under the 0.4 units the signal asks for: neither confirmed nor denied
+    assert cm({"cross_market_units": 0.0}) is False and cm({"cross_market_units": -0.5, "cross_market_conflict": True}) is False
+    assert cm({}) is None
+
+
 # ---------------------------------------------------------------- the route, on demo data
-KEYS = {"verdict": {"selection", "venue", "venue_name", "exchange", "american", "decimal", "raw_price", "ev", "edge", "status", "quote_status", "age_min"},
-        "spectrum": {"offered", "fair", "fair_source", "method", "band", "crosses"},
+KEYS = {"verdict": {"selection", "venue", "venue_name", "exchange", "american", "decimal", "raw_price", "ev", "edge", "quote_status", "age_min"},
+        "spectrum": {"offered", "fair", "fair_source", "method", "band", "crosses", "fee_known"},
         "sensitivity": {"unit", "min_positive", "steps"},
         "movement": {"open_fair", "now_fair", "net_move", "first_seen", "last_seen", "big_move", "fastest_90min", "leader", "lag_min", "followed", "books_followed", "cross_market",
                      "held", "other_side", "marks", "sentence"}}
@@ -322,6 +453,8 @@ def test_the_route_takes_a_venue_and_refuses_what_it_cannot_price(desk):
     unknown = next((x, v) for x in picks for v in x["all_venues"] if v.get("raw_price") is not None and not v["fee_known"])
     u = c.get(f"/api/panel?venue={unknown[1]['venue']}&selection_key=" + urlquote(unknown[0]["selection_key"])).json()
     assert u["verdict"]["ev"] is None and u["sensitivity"] is None                                     # a fee nobody set: no EV and no strip, never a zero fee
+    assert u["spectrum"]["fee_known"] is False and u["spectrum"]["crosses"] is None                    # and the fee-less ask is flagged, never compared with the band
+    assert j["spectrum"]["fee_known"] is True
     assert c.get("/api/panel?selection_key=nope").status_code == 404
     assert c.get("/api/panel?selection_key=nope").json() == c.get("/api/whatif?selection_key=nope").json()
     assert c.get("/api/panel?venue=no_such_book&selection_key=" + urlquote(p["selection_key"])).status_code == 400

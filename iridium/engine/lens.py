@@ -10,6 +10,7 @@ journal_context() One journal entry with the decision it came from and its Bet C
 """
 from __future__ import annotations
 
+import math
 from typing import Any, Dict, List, Optional
 
 from ..config import Settings
@@ -28,6 +29,15 @@ def _same_contract(pick: Dict[str, Any], v: Dict[str, Any]) -> bool:
     if v.get("raw_price") is not None and v.get("tie_rule") and (pick.get("contract") or {}).get("tie_rule") and v["tie_rule"] != pick["contract"]["tie_rule"] and (pick["contract"].get("tie_probability") or 0) > 0:
         return False
     return True
+
+
+def _breakeven_american(be: float) -> Optional[int]:
+    """The American price of a break-even cost, rounded toward the bettor: the price shown is never one that still loses.
+    1 / 0.430819 is +132.12, and +132 has a negative EV, so it reads +133."""
+    if not 0.0 < be < 1.0:
+        return None
+    d = 1.0 / be
+    return int(math.ceil(((d - 1.0) * 100.0 if d >= 2.0 else -100.0 / (d - 1.0)) - 1e-6))
 
 
 def whatif(last: Dict[str, Any], settings: Settings, selection_key: str) -> Dict[str, Any]:
@@ -59,7 +69,8 @@ def whatif(last: Dict[str, Any], settings: Settings, selection_key: str) -> Dict
         cost = (1.0 / vp.decimal) if vp.decimal and vp.decimal > 1.0 else None
         if vp.raw_price is not None:
             tie_pay = TIE_PAYOUT.get(vp.tie_rule or "loss")
-            be = p if tie_pay is None else p * (1.0 - p_tie) + p_tie * tie_pay        # all-in cost per share at which EV is 0
+            p_void = min(1.0, p_tie + p_push)                                         # a tie or a push: the same mass the pricing engine sets apart
+            be = p if tie_pay is None else p * (1.0 - p_void) + p_void * tie_pay      # all-in cost per share at which EV is 0
             per_share = (vp.fee / max(1.0, float(vp.fill_qty or 1.0))) if vp.fee_known else None
             be_raw = (be - per_share) if per_share is not None else None
         else:
@@ -72,7 +83,7 @@ def whatif(last: Dict[str, Any], settings: Settings, selection_key: str) -> Dict
             "ev": (round(ep["ev"], 4) if ep["ev"] is not None else None), "edge": (round(ep["edge"], 4) if ep["edge"] is not None else None),
             "kelly_pct": (round(plan.recommended, 4) if plan else 0.0), "stake": (round(plan.stake, 2) if plan else 0.0), "full_kelly": (round(plan.full_kelly, 4) if plan else 0.0),
             "breakeven_cost": round(be, 4), "breakeven_raw": (round(be_raw, 4) if be_raw is not None else None),
-            "breakeven_american": decimal_to_american(1.0 / be) if 0 < be < 1 else None,
+            "breakeven_american": _breakeven_american(be),
         })
     rows.sort(key=lambda r: (0 if r["same_contract"] else 1, -(r["ev"] if r["ev"] is not None else -9)))
     return {"selection_key": selection_key, "fair_prob": p, "fair_source": pick["fair_source"], "policy_version": pick.get("policy_version"), "tie_probability": p_tie, "push_probability": p_push,
