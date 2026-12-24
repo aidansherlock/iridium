@@ -14,7 +14,7 @@ import {sentence} from "../core.js";
 import {togglePin} from "../compare.js";
 import {logPick} from "../logform.js";
 import {slot, first} from "../slots.js";
-import {mountLens, selText, playable, actionable, priceRow, copyPriceText, ageS} from "../lens.js";
+import {mountLens, selText, playable, actionable, priceRow, copyPriceText} from "../lens.js";
 import {sincePanel, flashChanged} from "../since.js";
 
 const O = {filter: "eligible", sort: "ev", dir: -1, open: null, pendingRefresh: false, q: "", market: "", venue: "", cols: {tier: false, move: false}, views: [], lensW: Number(prefs().lensW) || 46, rendered: false, capRows: false};
@@ -41,8 +41,8 @@ const rows = () => {
   const key = {ev: p => p.ev, score: p => p.psr, conf: p => p.confluence, time: p => new Date(p.event.commence).getTime(), stake: p => p.stake, fair: p => p.fair_prob, age: p => p.current?.offer?.verified_age_min ?? 1e9, size: p => p.best_venue?.size ?? -1}[O.sort] || (p => p.ev);
   return ps.sort((a, b) => (key(a) - key(b)) * O.dir || b.confluence - a.confluence || String(a.selection_key).localeCompare(String(b.selection_key)));   // a total order: the list never shuffles between renders
 };
-/** A quote's source and age in a few tokens: "DK · 2m", and the word when it is not fresh ("DK · 45m · stale"). */
-const srcAge = p => { const v = p.best_venue, o = p.current?.offer; const st = o ? o.status : v.quote_status; return `${esc(bookShort(v.venue))} · ${ageS(o?.verified_age_min ?? v.verified_age_min)}${st && st !== "fresh" ? " · " + esc(st) : ""}`; };
+/** A quote's source and age in a few tokens: "DK · 2 min", and the word when it is not fresh ("DK · 45 min · stale"). */
+const srcAge = p => { const v = p.best_venue, o = p.current?.offer; const st = o ? o.status : v.quote_status; return `${esc(bookShort(v.venue))} · ${esc(ageText(o?.verified_age_min ?? v.verified_age_min))}${st && st !== "fresh" ? " · " + esc(st) : ""}`; };
 const venueCode = v => `<small aria-label="${esc(v.name || bookName(v.venue))}">${esc(bookShort(v.venue))}</small>`;
 const priceCell = (p, compact = false) => {
   const v = p.best_venue, a = p.best_anywhere;
@@ -84,9 +84,11 @@ const clockTz = iso => new Date(iso).toLocaleTimeString([], {hour: "numeric", mi
 const ageCellFull = p => { const o = p.current?.offer, v = p.best_venue; if (!v) return `<td class="muted">No quote</td>`; const st = o ? o.status : v.quote_status; const age = o?.verified_age_min ?? v.verified_age_min;
   return `<td class="qa"><b><span class="age ${esc(st)}"><i></i>${esc(titleCase(st || "unknown"))}</span> <span class="tnum">${esc(ago(age))}</span></b><span class="sub">${v.captured_ts ? esc(clockTz(v.captured_ts)) : "no capture time"}${o && st !== "fresh" ? ` · limit ${Math.round(o.stale_after_min)}m` : ""}</span></td>`; };
 const ageCell = (p, compact = false) => { const o = p.current?.offer; const v = p.best_venue; if (!v) return `<span class="muted">Unavailable</span>`; const st = o ? o.status : v.quote_status;
-  const chip = `<span class="age ${esc(st)}"><i></i>${compact ? ageS(o?.verified_age_min ?? v.verified_age_min) : (o && o.verified_age_min != null ? esc(ageText(o.verified_age_min)) : (v.verified_age_min != null ? esc(ageText(v.verified_age_min)) : "Unavailable"))}${compact ? " · " + esc(st) : ""}</span>`;
+  const chip = `<span class="age ${esc(st)}"><i></i>${compact ? esc(ageText(o?.verified_age_min ?? v.verified_age_min)) : (o && o.verified_age_min != null ? esc(ageText(o.verified_age_min)) : (v.verified_age_min != null ? esc(ageText(v.verified_age_min)) : "Unavailable"))}${compact ? " · " + esc(st) : ""}</span>`;
   return compact ? chip : chip + `<span class="sub">${esc(st)}${o ? " · limit " + Math.round(o.stale_after_min) + " min" : ""}</span>`; };
-const eligChip = p => { if (degraded() && stateOf(p) !== "research_only") return `<span class="elig unverified">Status unknown</span><span class="sub">refresh failed</span>`; const now = stateOf(p); const was = p.current && p.current.changed ? ` Was ${esc(ELIG_LABEL[p.eligibility] || p.eligibility)}.` : ""; return `<span class="elig ${esc(now)}" title="${esc(ELIG_WHY[now] || "")}${was}">${esc(ELIG_LABEL[now] || now)}</span>`; };
+const eligChip = p => { if (degraded() && stateOf(p) !== "research_only") return `<span class="elig unverified">Status unknown</span><span class="sub">refresh failed</span>`; const now = stateOf(p); const was = p.current && p.current.changed ? `<span class="sub">was ${esc(ELIG_LABEL[p.eligibility] || p.eligibility)}</span>` : ""; return `<span class="elig ${esc(now)}" title="${esc(ELIG_WHY[now] || "")}">${esc(ELIG_LABEL[now] || now)}</span>${was}`; };
+/** What the price would have to be, said only where the price itself is the reason there is no stake. */
+const needsWhy = p => noStake(p) && p.best_venue && p.min_price_american != null && (p.current?.reasons || p.reason_codes || []).includes("nonpositive_net_ev") ? "needs " + esc(minus(p.min_price_american > 0 ? "+" + p.min_price_american : String(p.min_price_american))) + " or better" : "";
 const srcName = p => p.fair_source === "pinnacle" ? "Pinnacle" : titleCase(String(p.fair_source || "").replace("_", " ")) + " Books";
 
 // ---- status, portfolio, warnings: the full strip on desktop; a concise strip plus an expandable summary on phones
@@ -176,7 +178,7 @@ function table(ps, compact) {
       ? `${contractCell(p, false)}<td class="num" data-cell>${x && x.decimal > 1 ? `<b>${x.raw_price != null ? "$" + Number(x.raw_price).toFixed(2) : minus(amer(x.decimal))}</b>` : `<span class="muted">Unavailable</span>`}<span class="sub"${x ? ` title="${esc(x.name || bookName(x.venue))}"` : ""}>${x ? (p.best_venue ? srcAge(p) : esc(bookShort(x.venue)) + " · not in scope") : "no venue"}</span></td><td class="num" title="No-vig probability from ${esc(srcName(p))}"><b>${pct(p.fair_prob)}</b>${allPin ? "" : `<span class="sub">${esc(srcName(p))}</span>`}</td><td class="num" data-cell><b class="${ok ? evCls : ""}">${priced(p) ? minus(evPct(p.ev)) : "Unavailable"}</b><span class="sub">${ok ? "stake " + stakeTxt(p.stake) : esc(whyNoStake(p))}</span></td>`
       : compact
       ? `${contractCell(p, false)}<td data-cell>${priceCell(p, true)}</td><td class="num ${evCls}" data-cell><b>${priced(p) ? minus(evPct(p.ev)) : "Unavailable"}</b><span class="sub" style="color:var(--t2)">${noStake(p) ? "no stake" : "stake " + stakeTxt(p.stake)}</span></td><td>${eligChip(p)}</td>`
-      : `${O.cols.tier ? `<td><span class="tier ${esc(p.tier)}">${esc(p.tier)}</span></td>` : ""}${contractCell(p, true)}${venueCell(p)}${quoteCell(p)}${showSize ? sizeCell(p) : ""}<td class="num"><b>${pct(p.fair_prob)}</b><span class="sub">${esc(srcName(p))}</span></td>${evc}${stakeCellFull(p)}${ageCellFull(p)}${O.cols.move ? `<td class="num"><span class="score sm ${p.psr >= 85 ? "EXCEPTIONAL" : (p.psr >= 80 ? "ELITE" : (p.psr >= 65 ? "STRONG" : ""))}">${p.psr.toFixed(0)}</span></td>` : ""}<td class="st"${noStake(p) && p.best_venue && needs && (p.current?.reasons || p.reason_codes || []).includes("nonpositive_net_ev") ? ` title="${needs}"` : ""}>${slot("opp.row", p)}${eligChip(p)}</td>`;
+      : `${O.cols.tier ? `<td><span class="tier ${esc(p.tier)}">${esc(p.tier)}</span></td>` : ""}${contractCell(p, true)}${venueCell(p)}${quoteCell(p)}${showSize ? sizeCell(p) : ""}<td class="num"><b>${pct(p.fair_prob)}</b><span class="sub">${esc(srcName(p))}</span></td>${evc}${stakeCellFull(p)}${ageCellFull(p)}${O.cols.move ? `<td class="num"><span class="score sm ${p.psr >= 85 ? "EXCEPTIONAL" : (p.psr >= 80 ? "ELITE" : (p.psr >= 65 ? "STRONG" : ""))}">${p.psr.toFixed(0)}</span></td>` : ""}<td class="st">${slot("opp.row", p)}${eligChip(p)}${needsWhy(p) ? `<span class="sub why">${needsWhy(p)}</span>` : ""}</td>`;
     // the row stays a click target and keeps programmatic focus (tabindex -1); the keyboard's stop is the disclosure button in its first cell
     return `<tr class="clickable ${sel ? "sel" : ""}" tabindex="-1" data-key="${esc(p.selection_key)}" aria-selected="${sel}" ${act("opp.open", p.selection_key)}>${cells}</tr>`;
   };
@@ -189,8 +191,8 @@ function table(ps, compact) {
 }
 const cards = (ps, evs) => `<div class="opp-cards show-m">${ps.map(p => `<div class="ocw"><button class="game lit ${O.open === p.selection_key ? "sel" : ""}" aria-haspopup="dialog" data-key="${esc(p.selection_key)}" ${act("opp.open", p.selection_key)}>
       <div class="gh"><span class="lg" title="${esc(mktLabel(p.event.sport, p.market))} · ${esc(SPORT_NAMES[p.event.sport])} · ${esc(when(p.event.commence))}">${esc(abbr(p.event.away))} @ ${esc(abbr(p.event.home))}</span>${O.filter === "eligible" && !degraded() ? "" : eligChip(p)}</div>
-      <div class="flex between" style="flex-wrap:nowrap;gap:8px"><div class="grow"><div style="font-weight:600;font-size:var(--fs-16)">${esc(selText(p))}</div></div><span data-cell>${priceCell(p, true)}</span></div>
-      <div class="flex" style="margin-top:10px;gap:14px"><span class="small ${p.ev > 0 ? "pos" : "neg"}" data-cell>EV <b>${priced(p) ? evPct(p.ev) : "Unavailable"}</b></span>${actionable(p) && p.stake > 0 ? `<span class="small" data-cell>Stake <b>${stakeTxt(p.stake)}</b></span>` : ""}${ageCell(p, true)}</div>
+      <div class="flex between" style="flex-wrap:nowrap;gap:8px"><div class="grow"><div style="font-weight:600;font-size:var(--fs-16)">${esc(selText(p))}</div><div class="sub">${esc(mktLabel(p.event.sport, p.market))} · ${esc(when(p.event.commence))}</div></div><span data-cell>${priceCell(p, true)}</span></div>
+      <div class="flex" style="margin-top:10px;gap:14px"><span class="small ${p.ev > 0 ? "pos" : "neg"}" data-cell>EV <b>${priced(p) ? evPct(p.ev) : "Unavailable"}</b></span>${actionable(p) && p.stake > 0 ? `<span class="small" data-cell>Stake <b>${stakeTxt(p.stake)}</b></span>` : ""}${ageCell(p, true)}${needsWhy(p) ? `<span class="small muted">${needsWhy(p)}</span>` : ""}</div>
     </button>${slot("opp.card", p)}</div>`).join("") || (evs.length ? `<div class="card empty">${emptyText()}</div>` : "")}</div>`;
 /** Why the list is empty, in the words of the actual blocking reasons on the board (never "failed the price test" when the cap or the book is the constraint). */
 function emptyText() {

@@ -37,7 +37,7 @@ const problems = () => wrong().length ? `<div class="dbox" role="alert"><div cla
 const first = () => { if (!asked) { asked = true; check(false); } return `<div data-doctor>${problems()}</div>`; };   // once per page load, local checks only
 addSlot("setup.top", u => u.setup_done ? "" : first());
 addSlot("home.top", () => first());
-addSlot("settings.support", () => `<div><span>Health check</span><b><button type="button" class="btn ghost sm" aria-label="Run check" title="Costs no credits" ${act("nu.doctor")}>Run</button></b></div>`);
+addSlot("settings.support", () => `<div><span>Health check</span><b><button type="button" class="btn ghost sm" aria-label="Run check" title="Costs no credits" ${act("nu.doctor")}>Run check</button></b></div>`);
 on("nu.doctor", async () => {
   toast("Checking…");
   const d = await check(true);

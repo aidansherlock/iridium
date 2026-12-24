@@ -27,7 +27,7 @@ function valueCell(ev) {
   return `<span class="muted">None left</span>`;
 }
 /** The Pinnacle quote's age; a quote that is not fresh says so in a word, never by the dot's colour alone. */
-const quoteAge = st => `<span class="age ${esc(st.quote_status || "")}" title="${esc("Pinnacle quote" + (st.quote_status ? " · " + st.quote_status : ""))}"><i></i>${st.quote_age_min != null ? esc(ageText(st.quote_age_min)) : "Unavailable"}${st.quote_status && st.quote_status !== "fresh" ? " · " + esc(st.quote_status) : ""}</span>`;
+const quoteAge = (st, src = false) => `<span class="age ${esc(st.quote_status || "")}" title="${esc("Pinnacle quote" + (st.quote_status ? " · " + st.quote_status : ""))}"><i></i>${src ? "Pinnacle · " : ""}${st.quote_age_min != null ? esc(ageText(st.quote_age_min)) : "Unavailable"}${st.quote_status && st.quote_status !== "fresh" ? " · " + esc(st.quote_status) : ""}</span>`;
 const lineMove = ev => ev.open_point != null && ev.open_point !== ev.now_point ? `Line ${ev.open_point} to ${ev.now_point}` : "";
 const moveTip = (ev, st) => `Pinnacle ${st.open_american || amer(ev.open_decimal)} → ${st.now_american || amer(ev.now_decimal)}` + (lineMove(ev) ? " · " + lineMove(ev) : "");
 /** The row's open or closed mark: a drawn chevron, so it is not read as a word. */
@@ -62,11 +62,12 @@ export function renderMarkets(root) {
   const game = e => e ? `${abbr(e.event.away)} @ ${abbr(e.event.home)}` : "";
   const gameTip = (s, e) => esc(`${e ? e.event.away + " @ " + e.event.home + " · " : ""}${SPORT_NAMES[s.sport]}`);
   const quality = st => `Chart quality: ${st.chart_quality || "Unavailable"}`;
+  const mixed = st => st.chart_quality === "Mixed" ? `<span class="chip warn" title="Chart quality">Mixed</span> ` : "";      // the one quality that is a warning is said in a word beside the score
   const cards = `<div class="opp-cards show-m" role="list" aria-label="Pinnacle moves">${rows.map(s => { const e = evOf(s.event_id); const ev = s.evidence || {}; const st = ev.story || {}; const open = M.open === s.selection_key;
       return `<div class="ocard ${open ? "sel" : ""}" role="listitem" id="mrow-${esc(s.selection_key)}"><div class="clickable" role="button" tabindex="0" ${act("mk.open", s.selection_key)} aria-expanded="${open}">
-        <div class="flex between" style="gap:8px"><span class="ocard-h" title="${esc(SPORT_NAMES[s.sport])}">${e ? esc(when(e.event.commence)) : ""}</span><span class="score sm ${esc(s.tier)}" title="${esc(quality(st))}">${s.score.toFixed(0)}</span></div>
+        <div class="flex between" style="gap:8px"><span class="ocard-h" title="${esc(SPORT_NAMES[s.sport])}">${e ? esc(when(e.event.commence)) : ""}</span><span>${mixed(st)}<span class="score sm ${esc(s.tier)}" title="${esc(quality(st))}">${s.score.toFixed(0)}</span></span></div>
         <div class="flex between" style="gap:8px;margin-top:6px"><div class="grow" style="min-width:0"><b class="ocard-t" title="${esc(fullSel(s))}">${esc(sideCode(s))}</b><div class="sub">${esc(game(e))} · ${esc(mktLabel(s.sport, s.market))}</div></div><div style="text-align:right" title="${esc(moveTip(ev, st))}"><b class="tnum">${ev.net_prob_move != null ? ptsH(ev.net_prob_move) : "one observation"}</b><div class="sub">Move</div></div></div>
-        <div class="flex" style="gap:8px;margin-top:8px;font-size:var(--fs-12)"><span class="muted">Divergence</span><b class="${ev.consensus_lean > 0 ? "pos" : ""}">${ev.consensus_lean != null ? ptsH(ev.consensus_lean) : "Unavailable"}</b><span class="muted">Value</span>${ev.edge_at_best_soft != null && ev.edge_at_best_soft > 0 && ev.best_soft_book ? `<b class="pos">${ptsH(ev.edge_at_best_soft)}</b>` : `<span class="muted">none</span>`}${quoteAge(st)}</div></div>
+        <div class="flex" style="gap:8px;margin-top:8px;font-size:var(--fs-12)"><span class="muted">Divergence</span><b class="${ev.consensus_lean > 0 ? "pos" : ""}">${ev.consensus_lean != null ? ptsH(ev.consensus_lean) : "Unavailable"}</b><span class="muted">Value</span>${ev.edge_at_best_soft != null && ev.edge_at_best_soft > 0 && ev.best_soft_book ? `<b class="pos">${ptsH(ev.edge_at_best_soft)}</b>` : `<span class="muted">none</span>`}${quoteAge(st, true)}</div></div>
         ${open ? `<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)">${evidence(s, e)}</div>` : ""}</div>`; }).join("")}
     ${rows.length ? "" : `<div class="card"><div class="empty"${noneTip}>${none}</div></div>`}</div>`;
   // The open move's chart sits between two halves of one table (the same columns, by the same widths), so no table cell holds a chart.
@@ -74,7 +75,7 @@ export function renderMarkets(root) {
     return `<tr class="clickable ${open ? "sel" : ""}" id="row-${esc(s.selection_key)}" tabindex="0" aria-expanded="${open}" ${act("mk.open", s.selection_key)}>
         <td title="${gameTip(s, e)}"><b>${esc(e ? game(e) : s.event_id)}</b><span class="sub">${e ? esc(when(e.event.commence)) : ""}</span></td>
         <td title="${esc(fullSel(s))}"><b>${esc(sideCode(s))}</b><span class="sub">${esc(mktLabel(s.sport, s.market))}</span></td>
-        <td class="num"><span class="score sm ${esc(s.tier)}" title="${esc(quality(st))}">${s.score.toFixed(0)}</span></td>
+        <td class="num" style="white-space:nowrap">${mixed(st)}<span class="score sm ${esc(s.tier)}" title="${esc(quality(st))}">${s.score.toFixed(0)}</span></td>
         <td class="num" title="${esc(moveTip(ev, st))}">${ev.net_prob_move != null ? `<b>${ppn(ev.net_prob_move)}</b>` : '<span class="muted">one observation</span>'}</td>
         <td class="num">${ev.consensus_lean != null ? `<b class="${ev.consensus_lean > 0 ? "pos" : ""}">${ppn(ev.consensus_lean)}</b>` : '<span class="muted">Unavailable</span>'}</td>
         <td>${valueCell(ev)}</td>

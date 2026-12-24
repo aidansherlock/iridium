@@ -17,7 +17,7 @@ addSlot("settings.health", h => {
       `<tr><td>${esc(SPORT_NAMES[u.sport] || u.sport)}</td><td>${esc(u.title || u.event_ticker)}</td><td>${esc(stamp(u.est_start))}</td><td class="muted">${esc(u.reason || "")}</td></tr>`).join("")}</tbody></table></div>
     ${o.unmatched > o.unmatched_list.length ? `<div class="muted small">First ${o.unmatched_list.length} of ${n(o.unmatched)}, soonest first.</div>` : ""}</details>` : "";
   return `<h3 style="margin:16px 0 8px" title="Kalshi order book logger">Kalshi logger</h3>
-    <div class="kv"><b>Status</b><span>${state} <small class="muted">Public data, paper only</small></span>
+    <div class="kv"><b>Status</b><span>${state} <small class="muted">Public data · paper only · places nothing</small></span>
     <b title="Last snapshot">Snapshot</b><span>${o.last_snapshot ? esc(stamp(o.last_snapshot)) : "None yet"}</span>
     <b>Mode</b><span>${o.log_unmatched ? "All open games" : "Matched games"}</span>
     <b title="Markets logged">Markets</b><span title="${n(o.markets_tracked)} matched to a tracked game${o.why_none ? ". " + esc(o.why_none) : ""}">${n(o.markets_logged)} now · ${n(o.markets_tracked)} matched</span></div>${list}`;

@@ -49,7 +49,7 @@ function tiles(g) {
     ${tile(r.budget == null ? s.bets : `${s.bets} of ${r.budget}`, "Bets today", s.since_result == null ? "No result yet" : `Last result ${s.since_result} min ago`, meter(s.bets, r.budget, r.budget != null && s.bets >= r.budget ? "bad" : ""))}
     ${tile(`<span class="${tone(s.result)}">${usd(s.result, 2)}</span>`, "Result today", stop == null ? (r.loss_pct == null ? "Loss stop is off" : "Set your bankroll for a loss stop") : `Stop at ${minus(money(-stop, 2))}`, meter(-s.low, stop, "bad"))}
     ${tile(usd(s.risked, 2), "Risked today", share || (s.usual == null ? "No usual stake yet" : `Usual stake ${money(s.usual, 2)}`))}
-    <div class="tile"><div class="v">${s.deposits}</div><div class="l">Deposits today</div><form class="watchform gd-dep" data-submit="gd.deposit" aria-label="Note a deposit"><label><input name="amount" type="number" min="0.01" step="0.01" inputmode="decimal" required aria-label="Amount" placeholder="Amount"></label><button type="submit" class="btn ghost sm" aria-label="Add deposit">Add</button></form></div></div>`;
+    <div class="tile"><div class="v">${s.deposits}</div><div class="l">Deposits today</div><form class="watchform gd-dep" style="grid-template-columns:repeat(auto-fit,minmax(96px,1fr))" data-submit="gd.deposit" aria-label="Note a deposit"><label><span>Amount ($)</span><input name="amount" type="number" min="0.01" step="0.01" inputmode="decimal" required></label><button type="submit" class="btn ghost sm">Add deposit</button></form></div></div>`;
 }
 on("gd.deposit", async d => {
   const amount = Number(d.amount);
