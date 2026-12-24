@@ -62,7 +62,7 @@ from ..journal import Journal, ValidationError
 log = logging.getLogger("iridium.dashboard")
 STATIC = Path(__file__).parent / "static"
 MIME = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8",
-        ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon", ".woff2": "font/woff2", ".woff": "font/woff", ".json": "application/json", ".txt": "text/plain; charset=utf-8", ".webmanifest": "application/manifest+json"}
+        ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon", ".woff2": "font/woff2", ".woff": "font/woff", ".json": "application/json", ".txt": "text/plain; charset=utf-8", ".webmanifest": "application/manifest+json", ".mp4": "video/mp4"}
 
 
 class HTTPError(Exception):
@@ -310,7 +310,16 @@ class App:
 
             def _send(self, resp: Response) -> None:
                 body = resp.body()
-                self.send_response(resp.status)
+                status, total = resp.status, len(body)
+                video = resp.content_type.startswith("video/")
+                span = byte_range(self.headers.get("Range"), total) if video and status == 200 else None
+                if span:                                    # Safari plays a video only from a server that answers byte ranges
+                    status, body = 206, body[span[0]:span[1] + 1]
+                self.send_response(status)
+                if video:
+                    self.send_header("Accept-Ranges", "bytes")
+                if span:
+                    self.send_header("Content-Range", f"bytes {span[0]}-{span[1]}/{total}")
                 self.send_header("Content-Type", resp.content_type)
                 self.send_header("Content-Length", str(len(body)))
                 private = resp.content_type.startswith(("text/html", "application/json", "text/csv"))
@@ -467,10 +476,10 @@ def max_body(path: str) -> int:
 # Sent with every response. The API is for this page only: nothing else may embed it, sniff it into another type, or frame it.
 HARDENING = {"X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer", "Cross-Origin-Resource-Policy": "same-origin",
              "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()"}
-# The pages run only their own module scripts, plus one hashed boot script in the desk shell. No unsafe-inline script, no eval,
+# The pages run only their own script files: no inline script at all (the intro's boot script is a file since the intro became a video). No eval,
 # no plugin, no outside connection. Styles may be inline (templates carry style attributes) and images may come from https hosts
-# (team crests) or data: (the tab icon). The hash is the boot script in static/index.html; the security test recomputes it.
-CSP = ("default-src 'self'; script-src 'self' 'sha256-y6K2X7AYmNOzq+pW95mjBTOngsfq6Tab1TiMURbENgc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; media-src 'self'; "
+# (team crests) or data: (the tab icon).
+CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; media-src 'self'; "
        "connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
 
 # A return path is one of these, or it is dropped. Nothing with a scheme, a host, or an encoding is a destination.
@@ -565,6 +574,19 @@ def static_target(root: Path, rel: str) -> Optional[Path]:
         return target
     except (OSError, ValueError):      # a NUL byte, a reserved device name, a path too long
         return None
+
+
+def byte_range(header: Optional[str], total: int) -> Optional[Tuple[int, int]]:
+    """The first and last byte a `Range: bytes=a-b` header asks for, or None when it asks for nothing this file can give
+    (then the whole file is sent, which the HTTP rules allow). One range only; `a-`, `a-b` and `-n` (the last n bytes)."""
+    m = re.fullmatch(r"bytes=(\d*)-(\d*)", (header or "").strip())
+    if not m or total <= 0 or (m.group(1) == "" and m.group(2) == ""):
+        return None
+    if m.group(1) == "":
+        n = int(m.group(2))
+        return (max(0, total - n), total - 1) if n > 0 else None
+    a, b = int(m.group(1)), (int(m.group(2)) if m.group(2) else total - 1)
+    return (a, min(b, total - 1)) if a <= b and a < total else None
 
 
 def static_file(path: Path) -> Response:

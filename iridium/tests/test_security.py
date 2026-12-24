@@ -100,8 +100,7 @@ def test_responses_carry_the_hardening_headers(site):
         assert script.startswith("'self'") and "unsafe-inline" not in script and "unsafe-eval" not in script, csp
         assert directives.get("object-src") == "'none'" and directives.get("frame-ancestors") == "'none'", csp
         assert directives.get("default-src") == "'self'" and directives.get("base-uri") == "'none'" and directives.get("connect-src") == "'self'", csp
-        if path == "/":
-            assert "'sha256-" in script, csp
+        assert script == "'self'", csp                    # no inline script anywhere: the desk shell's boot script is a file
 
 
 def test_static_files_stay_inside_the_static_folder(site, tmp_path):
@@ -219,3 +218,12 @@ def test_sign_in_fails_closed_and_drops_external_destinations(site):
     for path in ("/privacy", "/terms", "/risk", "/security"):
         s, h, b = call(port, "GET", path)
         assert s == 200 and b"Last updated" in b and b"raft" not in b and h.get("cache-control") == "no-store", path
+
+
+def test_a_video_is_sent_whole_or_by_the_byte_range_asked_for():
+    from iridium.dashboard.server import byte_range
+    # hand-worked on a 1,000 byte file: first 100, from 900 to the end, the last 50, an end past the file, and three asks it cannot meet
+    assert byte_range("bytes=0-99", 1000) == (0, 99) and byte_range("bytes=900-", 1000) == (900, 999)
+    assert byte_range("bytes=-50", 1000) == (950, 999) and byte_range("bytes=990-5000", 1000) == (990, 999)
+    assert byte_range("bytes=1000-", 1000) is None and byte_range("bytes=5-2", 1000) is None and byte_range("items=0-1", 1000) is None
+    assert byte_range(None, 1000) is None and byte_range("bytes=-", 1000) is None and byte_range("bytes=0-1,5-6", 1000) is None

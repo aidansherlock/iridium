@@ -35,12 +35,10 @@ FONT_RULE = re.compile(r"@font-face|font-family\s*:|\bfont\s*:\s*[^;}]*[\"']")
 
 # The exception. The word's rule carries the same shadow colour its old rule had; it is listed whole so no other line can borrow it.
 OUTFIT_FACE = '@font-face{font-family:Outfit;font-weight:100 900;font-display:block;src:url(/static/fonts/outfit-variable.woff2) format("woff2")}'
-OUTFIT_WORD = ("#intro .word{--ls:.13em;font-family:Outfit,var(--font);font-weight:520;font-size:38px;line-height:1.04;color:var(--t1);"
-               "letter-spacing:var(--ls);padding-left:var(--ls);opacity:.82;text-shadow:0 0 18px rgba(120,200,255,.22)}")
 OUTFIT_MARK = ".brand .wordmark,.gate .mark{font-family:Outfit,var(--font-ui);font-weight:520;letter-spacing:.13em}"
 OUTFIT_PRELOAD = '<link rel="preload" href="/static/fonts/outfit-variable.woff2" as="font" type="font/woff2" crossorigin>'
 OUTFIT_SHA256 = "d7340c446921781adfcf7c8fbffab32867904caa14cf6170533f5a58e2051e1b"   # Outfit[wght].woff2 as its authors publish it, 45,064 bytes
-ALLOWED = {OUTFIT_FACE, OUTFIT_WORD, OUTFIT_MARK}
+ALLOWED = {OUTFIT_FACE, OUTFIT_MARK}
 
 
 def text(path: Path) -> str:
@@ -79,10 +77,7 @@ def test_the_one_exception_is_the_intro_word_in_outfit_and_nothing_else():
     page = text(STATIC / "index.html")
     assert [l.strip() for l in page.split("\n") if "outfit" in l.lower()] == [OUTFIT_PRELOAD]
     assert not [p.name for p in STATIC.rglob("*.js") if "outfit" in text(p).lower()]
-    # the word itself: one name for a screen reader, seven letters numbered for the reveal
-    letters = "".join('<span class="ch" style="--i:%d" aria-hidden="true">%s</span>' % (i, c) for i, c in enumerate("IRIDIUM"))
-    assert '<div class="word" role="img" aria-label="Iridium">%s</div>' % letters in page
-    # the wordmark uses the same face as the intro
+    # the intro word left with the old intro (it is a video now, 23 December 2026); the rail's wordmark is the one rule that uses the face
     assert OUTFIT_MARK in css
 
 

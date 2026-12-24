@@ -40,9 +40,8 @@ def test_the_guard_reloads_once_and_only_once():
 def test_the_guard_says_so_in_words_and_offers_a_reload():
     js = text(STATIC / "js" / "loadguard.js")
     assert "The desk did not finish loading. Reload to try again." in js
-    assert '"Reload"' in js
-    page = text(STATIC / "index.html")
-    assert 'id="intro-telemetry"' in page and 'id="intro-skip"' in page      # where the guard writes them
+    assert '>Reload</button>' in js
+    assert 'getElementById("intro-skip")' in js and "skip.click()" in js    # the intro video leaves first, so the message is never under it
 
 
 def test_the_server_hands_the_guard_out_under_the_page_policy(tmp_path):

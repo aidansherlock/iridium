@@ -32,5 +32,16 @@ def test_venue_scope_bar_has_no_label_and_keeps_its_name_for_screen_readers():
 
 
 def test_intro_has_no_sound_button_and_settings_no_longer_offers_one():
-    assert "intro-sound" not in read("index.html") and 'id="intro-skip"' in read("index.html")
+    # the intro is Aidan's video since 23 December 2026 (his word, relayed): one <video>, one Skip, no inline script, and the old mark, word and cue are gone
+    page, play = read("index.html"), read("js/introplay.js")
+    assert "intro-sound" not in page and 'id="intro-skip"' in page and 'id="intro-video"' in page and "playsinline" in page
+    assert page.count("<script>") == 0 and '<script src="/static/js/introplay.js"></script>' in page
+    assert 'class="word"' not in page and "intro-telemetry" not in page and "intro-cue" not in play
+    assert not (STATIC / "audio").exists() and (STATIC / "video" / "intro.mp4").stat().st_size == 987261
+    # sound is the browser's call: play is asked for as the file is, and a refusal plays it muted; nothing fakes a click
+    assert "v.muted = true" in play and ".click()" not in play and "autoplay" not in page
+    # it always leaves: its end, an error, Skip, Escape, a slow start and a hard stop all go through one end()
+    for way in ('"ended", end', '"error", end', '"click", end', '"Escape"', "SLOW", "HARD"):
+        assert way in play, way
+    assert "sessionStorage.setItem(KEY" in play and 'prefs.intro === "off" || reduced || seen' in play      # once per tab; never under reduced motion
     assert "Intro Audio" not in read("js/pages/settings.js") and "Play On Launch" not in read("js/pages/settings.js")   # removed at Aidan's word, 14 December 2026: the cue stays off

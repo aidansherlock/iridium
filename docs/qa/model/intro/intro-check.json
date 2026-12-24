@@ -1,0 +1,118 @@
+{
+ "when": "2026-12-24T04:50:19.272Z",
+ "checks": {
+  "plays and leaves @1440": {
+   "mid": {
+    "muted": true,
+    "paused": false,
+    "t": 1.7,
+    "video": [
+     0,
+     0,
+     1440,
+     960
+    ],
+    "skip": [
+     61,
+     37
+    ],
+    "skipText": "Skip",
+    "appInert": true,
+    "appOpacity": "0"
+   },
+   "end": {
+    "playing_ms": 1323,
+    "gone_ms": 4511,
+    "lcp_ms": 5124,
+    "cls": 0,
+    "appInert": false,
+    "intro": false,
+    "session": "1"
+   },
+   "shown_again_after_reload": false,
+   "requests_to_other_hosts": [],
+   "errors": []
+  },
+  "plays and leaves @390": {
+   "mid": {
+    "muted": true,
+    "paused": false,
+    "t": 1.7,
+    "video": [
+     -97,
+     257,
+     585,
+     329
+    ],
+    "skip": [
+     61,
+     44
+    ],
+    "skipText": "Skip",
+    "appInert": true,
+    "appOpacity": "0"
+   },
+   "end": {
+    "playing_ms": 1017,
+    "gone_ms": 4320,
+    "lcp_ms": 1016,
+    "cls": 0,
+    "appInert": false,
+    "intro": false,
+    "session": "1"
+   },
+   "shown_again_after_reload": false,
+   "requests_to_other_hosts": [],
+   "errors": []
+  },
+  "skip by button": {
+   "left_after_ms": 341
+  },
+  "skip by Escape": {
+   "left_after_ms": 310
+  },
+  "motion set to Reduced": {
+   "intro_shown": false,
+   "video_requested": false
+  },
+  "Auto with the system asking for less motion": {
+   "intro_shown": false,
+   "video_requested": false
+  },
+  "intro off": {
+   "intro_shown": false,
+   "video_requested": false
+  },
+  "video missing (404)": {
+   "intro_gone_ms": 1285,
+   "still_up": false
+  },
+  "video stalls for 20 s": {
+   "intro_gone_ms": 3737,
+   "still_up": false
+  },
+  "byte range": {
+   "status": 206,
+   "content_range": "bytes 0-1/987261",
+   "length": 2,
+   "whole_status": 200,
+   "whole_type": "video/mp4",
+   "whole_length": 987261
+  },
+  "content policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+ },
+ "load": {
+  "390": {
+   "video_first_frame_ms": 1017,
+   "intro_gone_ms": 4320,
+   "lcp_ms": 1016,
+   "cls": 0
+  },
+  "1440": {
+   "video_first_frame_ms": 1323,
+   "intro_gone_ms": 4511,
+   "lcp_ms": 5124,
+   "cls": 0
+  }
+ }
+}

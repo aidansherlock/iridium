@@ -415,76 +415,15 @@ svg.chart text{fill:var(--t3);font-size:var(--fs-11);font-family:var(--mono)}   
 .scanbox{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .bookpick{display:flex;gap:8px;flex-wrap:wrap}
 
-/* ---------- intro: the Iridium Reveal (about 4.2 s with the dissolve; see intro.js for the clock and the sound) ----------
-   0.00-0.40  darkness, then a faint, concentrated glow where the mark will form (kept low, so the eye follows the point)
-   0.40-1.50  a point of light traces the bar from its foot to its head, revealing the mark behind it (soft trail); the aura
-              builds with the climb: the glow behind the mark and the point's own halo brighten, and the halo widens
-   1.50-2.07  the light crosses to the upper right and settles as the white dot; the mark is complete but still held back
-   2.12-2.85  IRIDIUM appears where it will stay, centred under the mark: a mask opens from the mark's centreline, its right edge
-              leading, the left half following; the word itself drifts 10 px and eases home, decelerating, no overshoot
-   2.90-3.35  the one light-up, after everything is still: slash, dot and wordmark together, brightest along the slash's edge
-   3.35-3.85  the finished logo holds
-   3.85-4.15  it dissolves into the application, already painted underneath */
-/* The reveal plays on black. The page's light stays behind this plate and is already moving when the plate dissolves, so a slow open never shows the field, or a rectangle of it, during the mark. The desk stays hidden until the dissolve. */
 #intro{position:fixed;inset:0;z-index:100;background:var(--bg0);display:flex;align-items:center;justify-content:center;transition:opacity .3s ease;overflow:hidden}
 #intro.out{opacity:0;pointer-events:none}
 body:has(#intro:not(.out)) .app,body:has(#intro:not(.out)) .bottom,body:has(#intro:not(.out)) #dock{opacity:0}
 body:has(#intro.out) .app,body:has(#intro.out) .bottom,body:has(#intro.out) #dock{opacity:1;transition:opacity .3s ease}
-/* Every element rests in its pre-animation state; the keyframes start when .run is applied
-   (the overlay is visible and painted); the point of light is one of them, so there is one clock. .paused freezes a hidden tab. */
-/* No blur filter: on a slow first paint Windows draws that filtered layer as a black box, then the glow pops in a frame later. The falloff is in the gradient. */
-#intro .glow{position:absolute;left:50%;top:50%;width:460px;height:460px;transform:translate(-50%,-56%) scale(.86);border-radius:50%;pointer-events:none;opacity:0;
-  background:radial-gradient(circle at 50% 48%,rgba(34,211,238,.30) 0%,rgba(96,165,250,.16) 26%,rgba(167,139,250,.09) 48%,rgba(167,139,250,.03) 64%,transparent 80%)}
-#intro.run .glow{animation:irGlow 3.85s linear forwards}   /* the longest keyframe: its end (after the hold) dismisses the intro */
-/* The aura builds with the climb: faint when the point sets off (0.4 s), at its held strength when the point reaches the head of the slash (1.5 s), on the point's own curve. The flash after it is unchanged. */
-@keyframes irGlow{0%{opacity:0;transform:translate(-50%,-56%) scale(.86)}10.4%{opacity:.1;transform:translate(-50%,-56%) scale(.88);animation-timing-function:cubic-bezier(.45,0,.2,1)}39%{opacity:.5;transform:translate(-50%,-56%) scale(1)}75.3%{opacity:.5;transform:translate(-50%,-56%) scale(1)}81.2%{opacity:1;transform:translate(-50%,-56%) scale(1.12)}87%{opacity:.66;transform:translate(-50%,-56%) scale(1.04)}100%{opacity:.66;transform:translate(-50%,-56%) scale(1.04)}}
-#intro .stage{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px}   /* a vertical composition: the mark, and IRIDIUM close beneath it; the word's final space is reserved from the start, so the mark never moves */
-/* color-scheme: light keeps the page's dark scheme from painting an opaque black canvas behind the slant. The stroke is the only thing drawn; the intro's own black shows around it. */
-#intro .mark{width:152px;height:152px;overflow:visible;background:transparent;color-scheme:light}
-@keyframes irIn{to{opacity:1}}   /* the mark stands directly on the dark, with no plate behind it */
-/* Until the final bloom the completed mark and the lettering are held a step below full brightness (--held); the moving point keeps its own light. */
-#intro .bar{stroke-dasharray:100;stroke-dashoffset:100;opacity:.78} #intro.run .bar{animation:irTrace 1.1s cubic-bezier(.45,0,.2,1) .4s forwards,irLit .45s cubic-bezier(.3,0,.3,1) 2.9s forwards}
-@keyframes irTrace{to{stroke-dashoffset:0}}
-/* the one light-up, on the slash and the dot themselves, at the same moment as the wordmark (irWordLit) and the
-   glow (irGlow). The light is tight to the shape, so the brightness reads along the slash's edge instead of as a cloud around it. */
-/* No CSS filter on the slant: Windows paints that filtered layer as a black box behind the stroke. The glow behind the mark is the light. */
-@keyframes irLit{45%{opacity:1}100%{opacity:1}}
-/* The point of light and what follows it. Each part rests at the foot of the slash and is moved from there by the same keyframe
-   clock that draws the slash, with the slash's own curve, so the point is always at the end of the line it is drawing. */
-#intro .light circle{transform-box:fill-box;transform-origin:center}
-@keyframes irClimb{to{translate:36.2px -151.9px}}                                             /* foot to head of the slash */
-@keyframes irAcross{from{translate:36.2px -151.9px}to{translate:90.3px -141.1px}}             /* and across to where the dot stands */
-@keyframes irSwell{to{scale:3.0625}}                                                          /* the point (r 8) becomes the dot (r 24.5) */
-#intro .light .head{opacity:0} #intro.run .light .head{animation:irHeadIn .2s ease-out .35s forwards,irHeadOut .15s linear 2.08s forwards,irClimb 1.1s cubic-bezier(.45,0,.2,1) .4s forwards,irAcross .45s cubic-bezier(.3,0,.2,1) 1.5s forwards,irSwell .35s cubic-bezier(.2,.8,.2,1) 1.72s forwards}
-@keyframes irHeadIn{to{opacity:1}} @keyframes irHeadOut{to{opacity:0}}
-#intro .light .halo{opacity:0} #intro.run .light .halo{animation:irHaloIn .4s ease-out forwards,irHaloUp 1.1s cubic-bezier(.45,0,.2,1) .4s forwards,irHaloOut .45s ease-in 2.15s forwards,irClimb 1.1s cubic-bezier(.45,0,.2,1) .4s forwards,irAcross .45s cubic-bezier(.3,0,.2,1) 1.5s forwards}
-@keyframes irHaloIn{to{opacity:.3}} @keyframes irHaloUp{to{opacity:.9;scale:2.417}} @keyframes irHaloOut{to{opacity:0}}   /* the point's own halo brightens and widens (r 24 to 58) as it climbs */   /* the halo stays under the point it follows */
-#intro .light .t1,#intro .light .t2,#intro .light .t3{opacity:0}
-#intro.run .light .t1{animation:irT1 .16s linear .46s forwards,irTrailOut .2s ease-in 1.5s forwards,irClimb 1.1s cubic-bezier(.45,0,.2,1) .46s forwards}
-#intro.run .light .t2{animation:irT2 .16s linear .53s forwards,irTrailOut .2s ease-in 1.5s forwards,irClimb 1.1s cubic-bezier(.45,0,.2,1) .53s forwards}
-#intro.run .light .t3{animation:irT3 .16s linear .6s forwards,irTrailOut .2s ease-in 1.5s forwards,irClimb 1.1s cubic-bezier(.45,0,.2,1) .6s forwards}
-@keyframes irT1{to{opacity:.6}} @keyframes irT2{to{opacity:.36}} @keyframes irT3{to{opacity:.18}} @keyframes irTrailOut{to{opacity:0}}
-#intro .dot{opacity:0} #intro.run .dot{animation:irDot .01s linear 2.06s forwards,irLit .45s cubic-bezier(.3,0,.3,1) 2.9s forwards}
-@keyframes irDot{to{opacity:.8}}
-/* The wordmark. Its box is in its final place, centred under the mark, from the first frame, and the word is only ever read there.
-   It is set in Outfit, one unmodified variable file kept for this word alone (fonts/LICENSE-outfit.txt). Each letter is its own box
-   (.ch, numbered --i in the markup): it rises 10 px, 32 ms after the letter before it, while the light crosses the
-   mark (irGlyphIn). The word's box holds at .82 until everything lights together (irWordLit, unchanged). */
+/* The intro is one video (static/video/intro.mp4, played by js/introplay.js) on the page's own dark, which is the video's edge colour, so no frame shows.
+   Wide screens show the whole 16:9 picture. An upright phone shows its middle at 1.5 times the screen's width: the mark and the word sit there, the rest is the dark. */
+#intro video{width:100%;height:100%;object-fit:contain;pointer-events:none;flex:none}
+@media (orientation:portrait){ #intro video{width:150vw;height:auto} }
 @font-face{font-family:Outfit;font-weight:100 900;font-display:block;src:url(/static/fonts/outfit-variable.woff2) format("woff2")}
-#intro .word{--ls:.13em;font-family:Outfit,var(--font);font-weight:520;font-size:38px;line-height:1.04;color:var(--t1);letter-spacing:var(--ls);padding-left:var(--ls);opacity:.82;text-shadow:0 0 18px rgba(120,200,255,.22)}
-@media (max-width:1023px){ #intro .word{font-size:29px} }
-#intro .word .ch{display:inline-block;opacity:0}
-#intro.run .word{animation:irWordLit .45s cubic-bezier(.3,0,.3,1) 2.9s forwards}
-#intro.run .word .ch{opacity:1;animation:irGlyphIn .52s cubic-bezier(.22,1,.36,1) calc(1.52s + var(--i) * 32ms) backwards}   /* backwards only: a landed letter keeps no transform, so it is plain text again */
-@keyframes irGlyphIn{0%{opacity:0;transform:translate3d(calc(-3px + (var(--i) - 3) * 2px),10px,0) scale(.985)}55%{opacity:.98}100%{opacity:1;transform:none}}
-/* the letters gain light, not blur: a close, modest shadow, so the letterforms stay sharp at the brightest moment */
-@keyframes irWordLit{0%{opacity:.82;text-shadow:0 0 18px rgba(120,200,255,.22)}45%{opacity:1;text-shadow:0 0 12px rgba(190,222,255,.6),0 0 34px rgba(178,154,255,.26)}100%{opacity:1;text-shadow:0 0 16px rgba(140,205,255,.3)}}
-#intro.paused *{animation-play-state:paused !important}
-/* Motion set to Reduced (Display): the finished composition, with a gentle fade in, held briefly */
-#intro.still .glow{opacity:.5;transform:translate(-50%,-56%) scale(1)} #intro.still .bar{stroke-dashoffset:0} #intro.still .dot{opacity:1} #intro.still .light{display:none} #intro.still .sweep{display:none}
-#intro.still .word{opacity:1;transform:none;clip-path:none} #intro.still .bar{opacity:1}
-#intro.still .word .ch{opacity:1;animation:none}
-#intro.still .stage{opacity:0;animation:irIn .6s ease-out forwards}
 /* ---------- mobile ---------- */
 .bottom{display:none}
 @media (max-width:1023px){
@@ -515,7 +454,6 @@ body:has(#intro.out) .app,body:has(#intro.out) .bottom,body:has(#intro.out) #doc
   .card{padding:var(--s4)}
   .drawer,.drawer.wide{width:100%;padding:var(--s4) var(--s4) calc(100px + env(safe-area-inset-bottom,0px))}
   .modal{padding:var(--s4)}
-  #intro .mark{width:128px;height:128px}
   .cal{gap:4px} .day{padding:4px 5px;border-radius:8px} .day b{font-size:var(--fs-11)} .day .n{display:none}
   .pnlbig{font-size:var(--fs-24)}
   .tbl th,.tbl td{padding:8px 8px}
@@ -765,7 +703,6 @@ details.psum .pstrip{padding:0 10px 10px;margin:0}
 #intro .skip{position:absolute;right:22px;bottom:22px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);color:var(--t2);border-radius:999px;padding:8px 16px;font-size:var(--fs-12);font-weight:600;cursor:pointer;opacity:0;animation:fadein .4s ease .3s forwards}
 #intro .skip:hover{background:rgba(255,255,255,.12);color:#fff}
 #intro .skip:focus-visible{outline:1px solid rgba(255,255,255,.4);outline-offset:2px;box-shadow:none}
-#intro.still .skip{animation:none;opacity:1}
 
 @media (max-width:1023px){
   .lens-layout{display:block} .lens-list{position:static;max-height:none}
@@ -1394,12 +1331,6 @@ td.numeric,th.numeric{text-align:end}
 @media (max-width:600px){ .facts.receipt>div{grid-template-columns:1fr;gap:1px} }
 
 /* ---- Desk upgrade (1 December 2026). Existing tokens only: no colour and no font is added (iridium/tests/test_brand_colors_and_fonts_unchanged.py). */
-/* the intro says what the product is and when the desk is ready; the lines hang under the stage so the mark and the word stay where they were */
-#intro .intro-lines{position:absolute;left:50%;top:calc(100% + var(--s3));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:.375rem;width:max-content;max-width:86vw;text-align:center;opacity:0}   /* 12 px under the wordmark, 6 px between the two lines */
-#intro .intro-tagline{font-size:var(--fs-12);font-weight:500;line-height:1.385;color:var(--text-context);text-wrap:balance}
-#intro .intro-telemetry{font-size:var(--fs-11);line-height:1.385;color:var(--t3);font-variant-numeric:tabular-nums}
-#intro.run .intro-lines{animation:fadein .4s ease 2.9s forwards}
-#intro.still .intro-lines{opacity:1}
 #intro .intro-controls{position:absolute;right:22px;bottom:22px;display:flex;gap:8px}
 #intro .intro-controls .skip{position:static}
 @media (pointer:coarse){ #intro .intro-controls .skip{min-height:44px} }   /* a full 44 px under a finger */
@@ -1494,7 +1425,6 @@ td.numeric,th.numeric{text-align:end}
 /* ---- 2 December 2026, owner's late round ---- */
 /* The sidebar mark is a link back to the landing page. */
 a.brand{color:inherit;text-decoration:none;cursor:pointer} a.brand .bw{display:none}      /* the rail shows the mark alone, as before */
-#intro .intro-telemetry:empty{display:none}
 /* Performance filters: rounded fields with their labels in the heading face. Where the browser lets a page style the list
    itself, the list is rounded too and unrolls from the field; elsewhere the system list opens as before. */
 .cohort{gap:var(--s3)} .cohort label{gap:8px;font-size:var(--fs-12);font-weight:500;color:var(--t2)}
@@ -1528,10 +1458,6 @@ header.top .pill{padding:6px 12px;border-radius:999px;font-variant-numeric:tabul
 .mkbar button.chip.acc{color:var(--acc-ink);border-color:color-mix(in srgb,var(--acc) 55%,transparent);background:var(--acc-bg)} .mkbar button.chip.acc .n{color:var(--acc-ink);background:color-mix(in srgb,var(--acc) 22%,transparent)}
 /* Every control eases between its states. :where() adds no weight, so any control with a transition of its own keeps it. */
 :where(button,a,summary,select,input,textarea){transition:color .16s ease,background-color .16s ease,border-color .16s ease,box-shadow .16s ease,opacity .16s ease}
-/* The desk is drawn once, almost clear, under the opening mark while the mark holds still (from 3.4 s; the dissolve is at
-   3.85 s). Its first paint used to land on the dissolve's first frame and hold it for about a quarter of a second. */
-@keyframes irPre{to{opacity:.01}}
-body:has(#intro.run:not(.out)) .app{animation:irPre .01s linear 3.4s forwards}
 /* ---- 3 December 2026, rollout audit: on a touch screen every control is at least 44px to press (WCAG 2.5.8 asks for 24).
    The small "?" definition buttons keep their size and get a wider press area instead, so no label moves. */
 @media (pointer:coarse){
@@ -1629,14 +1555,6 @@ header.top:has(.selchip) .topbtn{min-width:0} .topbtn kbd{white-space:nowrap}   
   nav.side a.item svg{transition:width .28s ease,height .28s ease}
   nav.side .navtog svg{width:18px;height:18px;flex:none;transition:width .28s ease,height .28s ease,transform .28s ease} html[data-nav="wide"] nav.side .navtog svg{transform:rotate(180deg)}
 }
-/* The intro's aura is no longer one disc: two softer clouds ride inside it, off centre, and each swells and turns on its own clock,
-   so the light shifts while the mark draws. They fade with the aura, which still times the intro. Still mode shows none of it moving. */
-#intro .glow::before,#intro .glow::after{content:"";position:absolute;border-radius:46% 54% 58% 42%/52% 44% 56% 48%;pointer-events:none}
-#intro .glow::before{inset:-14% 6% 10% -18%;background:radial-gradient(closest-side,color-mix(in srgb,var(--acc) 30%,transparent) 0%,color-mix(in srgb,var(--acc3) 12%,transparent) 50%,transparent 100%)}
-#intro .glow::after{inset:8% -20% -12% 10%;background:radial-gradient(closest-side,color-mix(in srgb,var(--acc2) 28%,transparent) 0%,color-mix(in srgb,var(--acc3) 10%,transparent) 52%,transparent 100%)}
-#intro.run .glow::before{animation:irCloud 2.3s ease-in-out infinite}
-#intro.run .glow::after{animation:irCloud 3.1s ease-in-out -1.2s infinite reverse}
-@keyframes irCloud{0%,100%{opacity:.35;transform:translate(-6%,4%) scale(.92) rotate(0deg)}21%{opacity:.95;transform:translate(7%,-5%) scale(1.1) rotate(16deg)}46%{opacity:.5;transform:translate(9%,7%) scale(.98) rotate(33deg)}68%{opacity:1;transform:translate(-7%,-7%) scale(1.14) rotate(20deg)}86%{opacity:.6;transform:translate(-9%,2%) scale(1.02) rotate(8deg)}}
 /* Contracts, clarity pass: the strip's three figures share its width; the venue scope and the filters sit on one row on a
    wide screen; on a phone the scope moves into the Filters sheet. */
 @media (min-width:1024px){
