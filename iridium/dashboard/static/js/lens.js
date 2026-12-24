@@ -80,7 +80,7 @@ function spectrum(sp, v) {
 /** Execution, only for a Kalshi or Polymarket quote whose order book was read: the average all-in cost of filling through each
  *  level, joined point to point (an average climbs inside a level, it does not jump). The dashed line stands where the first
  *  level with a negative net value begins: at the left edge when the top of the book is already negative. */
-function executionBlock(ex) {
+function executionBlock(ex, be) {
   const ls = ex.levels, W = 518, H = 40, maxQ = ls[ls.length - 1].cum_size, cs = ls.map(l => l.avg_cost), lo = Math.min(...cs) - 0.005, hi = Math.max(...cs) + 0.005;
   const X = q => (8 + (W - 16) * q / maxQ).toFixed(1), Y = c => (H - 6 - (H - 12) * (c - lo) / (hi - lo)).toFixed(1);
   const path = `M8 ${Y(ls[0].avg_cost)}` + ls.map(l => ` L${X(l.cum_size)} ${Y(l.avg_cost)}`).join("");
@@ -88,10 +88,11 @@ function executionBlock(ex) {
   const say = `Order book, asks, cumulative: ${ls.map(l => `${Math.round(l.cum_size)} shares at ${cents(l.avg_cost)} all-in, net ${minus(evPct(l.ev))}`).join("; ")}.`;
   const first = ex.avg_cost_at_size != null ? `Average <b>${cents(ex.avg_cost_at_size)}</b> for ${Math.round(ex.size_wanted)} shares, after fees` : (ex.size_wanted ? `Book cannot fill <b>${Math.round(ex.size_wanted)}</b> shares` : `<b>${Math.round(ls[0].cum_size)}</b> shares at <b>${cents(ls[0].avg_cost)}</b>, ${esc(minus(evPct(ls[0].ev)))}`);
   return `<section class="lm-b" data-block="execution" aria-label="Execution"><svg class="lm-depth" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(say)}"><title>${esc(say)}</title><path d="${path}" fill="none" stroke="${C.cyan}" stroke-width="2"/>${neg ? `<line x1="${nx}" y1="3" x2="${nx}" y2="${H - 3}" stroke="${C.warn}" stroke-dasharray="3 3"/>` : ""}</svg>
-    <div class="lm-lg"><span>${first}</span><span>${neg ? `Net value negative from <b>$${Number(neg.price).toFixed(2)}</b>` : `Net positive, ${ls.length} levels`}</span></div></section>`;
+    <div class="lm-lg"><span>${first}</span><span>${neg ? `Net value negative from <b>$${Number(neg.price).toFixed(2)}</b>` : `Net positive, ${ls.length} levels`}</span>${be ? `<span>Break-even <b>${esc(be)}</b></span>` : ""}</div></section>`;
 }
-/** The five blocks the panel opens on: verdict, spectrum, line movement, venues, price steps. A sixth, execution, only where an
- *  order book was read. Every figure is a field of /api/panel; one that is not there says so.
+/** The five blocks the panel opens on: verdict, spectrum, line movement, venues, price steps. Where an order book was read,
+ *  execution takes the place of the price steps and carries the break-even (Aidan, 24 December 2026): on an exchange the depth
+ *  of the book is what limits the edge. Every figure is a field of /api/panel; one that is not there says so.
  *  Venue rows: four (three beside an execution block), always the chosen venue and any venue whose order book was read, then the
  *  best net EV. The break-even of a share price is cut down to a tenth of a cent, never rounded up past the price that breaks even. */
 export function lensModel(p, d) {
@@ -102,12 +103,13 @@ export function lensModel(p, d) {
   const verdict = v && v.venue ? `<b class="lm-ev">${evSpan(v.ev, st)}</b><span class="lm-u">${v.ev == null && live(st) ? "" : esc(basis(st))}</span><span class="grow"></span><span class="lm-at"><b>${esc(rowPx(v))}</b> ${esc(v.venue_name)} · ${esc(ageS(v.age_min))}</span>` : `<span class="miss">No venue quotes this contract.</span>`;
   const all = m.ladder || [], must = all.filter(r => r.selected || r.verification === "book_read"), free = all.filter(r => !must.includes(r)).slice(0, Math.max(0, (m.execution ? 3 : 4) - must.length)), rows = all.filter(r => must.includes(r) || free.includes(r));
   const ladder = rows.map(r => `<button type="button" class="lm-row" aria-pressed="${!!r.selected}" ${act("lens.pick", r.venue)}><span class="nm">${esc(r.name)}</span><b class="n">${esc(rowPx(r))}</b><span class="n">${evSpan(r.ev, r.quote_status, true)}</span><span class="n age">${rowAge(r, st)}</span></button>`).join("");
-  const strip = sens ? `<div class="lm-strip" role="list">${sens.steps.map(s => `<span role="listitem" class="${s.offered ? "now" : ""}"><b>${esc(stepPx(s, sens.unit))}</b>${evSpan(s.ev, st)}</span>`).join("")}${mp && (mp.american != null || mp.prob != null) ? `<span role="listitem" class="be">Break-even<b>${esc(sens.unit === "cents" ? (Math.floor(1000 * mp.prob + 1e-6) / 10).toFixed(1) + "\u00a2" : minus(fmtAm(mp.american)))}</b></span>` : ""}</div>` : `<p class="muted small">Fee unknown, so no price steps.</p>`;
+  const be = mp && (mp.american != null || mp.prob != null) ? (sens.unit === "cents" ? (Math.floor(1000 * mp.prob + 1e-6) / 10).toFixed(1) + "\u00a2" : minus(fmtAm(mp.american))) : "";
+  const strip = sens ? `<div class="lm-strip" role="list">${sens.steps.map(s => `<span role="listitem" class="${s.offered ? "now" : ""}"><b>${esc(stepPx(s, sens.unit))}</b>${evSpan(s.ev, st)}</span>`).join("")}${be ? `<span role="listitem" class="be">Break-even<b>${esc(be)}</b></span>` : ""}</div>` : `<p class="muted small">Fee unknown, so no price steps.</p>`;
   return `<section class="lm-b lm-verdict" data-block="verdict" aria-label="Verdict">${verdict}</section>
     <section class="lm-b" data-block="spectrum" aria-label="Probability spectrum">${spectrum(m.spectrum, v)}</section>
     <section class="lm-b" data-block="movement" aria-label="Line movement">${m.movement ? lineSlot(`${p.event.id}|${p.market}|${p.side}`, {venue: v?.venue || null, panelVenue: venueFor(p.selection_key), line: p.point ?? null, panelKey: p.selection_key, h: matchMedia("(max-width:719px)").matches ? 120 : 80, compact: true}) : `<p class="muted small">No Pinnacle observation on this line yet.</p>`}</section>
     <section class="lm-b" data-block="ladder" aria-label="Venues on this contract"><div class="lm-ladder" role="group" aria-label="Choose a venue">${ladder || `<p class="muted small">No venue quotes this exact contract.</p>`}</div></section>
-    <section class="lm-b" data-block="sensitivity" aria-label="Price sensitivity">${strip}</section>${m.execution ? executionBlock(m.execution) : ""}`;
+    ${m.execution ? executionBlock(m.execution, be) : `<section class="lm-b" data-block="sensitivity" aria-label="Price sensitivity">${strip}</section>`}`;
 }
 on("lens.pick", async v => { if (!L.key || L.venue === v) return; L.venue = v; await loadLensData(L.key, "panel"); refreshLens(L.opts, "parts");
   // the redraw replaced the pressed row: put the keyboard back on it and say what the verdict now reads

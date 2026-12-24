@@ -59,7 +59,7 @@ def test_the_pick_panel_leads_with_its_five_blocks_and_keeps_the_calculation_one
     assert "export function lensBrief" not in js
     blocks = [js.index(f'data-block="{b}"') for b in ("verdict", "spectrum", "movement", "ladder", "sensitivity")]
     assert blocks == sorted(blocks)                           # in reading order: is it good, where it sits, what it did, where else, how easily it goes
-    assert "m.execution ? executionBlock(" in js              # the sixth block only where an order book was read
+    assert "m.execution ? executionBlock(" in js              # execution takes the place of the price steps where an order book was read
     # unknown stays unknown: no EV, no price and no age is ever printed as a number it does not have
     for word in ("EV unknown", "Unavailable", "no price", "age unknown", "Iridium never places orders."):
         assert word in js, word
