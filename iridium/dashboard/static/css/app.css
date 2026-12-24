@@ -1696,7 +1696,7 @@ input[type=number]{appearance:textfield;-moz-appearance:textfield} input[type=nu
 @media (hover:none){ .tbl.bets{border-collapse:separate;border-spacing:0 8px} }
 /* The Desk table: one primary line per cell at weight 600 (every title and every primary value), and at most one sub-line under it. */
 .tbl.desk tbody .rowbtn,.tbl.desk tbody td>b,.tbl.desk tbody td .age{font-weight:600} .tbl.desk tbody .sub,.tbl.desk tbody .mk{font-weight:400}
-.tbl.desk .sub{color:var(--desk-sub,var(--acc2))}   /* Aidan's pick, 24 December 2026: purple, 7.16:1 on a row and 6.96:1 on the selected row */
+.tbl.desk .sub,.opp-cards .sub{color:var(--desk-sub,var(--acc2))}   /* Aidan's pick, 24 December 2026: purple, 7.16:1 on a row and 6.96:1 on the selected row */
 /* The navigation rail: its page tabs sit in the middle of the strip and are larger, so they use the space. The open-and-close button stays at the foot. A short window keeps the earlier, tighter stack. */
 @media (min-width:1024px) and (min-height:701px){
   nav.side .items{margin-top:0} nav.side .items>:first-child{margin-top:auto}
