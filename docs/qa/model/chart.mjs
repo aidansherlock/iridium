@@ -32,7 +32,7 @@ if (!(await page.locator("#page .lc:visible").count())) await page.locator("#pag
 await page.waitForSelector("#page .lc:visible canvas"); await page.waitForTimeout(700);
 const plot = page.locator("#page .lc:visible .lc-plot"); await plot.scrollIntoViewIfNeeded(); const box = await plot.boundingBox();
 await page.mouse.move(box.x + box.width * 0.35, box.y + box.height * 0.5); await page.waitForTimeout(300);
-const reading = await page.locator("#page .lc:visible .lc-read").innerText();
+const reading = await page.locator("#page .lc:visible .lc-tip").innerText();
 console.log("crosshair reads:", reading.replace(/\s+/g, " "));
 await page.locator("#page .lc:visible").screenshot({path: `${out}/chart-crosshair-1440.png`});
 await page.screenshot({path: `${out}/chart-markets-1440.png`});

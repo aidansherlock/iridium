@@ -11,6 +11,10 @@
      4,
      5
     ],
+    "book": [
+     4,
+     5
+    ],
     "other": [
      4,
      5
@@ -21,7 +25,7 @@
    "refSteps": 7
   }
  },
- "reading": "Dec 22, 9:20 PM\nNo-vig\n-110\nDK\n-121\ngap −2.3 pp",
+ "reading": "Dec 23, 2:20 AM\nNo-vig\n-110\nDK\n-120\nFD\n-124\nMGM\n-122\nCZR\n-123\nBR\n-119\ngap −2.2 pp",
  "table": {
   "rows": 10,
   "gapRows": [
@@ -31,6 +35,13 @@
    "Observed",
    "Pinnacle No-Vig",
    "DraftKings",
+   "FanDuel",
+   "BetMGM",
+   "Caesars",
+   "BetRivers",
+   "Bovada",
+   "Kalshi",
+   "Polymarket",
    "Other side",
    "Gap"
   ]
