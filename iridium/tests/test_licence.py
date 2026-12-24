@@ -187,7 +187,8 @@ def test_every_attribution_line_is_on_the_credits_screen_word_for_word(tmp_path)
         assert n in readme, n
     assert d["mode"] == "commercial" and {"ESPN", "Kalshi (direct API)"} <= {g["name"] for g in d["gated"]}
     js = (PKG / "dashboard" / "static" / "js" / "features" / "licence.js").read_text(encoding="utf-8")
-    assert 'data-part="credits"' in js and 'data-part="notices"' in js and "1-800-GAMBLER" in js
+    assert 'data-part="credits"' in js and 'data-part="notices"' in js
+    assert any("1-800-GAMBLER" in n for n in d["notices"])                      # the helpline the screen shows comes from the registry, not from a constant in the script
     for word in ("legally cleared", "licensed to"):                             # a terms review is not legal clearance
         assert word not in text.lower() or word == "licensed to"
     assert "not a statement that any source is licensed" in d["note"]
