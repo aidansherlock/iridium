@@ -1,10 +1,10 @@
 {
  "tag": "baseline",
- "base": "http://127.0.0.1:18931",
- "when": "2026-12-24T03:20:55.435Z",
+ "base": "http://127.0.0.1:18933",
+ "when": "2026-12-24T03:24:06.144Z",
  "states": {
   "home@1440": {
-   "words": 380,
+   "words": 355,
    "sections": 0,
    "tabs": 0,
    "labelledRows": 0,
@@ -12,10 +12,122 @@
    "cellLinesMax": 0,
    "cellsOver1Line": 0,
    "cellsOver2Lines": 0,
-   "helpers": 1,
-   "helperWordsAvg": 10,
-   "helpersOver5Words": 1,
+   "helpers": 29,
+   "helperWordsAvg": 5.3,
+   "helpersOver5Words": 9,
    "helperList": [
+    {
+     "words": 1,
+     "text": "+6.3u"
+    },
+    {
+     "words": 2,
+     "text": "$380 staked"
+    },
+    {
+     "words": 2,
+     "text": "14 settled"
+    },
+    {
+     "words": 2,
+     "text": "2 pending"
+    },
+    {
+     "words": 9,
+     "text": "BOS @ MIL · Moneyline · Thu 11:00 PM"
+    },
+    {
+     "words": 2,
+     "text": "DraftKings +143"
+    },
+    {
+     "words": 9,
+     "text": "LAL @ MIN · Moneyline · Thu 5:00 PM"
+    },
+    {
+     "words": 2,
+     "text": "BetRivers -210"
+    },
+    {
+     "words": 5,
+     "text": "NFL · Thu 1:30 AM"
+    },
+    {
+     "words": 1,
+     "text": "Signals"
+    },
+    {
+     "words": 5,
+     "text": "NFL · Thu 6:00 AM"
+    },
+    {
+     "words": 4,
+     "text": "Signals · move 35"
+    },
+    {
+     "words": 5,
+     "text": "NBA · Thu 1:00 PM"
+    },
+    {
+     "words": 4,
+     "text": "Signals · move 63"
+    },
+    {
+     "words": 5,
+     "text": "NFL · Thu 1:30 PM"
+    },
+    {
+     "words": 4,
+     "text": "Signals · move 59"
+    },
+    {
+     "words": 11,
+     "text": "Los Angeles Lakers at Minnesota Timberwolves · Dec 23 · BetRivers"
+    },
+    {
+     "words": 4,
+     "text": "at risk · -209"
+    },
+    {
+     "words": 10,
+     "text": "Boston Celtics at Milwaukee Bucks · Dec 23 · DraftKings"
+    },
+    {
+     "words": 4,
+     "text": "at risk · +142"
+    },
+    {
+     "words": 10,
+     "text": "Milwaukee Bucks at Dallas Mavericks · Dec 20 · DraftKings"
+    },
+    {
+     "words": 3,
+     "text": "profit · -158"
+    },
+    {
+     "words": 10,
+     "text": "Minnesota Timberwolves at Dallas Mavericks · Dec 19 · DraftKings"
+    },
+    {
+     "words": 3,
+     "text": "profit · +109"
+    },
+    {
+     "words": 11,
+     "text": "Milwaukee Bucks at New York Knicks · Dec 19 · DraftKings"
+    },
+    {
+     "words": 3,
+     "text": "profit · -208"
+    },
+    {
+     "words": 10,
+     "text": "Philadelphia Eagles at Dallas Cowboys · Dec 19 · DraftKings"
+    },
+    {
+     "words": 3,
+     "text": "profit · -153"
+    },
     {
      "words": 10,
      "text": "A real person reads every message. Replies are not instant."
@@ -28,7 +140,7 @@
    "cellsWithBorder": 0,
    "borderWidths": {},
    "scoreParts": false,
-   "overflowPx": 614
+   "overflowPx": 531
   },
   "opportunities@1440": {
    "words": 471,
@@ -49,7 +161,7 @@
     },
     {
      "words": 4,
-     "text": "DraftKings · just now"
+     "text": "DraftKings · 3 min"
     },
     {
      "words": 1,
@@ -57,7 +169,7 @@
     },
     {
      "words": 2,
-     "text": "stake $3.96"
+     "text": "stake $3.91"
     },
     {
      "words": 12,
@@ -65,7 +177,7 @@
     },
     {
      "words": 4,
-     "text": "BetRivers · just now"
+     "text": "BetRivers · 3 min"
     },
     {
      "words": 1,
@@ -81,7 +193,7 @@
     },
     {
      "words": 4,
-     "text": "DraftKings · just now"
+     "text": "DraftKings · 3 min"
     },
     {
      "words": 1,
@@ -97,7 +209,7 @@
     },
     {
      "words": 4,
-     "text": "DraftKings · just now"
+     "text": "DraftKings · 3 min"
     },
     {
      "words": 1,
@@ -113,7 +225,7 @@
     },
     {
      "words": 4,
-     "text": "BetMGM · just now"
+     "text": "BetMGM · 3 min"
     },
     {
      "words": 1,
@@ -129,7 +241,7 @@
     },
     {
      "words": 4,
-     "text": "DraftKings · just now"
+     "text": "DraftKings · 3 min"
     },
     {
      "words": 1,
@@ -145,7 +257,7 @@
     },
     {
      "words": 4,
-     "text": "BetMGM · just now"
+     "text": "BetMGM · 3 min"
     },
     {
      "words": 1,
@@ -161,7 +273,7 @@
     },
     {
      "words": 4,
-     "text": "BetMGM · just now"
+     "text": "BetMGM · 3 min"
     },
     {
      "words": 1,
@@ -177,7 +289,7 @@
     },
     {
      "words": 4,
-     "text": "Caesars · just now"
+     "text": "Caesars · 3 min"
     },
     {
      "words": 1,
@@ -193,7 +305,7 @@
     },
     {
      "words": 4,
-     "text": "FanDuel · just now"
+     "text": "FanDuel · 3 min"
     },
     {
      "words": 1,
@@ -209,7 +321,7 @@
     },
     {
      "words": 4,
-     "text": "BetMGM · just now"
+     "text": "BetMGM · 3 min"
     },
     {
      "words": 1,
@@ -415,13 +527,205 @@
    "cellLinesMax": 0,
    "cellsOver1Line": 0,
    "cellsOver2Lines": 0,
-   "helpers": 1,
-   "helperWordsAvg": 2,
+   "helpers": 49,
+   "helperWordsAvg": 1,
    "helpersOver5Words": 0,
    "helperList": [
     {
      "words": 2,
      "text": "8 games"
+    },
+    {
+     "words": 1,
+     "text": "Kalshi"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Polymarket"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Polymarket"
+    },
+    {
+     "words": 1,
+     "text": "Polymarket"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Polymarket"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "DraftKings"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "DraftKings"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Kalshi"
+    },
+    {
+     "words": 1,
+     "text": "Polymarket"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Kalshi"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "BetRivers"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Polymarket"
+    },
+    {
+     "words": 1,
+     "text": "Kalshi"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "DraftKings"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Kalshi"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
     }
    ],
    "numberInputs": 0,
@@ -488,13 +792,25 @@
    "cellLinesMax": 2,
    "cellsOver1Line": 21,
    "cellsOver2Lines": 0,
-   "helpers": 14,
-   "helperWordsAvg": 6.4,
+   "helpers": 17,
+   "helperWordsAvg": 5.5,
    "helpersOver5Words": 2,
    "helperList": [
     {
      "words": 18,
      "text": "Synthetic demo data. A sample of what a graded record looks like. None of these calls was made."
+    },
+    {
+     "words": 1,
+     "text": "Implied"
+    },
+    {
+     "words": 3,
+     "text": "At the call"
+    },
+    {
+     "words": 1,
+     "text": "No-Vig"
     },
     {
      "words": 2,
@@ -570,9 +886,9 @@
    "cellLinesMax": 0,
    "cellsOver1Line": 0,
    "cellsOver2Lines": 0,
-   "helpers": 2,
-   "helperWordsAvg": 16,
-   "helpersOver5Words": 2,
+   "helpers": 3,
+   "helperWordsAvg": 18.7,
+   "helpersOver5Words": 3,
    "helperList": [
     {
      "words": 19,
@@ -581,6 +897,10 @@
     {
      "words": 13,
      "text": "A Kalshi or Polymarket US export. Read on this computer and never uploaded."
+    },
+    {
+     "words": 24,
+     "text": "No export read yet. Choose a file above, or load the sample. The sample is made up and badged DEMO DATA wherever it appears."
     }
    ],
    "numberInputs": 0,
@@ -601,13 +921,17 @@
    "cellLinesMax": 4,
    "cellsOver1Line": 80,
    "cellsOver2Lines": 16,
-   "helpers": 55,
-   "helperWordsAvg": 3.4,
-   "helpersOver5Words": 1,
+   "helpers": 63,
+   "helperWordsAvg": 3.9,
+   "helpersOver5Words": 8,
    "helperList": [
     {
      "words": 5,
      "text": "Last settlement Wed 10:20 PM"
+    },
+    {
+     "words": 21,
+     "text": "Starting bankroll $1,000 Current balance $1,063.08 Open risk $90 ROI, All time +16.6% Your CLV +1.14 pp across 14 qualified closes"
     },
     {
      "words": 4,
@@ -622,12 +946,40 @@
      "text": "21%"
     },
     {
+     "words": 3,
+     "text": "$63.08 · 8-6"
+    },
+    {
      "words": 6,
      "text": "Settled bets · rating at placement"
     },
     {
      "words": 3,
      "text": "Nothing settled yet"
+    },
+    {
+     "words": 6,
+     "text": "14 bets · 33% to 79%"
+    },
+    {
+     "words": 6,
+     "text": "14 bets · 33% to 79%"
+    },
+    {
+     "words": 6,
+     "text": "8 bets · 31% to 86%"
+    },
+    {
+     "words": 6,
+     "text": "6 bets · 19% to 81%"
+    },
+    {
+     "words": 6,
+     "text": "14 bets · 33% to 79%"
+    },
+    {
+     "words": 6,
+     "text": "14 bets · 33% to 79%"
     },
     {
      "words": 3,
@@ -934,13 +1286,69 @@
    "cellLinesMax": 2,
    "cellsOver1Line": 2,
    "cellsOver2Lines": 0,
-   "helpers": 3,
-   "helperWordsAvg": 11.3,
-   "helpersOver5Words": 3,
+   "helpers": 17,
+   "helperWordsAvg": 9.4,
+   "helpersOver5Words": 13,
    "helperList": [
     {
      "words": 13,
      "text": "Saving re-reads the board from the last scan. No API credits are used."
+    },
+    {
+     "words": 9,
+     "text": "Prices at A Limited book come off the board"
+    },
+    {
+     "words": 4,
+     "text": "Off holds it still"
+    },
+    {
+     "words": 21,
+     "text": "Free at the-odds-api.com. Saved only in the .env file on this computer. Sent only to the Odds API, to check it."
+    },
+    {
+     "words": 5,
+     "text": "Demo · No API use"
+    },
+    {
+     "words": 20,
+     "text": "set PROP_DAILY_CREDITS to turn them on · per game: NFL 20 · NBA 16 · NHL 12 · MLB 12"
+    },
+    {
+     "words": 2,
+     "text": "2 Active"
+    },
+    {
+     "words": 2,
+     "text": "Schema v9"
+    },
+    {
+     "words": 8,
+     "text": "Credentials redacted · No bankroll, Stakes or profit"
+    },
+    {
+     "words": 14,
+     "text": "Files, data folder, database, your key and the stats source · costs no credits"
+    },
+    {
+     "words": 8,
+     "text": "To data/backups · Also before each schema upgrade"
+    },
+    {
+     "words": 9,
+     "text": "Opens your mail app · Nothing is sent automatically"
+    },
+    {
+     "words": 6,
+     "text": "Seeded Wed 10:20 PM · synthetic"
+    },
+    {
+     "words": 11,
+     "text": "density, columns, Lens size, pins, saved views · never your records"
+    },
+    {
+     "words": 7,
+     "text": "Commercial mode · 8 Sources not used"
     },
     {
      "words": 10,
@@ -972,9 +1380,9 @@
    "cellLinesMax": 26,
    "cellsOver1Line": 60,
    "cellsOver2Lines": 10,
-   "helpers": 37,
-   "helperWordsAvg": 3.7,
-   "helpersOver5Words": 6,
+   "helpers": 38,
+   "helperWordsAvg": 3.8,
+   "helpersOver5Words": 7,
    "helperList": [
     {
      "words": 5,
@@ -991,6 +1399,10 @@
     {
      "words": 2,
      "text": "DraftKings -125"
+    },
+    {
+     "words": 9,
+     "text": "Notable: a lean, not a play on its own"
     },
     {
      "words": 5,
@@ -1138,7 +1550,7 @@
    "overflowPx": 1077
   },
   "panel@1440": {
-   "words": 142,
+   "words": 143,
    "sections": 6,
    "tabs": 0,
    "labelledRows": 5,
@@ -1146,13 +1558,33 @@
    "cellLinesMax": 0,
    "cellsOver1Line": 0,
    "cellsOver2Lines": 0,
-   "helpers": 3,
-   "helperWordsAvg": 10,
-   "helpersOver5Words": 2,
+   "helpers": 8,
+   "helperWordsAvg": 6.4,
+   "helpersOver5Words": 4,
    "helperList": [
     {
      "words": 10,
      "text": "Boston Celtics @ Milwaukee Bucks · Full game, Overtime counts"
+    },
+    {
+     "words": 4,
+     "text": "available price · yours"
+    },
+    {
+     "words": 2,
+     "text": "Pinnacle no-vig"
+    },
+    {
+     "words": 3,
+     "text": "no separate fee"
+    },
+    {
+     "words": 6,
+     "text": "net EV +4.73% of the stake"
+    },
+    {
+     "words": 6,
+     "text": "0.4 units · 0.39% of bankroll"
     },
     {
      "words": 3,
@@ -1173,7 +1605,7 @@
    "overflowPx": 216
   },
   "panel-details-open@1440": {
-   "words": 1615,
+   "words": 1621,
    "sections": 16,
    "tabs": 4,
    "labelledRows": 45,
@@ -1181,13 +1613,33 @@
    "cellLinesMax": 4,
    "cellsOver1Line": 24,
    "cellsOver2Lines": 6,
-   "helpers": 14,
-   "helperWordsAvg": 22.9,
-   "helpersOver5Words": 11,
+   "helpers": 63,
+   "helperWordsAvg": 10.6,
+   "helpersOver5Words": 33,
    "helperList": [
     {
      "words": 10,
      "text": "Boston Celtics @ Milwaukee Bucks · Full game, Overtime counts"
+    },
+    {
+     "words": 4,
+     "text": "available price · yours"
+    },
+    {
+     "words": 2,
+     "text": "Pinnacle no-vig"
+    },
+    {
+     "words": 3,
+     "text": "no separate fee"
+    },
+    {
+     "words": 6,
+     "text": "net EV +4.73% of the stake"
+    },
+    {
+     "words": 6,
+     "text": "0.4 units · 0.39% of bankroll"
     },
     {
      "words": 3,
@@ -1202,6 +1654,114 @@
      "text": "Sportsbooks often limit accounts that win, sometimes within days. Limited at DraftKings? Mark it"
     },
     {
+     "words": 6,
+     "text": "0.39% of $1,000 · Cap 1.5%"
+    },
+    {
+     "words": 9,
+     "text": "$0.18 on $3.90 · Room for error +1.8 pts"
+    },
+    {
+     "words": 4,
+     "text": "No fee on top"
+    },
+    {
+     "words": 15,
+     "text": "4 min old · Doubt 0.1 pts Proportional 43.3% · Power 43.1% · Shin 43.2%"
+    },
+    {
+     "words": 10,
+     "text": "Full game, Overtime counts · settles on the official score"
+    },
+    {
+     "words": 10,
+     "text": "sportsbook · Displayed price from The odds feed · yours"
+    },
+    {
+     "words": 9,
+     "text": "American odds · 41.1¢ For each $1 Paid out"
+    },
+    {
+     "words": 5,
+     "text": "Size not published by sportsbooks"
+    },
+    {
+     "words": 16,
+     "text": "of the money risked, after fees · edge +1.95 pp (no-vig probability less the implied cost)"
+    },
+    {
+     "words": 11,
+     "text": "Stale after 60 min for this feed and time to start"
+    },
+    {
+     "words": 24,
+     "text": "power devig · fresh, 4 min old when measured Dec 23, 10:24 PM EST · the reference at this scan, not a closing price"
+    },
+    {
+     "words": 7,
+     "text": "Demo data: research only, never a recommendation."
+    },
+    {
+     "words": 13,
+     "text": "no maker fee (M = 0) · Maker EV +2.58% · 42.00¢ all-in"
+    },
+    {
+     "words": 13,
+     "text": "maker fee tier (M = 1) · Maker EV +1.54% · 42.43¢ all-in"
+    },
+    {
+     "words": 30,
+     "text": "the highest whole-cent bid that keeps 1.5% after its fee, for 100 contracts, against Pinnacle no-vig 43.1% · a taker order clears the same b"
+    },
+    {
+     "words": 16,
+     "text": "per 100 contracts, M = 0 · a taker pays $1.71 at that price for −1.44%"
+    },
+    {
+     "words": 16,
+     "text": "per 100 contracts, M = 1 · a taker pays $1.71 at that price for −1.44%"
+    },
+    {
+     "words": 3,
+     "text": "M = 0"
+    },
+    {
+     "words": 3,
+     "text": "M = 1"
+    },
+    {
+     "words": 18,
+     "text": "Cancel 10 min before start · at the trigger the resting bid is worth 0% after its fee"
+    },
+    {
+     "words": 7,
+     "text": "M = 0 · (−3¢ inventory lean)"
+    },
+    {
+     "words": 7,
+     "text": "M = 1 · (−3¢ inventory lean)"
+    },
+    {
+     "words": 18,
+     "text": "Ref: PINNACLE · the target bid, leaned down as your pending bets on this game fill its cap"
+    },
+    {
+     "words": 3,
+     "text": "M = 0"
+    },
+    {
+     "words": 3,
+     "text": "M = 1"
+    },
+    {
+     "words": 27,
+     "text": "the lowest resting ask that works a held YES share flat at fair value or better after the maker fee · a resting order may not fill"
+    },
+    {
+     "words": 11,
+     "text": "$45 of the $50 game cap in pending journal bets (90%)"
+    },
+    {
      "words": 27,
      "text": "The cancel trigger is worked out on this computer from these numbers and checked at each scan. You place and cancel the order yourself, at t"
     },
@@ -1211,15 +1771,83 @@
     },
     {
      "words": 11,
-     "text": "General contract summary only; verify the full exchange rulebook before trading."
+     "text": "Scale: cost per $1 of payout. Green band: price below no-vig."
     },
     {
-     "words": 11,
-     "text": "Scale: cost per $1 of payout. Green band: price below no-vig."
+     "words": 1,
+     "text": "41.1¢"
+    },
+    {
+     "words": 1,
+     "text": "fresh"
+    },
+    {
+     "words": 1,
+     "text": "41.7¢"
+    },
+    {
+     "words": 1,
+     "text": "fresh"
     },
     {
      "words": 16,
      "text": "Pinnacle no-vig 43.1% · break-even +132 · above this line the price beats it after fees"
+    },
+    {
+     "words": 1,
+     "text": "44.4¢"
+    },
+    {
+     "words": 1,
+     "text": "fresh"
+    },
+    {
+     "words": 1,
+     "text": "44.9¢"
+    },
+    {
+     "words": 1,
+     "text": "fresh"
+    },
+    {
+     "words": 1,
+     "text": "45.4¢"
+    },
+    {
+     "words": 1,
+     "text": "fresh"
+    },
+    {
+     "words": 3,
+     "text": "+119 After fees"
+    },
+    {
+     "words": 1,
+     "text": "fresh"
+    },
+    {
+     "words": 1,
+     "text": "46.0¢"
+    },
+    {
+     "words": 1,
+     "text": "fresh"
+    },
+    {
+     "words": 1,
+     "text": "46.2¢"
+    },
+    {
+     "words": 1,
+     "text": "fresh"
+    },
+    {
+     "words": 3,
+     "text": "+126 After fees"
+    },
+    {
+     "words": 1,
+     "text": "fresh"
     },
     {
      "words": 5,
@@ -1260,10 +1888,122 @@
    "cellLinesMax": 0,
    "cellsOver1Line": 0,
    "cellsOver2Lines": 0,
-   "helpers": 1,
-   "helperWordsAvg": 10,
-   "helpersOver5Words": 1,
+   "helpers": 29,
+   "helperWordsAvg": 5.3,
+   "helpersOver5Words": 9,
    "helperList": [
+    {
+     "words": 1,
+     "text": "+6.3u"
+    },
+    {
+     "words": 2,
+     "text": "$380 staked"
+    },
+    {
+     "words": 2,
+     "text": "14 settled"
+    },
+    {
+     "words": 2,
+     "text": "2 pending"
+    },
+    {
+     "words": 9,
+     "text": "BOS @ MIL · Moneyline · Thu 11:00 PM"
+    },
+    {
+     "words": 2,
+     "text": "DraftKings +143"
+    },
+    {
+     "words": 9,
+     "text": "LAL @ MIN · Moneyline · Thu 5:00 PM"
+    },
+    {
+     "words": 2,
+     "text": "BetRivers -210"
+    },
+    {
+     "words": 5,
+     "text": "NFL · Thu 1:30 AM"
+    },
+    {
+     "words": 1,
+     "text": "Signals"
+    },
+    {
+     "words": 5,
+     "text": "NFL · Thu 6:00 AM"
+    },
+    {
+     "words": 4,
+     "text": "Signals · move 35"
+    },
+    {
+     "words": 5,
+     "text": "NBA · Thu 1:00 PM"
+    },
+    {
+     "words": 4,
+     "text": "Signals · move 63"
+    },
+    {
+     "words": 5,
+     "text": "NFL · Thu 1:30 PM"
+    },
+    {
+     "words": 4,
+     "text": "Signals · move 59"
+    },
+    {
+     "words": 11,
+     "text": "Los Angeles Lakers at Minnesota Timberwolves · Dec 23 · BetRivers"
+    },
+    {
+     "words": 4,
+     "text": "at risk · -209"
+    },
+    {
+     "words": 10,
+     "text": "Boston Celtics at Milwaukee Bucks · Dec 23 · DraftKings"
+    },
+    {
+     "words": 4,
+     "text": "at risk · +142"
+    },
+    {
+     "words": 10,
+     "text": "Milwaukee Bucks at Dallas Mavericks · Dec 20 · DraftKings"
+    },
+    {
+     "words": 3,
+     "text": "profit · -158"
+    },
+    {
+     "words": 10,
+     "text": "Minnesota Timberwolves at Dallas Mavericks · Dec 19 · DraftKings"
+    },
+    {
+     "words": 3,
+     "text": "profit · +109"
+    },
+    {
+     "words": 11,
+     "text": "Milwaukee Bucks at New York Knicks · Dec 19 · DraftKings"
+    },
+    {
+     "words": 3,
+     "text": "profit · -208"
+    },
+    {
+     "words": 10,
+     "text": "Philadelphia Eagles at Dallas Cowboys · Dec 19 · DraftKings"
+    },
+    {
+     "words": 3,
+     "text": "profit · -153"
+    },
     {
      "words": 10,
      "text": "A real person reads every message. Replies are not instant."
@@ -1287,8 +2027,8 @@
    "cellLinesMax": 0,
    "cellsOver1Line": 0,
    "cellsOver2Lines": 0,
-   "helpers": 11,
-   "helperWordsAvg": 5,
+   "helpers": 55,
+   "helperWordsAvg": 2.5,
    "helpersOver5Words": 0,
    "helperList": [
     {
@@ -1296,44 +2036,220 @@
      "text": "BOS @ MIL · Moneyline"
     },
     {
+     "words": 1,
+     "text": "DK"
+    },
+    {
+     "words": 2,
+     "text": "No-Vig 43.1%"
+    },
+    {
+     "words": 2,
+     "text": "EV +4.73%"
+    },
+    {
+     "words": 4,
+     "text": "Stake $3.90 0.4 Units"
+    },
+    {
      "words": 5,
      "text": "LAL @ MIN · Moneyline"
+    },
+    {
+     "words": 1,
+     "text": "BR"
+    },
+    {
+     "words": 2,
+     "text": "No-Vig 69.7%"
+    },
+    {
+     "words": 2,
+     "text": "EV +2.97%"
+    },
+    {
+     "words": 4,
+     "text": "Stake $5.00 0.5 Units"
     },
     {
      "words": 5,
      "text": "SF @ BAL · Moneyline"
     },
     {
+     "words": 1,
+     "text": "DK"
+    },
+    {
+     "words": 2,
+     "text": "No-Vig 41.5%"
+    },
+    {
+     "words": 2,
+     "text": "EV +0.23%"
+    },
+    {
+     "words": 2,
+     "text": "Stake 0"
+    },
+    {
      "words": 5,
      "text": "DAL @ OKC · Moneyline"
+    },
+    {
+     "words": 1,
+     "text": "DK"
+    },
+    {
+     "words": 2,
+     "text": "No-Vig 55.8%"
+    },
+    {
+     "words": 2,
+     "text": "EV +0.21%"
+    },
+    {
+     "words": 2,
+     "text": "Stake 0"
     },
     {
      "words": 5,
      "text": "PHI @ DAL · Total"
     },
     {
+     "words": 1,
+     "text": "MGM"
+    },
+    {
+     "words": 2,
+     "text": "No-Vig 48.0%"
+    },
+    {
+     "words": 2,
+     "text": "EV -3.01%"
+    },
+    {
+     "words": 2,
+     "text": "Stake 0"
+    },
+    {
      "words": 5,
      "text": "NYK @ DEN · Spread"
+    },
+    {
+     "words": 1,
+     "text": "DK"
+    },
+    {
+     "words": 2,
+     "text": "No-Vig 50.5%"
+    },
+    {
+     "words": 2,
+     "text": "EV -3.21%"
+    },
+    {
+     "words": 2,
+     "text": "Stake 0"
     },
     {
      "words": 5,
      "text": "BOS @ MIL · Total"
     },
     {
+     "words": 1,
+     "text": "MGM"
+    },
+    {
+     "words": 2,
+     "text": "No-Vig 47.7%"
+    },
+    {
+     "words": 2,
+     "text": "EV -3.29%"
+    },
+    {
+     "words": 2,
+     "text": "Stake 0"
+    },
+    {
      "words": 5,
      "text": "BUF @ CIN · Spread"
+    },
+    {
+     "words": 1,
+     "text": "MGM"
+    },
+    {
+     "words": 2,
+     "text": "No-Vig 52.0%"
+    },
+    {
+     "words": 2,
+     "text": "EV -3.38%"
+    },
+    {
+     "words": 2,
+     "text": "Stake 0"
     },
     {
      "words": 5,
      "text": "SF @ BAL · Spread"
     },
     {
+     "words": 1,
+     "text": "CZR"
+    },
+    {
+     "words": 2,
+     "text": "No-Vig 51.1%"
+    },
+    {
+     "words": 2,
+     "text": "EV -3.63%"
+    },
+    {
+     "words": 2,
+     "text": "Stake 0"
+    },
+    {
      "words": 5,
      "text": "DAL @ OKC · Spread"
     },
     {
+     "words": 1,
+     "text": "FD"
+    },
+    {
+     "words": 2,
+     "text": "No-Vig 49.5%"
+    },
+    {
+     "words": 2,
+     "text": "EV -3.94%"
+    },
+    {
+     "words": 2,
+     "text": "Stake 0"
+    },
+    {
      "words": 5,
      "text": "SF @ BAL · Total"
+    },
+    {
+     "words": 1,
+     "text": "MGM"
+    },
+    {
+     "words": 2,
+     "text": "No-Vig 49.0%"
+    },
+    {
+     "words": 2,
+     "text": "EV -4.28%"
+    },
+    {
+     "words": 2,
+     "text": "Stake 0"
     }
    ],
    "numberInputs": 0,
@@ -1472,13 +2388,141 @@
    "cellLinesMax": 0,
    "cellsOver1Line": 0,
    "cellsOver2Lines": 0,
-   "helpers": 1,
-   "helperWordsAvg": 2,
+   "helpers": 33,
+   "helperWordsAvg": 1,
    "helpersOver5Words": 0,
    "helperList": [
     {
      "words": 2,
      "text": "8 games"
+    },
+    {
+     "words": 1,
+     "text": "Kalshi"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Polymarket"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Polymarket"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Polymarket"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "DraftKings"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "DraftKings"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Kalshi"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Kalshi"
+    },
+    {
+     "words": 1,
+     "text": "BetRivers"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Polymarket"
+    },
+    {
+     "words": 1,
+     "text": "Kalshi"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "DraftKings"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Kalshi"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
+    },
+    {
+     "words": 1,
+     "text": "Pinnacle"
     }
    ],
    "numberInputs": 0,
@@ -1545,13 +2589,25 @@
    "cellLinesMax": 6,
    "cellsOver1Line": 25,
    "cellsOver2Lines": 15,
-   "helpers": 14,
-   "helperWordsAvg": 6.4,
+   "helpers": 17,
+   "helperWordsAvg": 5.5,
    "helpersOver5Words": 2,
    "helperList": [
     {
      "words": 18,
      "text": "Synthetic demo data. A sample of what a graded record looks like. None of these calls was made."
+    },
+    {
+     "words": 1,
+     "text": "Implied"
+    },
+    {
+     "words": 3,
+     "text": "At the call"
+    },
+    {
+     "words": 1,
+     "text": "No-Vig"
     },
     {
      "words": 2,
@@ -1627,9 +2683,9 @@
    "cellLinesMax": 0,
    "cellsOver1Line": 0,
    "cellsOver2Lines": 0,
-   "helpers": 2,
-   "helperWordsAvg": 16,
-   "helpersOver5Words": 2,
+   "helpers": 3,
+   "helperWordsAvg": 18.7,
+   "helpersOver5Words": 3,
    "helperList": [
     {
      "words": 19,
@@ -1638,6 +2694,10 @@
     {
      "words": 13,
      "text": "A Kalshi or Polymarket US export. Read on this computer and never uploaded."
+    },
+    {
+     "words": 24,
+     "text": "No export read yet. Choose a file above, or load the sample. The sample is made up and badged DEMO DATA wherever it appears."
     }
    ],
    "numberInputs": 0,
@@ -1658,13 +2718,17 @@
    "cellLinesMax": 7,
    "cellsOver1Line": 96,
    "cellsOver2Lines": 48,
-   "helpers": 55,
-   "helperWordsAvg": 3.4,
-   "helpersOver5Words": 1,
+   "helpers": 63,
+   "helperWordsAvg": 3.9,
+   "helpersOver5Words": 8,
    "helperList": [
     {
      "words": 5,
      "text": "Last settlement Wed 10:20 PM"
+    },
+    {
+     "words": 21,
+     "text": "Starting bankroll $1,000 Current balance $1,063.08 Open risk $90 ROI, All time +16.6% Your CLV +1.14 pp across 14 qualified closes"
     },
     {
      "words": 4,
@@ -1679,12 +2743,40 @@
      "text": "21%"
     },
     {
+     "words": 3,
+     "text": "$63.08 · 8-6"
+    },
+    {
      "words": 6,
      "text": "Settled bets · rating at placement"
     },
     {
      "words": 3,
      "text": "Nothing settled yet"
+    },
+    {
+     "words": 6,
+     "text": "14 bets · 33% to 79%"
+    },
+    {
+     "words": 6,
+     "text": "14 bets · 33% to 79%"
+    },
+    {
+     "words": 6,
+     "text": "8 bets · 31% to 86%"
+    },
+    {
+     "words": 6,
+     "text": "6 bets · 19% to 81%"
+    },
+    {
+     "words": 6,
+     "text": "14 bets · 33% to 79%"
+    },
+    {
+     "words": 6,
+     "text": "14 bets · 33% to 79%"
     },
     {
      "words": 3,
@@ -1991,13 +3083,69 @@
    "cellLinesMax": 2,
    "cellsOver1Line": 2,
    "cellsOver2Lines": 0,
-   "helpers": 3,
-   "helperWordsAvg": 11.3,
-   "helpersOver5Words": 3,
+   "helpers": 17,
+   "helperWordsAvg": 9.4,
+   "helpersOver5Words": 13,
    "helperList": [
     {
      "words": 13,
      "text": "Saving re-reads the board from the last scan. No API credits are used."
+    },
+    {
+     "words": 9,
+     "text": "Prices at A Limited book come off the board"
+    },
+    {
+     "words": 4,
+     "text": "Off holds it still"
+    },
+    {
+     "words": 21,
+     "text": "Free at the-odds-api.com. Saved only in the .env file on this computer. Sent only to the Odds API, to check it."
+    },
+    {
+     "words": 5,
+     "text": "Demo · No API use"
+    },
+    {
+     "words": 20,
+     "text": "set PROP_DAILY_CREDITS to turn them on · per game: NFL 20 · NBA 16 · NHL 12 · MLB 12"
+    },
+    {
+     "words": 2,
+     "text": "2 Active"
+    },
+    {
+     "words": 2,
+     "text": "Schema v9"
+    },
+    {
+     "words": 8,
+     "text": "Credentials redacted · No bankroll, Stakes or profit"
+    },
+    {
+     "words": 14,
+     "text": "Files, data folder, database, your key and the stats source · costs no credits"
+    },
+    {
+     "words": 8,
+     "text": "To data/backups · Also before each schema upgrade"
+    },
+    {
+     "words": 9,
+     "text": "Opens your mail app · Nothing is sent automatically"
+    },
+    {
+     "words": 6,
+     "text": "Seeded Wed 10:20 PM · synthetic"
+    },
+    {
+     "words": 11,
+     "text": "density, columns, Lens size, pins, saved views · never your records"
+    },
+    {
+     "words": 7,
+     "text": "Commercial mode · 8 Sources not used"
     },
     {
      "words": 10,
@@ -2029,9 +3177,9 @@
    "cellLinesMax": 4,
    "cellsOver1Line": 4,
    "cellsOver2Lines": 3,
-   "helpers": 23,
-   "helperWordsAvg": 3.8,
-   "helpersOver5Words": 0,
+   "helpers": 24,
+   "helperWordsAvg": 4,
+   "helpersOver5Words": 1,
    "helperList": [
     {
      "words": 5,
@@ -2040,6 +3188,10 @@
     {
      "words": 3,
      "text": "+3.37 pp no-vig"
+    },
+    {
+     "words": 9,
+     "text": "Notable: a lean, not a play on its own"
     },
     {
      "words": 5,
@@ -2147,13 +3299,33 @@
    "cellLinesMax": 0,
    "cellsOver1Line": 0,
    "cellsOver2Lines": 0,
-   "helpers": 3,
-   "helperWordsAvg": 10,
-   "helpersOver5Words": 2,
+   "helpers": 8,
+   "helperWordsAvg": 6.4,
+   "helpersOver5Words": 4,
    "helperList": [
     {
      "words": 10,
      "text": "Boston Celtics @ Milwaukee Bucks · Full game, Overtime counts"
+    },
+    {
+     "words": 4,
+     "text": "available price · yours"
+    },
+    {
+     "words": 2,
+     "text": "Pinnacle no-vig"
+    },
+    {
+     "words": 3,
+     "text": "no separate fee"
+    },
+    {
+     "words": 6,
+     "text": "net EV +4.73% of the stake"
+    },
+    {
+     "words": 6,
+     "text": "0.4 units · 0.39% of bankroll"
     },
     {
      "words": 3,
@@ -2182,13 +3354,33 @@
    "cellLinesMax": 5,
    "cellsOver1Line": 17,
    "cellsOver2Lines": 11,
-   "helpers": 14,
-   "helperWordsAvg": 22.9,
-   "helpersOver5Words": 11,
+   "helpers": 63,
+   "helperWordsAvg": 11,
+   "helpersOver5Words": 33,
    "helperList": [
     {
      "words": 10,
      "text": "Boston Celtics @ Milwaukee Bucks · Full game, Overtime counts"
+    },
+    {
+     "words": 4,
+     "text": "available price · yours"
+    },
+    {
+     "words": 2,
+     "text": "Pinnacle no-vig"
+    },
+    {
+     "words": 3,
+     "text": "no separate fee"
+    },
+    {
+     "words": 6,
+     "text": "net EV +4.73% of the stake"
+    },
+    {
+     "words": 6,
+     "text": "0.4 units · 0.39% of bankroll"
     },
     {
      "words": 3,
@@ -2203,6 +3395,114 @@
      "text": "Sportsbooks often limit accounts that win, sometimes within days. Limited at DraftKings? Mark it"
     },
     {
+     "words": 6,
+     "text": "0.39% of $1,000 · Cap 1.5%"
+    },
+    {
+     "words": 9,
+     "text": "$0.18 on $3.89 · Room for error +1.8 pts"
+    },
+    {
+     "words": 4,
+     "text": "No fee on top"
+    },
+    {
+     "words": 15,
+     "text": "4 min old · Doubt 0.1 pts Proportional 43.3% · Power 43.1% · Shin 43.2%"
+    },
+    {
+     "words": 10,
+     "text": "Full game, Overtime counts · settles on the official score"
+    },
+    {
+     "words": 10,
+     "text": "sportsbook · Displayed price from The odds feed · yours"
+    },
+    {
+     "words": 9,
+     "text": "American odds · 41.1¢ For each $1 Paid out"
+    },
+    {
+     "words": 5,
+     "text": "Size not published by sportsbooks"
+    },
+    {
+     "words": 16,
+     "text": "of the money risked, after fees · edge +1.95 pp (no-vig probability less the implied cost)"
+    },
+    {
+     "words": 11,
+     "text": "Stale after 60 min for this feed and time to start"
+    },
+    {
+     "words": 24,
+     "text": "power devig · fresh, 4 min old when measured Dec 23, 10:25 PM EST · the reference at this scan, not a closing price"
+    },
+    {
+     "words": 7,
+     "text": "Demo data: research only, never a recommendation."
+    },
+    {
+     "words": 13,
+     "text": "no maker fee (M = 0) · Maker EV +2.58% · 42.00¢ all-in"
+    },
+    {
+     "words": 13,
+     "text": "maker fee tier (M = 1) · Maker EV +1.54% · 42.43¢ all-in"
+    },
+    {
+     "words": 30,
+     "text": "the highest whole-cent bid that keeps 1.5% after its fee, for 100 contracts, against Pinnacle no-vig 43.1% · a taker order clears the same b"
+    },
+    {
+     "words": 16,
+     "text": "per 100 contracts, M = 0 · a taker pays $1.71 at that price for −1.44%"
+    },
+    {
+     "words": 16,
+     "text": "per 100 contracts, M = 1 · a taker pays $1.71 at that price for −1.44%"
+    },
+    {
+     "words": 3,
+     "text": "M = 0"
+    },
+    {
+     "words": 3,
+     "text": "M = 1"
+    },
+    {
+     "words": 18,
+     "text": "Cancel 10 min before start · at the trigger the resting bid is worth 0% after its fee"
+    },
+    {
+     "words": 7,
+     "text": "M = 0 · (−3¢ inventory lean)"
+    },
+    {
+     "words": 7,
+     "text": "M = 1 · (−3¢ inventory lean)"
+    },
+    {
+     "words": 18,
+     "text": "Ref: PINNACLE · the target bid, leaned down as your pending bets on this game fill its cap"
+    },
+    {
+     "words": 3,
+     "text": "M = 0"
+    },
+    {
+     "words": 3,
+     "text": "M = 1"
+    },
+    {
+     "words": 27,
+     "text": "the lowest resting ask that works a held YES share flat at fair value or better after the maker fee · a resting order may not fill"
+    },
+    {
+     "words": 11,
+     "text": "$45 of the $50 game cap in pending journal bets (90%)"
+    },
+    {
      "words": 27,
      "text": "The cancel trigger is worked out on this computer from these numbers and checked at each scan. You place and cancel the order yourself, at t"
     },
@@ -2212,15 +3512,83 @@
     },
     {
      "words": 11,
-     "text": "General contract summary only; verify the full exchange rulebook before trading."
+     "text": "Scale: cost per $1 of payout. Green band: price below no-vig."
     },
     {
-     "words": 11,
-     "text": "Scale: cost per $1 of payout. Green band: price below no-vig."
+     "words": 4,
+     "text": "fresh · 4 min"
+    },
+    {
+     "words": 1,
+     "text": "41.1¢"
+    },
+    {
+     "words": 4,
+     "text": "fresh · 4 min"
+    },
+    {
+     "words": 1,
+     "text": "41.7¢"
     },
     {
      "words": 16,
      "text": "Pinnacle no-vig 43.1% · break-even +132 · above this line the price beats it after fees"
+    },
+    {
+     "words": 4,
+     "text": "fresh · 4 min"
+    },
+    {
+     "words": 1,
+     "text": "44.4¢"
+    },
+    {
+     "words": 4,
+     "text": "fresh · 4 min"
+    },
+    {
+     "words": 1,
+     "text": "44.9¢"
+    },
+    {
+     "words": 4,
+     "text": "fresh · 4 min"
+    },
+    {
+     "words": 1,
+     "text": "45.4¢"
+    },
+    {
+     "words": 4,
+     "text": "fresh · 4 min"
+    },
+    {
+     "words": 3,
+     "text": "+119 After fees"
+    },
+    {
+     "words": 4,
+     "text": "fresh · 4 min"
+    },
+    {
+     "words": 1,
+     "text": "46.0¢"
+    },
+    {
+     "words": 4,
+     "text": "fresh · 4 min"
+    },
+    {
+     "words": 1,
+     "text": "46.2¢"
+    },
+    {
+     "words": 4,
+     "text": "fresh · 4 min"
+    },
+    {
+     "words": 3,
+     "text": "+126 After fees"
     },
     {
      "words": 5,

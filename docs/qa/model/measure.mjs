@@ -26,8 +26,8 @@ const measure = sel => {
   const lines = e => { const r = document.createRange(); r.selectNodeContents(e); const tops = new Set(); for (const b of r.getClientRects()) if (b.width > 1 && b.height > 1) tops.add(Math.round(b.top / 4)); return tops.size; };
   const cells = all("td, th, .lrow > span, .ladder .lhead > span").filter(c => words(c.innerText) > 0);
   const cellLines = cells.map(lines);
-  const helperSel = ".hint, .help, .f small, .f .muted, label small, p.muted, .muted.small, .muted.xs, .sub, .note, .lnote, small.muted, [role=note]";
-  const helpers = all(helperSel).filter(e => !e.querySelector(helperSel) || true).map(e => ({words: words(e.innerText), text: e.innerText.replace(/\s+/g, " ").trim().slice(0, 140)})).filter(h => h.words > 0);
+  const helperSel = "small, .small, .xs, .hint, .help, p.muted, .sub, .note, .lnote, .lx, [role=note]";
+  const helpers = all(helperSel).filter(e => !e.parentElement.closest(helperSel)).map(e => ({words: words(e.innerText), text: e.innerText.replace(/\s+/g, " ").trim().slice(0, 140)})).filter(h => h.words > 0);
   const nums = all("input[type=number]");
   const spinner = e => { const p = getComputedStyle(e, "::-webkit-inner-spin-button"); const a = getComputedStyle(e).appearance; return !(a === "textfield" || p.appearance === "none" || p.display === "none"); };
   const borders = {};
