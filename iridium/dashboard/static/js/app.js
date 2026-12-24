@@ -108,11 +108,11 @@ function renderLeagueBar() {
   const shown = moreLeagues ? SPORTS : SPORTS.filter(s => !quiet.includes(s));
   bar.innerHTML = ["all", ...shown].map(s => { const n = s === "all" ? (S.events || []).length : (counts[s] || 0); const off = s !== "all" && S.events && !scanned.has(s);
     const mark = GENERIC[SPORT_ICON[s] || "all"];
-    return `<button class="league ${off ? "off" : ""}" aria-pressed="${s === S.league}" ${act("league", s)}>${mark}${s === "all" ? "All leagues" : SPORT_NAMES[s]}${S.events ? `<span class="n">${n}</span>` : ""}</button>`; }).join("")
+    return `<button class="league ${off ? "off" : ""}${rise && quiet.includes(s) ? " rev" : ""}" aria-pressed="${s === S.league}" ${act("league", s)}>${mark}${s === "all" ? "All leagues" : SPORT_NAMES[s]}${S.events ? `<span class="n">${n}</span>` : ""}</button>`; }).join("")
     + (quiet.length ? `<button class="league more" aria-expanded="${moreLeagues}" ${act("league.more")}>${moreLeagues ? "Fewer" : `More · ${quiet.length}`}</button>` : "");
 }
-let moreLeagues = false;
-on("league.more", () => { moreLeagues = !moreLeagues; renderLeagueBar(); document.querySelector("#league-bar .more")?.focus(); });
+let moreLeagues = false, rise = false;                    // rise: the leagues just revealed arrive once, on the click that opened them
+on("league.more", () => { moreLeagues = !moreLeagues; rise = moreLeagues; renderLeagueBar(); rise = false; document.querySelector("#league-bar .more")?.focus(); });
 on("league", l => { S.league = l; const r = S.route; go(r.page, r.parts, {...r.params, league: l === "all" ? null : l}); });
 
 function renderStatus() {
