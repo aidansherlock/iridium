@@ -22,11 +22,13 @@ export const playable = p => scopeOf(p) === "playable";
 export const actionable = p => p.current ? (p.current.actionable || stateOf(p) === "research_only") : playable(p);
 const amerTxt = a => a == null ? "Unavailable" : (a > 0 ? "+" + a : String(a));
 const pickOf = key => (S.board?.picks || []).find(x => x.selection_key === key);
+/** The venue the panel prices: the row the reader chose in the ladder, else the venue the Desk row shows for this scope. */
+const venueFor = key => L.venue || pickOf(key)?.best_venue?.venue || null;
 
 /** The engine numbers (what-if ladder), the stored history and the watches for a selection, loaded INDEPENDENTLY and cached
  *  per scan: one failing request leaves the other parts usable, and each part can be retried on its own. */
 const PARTS = {
-  panel: key => fetchOnce(panelUrl(key, L.venue)),
+  panel: key => fetchOnce(panelUrl(key, venueFor(key))),
   whatif: key => api(`/api/whatif?selection_key=${encodeURIComponent(key)}`),
   history: key => api(`/api/history?selection_key=${encodeURIComponent(key)}&environment=${encodeURIComponent(S.status?.environment || "")}`),
   watches: key => api(`/api/watches?selection_key=${encodeURIComponent(key)}&environment=${encodeURIComponent(S.status?.environment || "")}`).then(r => r.watches || []),
@@ -74,7 +76,7 @@ function executionBlock(ex) {
   const neg = ex.negative_at, cents = c => (100 * c).toFixed(1) + "\u00a2";
   const say = `Order book, asks, cumulative: ${ls.map(l => `${Math.round(l.cum_size)} shares at ${cents(l.avg_cost)} all-in, net ${minus(evPct(l.ev))}`).join("; ")}.`;
   return `<section class="lm-b" data-block="execution" aria-label="Execution"><h3>Execution</h3><svg class="lm-depth" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(say)}"><title>${esc(say)}</title><path d="${path}" fill="none" stroke="${C.cyan}" stroke-width="2"/>${neg ? `<line x1="${X(ls[neg.level].cum_size)}" y1="4" x2="${X(ls[neg.level].cum_size)}" y2="${H - 4}" stroke="${C.warn}" stroke-dasharray="3 3"/>` : ""}</svg>
-    <div class="lm-lg"><span>${ex.avg_cost_at_size != null ? `Average <b>${cents(ex.avg_cost_at_size)}</b> for ${Math.round(ex.size_wanted)} shares, after fees` : `Top level <b>${cents(ls[0].avg_cost)}</b> after fees`}</span><span>${neg ? `Net value negative from <b>$${Number(neg.price).toFixed(2)}</b>` : `Positive through ${ls.length} levels`}</span></div></section>`;
+    <div class="lm-lg"><span>${ex.avg_cost_at_size != null ? `Average <b>${cents(ex.avg_cost_at_size)}</b> for ${Math.round(ex.size_wanted)} shares, after fees` : `Top level <b>${cents(ls[0].avg_cost)}</b> after fees`}</span><span>${neg ? `Net value negative from <b>$${Number(neg.price).toFixed(2)}</b>` : `Net positive, ${ls.length} levels`}</span></div></section>`;
 }
 /** The five blocks the panel opens on: verdict, spectrum, line movement, venues, price steps. A sixth, execution, only where an
  *  order book was read. Every figure is a field of /api/panel; one that is not there says so. */
@@ -88,7 +90,7 @@ export function lensModel(p, d) {
   const strip = sens ? `<div class="lm-strip" role="list">${sens.steps.map(s => `<span role="listitem" class="${s.offered ? "now" : ""}"><b>${esc(stepPx(s, sens.unit))}</b>${evSpan(s.ev)}</span>`).join("")}${mp && (mp.american != null || mp.prob != null) ? `<span role="listitem" class="be">Break-even<b>${esc(sens.unit === "cents" ? Math.round(100 * mp.prob) + "\u00a2" : minus(fmtAm(mp.american)))}</b></span>` : ""}</div>` : `<p class="muted small">Fee unknown, so no price steps.</p>`;
   return `<section class="lm-b lm-verdict" data-block="verdict" aria-label="Verdict">${verdict}</section>
     <section class="lm-b" data-block="spectrum" aria-label="Probability spectrum">${spectrum(m.spectrum)}</section>
-    <section class="lm-b" data-block="movement" aria-label="Line movement">${m.movement ? lineSlot(`${p.event.id}|${p.market}|${p.side}`, {venue: v?.venue || null, panelVenue: L.venue, line: p.point ?? null, panelKey: p.selection_key, h: 92, compact: true}) : `<p class="muted small">No Pinnacle observation on this line yet.</p>`}</section>
+    <section class="lm-b" data-block="movement" aria-label="Line movement">${m.movement ? lineSlot(`${p.event.id}|${p.market}|${p.side}`, {venue: v?.venue || null, panelVenue: venueFor(p.selection_key), line: p.point ?? null, panelKey: p.selection_key, h: 70, compact: true}) : `<p class="muted small">No Pinnacle observation on this line yet.</p>`}</section>
     <section class="lm-b" data-block="ladder" aria-label="Venues on this contract"><div class="lm-ladder" role="group" aria-label="Choose a venue">${ladder || `<p class="muted small">No venue quotes this exact contract.</p>`}</div></section>
     <section class="lm-b" data-block="sensitivity" aria-label="Price sensitivity">${strip}</section>${m.execution ? executionBlock(m.execution) : ""}`;
 }
@@ -393,7 +395,7 @@ export function lensBody(p, data) {
 /** The whole panel for one pick. `data` is the loaded engine data (or null while loading). */
 export function lensHtml(p, data, opts = {}) {
   const stakeOk = actionable(p) && p.stake > 0;
-  const actions = slot("lens.note", p) + `<div class="lactions"><button class="btn ${stakeOk ? "good" : "ghost"}" ${act("log.pick", {id: p.event.id, market: p.market, side: p.side})} title="Record a bet you placed yourself; Iridium never places orders">Record bet</button><button class="btn ghost" ${act("opp.explain", p.selection_key)} title="The thesis, the strongest counterargument and what would change the call">Pressure-Test</button><a class="btn ghost" href="${hrefTo("research", ["game", p.event.id])}">Game research</a></div>`;
+  const actions = slot("lens.note", p) + `<div class="lactions"><button class="btn ${stakeOk ? "good" : "ghost"}" ${act("log.pick", {id: p.event.id, market: p.market, side: p.side})} title="Record a bet you placed yourself; Iridium never places orders">Record bet</button><button class="btn ghost" ${act("opp.explain", p.selection_key)} title="The thesis, the strongest counterargument and what would change the call">Pressure-Test</button><a class="btn ghost" href="${hrefTo("research", ["game", p.event.id])}">Game research</a><span class="lm-own muted small">${stateOf(p) === "research_only" ? "Research only, not a recommendation. " : ""}You place the order yourself. Iridium never places orders.${degraded() ? ' <span class="warn">Status refresh failed.</span>' : ""}</span></div>`;
   const tools = `<div class="ltabs lm-tools"><span class="ltools">${copyBtn(copyPriceText(p), "Copy order details", "Order details copied")}${copyBtn(summaryText(p), "Copy summary", "Summary copied")}<button type="button" class="copybtn" ${act("dock.pin", {type: "opp", key: p.selection_key, label: selText(p), sub: `${p.event.away} @ ${p.event.home}`})}>＋ Compare</button></span></div>`;
   return lensHead(p, opts) + `<div class="lm" data-part="model">${lensModel(p, data)}</div><details class="lcalc"><summary>Details</summary>${tools}${lensTabs()}${slot("lens.top", p)}<div class="lbody in" role="tabpanel">${lensBody(p, data)}</div></details>` + actions;
 }

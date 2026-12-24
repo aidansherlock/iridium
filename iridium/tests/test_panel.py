@@ -176,6 +176,8 @@ def test_lag_is_the_minutes_from_the_largest_reference_step_to_the_venues_first_
     assert panel.lag(REF, flat(0, 30) + [(at(60), 0.52)]) == {"leader": None, "lag_min": 0.0, "followed": True}
     # the venue moved up at minute 30, before the reference's step, and not again
     assert panel.lag(REF, [(at(0), 0.50), (at(30), 0.52), (at(60), 0.52)]) == {"leader": "venue", "lag_min": None, "followed": None}
+    # the venue moved up at minute 10, before the reference's previous observation at 30: too old to call a lead, and it is not "has not moved that way" either
+    assert panel.lag(REF, [(at(0), 0.50), (at(10), 0.52), (at(60), 0.52)]) == {"leader": None, "lag_min": None, "followed": None}
     # nothing can be told: the venue was not seen after the step, or the reference never moved
     assert panel.lag(REF, flat(0, 30)) == {"leader": None, "lag_min": None, "followed": None}
     assert panel.lag(flat(0, 30, 60), flat(0, 30, 60)) == {"leader": None, "lag_min": None, "followed": None}
@@ -203,16 +205,16 @@ def fields(**kw):
 
 
 SENTENCES = [
-    (fields(), "Pinnacle moved first, 3.4 points toward Oklahoma City Thunder, 2.5 of them inside 90 minutes; DraftKings followed 40 minutes later; the spread moved the same way; the move has held."),
-    (fields(lag_min=None, followed=False), "Pinnacle moved first, 3.4 points toward Oklahoma City Thunder, 2.5 of them inside 90 minutes; DraftKings has not followed; the spread moved the same way; the move has held."),
+    (fields(), "Pinnacle moved first, 3.4 pp toward Oklahoma City Thunder, 2.5 of them inside 90 minutes; DraftKings moved 40 minutes later; the spread moved the same way; the move has held."),
+    (fields(lag_min=None, followed=False), "Pinnacle moved first, 3.4 pp toward Oklahoma City Thunder, 2.5 of them inside 90 minutes; DraftKings has not moved that way; the spread moved the same way; the move has held."),
     (fields(observations=1, net_move=0.0), "There is one observation so far and no move to describe."),
-    (fields(held=None), "Pinnacle moved first, 3.4 points toward Oklahoma City Thunder, 2.5 of them inside 90 minutes; DraftKings followed 40 minutes later; the spread moved the same way."),
-    (fields(leader=None, lag_min=0.0), "Pinnacle moved 3.4 points toward Oklahoma City Thunder, 2.5 of them inside 90 minutes; DraftKings moved in the same capture; the spread moved the same way; the move has held."),
-    (fields(leader="venue", lag_min=None, followed=None, fastest_90min=None, cross_market=None, held=False), "DraftKings moved first; Pinnacle then moved 3.4 points toward Oklahoma City Thunder; the move gave some of it back."),
-    (fields(net_move=-0.02, leader=None, lag_min=None, followed=None), "Pinnacle moved 2.0 points toward Dallas Mavericks."),
-    (fields(net_move=-0.02, leader=None, lag_min=None, followed=None, other_side=None), "Pinnacle moved 2.0 points away from Oklahoma City Thunder."),
+    (fields(held=None), "Pinnacle moved first, 3.4 pp toward Oklahoma City Thunder, 2.5 of them inside 90 minutes; DraftKings moved 40 minutes later; the spread moved the same way."),
+    (fields(leader=None, lag_min=0.0), "Pinnacle moved 3.4 pp toward Oklahoma City Thunder, 2.5 of them inside 90 minutes; DraftKings moved in the same scan; the spread moved the same way; the move has held."),
+    (fields(leader="venue", lag_min=None, followed=None, fastest_90min=None, cross_market=None, held=False), "DraftKings moved first; Pinnacle then moved 3.4 pp toward Oklahoma City Thunder; the move partly reversed."),
+    (fields(net_move=-0.02, leader=None, lag_min=None, followed=None), "Pinnacle moved 2.0 pp toward Dallas Mavericks."),
+    (fields(net_move=-0.02, leader=None, lag_min=None, followed=None, other_side=None), "Pinnacle moved 2.0 pp away from Oklahoma City Thunder."),
     (fields(net_move=0.0003), "Pinnacle's no-vig price is where it was first seen, across 5 observations."),
-    (fields(lag_min=150.0, cross_market=False, fastest_90min=0.04), "Pinnacle moved first, 3.4 points toward Oklahoma City Thunder, 4.0 points at its fastest inside 90 minutes; DraftKings followed 2.5 hours later; the spread did not move the same way; the move has held."),
+    (fields(lag_min=150.0, cross_market=False, fastest_90min=0.04), "Pinnacle moved first, 3.4 pp toward Oklahoma City Thunder, 4.0 pp at its fastest inside 90 minutes; DraftKings moved 2.5 hours later; the spread did not move the same way; the move has held."),
 ]
 BANNED = ("injury", "news", "sharp", "steam", "because", "due to", "guaranteed", "lock", "\u2014", "!")
 
@@ -224,7 +226,7 @@ def test_the_sentence_is_a_fixed_template(m, want):
 
 def test_the_sentence_without_a_venue_leaves_the_venue_clause_out():
     m = fields(leader=None, lag_min=None, followed=None)
-    assert panel.sentence(m, OKC, "spreads") == "Pinnacle moved 3.4 points toward Oklahoma City Thunder, 2.5 of them inside 90 minutes; the moneyline moved the same way; the move has held."
+    assert panel.sentence(m, OKC, "spreads") == "Pinnacle moved 3.4 pp toward Oklahoma City Thunder, 2.5 of them inside 90 minutes; the moneyline moved the same way; the move has held."
 
 
 def test_the_sentence_never_names_a_cause_or_promises_anything():
@@ -246,7 +248,7 @@ def test_movement_puts_the_signal_evidence_the_path_and_the_marks_together():
     assert (m["leader"], m["lag_min"], m["followed"], m["books_followed"], m["cross_market"], m["held"], m["other_side"]) == ("reference", 40.0, True, 0.012, True, True, DAL)
     assert (m["first_seen"], m["last_seen"]) == (at(0).isoformat(), at(90).isoformat())
     assert [(k["kind"], k["label"]) for k in m["marks"]] == [("first", "First seen"), ("entry", "Your entry -110"), ("move", "+2.5 pp")]
-    assert m["sentence"] == "Pinnacle moved first, 3.1 points toward Oklahoma City Thunder, 1.5 of them inside 90 minutes; DraftKings followed 40 minutes later; the spread moved the same way; the move has held."
+    assert m["sentence"] == "Pinnacle moved first, 3.1 pp toward Oklahoma City Thunder, 1.5 of them inside 90 minutes; DraftKings moved 40 minutes later; the spread moved the same way; the move has held."
     one = panel.movement(points[:1], {}, 0.03, OKC, "h2h", DAL)
     assert one["sentence"] == "There is one observation so far and no move to describe." and one["net_move"] == 0.0 and one["fastest_90min"] is None and one["held"] is None
     assert panel.movement([], ev, 0.03, OKC, "h2h", DAL) is None                                       # Pinnacle never seen on this line
@@ -324,7 +326,7 @@ def test_a_signal_that_is_not_a_board_pick_answers_with_movement_only(desk):
     assert all(j[k] is None for k in ("verdict", "spectrum", "ladder", "sensitivity", "execution"))
     m = j["movement"]
     assert KEYS["movement"] <= set(m) and (m["leader"], m["lag_min"], m["followed"]) == (None, None, None)
-    assert m["other_side"] and m["other_side"] != sig["side"] and "followed" not in m["sentence"] and "moved first" not in m["sentence"]
+    assert m["other_side"] and m["other_side"] != sig["side"] and "later" not in m["sentence"] and "moved first" not in m["sentence"]
     with pytest.raises(KeyError):
         panel.build(off_board, s, store, "nope")
     keys = {p["selection_key"] for p in last["board"]["picks"]}

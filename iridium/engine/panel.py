@@ -26,6 +26,8 @@ Rules chosen here (display rules; no stored threshold is read differently or cha
                    no-vig probability on this line, timed at the later observation. The lag is the minutes from that time to
                    the first observation at or after it where the selected venue's implied probability moved the same way.
                    Zero means the same capture, where the order cannot be told, so no leader is named.
+                   The venue is said to have moved first only when its same-way step falls between the reference's previous
+                   observation and that time. An older step names no leader and claims no follow.
   Move marks       A single observed step of at least MARK_STEP_SHARE of one big move for the sport gets a mark.
 """
 from __future__ import annotations
@@ -173,9 +175,12 @@ def lag(ref: List[Obs], ven: List[Obs]) -> Dict[str, Any]:
     if after:
         minutes = round((after[0] - t).total_seconds() / 60.0, 1)
         return {"leader": ("reference" if minutes > 0 else None), "lag_min": minutes, "followed": True}
-    if moves:
-        # ponytail: any earlier same-way step at the venue counts as moving first, however long before; window it if that misleads
+    if any(ref[i][0] <= m < t for m in moves):
+        # the venue stepped the same way in the capture just before the reference's biggest step. An older step is not called a lead:
+        # with hours between them nothing ties the two together
         return {**out, "leader": "venue"}
+    if moves:
+        return out                                        # the venue had already moved that way, longer ago: neither "first" nor "has not moved that way" is true
     if len(ven) >= 2 and ven[-1][0] >= t:
         return {"leader": "reference", "lag_min": None, "followed": False}
     return out
@@ -208,20 +213,20 @@ def sentence(m: Dict[str, Any], side: str, market: str, venue_name: Optional[str
         return f"Pinnacle's no-vig price is where it was first seen, across {m['observations']} observations."
     toward = f"toward {side}" if net > 0 else (f"toward {m['other_side']}" if m.get("other_side") else f"away from {side}")
     lead = "Pinnacle moved first, " if m.get("leader") == "reference" else (f"{venue_name} moved first; Pinnacle then moved " if m.get("leader") == "venue" and venue_name else "Pinnacle moved ")
-    head = f"{lead}{pts:.1f} points {toward}"
+    head = f"{lead}{pts:.1f} pp {toward}"
     fast = m.get("fastest_90min")
     if fast and 100 * fast >= 0.05 and net > 0:                                   # the signal measures speed, the other market and the hold toward this side only
-        head += f", {100 * fast:.1f} of them inside 90 minutes" if 100 * fast <= pts + 0.05 else f", {100 * fast:.1f} points at its fastest inside 90 minutes"
+        head += f", {100 * fast:.1f} of them inside 90 minutes" if 100 * fast <= pts + 0.05 else f", {100 * fast:.1f} pp at its fastest inside 90 minutes"
     parts = [head]
     if venue_name and m.get("followed") is True and m.get("lag_min") is not None:
-        parts.append(f"{venue_name} followed {_duration(m['lag_min'])} later" if m["lag_min"] > 0 else f"{venue_name} moved in the same capture")
+        parts.append(f"{venue_name} moved {_duration(m['lag_min'])} later" if m["lag_min"] > 0 else f"{venue_name} moved in the same scan")
     elif venue_name and m.get("followed") is False:
-        parts.append(f"{venue_name} has not followed")
+        parts.append(f"{venue_name} has not moved that way")
     if net > 0 and m.get("cross_market") is not None:
         other = "spread" if market == "h2h" else "moneyline"
         parts.append(f"the {other} moved the same way" if m["cross_market"] else f"the {other} did not move the same way")
     if net > 0 and m.get("held") is not None:
-        parts.append("the move has held" if m["held"] else "the move gave some of it back")
+        parts.append("the move has held" if m["held"] else "the move partly reversed")
     return "; ".join(parts) + "."
 
 

@@ -110,7 +110,7 @@ async function mount(el) {
   const step = Math.max(1000, Math.ceil((m.t1 - m.t0) / SLOTS / 1000) * 1000), slot = t => Math.round((t - m.t0) / step), sec = i => Math.floor(m.t0 / 1000) + i * Math.round(step / 1000);
   const tOf = s => m.t0 + Math.round((s - Math.floor(m.t0 / 1000)) / Math.round(step / 1000)) * step;
   const chart = L.createChart(plot, {autoSize: true, layout: {background: {type: L.ColorType.Solid, color: "transparent"}, textColor: C.t3, fontFamily: getComputedStyle(document.body).fontFamily, fontSize: 12, attributionLogo: true},
-    grid: {vertLines: {visible: false}, horzLines: {color: C.line, style: L.LineStyle.Dotted}}, rightPriceScale: {borderVisible: false, scaleMargins: {top: 0.16, bottom: 0.12}},
+    grid: {vertLines: {visible: false}, horzLines: {color: C.line, style: L.LineStyle.Dotted}}, rightPriceScale: {borderVisible: false, scaleMargins: {top: 0.2, bottom: 0.24}},
     timeScale: {borderVisible: false, timeVisible: true, secondsVisible: false, tickMarkFormatter: s => new Date(tOf(s)).toLocaleString([], m.t1 - m.t0 > 20 * 3600e3 ? {weekday: "short", hour: "numeric"} : {hour: "numeric", minute: "2-digit"})},
     localization: {timeFormatter: s => stamp(new Date(tOf(s)).toISOString()), priceFormatter: p => fmtP(p)},
     crosshair: {mode: L.CrosshairMode.Magnet, vertLine: {color: C.line2, labelBackgroundColor: C.selected}, horzLine: {visible: false, labelVisible: false}}, handleScroll: false, handleScale: false});
@@ -138,10 +138,10 @@ async function mount(el) {
     if (!hit) continue;
     const [shape, position, color] = SHAPE[k.kind] || SHAPE.move;
     const up = k.kind === "move" && /^[\u2212-]/.test(k.label || "");
-    (byRun.get(hit.d) || byRun.set(hit.d, []).get(hit.d)).push({time: sec(slot(hit.near.t)), position, shape: up ? "arrowDown" : shape, color, text: k.kind === "move" ? (k.label || "") : ({first: "first", entry: "entry", close: "close", suspension: "susp."}[k.kind] || "")});
+    (byRun.get(hit.d) || byRun.set(hit.d, []).get(hit.d)).push({time: sec(slot(hit.near.t)), position, shape: up ? "arrowDown" : shape, color, text: k.kind === "move" ? (k.label || "") : ({first: "first", entry: "entry", close: "close", suspension: "off"}[k.kind] || "")});
   }
   for (const [d, marks] of byRun) L.createSeriesMarkers(d.ser, marks.sort((a, b) => a.time - b.time));
-  chart.priceScale("other").applyOptions({visible: false, scaleMargins: {top: 0.16, bottom: 0.12}});
+  chart.priceScale("other").applyOptions({visible: false, scaleMargins: {top: 0.2, bottom: 0.24}});
   chart.timeScale().fitContent();
   // the crosshair: every series at that moment, and the venue's gap to the reference there
   const readAt = t => { const v = Object.fromEntries(m.series.map(s => [s.key, m.valueAt(s, t)]));

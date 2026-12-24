@@ -25,11 +25,11 @@ def test_a_file_for_another_ledger_or_another_version_is_refused(tmp_path):
     _write(tmp_path, "clv_bootstrap.v1.json")
     assert rf.read_all(tmp_path, "live")["clv"] == {"file": None, "why": "result is for the demo ledger"}
     _write(tmp_path, "clv_bootstrap.v1.json", version=2)
-    assert rf.read_all(tmp_path, "demo")["clv"] == {"file": None, "why": "unknown schema or version"}
+    assert rf.read_all(tmp_path, "demo")["clv"] == {"file": None, "why": "unsupported file version"}
     _write(tmp_path, "calibration.v1.json", schema="something_else")
-    assert rf.read_all(tmp_path, "demo")["calibration"] == {"file": None, "why": "unknown schema or version"}
+    assert rf.read_all(tmp_path, "demo")["calibration"] == {"file": None, "why": "unsupported file version"}
     (tmp_path / "research" / "calibration.v1.json").write_text("{not json", encoding="utf-8")
-    assert rf.read_all(tmp_path, "demo")["calibration"] == {"file": None, "why": "file is not readable JSON"}
+    assert rf.read_all(tmp_path, "demo")["calibration"] == {"file": None, "why": "file cannot be read"}
 
 
 def test_the_app_reads_files_and_never_imports_the_research_code():

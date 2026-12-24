@@ -31,9 +31,9 @@ def read_one(folder: Path, key: str, environment: Optional[str]) -> Dict[str, An
     try:
         d = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return {"file": None, "why": "file is not readable JSON"}
+        return {"file": None, "why": "file cannot be read"}
     if not isinstance(d, dict) or d.get("schema") != schema or d.get("version") != version:
-        return {"file": None, "why": "unknown schema or version"}
+        return {"file": None, "why": "unsupported file version"}
     inputs = d.get("inputs")
     if not isinstance(inputs, dict) or not isinstance(d.get("data"), dict) or not isinstance(d.get("method"), dict):
         return {"file": None, "why": "file is missing a required part"}
