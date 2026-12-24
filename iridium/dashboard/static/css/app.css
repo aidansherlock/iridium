@@ -1770,3 +1770,7 @@ header.top:has(.selchip) .topbtn{min-width:0} .topbtn kbd{white-space:nowrap}   
   html:not([data-nav="wide"]) nav.side a.item svg,html:not([data-nav="wide"]) nav.side .navtog svg{width:28px;height:28px}
   html:not([data-nav="wide"]) nav.side a.item,html:not([data-nav="wide"]) nav.side .navtog{justify-content:center;padding:0}
 }
+
+/* ===== Model, not explain (2026-12-23) ===== */
+/* A number field has no spinner on any screen. It still takes typed numbers, shows the numeric keypad on a phone, and the arrow keys still step it. */
+input[type=number]{appearance:textfield;-moz-appearance:textfield} input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
