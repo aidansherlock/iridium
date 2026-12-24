@@ -115,7 +115,8 @@ async function mount(el) {
   // the even time grid: slot i is t0 + i * step; the library's clock is seconds
   const step = Math.max(1000, Math.ceil((m.t1 - m.t0) / SLOTS / 1000) * 1000), slot = t => Math.round((t - m.t0) / step), sec = i => Math.floor(m.t0 / 1000) + i * Math.round(step / 1000);
   const iOf = s => Math.round((s - Math.floor(m.t0 / 1000)) / Math.round(step / 1000)), tOf = s => m.t0 + iOf(s) * step;
-  const margins = o.compact ? {top: 0.1, bottom: 0.1} : {top: 0.2, bottom: 0.24};      // the short panel chart gives its height to the lines
+  const words = !o.compact || (o.h || 200) >= 160;                                       // a plot under 160 px has no room for words on its marks
+  const margins = words ? {top: 0.2, bottom: 0.24} : {top: 0.1, bottom: 0.1};
   const chart = L.createChart(plot, {autoSize: true, layout: {background: {type: L.ColorType.Solid, color: "transparent"}, textColor: C.t3, fontFamily: getComputedStyle(document.body).fontFamily, fontSize: 12, attributionLogo: true},
     grid: {vertLines: {visible: false}, horzLines: {color: C.line, style: L.LineStyle.Dotted}}, rightPriceScale: {borderVisible: false, scaleMargins: margins},
     timeScale: {borderVisible: false, timeVisible: true, secondsVisible: false, tickMarkFormatter: s => new Date(tOf(s)).toLocaleString([], m.t1 - m.t0 > 20 * 3600e3 ? {weekday: "short", hour: "numeric"} : {hour: "numeric", minute: "2-digit"})},
@@ -127,13 +128,14 @@ async function mount(el) {
   const ext = keys => { const vs = shown.filter(s => keys.includes(s.key)).flatMap(s => s.runs.flat().map(x => x.v)).concat(keys.includes("ref") ? entries.map(k => k.prob) : []); return vs.length ? [Math.min(...vs), Math.max(...vs)] : null; };
   const eMain = ext(["ref", "venue"]) || ext(["other"]), eOth = ext(["other"]) || eMain, half = Math.max(0.01, 0.6 * Math.max(eMain[1] - eMain[0], eOth[1] - eOth[0]));
   const scaleOf = e => () => ({priceRange: {minValue: (e[0] + e[1]) / 2 - half, maxValue: (e[0] + e[1]) / 2 + half}});
-  const STYLE = {ref: {color: C.t1, lineWidth: 2}, venue: {color: C.cyan, lineWidth: 2}, other: {color: C.violet, lineWidth: 1, lineStyle: L.LineStyle.Dotted}};
+  const STYLE = {ref: {color: C.t1, lineWidth: 2}, venue: {color: C.cyan, lineWidth: 3}, other: {color: C.violet, lineWidth: 1, lineStyle: L.LineStyle.Dotted}};
   const drawn = {};
   const custom = {type: "custom", minMove: 0.0001, formatter: p => fmtP(p)};
   for (const s of shown) drawn[s.key] = s.runs.map((r, ri) => {
     const data = new Map(); r.forEach(x => data.set(slot(x.t), x));                         // two observations inside one slot: the later one stands
     const apart = own && s.key === "other";
-    const ser = chart.addSeries(L.LineSeries, {...STYLE[s.key], ...(apart ? {priceScaleId: "other"} : {}), autoscaleInfoProvider: scaleOf(apart ? eOth : eMain), lineType: L.LineType.WithSteps, priceLineVisible: false, crosshairMarkerVisible: false, pointMarkersVisible: data.size === 1,
+    const ser = chart.addSeries(L.LineSeries, {...STYLE[s.key], ...(apart ? {priceScaleId: "other"} : {}), autoscaleInfoProvider: scaleOf(apart ? eOth : eMain), lineType: L.LineType.WithSteps, priceLineVisible: false, crosshairMarkerVisible: false, pointMarkersVisible: true, pointMarkersRadius: s.key === "other" ? 2 : 3,      // a dot on every stored observation, so each step shows where the price was read
+     
       lastValueVisible: !apart && ri === s.runs.length - 1, priceFormat: custom});
     ser.setData([...data].map(([i, x]) => ({time: sec(i), value: x.v})));
     return {ser, r, slots: [...data.keys()], data};
@@ -148,7 +150,7 @@ async function mount(el) {
     if (!hit) continue;
     const [shape, position, color] = SHAPE[k.kind] || SHAPE.move;
     const up = k.kind === "move" && /^[\u2212-]/.test(k.label || "");
-    (byRun.get(hit.d) || byRun.set(hit.d, []).get(hit.d)).push({time: sec(slot(hit.near.t)), position, shape: up ? "arrowDown" : shape, color, text: o.compact ? "" : (k.kind === "move" ? (k.label || "") : ({first: "first", close: "close", suspension: "off"}[k.kind] || ""))});      // 80 px has no room for words: the shapes stay, the Table and the sentence carry the text
+    (byRun.get(hit.d) || byRun.set(hit.d, []).get(hit.d)).push({time: sec(slot(hit.near.t)), position, shape: up ? "arrowDown" : shape, color, text: !words ? "" : (k.kind === "move" ? (k.label || "") : ({first: "first", close: "close", suspension: "off"}[k.kind] || ""))});
   }
   for (const [d, marks] of byRun) L.createSeriesMarkers(d.ser, marks.sort((a, b) => a.time - b.time));
   for (const k of entries) {
