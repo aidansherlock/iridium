@@ -304,11 +304,20 @@ def test_the_route_answers_every_key_and_a_sportsbook_has_no_execution(desk):
 def test_the_route_takes_a_venue_and_refuses_what_it_cannot_price(desk):
     _s, _store, _last, c = desk
     picks = c.get("/api/board").json()["picks"]
-    p = next(x for x in picks if any(v["venue"] == "kalshi" for v in x["all_venues"]))
+    p = next(x for x in picks if x["market"] == "h2h" and any(v["venue"] == "kalshi" for v in x["all_venues"]))
     ex = "kalshi"
     j = c.get(f"/api/panel?venue={ex}&selection_key=" + urlquote(p["selection_key"])).json()
     assert j["verdict"]["venue"] == ex and j["verdict"]["exchange"] is True and j["sensitivity"]["unit"] == "cents"
-    assert j["execution"] is None                                                                      # the demo feed displays prices; it reads no book
+    # the demo world's last Kalshi moneyline is a read order book of five ask levels (data/sample.py): the walk comes through the route,
+    # cumulative, dearer at every level, and it never shows on a venue whose book was not read
+    lv = j["execution"]["levels"]
+    assert len(lv) == 5 and [r["cum_size"] for r in lv] == sorted(r["cum_size"] for r in lv) and [r["avg_cost"] for r in lv] == sorted(r["avg_cost"] for r in lv)
+    assert all(a["ev"] >= b["ev"] for a, b in zip(lv, lv[1:]))
+    poly = next((x for x in picks if any(v["venue"] == "polymarket" for v in x["all_venues"])), None)
+    if poly is not None:
+        assert c.get("/api/panel?venue=polymarket&selection_key=" + urlquote(poly["selection_key"])).json()["execution"] is None
+    book = next(x for x in picks if any(v["venue"] == "draftkings" for v in x["all_venues"]))
+    assert c.get("/api/panel?venue=draftkings&selection_key=" + urlquote(book["selection_key"])).json()["execution"] is None      # never on a sportsbook
     assert any(row["selected"] and row["venue"] == ex for row in j["ladder"])
     unknown = next((x, v) for x in picks for v in x["all_venues"] if v.get("raw_price") is not None and not v["fee_known"])
     u = c.get(f"/api/panel?venue={unknown[1]['venue']}&selection_key=" + urlquote(unknown[0]["selection_key"])).json()

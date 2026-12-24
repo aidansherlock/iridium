@@ -281,6 +281,20 @@ class DemoWorld:
                 bt = tot if book in ("pinnacle", "polymarket") or self.rng.random() < 0.75 else tot + (TOTAL_STEP[spec.key] if self.rng.random() < 0.5 else -TOTAL_STEP[spec.key])
                 quotes.append(Quote(book, "totals", "Over", 1 / imp[0], bt, ts, ts))
                 quotes.append(Quote(book, "totals", "Under", 1 / imp[1], bt, ts, ts))
+            # Two things a real feed has and the history above did not (demo only, like everything here). They use a generator of
+            # their own, seeded from the game, so no draw above moves and every other demo number stays what it was.
+            if i == n_snaps // 2:                                        # one book takes its moneyline down for one capture
+                off = SOFT_BOOKS[(soft_stale + 3) % len(SOFT_BOOKS)]
+                for q in quotes:
+                    if q.book == off and q.market == "h2h":
+                        q.status = "suspended"
+            if i == n_snaps - 1:                                         # the last Kalshi moneyline is an order book that was read: five ask levels
+                book_rng = random.Random(zlib.crc32(ev.id.encode("utf-8")) + 17)
+                for q in quotes:
+                    if q.book == "kalshi" and q.market == "h2h":
+                        top = round(1.0 / q.decimal, 2)
+                        asks = [(round(min(0.99, top + 0.01 * k), 2), float(book_rng.randrange(40, 400))) for k in (0, 1, 2, 3, 5)]
+                        q.decimal, q.verification, q.size, q.depth = 1.0 / asks[0][0], "book_read", asks[0][1], asks
             snaps.append(Snapshot(ev, ts, quotes))
             prev_pin = fair
         return snaps, {"p_home": truth[0], "scenario": sc, "spread_home": spread_home_open + spread_move, "total": total_open + total_move}

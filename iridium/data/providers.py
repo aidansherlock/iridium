@@ -76,6 +76,9 @@ class DemoProvider(Provider):
         new = Snapshot(event, now, [])
         for q in last.quotes:
             jitter = 1.0 + rng.uniform(-0.004, 0.004) * (0.3 if q.book == "pinnacle" else 1.0)
+            if q.depth:                                                  # a read order book is carried as it was read: its top price and its levels stay one book
+                new.quotes.append(Quote(q.book, q.market, q.outcome, q.decimal, q.point, now, now, "open", q.verification, q.size, q.contract_id, q.tie_rule, q.fee_rate, q.depth))
+                continue
             new.quotes.append(Quote(q.book, q.market, q.outcome, max(1.01, q.decimal * jitter), q.point, now, now))
         self.store.save_snapshot(new)
         return new
