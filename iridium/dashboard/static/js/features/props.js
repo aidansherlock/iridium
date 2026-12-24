@@ -23,8 +23,8 @@ function budgetHtml() {
   const b = P.budget; if (!b) return `<span class="muted">reading…</span>`;
   const per = Object.entries(b.per_game || {}).filter(([, n]) => n).map(([s, n]) => `${esc(s.toUpperCase())} ${n}`).join(" · ");
   const last = b.last ? ` · last call estimated ${b.last.estimated}, actual ${b.last.actual} (${esc(stamp(b.last.ts))})` : "";
-  return (b.automated ? `${b.spent_today} of ${b.daily_budget} credits today` : "Automatic sweeps off")
-    + ` <small data-part="prop-credits" title="${esc("Credits per game: " + (per || "n/a") + last)}">${b.automated ? `Every ${b.sweep_min} min` : "Set PROP_DAILY_CREDITS"}</small>`;
+  return (b.automated ? `${b.spent_today} of ${b.daily_budget} credits today ` : "")
+    + `<small data-part="prop-credits" title="${esc((b.automated ? "" : "Automatic sweeps are off. Set PROP_DAILY_CREDITS. ") + "Credits per game: " + (per || "n/a") + last)}">${b.automated ? `Every ${b.sweep_min} min` : "Sweeps off"}</small>`;
 }
 addSlot("settings.scan", () => { loadBudget(); return `<div><span>Player props</span><b id="prop-budget">${budgetHtml()}</b></div>`; });
 
@@ -35,9 +35,9 @@ const secs = x => x == null ? "Unavailable" : (x < 90 ? `${Math.round(x)} s` : `
 addSlot("settings.health", h => {
   const p = h.props; if (!p) return "";
   const st = p.staleness || {}, cr = p.credits || {};
-  return `<h3 style="margin:14px 0 6px">Player props feed</h3><div class="kv" data-part="prop-health">
-    <b>Price staleness</b><span data-part="staleness">${st.n ? `book clock to capture, last ${st.hours} h: p50 ${secs(st.p50_s)}, p90 ${secs(st.p90_s)} over ${st.n} prices${st.without_book_clock ? ` · ${st.without_book_clock} with no book clock` : ""}` : "No live prop prices captured in the last 24 h"}</span>
-    <b>Prop credits</b><span data-part="prop-credits-health">${cr.calls_logged ? `estimated ${cr.estimated}, actual ${cr.actual} over the last ${cr.calls_logged} call${cr.calls_logged === 1 ? "" : "s"} · today ${cr.spent_today}${cr.automated ? ` of ${cr.daily_budget}` : " (automatic sweeps off)"}` : "No prop call logged yet"}</span></div>`;
+  return `<h3 style="margin:14px 0 6px">Props feed</h3><div class="kv" data-part="prop-health">
+    <b title="Price staleness">Staleness</b><span data-part="staleness">${st.n ? `book clock to capture, last ${st.hours} h: p50 ${secs(st.p50_s)}, p90 ${secs(st.p90_s)} over ${st.n} prices${st.without_book_clock ? ` · ${st.without_book_clock} with no book clock` : ""}` : `<span title="No live prop prices captured in the last 24 h">None in 24 h</span>`}</span>
+    <b title="Prop credits">Credits</b><span data-part="prop-credits-health">${cr.calls_logged ? `estimated ${cr.estimated}, actual ${cr.actual} over the last ${cr.calls_logged} call${cr.calls_logged === 1 ? "" : "s"} · today ${cr.spent_today}${cr.automated ? ` of ${cr.daily_budget}` : " (automatic sweeps off)"}` : `<span title="No prop call logged yet">None yet</span>`}</span></div>`;
 });
 
 // ------------------------------------------------------------------ 7. the props board

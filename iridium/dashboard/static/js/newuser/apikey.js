@@ -12,7 +12,7 @@ const field = where => `<span class="keybox"><input type="password" data-nukey="
 const NOTE = "Saved only in the .env file on this computer. Sent only to the Odds API, to check it.";
 
 addSlot("setup.feed", u => u.setup_done || S.status?.live_possible ? "" : `<div class="nunote" style="grid-column:1/-1"><b>Have an Odds API key?</b> Optional: paste it to go live now, or do it later in Settings. A free key is at the-odds-api.com.<div style="margin-top:8px">${field("setup")}</div><small class="keynote">${NOTE}</small></div>`);
-addSlot("settings.data", st => `<div><span>Odds API key</span><b>${field("settings")}<small class="keynote">${st.live_possible ? "Paste another to replace" : "Free at the-odds-api.com"}</small>${st.live_possible ? `<button type="button" class="btn ghost sm" style="margin-top:8px" ${act("nu.keyClear")}>Clear key</button>` : ""}</b></div>`);
+addSlot("settings.data", st => `<div title="${st.live_possible ? "Paste another to replace" : "Free at the-odds-api.com"}"><span title="Odds API key">API key</span><b>${field("settings")}${st.live_possible ? `<button type="button" class="btn ghost sm" style="margin-top:8px" ${act("nu.keyClear")}>Clear key</button>` : ""}</b></div>`);
 
 let busy = false;
 // Clear Key: asked once, then the key leaves .env and the running app. The desk goes back to demo data; no record is touched.
