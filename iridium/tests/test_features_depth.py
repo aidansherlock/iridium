@@ -95,5 +95,7 @@ def test_the_route_on_a_demo_board(tmp_path):
     picks = c.get("/api/board").json()["picks"]
     pm = next(p for p in picks if any(v.get("raw_price") is not None for v in p.get("all_venues") or []))
     r = c.get("/api/depth?selection_key=" + pm["selection_key"]).json()
-    assert r["venues"] and all(v["levels"] == [] and "displayed price" in v["why_empty"] for v in r["venues"])     # the demo feed displays prices; it reads no book
+    # the demo feed displays prices, and reads one book: the last Kalshi moneyline (data/sample.py). A displayed price never grows levels.
+    assert r["venues"] and all(len(v["levels"]) == 5 if v["levels"] else "displayed price" in v["why_empty"] for v in r["venues"])
+    assert all(v["name"] == "Kalshi" for v in r["venues"] if v["levels"])
     assert c.get("/api/depth?selection_key=nope").status_code == 404
