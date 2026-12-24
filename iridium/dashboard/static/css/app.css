@@ -1491,7 +1491,7 @@ header.top:has(.selchip) .topbtn{min-width:0} .topbtn kbd{white-space:nowrap}   
 .subnav a{padding:10px 14px;font-weight:500;font-size:var(--fs-13);color:var(--t2);text-decoration:none;border-bottom:2px solid transparent;white-space:nowrap;min-height:24px}
 .subnav a:hover{color:var(--t1)} .subnav a[aria-current="page"]{color:var(--t1);border-bottom-color:var(--volt)}
 @media (pointer:coarse){ .subnav a{min-height:44px;display:inline-flex;align-items:center} }
-#top-settings{margin-right:10px} #top-settings svg{width:16px;height:16px}
+
 /* ---- 13 December 2026, from the break test at 390 and 320 px wide.
    The Track Record's export button keeps its width beside the tabs (it was squeezed to a 26 px sliver). On a phone a field is
    set at 16 px so the browser does not zoom the page on focus, keyboard focus scrolls clear of the fixed bottom bar, and a

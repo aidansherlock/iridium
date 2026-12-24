@@ -91,7 +91,7 @@ function renderNav() {
   const sub = document.getElementById("subnav");
   sub.hidden = !group || S.route.parts[0] === "game";
   sub.innerHTML = sub.hidden ? "" : listed(group).map(([k, label]) => `<a href="${hrefTo(k)}" ${k === page ? 'aria-current="page"' : ""}>${label}</a>`).join("");
-  const gear = document.getElementById("top-settings"); if (gear && !gear.firstChild) gear.innerHTML = ICON.settings;
+
   document.getElementById("page-title").textContent = S.route.parts[0] === "game" ? "Game research" : PAGES[page];
   document.title = `${PAGES[page]} · Iridium`;
 }
@@ -125,12 +125,13 @@ function renderStatus() {
   if (st.running && !scanning) scanState("Scanning…", true); else if (!st.running && !scanning) scanState("Scan", false);   // the button follows the server's real state
 }
 
-/** The selection in focus: one chip in the top bar with a one-step route to each view of it (board, markets, research, record). */
+/** The selection in focus: one chip in the top bar with a one-step route to each view of it (board, markets, research).
+ * Recording it is on the selection itself (the panel, the Markets row, the phone card): the top bar has one Record bet. */
 function focusChip() {
   const f = S.focus; if (!f) return "";
   const onBoard = (S.board?.picks || []).some(p => p.selection_key === f.key);
   const page = S.route.page, gameOpen = page === "research" && S.route.parts[1] === f.eventId;
-  return `<span class="selchip hide-m" role="group" aria-label="Selection in focus: ${esc(f.label)}, ${esc(f.sub)}" title="${esc(f.label)} · ${esc(f.sub)}">${onBoard ? `<a href="${hrefTo("opportunities", [], {open: f.key})}" ${page === "opportunities" ? 'aria-current="true"' : ""}>Opportunities</a>` : ""}<a href="${hrefTo("markets", [], {sel: f.key})}" ${page === "markets" ? 'aria-current="true"' : ""}>All markets</a><a href="${hrefTo("research", ["game", f.eventId])}" ${gameOpen ? 'aria-current="true"' : ""}>Research</a><button type="button" ${act("log.pick", {id: f.eventId, market: f.market, side: f.side})} title="Record a bet you placed yourself; Iridium never places orders">Record bet</button></span>`;
+  return `<span class="selchip hide-m" role="group" aria-label="Selection in focus: ${esc(f.label)}, ${esc(f.sub)}" title="${esc(f.label)} · ${esc(f.sub)}">${onBoard ? `<a href="${hrefTo("opportunities", [], {open: f.key})}" ${page === "opportunities" ? 'aria-current="true"' : ""}>Opportunities</a>` : ""}<a href="${hrefTo("markets", [], {sel: f.key})}" ${page === "markets" ? 'aria-current="true"' : ""}>All markets</a><a href="${hrefTo("research", ["game", f.eventId])}" ${gameOpen ? 'aria-current="true"' : ""}>Research</a></span>`;
 }
 document.addEventListener("iridium:focus", renderStatus);
 let scanning = false;

@@ -13,7 +13,7 @@ def test_three_hubs_and_old_addresses():
     for page in ("opportunities", "markets", "research", "home", "journal", "performance", "autopsy"):
         assert f'["{page}", "' in app, page            # every page sits in a hub
     assert '["record", "Closing line value"]' in app and 'tracker: "journal", reports: "performance", clv: "record"' in core and '|| "opportunities"' in core
-    assert 'id="subnav"' in read("index.html") and 'id="top-settings"' in read("index.html")
+    assert 'id="subnav"' in read("index.html") and 'id="top-settings"' not in read("index.html")      # Settings has one home per layout: the rail, or the phone bar
 
 
 def test_simple_is_the_default_and_blocked_rows_stay_plain():
