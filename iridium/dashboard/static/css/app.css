@@ -1777,3 +1777,12 @@ input[type=number]{appearance:textfield;-moz-appearance:textfield} input[type=nu
 /* The Desk table: one primary line per cell at weight 600 (every title and every primary value), and at most one sub-line under it. */
 .tbl.desk tbody .rowbtn,.tbl.desk tbody td>b,.tbl.desk tbody td .age{font-weight:600} .tbl.desk tbody .sub,.tbl.desk tbody .mk{font-weight:400}
 .tbl.desk .sub{color:var(--desk-sub,var(--text-context))}
+/* The navigation rail: its page tabs sit in the middle of the strip and are larger, so they use the space. The open-and-close button stays at the foot. A short window keeps the earlier, tighter stack. */
+@media (min-width:1024px) and (min-height:701px){
+  nav.side .items{margin-top:0} nav.side .items>:first-child{margin-top:auto}
+  html:not([data-nav="wide"]) nav.side .items{gap:10px}
+  html:not([data-nav="wide"]) nav.side a.item{justify-content:center;padding:0;min-height:52px}
+  html:not([data-nav="wide"]) nav.side a.item svg{width:28px;height:28px}
+  html[data-nav="wide"] nav.side .items{gap:4px}
+  html[data-nav="wide"] nav.side a.item{min-height:44px;gap:12px} html[data-nav="wide"] nav.side a.item span{font-size:var(--fs-14)} html[data-nav="wide"] nav.side a.item svg{width:22px;height:22px}
+}
