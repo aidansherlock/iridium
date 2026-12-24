@@ -4,7 +4,8 @@
 // Shown once per browser tab. Never shown with motion set to Reduced, with the intro switched off, or again in the same tab.
 // Sound: the browser decides. Play is asked for with sound. A browser refuses that when the page was opened without a click
 // (a typed address, a bookmark, a reload), and the video then plays muted. Reached by a click on a link of this site, it
-// plays with sound. No click is ever faked.
+// plays with sound. No click is ever faked. A muted video shows a "Sound on" button beside Skip: a real click on it plays
+// the video again from the start with sound.
 (function () {
   var KEY = "iridium.intro.session";                      // set once the video has been offered in this tab: a refresh does not replay it
   var FADE = 300;                                         // matches #intro's opacity transition
@@ -53,5 +54,18 @@
     v.muted = true;
     var q = v.play();
     if (q && q.catch) q.catch(end);                       // muted play refused too (data saver, low power): no intro
+    var snd = document.getElementById("intro-sound");
+    if (!snd) return;
+    snd.hidden = false;
+    snd.addEventListener("click", function () {          // the person's own click: the browser now allows sound, so the video starts over with it
+      if (over) return;
+      snd.hidden = true;
+      timers.forEach(clearTimeout);
+      timers = [setTimeout(end, HARD)];
+      v.muted = false;
+      try { v.currentTime = 0; } catch (e) {}
+      var r = v.play();
+      if (r && r.catch) r.catch(function () { v.muted = true; var s = v.play(); if (s && s.catch) s.catch(end); });
+    });
   });
 })();
