@@ -1,0 +1,318 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "iridium-research/quotes_asof.v1.schema.json",
+ "title": "Stored quotes joined as of each observed moment",
+ "description": "Each venue quote with the latest reference quote of the same selection at or before it. A venue quote with no earlier reference has null reference fields.",
+ "type": "object",
+ "required": [
+  "schema",
+  "version",
+  "generated_at",
+  "inputs",
+  "method",
+  "data"
+ ],
+ "properties": {
+  "schema": {
+   "const": "quotes_asof"
+  },
+  "version": {
+   "const": 1
+  },
+  "generated_at": {
+   "type": "string",
+   "description": "UTC ISO 8601, to the second"
+  },
+  "inputs": {
+   "type": "object",
+   "required": [
+    "from",
+    "to",
+    "n",
+    "environment",
+    "source"
+   ],
+   "properties": {
+    "from": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "earliest input time, UTC ISO 8601; null when there is none"
+    },
+    "to": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "latest input time"
+    },
+    "n": {
+     "type": "integer",
+     "description": "number of input rows the result rests on"
+    },
+    "environment": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "ledger environment read (demo, live, ...)"
+    },
+    "source": {
+     "type": "string",
+     "description": "'synthetic demo data' when the environment is demo"
+    }
+   }
+  },
+  "method": {
+   "type": "object",
+   "description": "how the numbers were made: tool and version, settings, rule text"
+  },
+  "data": {
+   "type": "object",
+   "required": [
+    "totals",
+    "venues",
+    "check",
+    "selections_total",
+    "selection_summary",
+    "series_included",
+    "series_note",
+    "series"
+   ],
+   "properties": {
+    "totals": {
+     "type": "object",
+     "required": [
+      "quotes_read",
+      "reference_quotes",
+      "venue_quotes",
+      "paired",
+      "no_earlier_reference",
+      "same_line",
+      "different_line",
+      "unreadable_clock_or_price",
+      "selections"
+     ],
+     "properties": {
+      "quotes_read": {
+       "type": "integer"
+      },
+      "reference_quotes": {
+       "type": "integer"
+      },
+      "venue_quotes": {
+       "type": "integer"
+      },
+      "paired": {
+       "type": "integer"
+      },
+      "no_earlier_reference": {
+       "type": "integer"
+      },
+      "same_line": {
+       "type": "integer"
+      },
+      "different_line": {
+       "type": "integer"
+      },
+      "unreadable_clock_or_price": {
+       "type": "integer"
+      },
+      "selections": {
+       "type": "integer"
+      }
+     }
+    },
+    "venues": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "venue",
+       "quotes",
+       "paired",
+       "no_earlier_reference",
+       "median_reference_age_s",
+       "max_reference_age_s"
+      ],
+      "properties": {
+       "venue": {
+        "type": "string"
+       },
+       "quotes": {
+        "type": "integer"
+       },
+       "paired": {
+        "type": "integer"
+       },
+       "no_earlier_reference": {
+        "type": "integer"
+       },
+       "median_reference_age_s": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "max_reference_age_s": {
+        "type": [
+         "number",
+         "null"
+        ]
+       }
+      }
+     }
+    },
+    "check": {
+     "type": "object",
+     "required": [
+      "population",
+      "sample_size",
+      "sampled",
+      "comparison",
+      "agree",
+      "n_differences",
+      "differences"
+     ],
+     "properties": {
+      "population": {
+       "type": "integer"
+      },
+      "sample_size": {
+       "type": "integer"
+      },
+      "sampled": {
+       "type": "string"
+      },
+      "comparison": {
+       "type": "string"
+      },
+      "agree": {
+       "type": "boolean"
+      },
+      "n_differences": {
+       "type": "integer"
+      },
+      "differences": {
+       "type": "array",
+       "items": {
+        "type": "object"
+       },
+       "description": "at most 20: venue_quote_id, loop, duckdb"
+      }
+     },
+     "description": "DuckDB against a plain Python loop"
+    },
+    "selections_total": {
+     "type": "integer"
+    },
+    "selection_summary": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "event_id",
+       "market",
+       "outcome",
+       "venue_quotes",
+       "paired",
+       "venues",
+       "first",
+       "last"
+      ],
+      "properties": {
+       "event_id": {
+        "type": "string"
+       },
+       "market": {
+        "type": "string"
+       },
+       "outcome": {
+        "type": "string"
+       },
+       "venue_quotes": {
+        "type": "integer"
+       },
+       "paired": {
+        "type": "integer"
+       },
+       "venues": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "first": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "last": {
+        "type": [
+         "string",
+         "null"
+        ]
+       }
+      }
+     },
+     "description": "one entry per selection, all of them"
+    },
+    "series_included": {
+     "type": "integer"
+    },
+    "series_note": {
+     "type": "string"
+    },
+    "series": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "event_id",
+       "market",
+       "outcome",
+       "columns",
+       "rows"
+      ],
+      "properties": {
+       "event_id": {
+        "type": "string"
+       },
+       "market": {
+        "type": "string"
+       },
+       "outcome": {
+        "type": "string"
+       },
+       "columns": {
+        "const": [
+         "t",
+         "venue",
+         "decimal",
+         "point",
+         "ref_t",
+         "ref_decimal",
+         "ref_point",
+         "ref_fair",
+         "ref_age_s"
+        ]
+       },
+       "rows": {
+        "type": "array",
+        "items": {
+         "type": "array",
+         "minItems": 9,
+         "maxItems": 9
+        },
+        "description": "one array per venue quote, in the order of columns, by time; reference fields are null when no earlier reference exists"
+       }
+      }
+     },
+     "description": "full series for the first series_included selections only"
+    }
+   }
+  }
+ }
+}

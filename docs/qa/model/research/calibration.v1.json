@@ -1,0 +1,323 @@
+{
+ "schema": "calibration",
+ "version": 1,
+ "generated_at": "2026-12-24T03:41:40+00:00",
+ "inputs": {
+  "from": "2026-12-14T12:20:35.064599+00:00",
+  "to": "2026-12-22T11:38:07.422628+00:00",
+  "n": 28,
+  "environment": "demo",
+  "source": "synthetic demo data",
+  "n_decision_observations": 0,
+  "n_signal_observations": 28
+ },
+ "method": {
+  "tools": "scikit-learn 1.10.0 (calibration_curve, brier_score_loss, log_loss); scoringrules 0.12.0 (brier_score, log_score)",
+  "bins": 10,
+  "bin_rule": "equal width; bin i covers (i/10, (i+1)/10], the first also takes 0 (scikit-learn's edges). The app's own table uses [lo, hi), so a forecast exactly on an edge sits one bin higher there.",
+  "min_bin_n": 20,
+  "too_few": "a bin with fewer than 20 calls is flagged too_few and still listed; an empty bin has null means",
+  "brier": "mean of (forecast - outcome) squared; lower is better",
+  "log_score": "mean of -ln(probability given to what happened), natural log, no clipping; lower is better; null when not finite",
+  "outcome": "WIN = 1, LOSS = 0; a push is counted and not scored",
+  "score_tolerance": 1e-12,
+  "reading": "A reliability table on a small sample says little. Nothing here is evidence of skill."
+ },
+ "data": {
+  "decisions": {
+   "unit": "one selection in one game: the last decided decision that carries both a model probability and a market reference (as iridium/engine/research.py pairs them)",
+   "decisions_read": 0,
+   "pushes_not_scored": 0,
+   "observations": 0,
+   "market_reference": {
+    "n": 0,
+    "wins": 0,
+    "brier": null,
+    "log_score": null,
+    "scores_agree": null,
+    "scoringrules": {
+     "brier": null,
+     "log_score": null
+    },
+    "min_bin_n": 20,
+    "bins": [
+     {
+      "lo": 0.0,
+      "hi": 0.1,
+      "n": 0,
+      "forecast_mean": null,
+      "observed_freq": null,
+      "too_few": true
+     },
+     {
+      "lo": 0.1,
+      "hi": 0.2,
+      "n": 0,
+      "forecast_mean": null,
+      "observed_freq": null,
+      "too_few": true
+     },
+     {
+      "lo": 0.2,
+      "hi": 0.3,
+      "n": 0,
+      "forecast_mean": null,
+      "observed_freq": null,
+      "too_few": true
+     },
+     {
+      "lo": 0.3,
+      "hi": 0.4,
+      "n": 0,
+      "forecast_mean": null,
+      "observed_freq": null,
+      "too_few": true
+     },
+     {
+      "lo": 0.4,
+      "hi": 0.5,
+      "n": 0,
+      "forecast_mean": null,
+      "observed_freq": null,
+      "too_few": true
+     },
+     {
+      "lo": 0.5,
+      "hi": 0.6,
+      "n": 0,
+      "forecast_mean": null,
+      "observed_freq": null,
+      "too_few": true
+     },
+     {
+      "lo": 0.6,
+      "hi": 0.7,
+      "n": 0,
+      "forecast_mean": null,
+      "observed_freq": null,
+      "too_few": true
+     },
+     {
+      "lo": 0.7,
+      "hi": 0.8,
+      "n": 0,
+      "forecast_mean": null,
+      "observed_freq": null,
+      "too_few": true
+     },
+     {
+      "lo": 0.8,
+      "hi": 0.9,
+      "n": 0,
+      "forecast_mean": null,
+      "observed_freq": null,
+      "too_few": true
+     },
+     {
+      "lo": 0.9,
+      "hi": 1.0,
+      "n": 0,
+      "forecast_mean": null,
+      "observed_freq": null,
+      "too_few": true
+     }
+    ]
+   },
+   "model": {
+    "n": 0,
+    "wins": 0,
+    "brier": null,
+    "log_score": null,
+    "scores_agree": null,
+    "scoringrules": {
+     "brier": null,
+     "log_score": null
+    },
+    "min_bin_n": 20,
+    "bins": [
+     {
+      "lo": 0.0,
+      "hi": 0.1,
+      "n": 0,
+      "forecast_mean": null,
+      "observed_freq": null,
+      "too_few": true
+     },
+     {
+      "lo": 0.1,
+      "hi": 0.2,
+      "n": 0,
+      "forecast_mean": null,
+      "observed_freq": null,
+      "too_few": true
+     },
+     {
+      "lo": 0.2,
+      "hi": 0.3,
+      "n": 0,
+      "forecast_mean": null,
+      "observed_freq": null,
+      "too_few": true
+     },
+     {
+      "lo": 0.3,
+      "hi": 0.4,
+      "n": 0,
+      "forecast_mean": null,
+      "observed_freq": null,
+      "too_few": true
+     },
+     {
+      "lo": 0.4,
+      "hi": 0.5,
+      "n": 0,
+      "forecast_mean": null,
+      "observed_freq": null,
+      "too_few": true
+     },
+     {
+      "lo": 0.5,
+      "hi": 0.6,
+      "n": 0,
+      "forecast_mean": null,
+      "observed_freq": null,
+      "too_few": true
+     },
+     {
+      "lo": 0.6,
+      "hi": 0.7,
+      "n": 0,
+      "forecast_mean": null,
+      "observed_freq": null,
+      "too_few": true
+     },
+     {
+      "lo": 0.7,
+      "hi": 0.8,
+      "n": 0,
+      "forecast_mean": null,
+      "observed_freq": null,
+      "too_few": true
+     },
+     {
+      "lo": 0.8,
+      "hi": 0.9,
+      "n": 0,
+      "forecast_mean": null,
+      "observed_freq": null,
+      "too_few": true
+     },
+     {
+      "lo": 0.9,
+      "hi": 1.0,
+      "n": 0,
+      "forecast_mean": null,
+      "observed_freq": null,
+      "too_few": true
+     }
+    ]
+   }
+  },
+  "signals": {
+   "unit": "every graded signal_ledger row with a Pinnacle no-vig probability at fire, not deduplicated: several signals on one selection each count",
+   "rows_read": 28,
+   "pushes_not_scored": 0,
+   "no_reference_at_fire": 0,
+   "observations": 28,
+   "pinnacle_at_fire": {
+    "n": 28,
+    "wins": 13,
+    "brier": 0.26801528638951905,
+    "log_score": 0.7303057590963319,
+    "scores_agree": true,
+    "scoringrules": {
+     "brier": 0.26801528638951905,
+     "log_score": 0.7303057590963319
+    },
+    "min_bin_n": 20,
+    "bins": [
+     {
+      "lo": 0.0,
+      "hi": 0.1,
+      "n": 0,
+      "forecast_mean": null,
+      "observed_freq": null,
+      "too_few": true
+     },
+     {
+      "lo": 0.1,
+      "hi": 0.2,
+      "n": 0,
+      "forecast_mean": null,
+      "observed_freq": null,
+      "too_few": true
+     },
+     {
+      "lo": 0.2,
+      "hi": 0.3,
+      "n": 0,
+      "forecast_mean": null,
+      "observed_freq": null,
+      "too_few": true
+     },
+     {
+      "lo": 0.3,
+      "hi": 0.4,
+      "n": 3,
+      "forecast_mean": 0.358016066951474,
+      "observed_freq": 0.6666666666666666,
+      "too_few": true
+     },
+     {
+      "lo": 0.4,
+      "hi": 0.5,
+      "n": 13,
+      "forecast_mean": 0.48335112074302644,
+      "observed_freq": 0.5384615384615384,
+      "too_few": true
+     },
+     {
+      "lo": 0.5,
+      "hi": 0.6,
+      "n": 9,
+      "forecast_mean": 0.5203733338290132,
+      "observed_freq": 0.3333333333333333,
+      "too_few": true
+     },
+     {
+      "lo": 0.6,
+      "hi": 0.7,
+      "n": 3,
+      "forecast_mean": 0.6584233778482145,
+      "observed_freq": 0.3333333333333333,
+      "too_few": true
+     },
+     {
+      "lo": 0.7,
+      "hi": 0.8,
+      "n": 0,
+      "forecast_mean": null,
+      "observed_freq": null,
+      "too_few": true
+     },
+     {
+      "lo": 0.8,
+      "hi": 0.9,
+      "n": 0,
+      "forecast_mean": null,
+      "observed_freq": null,
+      "too_few": true
+     },
+     {
+      "lo": 0.9,
+      "hi": 1.0,
+      "n": 0,
+      "forecast_mean": null,
+      "observed_freq": null,
+      "too_few": true
+     }
+    ]
+   }
+  }
+ }
+}

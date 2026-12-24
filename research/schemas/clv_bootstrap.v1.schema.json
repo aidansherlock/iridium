@@ -1,0 +1,494 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "iridium-research/clv_bootstrap.v1.schema.json",
+ "title": "Cumulative mean CLV with a game-cluster bootstrap interval",
+ "description": "Two series that are never blended: paper orders under the pre-registered entry rule, and signal movement. Not the pre-registered test.",
+ "type": "object",
+ "required": [
+  "schema",
+  "version",
+  "generated_at",
+  "inputs",
+  "method",
+  "data"
+ ],
+ "properties": {
+  "schema": {
+   "const": "clv_bootstrap"
+  },
+  "version": {
+   "const": 1
+  },
+  "generated_at": {
+   "type": "string",
+   "description": "UTC ISO 8601, to the second"
+  },
+  "inputs": {
+   "type": "object",
+   "required": [
+    "from",
+    "to",
+    "n",
+    "environment",
+    "source"
+   ],
+   "properties": {
+    "from": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "earliest input time, UTC ISO 8601; null when there is none"
+    },
+    "to": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "latest input time"
+    },
+    "n": {
+     "type": "integer",
+     "description": "number of input rows the result rests on"
+    },
+    "environment": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "ledger environment read (demo, live, ...)"
+    },
+    "source": {
+     "type": "string",
+     "description": "'synthetic demo data' when the environment is demo"
+    },
+    "n_orders_graded": {
+     "type": "integer"
+    },
+    "n_signals_graded": {
+     "type": "integer"
+    }
+   }
+  },
+  "method": {
+   "type": "object",
+   "description": "how the numbers were made: tool and version, settings, rule text"
+  },
+  "data": {
+   "type": "object",
+   "required": [
+    "orders",
+    "signals"
+   ],
+   "properties": {
+    "orders": {
+     "type": "object",
+     "required": [
+      "definition",
+      "quantity",
+      "orders_read",
+      "left_out_by_entry_rule",
+      "selections",
+      "graded",
+      "ungraded",
+      "close_coverage",
+      "points",
+      "final",
+      "addendum_2_draft",
+      "not_applied"
+     ],
+     "properties": {
+      "definition": {
+       "type": "string"
+      },
+      "quantity": {
+       "type": "string"
+      },
+      "orders_read": {
+       "type": "integer"
+      },
+      "left_out_by_entry_rule": {
+       "type": "object",
+       "additionalProperties": {
+        "type": "integer"
+       },
+       "description": "reason -> count"
+      },
+      "selections": {
+       "type": "integer"
+      },
+      "graded": {
+       "type": "integer"
+      },
+      "ungraded": {
+       "type": "object",
+       "additionalProperties": {
+        "type": "integer"
+       },
+       "description": "selections with no usable close, by reason; never scored as 0"
+      },
+      "close_coverage": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "graded / selections; null with no selections"
+      },
+      "points": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "required": [
+         "t",
+         "n",
+         "n_games",
+         "mean",
+         "lo",
+         "hi",
+         "interval",
+         "too_few"
+        ],
+        "properties": {
+         "t": {
+          "type": "string",
+          "description": "UTC day, YYYY-MM-DD; the point covers every graded row up to the end of that day"
+         },
+         "n": {
+          "type": "integer"
+         },
+         "n_games": {
+          "type": "integer"
+         },
+         "mean": {
+          "type": [
+           "number",
+           "null"
+          ],
+          "description": "cumulative mean CLV, probability points as a fraction (0.01 is one point)"
+         },
+         "lo": {
+          "type": [
+           "number",
+           "null"
+          ],
+          "description": "lower bound of the 95% interval; null when there is none"
+         },
+         "hi": {
+          "type": [
+           "number",
+           "null"
+          ]
+         },
+         "interval": {
+          "type": "string",
+          "description": "'ok', or the reason there is no interval"
+         },
+         "too_few": {
+          "type": "boolean",
+          "description": "true when n is under method.min_n; the point is still shown"
+         }
+        }
+       }
+      },
+      "final": {
+       "anyOf": [
+        {
+         "type": "object",
+         "required": [
+          "t",
+          "n",
+          "n_games",
+          "mean",
+          "lo",
+          "hi",
+          "interval",
+          "too_few"
+         ],
+         "properties": {
+          "t": {
+           "type": "string",
+           "description": "UTC day, YYYY-MM-DD; the point covers every graded row up to the end of that day"
+          },
+          "n": {
+           "type": "integer"
+          },
+          "n_games": {
+           "type": "integer"
+          },
+          "mean": {
+           "type": [
+            "number",
+            "null"
+           ],
+           "description": "cumulative mean CLV, probability points as a fraction (0.01 is one point)"
+          },
+          "lo": {
+           "type": [
+            "number",
+            "null"
+           ],
+           "description": "lower bound of the 95% interval; null when there is none"
+          },
+          "hi": {
+           "type": [
+            "number",
+            "null"
+           ]
+          },
+          "interval": {
+           "type": "string",
+           "description": "'ok', or the reason there is no interval"
+          },
+          "too_few": {
+           "type": "boolean",
+           "description": "true when n is under method.min_n; the point is still shown"
+          }
+         }
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "the last point; null when nothing is graded"
+      },
+      "addendum_2_draft": {
+       "type": "object",
+       "required": [
+        "not_comparable",
+        "graded",
+        "final"
+       ],
+       "properties": {
+        "not_comparable": {
+         "type": "integer"
+        },
+        "graded": {
+         "type": "integer"
+        },
+        "final": {
+         "anyOf": [
+          {
+           "type": "object",
+           "required": [
+            "t",
+            "n",
+            "n_games",
+            "mean",
+            "lo",
+            "hi",
+            "interval",
+            "too_few"
+           ],
+           "properties": {
+            "t": {
+             "type": "string",
+             "description": "UTC day, YYYY-MM-DD; the point covers every graded row up to the end of that day"
+            },
+            "n": {
+             "type": "integer"
+            },
+            "n_games": {
+             "type": "integer"
+            },
+            "mean": {
+             "type": [
+              "number",
+              "null"
+             ],
+             "description": "cumulative mean CLV, probability points as a fraction (0.01 is one point)"
+            },
+            "lo": {
+             "type": [
+              "number",
+              "null"
+             ],
+             "description": "lower bound of the 95% interval; null when there is none"
+            },
+            "hi": {
+             "type": [
+              "number",
+              "null"
+             ]
+            },
+            "interval": {
+             "type": "string",
+             "description": "'ok', or the reason there is no interval"
+            },
+            "too_few": {
+             "type": "boolean",
+             "description": "true when n is under method.min_n; the point is still shown"
+            }
+           }
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "the last point; null when nothing is graded"
+        }
+       },
+       "description": "the same result with orders at venues that settle by another rule left out (draft, no force)"
+      },
+      "not_applied": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       },
+       "description": "pre-registered conditions one local database cannot apply"
+      }
+     }
+    },
+    "signals": {
+     "type": "object",
+     "required": [
+      "definition",
+      "quantity",
+      "rows_read",
+      "graded",
+      "ungraded",
+      "points",
+      "final"
+     ],
+     "properties": {
+      "definition": {
+       "type": "string"
+      },
+      "quantity": {
+       "type": "string"
+      },
+      "rows_read": {
+       "type": "integer"
+      },
+      "graded": {
+       "type": "integer"
+      },
+      "ungraded": {
+       "type": "object",
+       "additionalProperties": {
+        "type": "integer"
+       },
+       "description": "reason -> count"
+      },
+      "points": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "required": [
+         "t",
+         "n",
+         "n_games",
+         "mean",
+         "lo",
+         "hi",
+         "interval",
+         "too_few"
+        ],
+        "properties": {
+         "t": {
+          "type": "string",
+          "description": "UTC day, YYYY-MM-DD; the point covers every graded row up to the end of that day"
+         },
+         "n": {
+          "type": "integer"
+         },
+         "n_games": {
+          "type": "integer"
+         },
+         "mean": {
+          "type": [
+           "number",
+           "null"
+          ],
+          "description": "cumulative mean CLV, probability points as a fraction (0.01 is one point)"
+         },
+         "lo": {
+          "type": [
+           "number",
+           "null"
+          ],
+          "description": "lower bound of the 95% interval; null when there is none"
+         },
+         "hi": {
+          "type": [
+           "number",
+           "null"
+          ]
+         },
+         "interval": {
+          "type": "string",
+          "description": "'ok', or the reason there is no interval"
+         },
+         "too_few": {
+          "type": "boolean",
+          "description": "true when n is under method.min_n; the point is still shown"
+         }
+        }
+       }
+      },
+      "final": {
+       "anyOf": [
+        {
+         "type": "object",
+         "required": [
+          "t",
+          "n",
+          "n_games",
+          "mean",
+          "lo",
+          "hi",
+          "interval",
+          "too_few"
+         ],
+         "properties": {
+          "t": {
+           "type": "string",
+           "description": "UTC day, YYYY-MM-DD; the point covers every graded row up to the end of that day"
+          },
+          "n": {
+           "type": "integer"
+          },
+          "n_games": {
+           "type": "integer"
+          },
+          "mean": {
+           "type": [
+            "number",
+            "null"
+           ],
+           "description": "cumulative mean CLV, probability points as a fraction (0.01 is one point)"
+          },
+          "lo": {
+           "type": [
+            "number",
+            "null"
+           ],
+           "description": "lower bound of the 95% interval; null when there is none"
+          },
+          "hi": {
+           "type": [
+            "number",
+            "null"
+           ]
+          },
+          "interval": {
+           "type": "string",
+           "description": "'ok', or the reason there is no interval"
+          },
+          "too_few": {
+           "type": "boolean",
+           "description": "true when n is under method.min_n; the point is still shown"
+          }
+         }
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "the last point; null when nothing is graded"
+      }
+     }
+    }
+   }
+  }
+ }
+}

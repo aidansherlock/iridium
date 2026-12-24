@@ -1,0 +1,38 @@
+[AGREE] signals: graded closes
+    research: 28
+    app (iridium.signals.ledger.Ledger.overall): 28
+[AGREE] signals: mean CLV
+    research: 0.00020999722083608102
+    app (iridium.signals.ledger.Ledger.overall): 0.00020999722083608102
+[AGREE] paper orders: with a qualified close
+    research: 0
+    app (iridium.engine.paper.close_report): 0
+    note: the app counts every order with a qualified close under its own window; research also applies the 60 minute window and the dedupe key, so the two can differ on a live ledger
+[AGREE] paper orders: mean CLV
+    research: None
+    app (iridium.engine.paper.close_report): None
+    note: the app rounds to six places
+[not compared] paper orders: 95% interval
+    research: [None, None]
+    app (iridium.engine.paper.close_report): None
+    note: not the same interval by design: the app resamples single orders 2,000 times (seed 20261125) and shows none under 30 closes; research resamples whole games 10,000 times (seed 20261121)
+[not compared] track record: calls, graded closes, mean CLV
+    research: None
+    app (iridium.engine.audit_ledger.calls / summarize): [0, 0, None]
+    note: the app's public record counts the first eligible decision per selection; research counts paper orders (the pre-registered unit). Shown side by side, not compared
+[AGREE] calibration: decision observations
+    research: 0
+    app (iridium.engine.research.calibration): 0
+[AGREE] calibration: decisions market_reference n, Brier, log score
+    research: [0, None, None]
+    app (iridium.engine.research.calibration -> _score): [0, None, None]
+[AGREE] calibration: decisions model n, Brier, log score
+    research: [0, None, None]
+    app (iridium.engine.research.calibration -> _score): [0, None, None]
+[AGREE] calibration: signals n, Brier, log score
+    research: [28, 0.26801528638951905, 0.7303057590963319]
+    app (iridium.engine.research._score): [28, 0.268, 0.7303]
+[AGREE] calibration: signals bins (lo, n, forecast mean, observed)
+    research: [(0.3, 3, 0.358, 0.6667), (0.4, 13, 0.4834, 0.5385), (0.5, 9, 0.5204, 0.3333), (0.6, 3, 0.6584, 0.3333)]
+    app (iridium.engine.research._score): [(0.3, 3, 0.358, 0.6667), (0.4, 13, 0.4834, 0.5385), (0.5, 9, 0.5204, 0.3333), (0.6, 3, 0.6584, 0.3333)]
+    note: equal unless a forecast sits exactly on a bin edge (the two use opposite edge rules)

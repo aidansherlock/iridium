@@ -1,0 +1,158 @@
+{
+ "schema": "clv_bootstrap",
+ "version": 1,
+ "generated_at": "2026-12-24T03:41:40+00:00",
+ "inputs": {
+  "from": "2026-12-14T12:20:35.064599+00:00",
+  "to": "2026-12-22T11:38:07.422628+00:00",
+  "n": 28,
+  "environment": "demo",
+  "source": "synthetic demo data",
+  "n_orders_graded": 0,
+  "n_signals_graded": 28
+ },
+ "method": {
+  "tool": "scipy 1.18.1 scipy.stats.bootstrap",
+  "interval": "percentile",
+  "confidence_level": 0.95,
+  "resamples": 10000,
+  "seed": 20261121,
+  "resampling_unit": "the game (event_id), drawn with replacement; every graded selection of a drawn game comes with it",
+  "statistic": "unweighted mean of clv_points over the resampled selections",
+  "time_axis": "cumulative through the end of each UTC day that has a graded row (order open time, signal fired time); each point is bootstrapped afresh from the same seed",
+  "min_n": 30,
+  "too_few": "a point with fewer than 30 graded rows is flagged too_few and still shown",
+  "units": "probability points as a fraction (0.01 is one point)",
+  "rule": {
+   "document": "CLV_PREREGISTRATION_2026-11-21.md",
+   "sha256": "18f22e5941ebc64f4bd9506518927d9af390338394726a94ad35653ab0bca386",
+   "where": "git commit 46cbfb5, prereg/CLV_PREREGISTRATION_2026-11-21.md (not in docs/prereg/ of this branch, which holds only the addendum 2 draft)",
+   "sections": {
+    "3": "the close and its 60 minute window",
+    "4": "unit, dedupe key event_id|market|side, rows that enter",
+    "5": "game-cluster bootstrap, B = 10,000, seed 20261121, percentile 95%",
+    "6": "ungraded selections stay out of the mean and are listed with a reason"
+   },
+   "addendum_2_draft": "docs/prereg/CLV_PREREGISTRATION_ADDENDUM_2_DRAFT_2026-12-19.md (a draft with no force; reported beside the original rule, never instead of it)"
+  },
+  "not_a_test": "This describes one ledger. It is not the pre-registered test, makes no pass claim, and a small sample is not evidence of skill."
+ },
+ "data": {
+  "orders": {
+   "definition": "one paper order per distinct selection (event_id|market|side, earliest open), opened before the start, in h2h, spreads or totals; CLV is the linked decision's sealed clv_points",
+   "quantity": "close minus the fee-adjusted price paid, in probability points, as sealed by the app's settlement job",
+   "orders_read": 2,
+   "left_out_by_entry_rule": {},
+   "selections": 2,
+   "graded": 0,
+   "ungraded": {
+    "no qualified close": 2
+   },
+   "close_coverage": 0.0,
+   "points": [],
+   "final": null,
+   "addendum_2_draft": {
+    "not_comparable": 0,
+    "graded": 0,
+    "final": null
+   },
+   "not_applied": [
+    "environment = 'live' only (this file reports whatever environment was asked for)",
+    "open at or after the publication timestamp",
+    "the install exclusion list (one local database holds one install)",
+    "the recompute of the fee and of the close from raw pooled Pinnacle snapshots (iridium/engine/ledger_merge.py does that on testers' exports)"
+   ]
+  },
+  "signals": {
+   "definition": "every signal_ledger row with close_status 'qualified' (the app's own close window), not deduplicated, as Ledger.overall counts them",
+   "quantity": "Pinnacle no-vig at the close minus Pinnacle no-vig when the signal fired, plus the line adjustment; no venue price and no fee. This is not the pre-registered CLV.",
+   "rows_read": 105,
+   "graded": 28,
+   "ungraded": {
+    "no close yet": 77
+   },
+   "points": [
+    {
+     "t": "2026-12-14",
+     "n": 7,
+     "n_games": 4,
+     "mean": -0.0002708181481471751,
+     "lo": -0.005160283433259116,
+     "hi": 0.002478377876474952,
+     "interval": "ok",
+     "too_few": true
+    },
+    {
+     "t": "2026-12-15",
+     "n": 9,
+     "n_games": 5,
+     "mean": -0.0014141372715771316,
+     "lo": -0.005375375516019534,
+     "hi": 0.0017548533239767905,
+     "interval": "ok",
+     "too_few": true
+    },
+    {
+     "t": "2026-12-16",
+     "n": 11,
+     "n_games": 6,
+     "mean": -0.0009740302724470997,
+     "lo": -0.004409926893846061,
+     "hi": 0.0016301196405869994,
+     "interval": "ok",
+     "too_few": true
+    },
+    {
+     "t": "2026-12-17",
+     "n": 15,
+     "n_games": 8,
+     "mean": 0.0001701220272816273,
+     "lo": -0.0027182318929661305,
+     "hi": 0.002339206321975419,
+     "interval": "ok",
+     "too_few": true
+    },
+    {
+     "t": "2026-12-19",
+     "n": 18,
+     "n_games": 10,
+     "mean": 0.0001675884267862662,
+     "lo": -0.0022894830280743143,
+     "hi": 0.002172083892094539,
+     "interval": "ok",
+     "too_few": true
+    },
+    {
+     "t": "2026-12-21",
+     "n": 26,
+     "n_games": 14,
+     "mean": 0.0002446731157870474,
+     "lo": -0.001484935269232434,
+     "hi": 0.0016313957263885286,
+     "interval": "ok",
+     "too_few": true
+    },
+    {
+     "t": "2026-12-22",
+     "n": 28,
+     "n_games": 15,
+     "mean": 0.00020999722083608102,
+     "lo": -0.0014012588267190169,
+     "hi": 0.001527584845617346,
+     "interval": "ok",
+     "too_few": true
+    }
+   ],
+   "final": {
+    "t": "2026-12-22",
+    "n": 28,
+    "n_games": 15,
+    "mean": 0.00020999722083608102,
+    "lo": -0.0014012588267190169,
+    "hi": 0.001527584845617346,
+    "interval": "ok",
+    "too_few": true
+   }
+  }
+ }
+}

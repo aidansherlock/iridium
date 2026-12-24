@@ -1,0 +1,479 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "iridium-research/calibration.v1.schema.json",
+ "title": "Reliability table and proper scores on the sealed ledger",
+ "description": "Forecast probability bins against observed frequency, with n per bin, the Brier score and the log score.",
+ "type": "object",
+ "required": [
+  "schema",
+  "version",
+  "generated_at",
+  "inputs",
+  "method",
+  "data"
+ ],
+ "properties": {
+  "schema": {
+   "const": "calibration"
+  },
+  "version": {
+   "const": 1
+  },
+  "generated_at": {
+   "type": "string",
+   "description": "UTC ISO 8601, to the second"
+  },
+  "inputs": {
+   "type": "object",
+   "required": [
+    "from",
+    "to",
+    "n",
+    "environment",
+    "source"
+   ],
+   "properties": {
+    "from": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "earliest input time, UTC ISO 8601; null when there is none"
+    },
+    "to": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "latest input time"
+    },
+    "n": {
+     "type": "integer",
+     "description": "number of input rows the result rests on"
+    },
+    "environment": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "ledger environment read (demo, live, ...)"
+    },
+    "source": {
+     "type": "string",
+     "description": "'synthetic demo data' when the environment is demo"
+    },
+    "n_decision_observations": {
+     "type": "integer"
+    },
+    "n_signal_observations": {
+     "type": "integer"
+    }
+   }
+  },
+  "method": {
+   "type": "object",
+   "description": "how the numbers were made: tool and version, settings, rule text"
+  },
+  "data": {
+   "type": "object",
+   "required": [
+    "decisions",
+    "signals"
+   ],
+   "properties": {
+    "decisions": {
+     "type": "object",
+     "required": [
+      "unit",
+      "decisions_read",
+      "pushes_not_scored",
+      "observations",
+      "market_reference",
+      "model"
+     ],
+     "properties": {
+      "unit": {
+       "type": "string"
+      },
+      "decisions_read": {
+       "type": "integer"
+      },
+      "pushes_not_scored": {
+       "type": "integer"
+      },
+      "observations": {
+       "type": "integer"
+      },
+      "market_reference": {
+       "type": "object",
+       "required": [
+        "n",
+        "wins",
+        "brier",
+        "log_score",
+        "scores_agree",
+        "scoringrules",
+        "min_bin_n",
+        "bins"
+       ],
+       "properties": {
+        "n": {
+         "type": "integer"
+        },
+        "wins": {
+         "type": "integer"
+        },
+        "brier": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "log_score": {
+         "type": [
+          "number",
+          "null"
+         ],
+         "description": "mean negative natural log likelihood; null when n is 0 or the score is not finite"
+        },
+        "scores_agree": {
+         "type": [
+          "boolean",
+          "null"
+         ],
+         "description": "scikit-learn and scoringrules agree within method.score_tolerance"
+        },
+        "scoringrules": {
+         "type": "object",
+         "required": [
+          "brier",
+          "log_score"
+         ],
+         "properties": {
+          "brier": {
+           "type": [
+            "number",
+            "null"
+           ]
+          },
+          "log_score": {
+           "type": [
+            "number",
+            "null"
+           ]
+          }
+         }
+        },
+        "min_bin_n": {
+         "type": "integer"
+        },
+        "bins": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "required": [
+           "lo",
+           "hi",
+           "n",
+           "forecast_mean",
+           "observed_freq",
+           "too_few"
+          ],
+          "properties": {
+           "lo": {
+            "type": "number"
+           },
+           "hi": {
+            "type": "number",
+            "description": "the bin covers (lo, hi]; the first bin also takes 0"
+           },
+           "n": {
+            "type": "integer"
+           },
+           "forecast_mean": {
+            "type": [
+             "number",
+             "null"
+            ],
+            "description": "mean forecast probability in the bin; null when the bin is empty"
+           },
+           "observed_freq": {
+            "type": [
+             "number",
+             "null"
+            ],
+            "description": "share of the bin's calls that won; null when the bin is empty"
+           },
+           "too_few": {
+            "type": "boolean",
+            "description": "true when n is under min_bin_n; the bin is still listed"
+           }
+          }
+         },
+         "minItems": 10,
+         "maxItems": 10,
+         "description": "always ten bins, lowest first"
+        }
+       },
+       "description": "Pinnacle no-vig at call time (decisions.fair_prob)"
+      },
+      "model": {
+       "type": "object",
+       "required": [
+        "n",
+        "wins",
+        "brier",
+        "log_score",
+        "scores_agree",
+        "scoringrules",
+        "min_bin_n",
+        "bins"
+       ],
+       "properties": {
+        "n": {
+         "type": "integer"
+        },
+        "wins": {
+         "type": "integer"
+        },
+        "brier": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "log_score": {
+         "type": [
+          "number",
+          "null"
+         ],
+         "description": "mean negative natural log likelihood; null when n is 0 or the score is not finite"
+        },
+        "scores_agree": {
+         "type": [
+          "boolean",
+          "null"
+         ],
+         "description": "scikit-learn and scoringrules agree within method.score_tolerance"
+        },
+        "scoringrules": {
+         "type": "object",
+         "required": [
+          "brier",
+          "log_score"
+         ],
+         "properties": {
+          "brier": {
+           "type": [
+            "number",
+            "null"
+           ]
+          },
+          "log_score": {
+           "type": [
+            "number",
+            "null"
+           ]
+          }
+         }
+        },
+        "min_bin_n": {
+         "type": "integer"
+        },
+        "bins": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "required": [
+           "lo",
+           "hi",
+           "n",
+           "forecast_mean",
+           "observed_freq",
+           "too_few"
+          ],
+          "properties": {
+           "lo": {
+            "type": "number"
+           },
+           "hi": {
+            "type": "number",
+            "description": "the bin covers (lo, hi]; the first bin also takes 0"
+           },
+           "n": {
+            "type": "integer"
+           },
+           "forecast_mean": {
+            "type": [
+             "number",
+             "null"
+            ],
+            "description": "mean forecast probability in the bin; null when the bin is empty"
+           },
+           "observed_freq": {
+            "type": [
+             "number",
+             "null"
+            ],
+            "description": "share of the bin's calls that won; null when the bin is empty"
+           },
+           "too_few": {
+            "type": "boolean",
+            "description": "true when n is under min_bin_n; the bin is still listed"
+           }
+          }
+         },
+         "minItems": 10,
+         "maxItems": 10,
+         "description": "always ten bins, lowest first"
+        }
+       },
+       "description": "the experimental model (decisions.model_prob)"
+      }
+     }
+    },
+    "signals": {
+     "type": "object",
+     "required": [
+      "unit",
+      "rows_read",
+      "pushes_not_scored",
+      "no_reference_at_fire",
+      "observations",
+      "pinnacle_at_fire"
+     ],
+     "properties": {
+      "unit": {
+       "type": "string"
+      },
+      "rows_read": {
+       "type": "integer"
+      },
+      "pushes_not_scored": {
+       "type": "integer"
+      },
+      "no_reference_at_fire": {
+       "type": "integer"
+      },
+      "observations": {
+       "type": "integer"
+      },
+      "pinnacle_at_fire": {
+       "type": "object",
+       "required": [
+        "n",
+        "wins",
+        "brier",
+        "log_score",
+        "scores_agree",
+        "scoringrules",
+        "min_bin_n",
+        "bins"
+       ],
+       "properties": {
+        "n": {
+         "type": "integer"
+        },
+        "wins": {
+         "type": "integer"
+        },
+        "brier": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "log_score": {
+         "type": [
+          "number",
+          "null"
+         ],
+         "description": "mean negative natural log likelihood; null when n is 0 or the score is not finite"
+        },
+        "scores_agree": {
+         "type": [
+          "boolean",
+          "null"
+         ],
+         "description": "scikit-learn and scoringrules agree within method.score_tolerance"
+        },
+        "scoringrules": {
+         "type": "object",
+         "required": [
+          "brier",
+          "log_score"
+         ],
+         "properties": {
+          "brier": {
+           "type": [
+            "number",
+            "null"
+           ]
+          },
+          "log_score": {
+           "type": [
+            "number",
+            "null"
+           ]
+          }
+         }
+        },
+        "min_bin_n": {
+         "type": "integer"
+        },
+        "bins": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "required": [
+           "lo",
+           "hi",
+           "n",
+           "forecast_mean",
+           "observed_freq",
+           "too_few"
+          ],
+          "properties": {
+           "lo": {
+            "type": "number"
+           },
+           "hi": {
+            "type": "number",
+            "description": "the bin covers (lo, hi]; the first bin also takes 0"
+           },
+           "n": {
+            "type": "integer"
+           },
+           "forecast_mean": {
+            "type": [
+             "number",
+             "null"
+            ],
+            "description": "mean forecast probability in the bin; null when the bin is empty"
+           },
+           "observed_freq": {
+            "type": [
+             "number",
+             "null"
+            ],
+            "description": "share of the bin's calls that won; null when the bin is empty"
+           },
+           "too_few": {
+            "type": "boolean",
+            "description": "true when n is under min_bin_n; the bin is still listed"
+           }
+          }
+         },
+         "minItems": 10,
+         "maxItems": 10,
+         "description": "always ten bins, lowest first"
+        }
+       },
+       "description": "Pinnacle no-vig when the signal fired (signal_ledger.pin_fair_at_fire)"
+      }
+     }
+    }
+   }
+  }
+ }
+}

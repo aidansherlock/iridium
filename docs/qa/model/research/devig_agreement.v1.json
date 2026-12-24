@@ -1,0 +1,138 @@
+{
+ "schema": "devig_agreement",
+ "version": 1,
+ "generated_at": "2026-12-24T03:41:40+00:00",
+ "inputs": {
+  "from": null,
+  "to": null,
+  "n": 708,
+  "environment": null,
+  "source": "a price grid generated in the script (no ledger data): two-way and three-way decimal prices to three places, overround 0.5% to 12%"
+ },
+ "method": {
+  "iridium": "iridium/core/devig.py power and shin (bisection, stops at a sum within 1e-10 of 1, then renormalises)",
+  "penaltyblog": "penaltyblog 1.14.0 penaltyblog.implied.calculate_implied(odds, method='power'|'shin') (scipy ridder root, no renormalising)",
+  "metric": "largest absolute difference in any outcome's fair probability",
+  "tolerance": 1e-08,
+  "overrounds": [
+   0.005,
+   0.01,
+   0.02,
+   0.03,
+   0.045,
+   0.06,
+   0.08,
+   0.1,
+   0.12
+  ]
+ },
+ "data": {
+  "table": [
+   {
+    "method": "power",
+    "shape": "two_way",
+    "markets": 115,
+    "penaltyblog_errors": 0,
+    "max_abs_diff": 7.950432825108711e-11,
+    "tolerance": 1e-08,
+    "within_tolerance": true,
+    "worst_case": {
+     "prices": [
+      32.362,
+      1.001
+     ],
+     "iridium": [
+      0.0018130304470502148,
+      0.9981869695529497
+     ],
+     "penaltyblog": [
+      0.001813030526554543,
+      0.9981869694734526
+     ],
+     "max_abs_diff": 7.950432825108711e-11
+    }
+   },
+   {
+    "method": "power",
+    "shape": "three_way",
+    "markets": 593,
+    "penaltyblog_errors": 0,
+    "max_abs_diff": 5.925737678325049e-11,
+    "tolerance": 1e-08,
+    "within_tolerance": true,
+    "worst_case": {
+     "prices": [
+      19.608,
+      9.804,
+      1.153
+     ],
+     "iridium": [
+      0.04506078564181698,
+      0.09275818362738565,
+      0.8621810307307973
+     ],
+     "penaltyblog": [
+      0.04506078561814946,
+      0.0927581835921431,
+      0.8621810307900547
+     ],
+     "max_abs_diff": 5.925737678325049e-11
+    }
+   },
+   {
+    "method": "shin",
+    "shape": "two_way",
+    "markets": 115,
+    "penaltyblog_errors": 0,
+    "max_abs_diff": 8.389385713902797e-11,
+    "tolerance": 1e-08,
+    "within_tolerance": true,
+    "worst_case": {
+     "prices": [
+      19.9,
+      1.047
+     ],
+     "iridium": [
+      0.047570709408512296,
+      0.9524292905914876
+     ],
+     "penaltyblog": [
+      0.04757070932461844,
+      0.9524292906749381
+     ],
+     "max_abs_diff": 8.389385713902797e-11
+    }
+   },
+   {
+    "method": "shin",
+    "shape": "three_way",
+    "markets": 593,
+    "penaltyblog_errors": 0,
+    "max_abs_diff": 7.321099282364685e-11,
+    "tolerance": 1e-08,
+    "within_tolerance": true,
+    "worst_case": {
+     "prices": [
+      19.802,
+      19.802,
+      1.1
+     ],
+     "iridium": [
+      0.047853964885687696,
+      0.047853964885687696,
+      0.9042920702286246
+     ],
+     "penaltyblog": [
+      0.04785396492256623,
+      0.04785396492256623,
+      0.9042920701554136
+     ],
+     "max_abs_diff": 7.321099282364685e-11
+    }
+   }
+  ],
+  "max_abs_diff": 8.389385713902797e-11,
+  "tolerance": 1e-08,
+  "all_within_tolerance": true
+ }
+}

@@ -1,0 +1,150 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "iridium-research/devig_agreement.v1.schema.json",
+ "title": "Iridium devig against penaltyblog",
+ "description": "Largest absolute difference in any fair probability between iridium/core/devig.py and penaltyblog, per method and market shape.",
+ "type": "object",
+ "required": [
+  "schema",
+  "version",
+  "generated_at",
+  "inputs",
+  "method",
+  "data"
+ ],
+ "properties": {
+  "schema": {
+   "const": "devig_agreement"
+  },
+  "version": {
+   "const": 1
+  },
+  "generated_at": {
+   "type": "string",
+   "description": "UTC ISO 8601, to the second"
+  },
+  "inputs": {
+   "type": "object",
+   "required": [
+    "from",
+    "to",
+    "n",
+    "environment",
+    "source"
+   ],
+   "properties": {
+    "from": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "earliest input time, UTC ISO 8601; null when there is none"
+    },
+    "to": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "latest input time"
+    },
+    "n": {
+     "type": "integer",
+     "description": "number of input rows the result rests on"
+    },
+    "environment": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "ledger environment read (demo, live, ...)"
+    },
+    "source": {
+     "type": "string",
+     "description": "'synthetic demo data' when the environment is demo"
+    }
+   }
+  },
+  "method": {
+   "type": "object",
+   "description": "how the numbers were made: tool and version, settings, rule text"
+  },
+  "data": {
+   "type": "object",
+   "required": [
+    "table",
+    "max_abs_diff",
+    "tolerance",
+    "all_within_tolerance"
+   ],
+   "properties": {
+    "table": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": [
+       "method",
+       "shape",
+       "markets",
+       "penaltyblog_errors",
+       "max_abs_diff",
+       "tolerance",
+       "within_tolerance",
+       "worst_case"
+      ],
+      "properties": {
+       "method": {
+        "enum": [
+         "power",
+         "shin"
+        ]
+       },
+       "shape": {
+        "enum": [
+         "two_way",
+         "three_way"
+        ]
+       },
+       "markets": {
+        "type": "integer"
+       },
+       "penaltyblog_errors": {
+        "type": "integer"
+       },
+       "max_abs_diff": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "tolerance": {
+        "type": "number"
+       },
+       "within_tolerance": {
+        "type": "boolean"
+       },
+       "worst_case": {
+        "type": [
+         "object",
+         "null"
+        ],
+        "description": "the market with the largest difference: prices, iridium, penaltyblog, max_abs_diff; or prices and error"
+       }
+      }
+     }
+    },
+    "max_abs_diff": {
+     "type": [
+      "number",
+      "null"
+     ]
+    },
+    "tolerance": {
+     "type": "number"
+    },
+    "all_within_tolerance": {
+     "type": "boolean"
+    }
+   }
+  }
+ }
+}
