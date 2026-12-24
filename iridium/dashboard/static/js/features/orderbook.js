@@ -17,7 +17,7 @@ addSlot("settings.health", h => {
       `<tr><td>${esc(SPORT_NAMES[u.sport] || u.sport)}</td><td>${esc(u.title || u.event_ticker)}</td><td>${esc(stamp(u.est_start))}</td><td class="muted">${esc(u.reason || "")}</td></tr>`).join("")}</tbody></table></div>
     ${o.unmatched > o.unmatched_list.length ? `<div class="muted small">First ${o.unmatched_list.length} of ${n(o.unmatched)}, soonest first.</div>` : ""}</details>` : "";
   return `<h3 style="margin:16px 0 8px">Kalshi order book logger</h3>
-    <div class="kv"><b>Status</b><span>${state} <small class="muted">Public market data only · Paper research · Places nothing</small></span>
+    <div class="kv"><b>Status</b><span>${state} <small class="muted">Public data, paper only</small></span>
     <b>Last snapshot</b><span>${o.last_snapshot ? esc(stamp(o.last_snapshot)) : "None yet"}</span>
     <b>Mode</b><span>${o.log_unmatched ? "All open game markets" : "Matched games only"}</span>
     <b>Markets logged</b><span>${n(o.markets_logged)} Now · ${n(o.markets_tracked)} matched to A Tracked game${o.why_none ? ` <small class="muted">${esc(o.why_none)}</small>` : ""}</span></div>${list}`;
