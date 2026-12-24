@@ -1,0 +1,1 @@
+import{t as e}from"./runtime-chunk-ZOVEJRM7.DDkhzQO8.js";import{r as t}from"./runtime-chunk-X4NZY4KF.BTKTyf_7.js";import{nr as n}from"./runtime-chunk-RL4LLH2Q.B43WjNRb.js";var r=class extends t(n,e){constructor(e,t,n){super(),this.super_Entity(e,t),this.context=n,this.objectHelper.update()}updateState(e,t){this.updateState_Entity(e,t)}};export{r as t};

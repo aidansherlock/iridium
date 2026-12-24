@@ -1,0 +1,1 @@
+var e=`/iridium/_astro/rive.BZhauQVA.wasm`;export{e as default};
