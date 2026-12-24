@@ -31,7 +31,7 @@ console.log("chosen row", best.i, JSON.stringify(best.info));
 if (!(await page.locator("#page .lc:visible").count())) await page.locator("#page tr.clickable").nth(best.i).click();
 await page.waitForSelector("#page .lc:visible canvas"); await page.waitForTimeout(700);
 const plot = page.locator("#page .lc:visible .lc-plot"); await plot.scrollIntoViewIfNeeded(); const box = await plot.boundingBox();
-await page.mouse.move(box.x + box.width * 0.9, box.y + box.height * 0.5); await page.waitForTimeout(300);
+await page.mouse.move(box.x + box.width * 0.35, box.y + box.height * 0.5); await page.waitForTimeout(300);
 const reading = await page.locator("#page .lc:visible .lc-read").innerText();
 console.log("crosshair reads:", reading.replace(/\s+/g, " "));
 await page.locator("#page .lc:visible").screenshot({path: `${out}/chart-crosshair-1440.png`});

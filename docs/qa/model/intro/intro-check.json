@@ -1,5 +1,5 @@
 {
- "when": "2026-12-24T04:50:19.272Z",
+ "when": "2026-12-24T06:07:26.679Z",
  "checks": {
   "plays and leaves @1440": {
    "mid": {
@@ -21,9 +21,9 @@
     "appOpacity": "0"
    },
    "end": {
-    "playing_ms": 1323,
-    "gone_ms": 4511,
-    "lcp_ms": 5124,
+    "playing_ms": 1176,
+    "gone_ms": 4352,
+    "lcp_ms": 4956,
     "cls": 0,
     "appInert": false,
     "intro": false,
@@ -53,9 +53,9 @@
     "appOpacity": "0"
    },
    "end": {
-    "playing_ms": 1017,
-    "gone_ms": 4320,
-    "lcp_ms": 1016,
+    "playing_ms": 1100,
+    "gone_ms": 4310,
+    "lcp_ms": 1028,
     "cls": 0,
     "appInert": false,
     "intro": false,
@@ -66,7 +66,7 @@
    "errors": []
   },
   "skip by button": {
-   "left_after_ms": 341
+   "left_after_ms": 365
   },
   "skip by Escape": {
    "left_after_ms": 310
@@ -84,11 +84,11 @@
    "video_requested": false
   },
   "video missing (404)": {
-   "intro_gone_ms": 1285,
+   "intro_gone_ms": 1296,
    "still_up": false
   },
   "video stalls for 20 s": {
-   "intro_gone_ms": 3737,
+   "intro_gone_ms": 3763,
    "still_up": false
   },
   "byte range": {
@@ -103,15 +103,15 @@
  },
  "load": {
   "390": {
-   "video_first_frame_ms": 1017,
-   "intro_gone_ms": 4320,
-   "lcp_ms": 1016,
+   "video_first_frame_ms": 1100,
+   "intro_gone_ms": 4310,
+   "lcp_ms": 1028,
    "cls": 0
   },
   "1440": {
-   "video_first_frame_ms": 1323,
-   "intro_gone_ms": 4511,
-   "lcp_ms": 5124,
+   "video_first_frame_ms": 1176,
+   "intro_gone_ms": 4352,
+   "lcp_ms": 4956,
    "cls": 0
   }
  }

@@ -26,7 +26,7 @@ for (const [w, h, name] of [[1440, 960, "1440"], [390, 844, "390"]]) {
     return {muted: v.muted, paused: v.paused, t: +v.currentTime.toFixed(2), video: [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)], skip: [Math.round(b.width), Math.round(b.height)], skipText: s.textContent, appInert: document.getElementById("app").hasAttribute("inert"), appOpacity: getComputedStyle(document.getElementById("app")).opacity}; });
   await page.screenshot({path: `${out}/intro-${name}.png`});
   await page.waitForFunction(() => window.__t.gone, null, {timeout: 9000}).catch(() => {});
-  await page.waitForSelector("#page [data-key]", {state: "attached"}); await page.waitForTimeout(2500);
+  await page.waitForSelector("#page .pstrip", {state: "attached"}); await page.waitForTimeout(2500);
   const end = await page.evaluate(() => ({playing_ms: window.__t.playing, gone_ms: window.__t.gone, lcp_ms: Math.round(window.__lcp), cls: +window.__cls.toFixed(4), appInert: document.getElementById("app").hasAttribute("inert"), intro: !!document.getElementById("intro"), session: sessionStorage.getItem("iridium.intro.session")}));
   await page.screenshot({path: `${out}/after-intro-${name}.png`});
   await page.reload(); await page.waitForTimeout(700);

@@ -1,10 +1,10 @@
 {
  "tag": "after",
  "base": "http://127.0.0.1:18931",
- "when": "2026-12-24T04:57:16.006Z",
+ "when": "2026-12-24T06:03:46.369Z",
  "states": {
   "home@1440": {
-   "words": 156,
+   "words": 169,
    "sections": 0,
    "blocks": 0,
    "tabs": 0,
@@ -13,7 +13,7 @@
    "cellLinesMax": 0,
    "cellsOver1Line": 0,
    "cellsOver2Lines": 0,
-   "helpers": 14,
+   "helpers": 15,
    "helperWordsAvg": 2.6,
    "helpersOver5Words": 1,
    "helperList": [
@@ -22,12 +22,16 @@
      "text": "14 settled"
     },
     {
+     "words": 2,
+     "text": "Drawdown -$44.00"
+    },
+    {
      "words": 3,
      "text": "NYK @ DEN"
     },
     {
      "words": 2,
-     "text": "DK -109"
+     "text": "DraftKings -109"
     },
     {
      "words": 3,
@@ -84,7 +88,7 @@
    "overflowPx": 459
   },
   "opportunities@1440": {
-   "words": 226,
+   "words": 237,
    "sections": 1,
    "blocks": 0,
    "tabs": 0,
@@ -94,16 +98,16 @@
    "cellsOver1Line": 36,
    "cellsOver2Lines": 0,
    "helpers": 33,
-   "helperWordsAvg": 3.3,
-   "helpersOver5Words": 0,
+   "helperWordsAvg": 3.7,
+   "helpersOver5Words": 11,
    "helperList": [
     {
      "words": 3,
      "text": "BOS @ MIL"
     },
     {
-     "words": 5,
-     "text": "DK · 1.6h · expired"
+     "words": 6,
+     "text": "DK · 2.7 h · expired"
     },
     {
      "words": 2,
@@ -114,8 +118,8 @@
      "text": "SF @ BAL"
     },
     {
-     "words": 5,
-     "text": "DK · 1.6h · expired"
+     "words": 6,
+     "text": "DK · 2.7 h · expired"
     },
     {
      "words": 2,
@@ -126,8 +130,8 @@
      "text": "SF @ BAL"
     },
     {
-     "words": 5,
-     "text": "CZR · 1.6h · expired"
+     "words": 6,
+     "text": "CZR · 2.7 h · expired"
     },
     {
      "words": 2,
@@ -138,8 +142,8 @@
      "text": "LAL @ MIN"
     },
     {
-     "words": 5,
-     "text": "BR · 1.6h · expired"
+     "words": 6,
+     "text": "BR · 2.7 h · expired"
     },
     {
      "words": 2,
@@ -150,8 +154,8 @@
      "text": "BOS @ MIL"
     },
     {
-     "words": 5,
-     "text": "POLY · 1.6h · expired"
+     "words": 6,
+     "text": "POLY · 2.7 h · expired"
     },
     {
      "words": 2,
@@ -162,8 +166,8 @@
      "text": "SF @ BAL"
     },
     {
-     "words": 5,
-     "text": "MGM · 1.6h · expired"
+     "words": 6,
+     "text": "MGM · 2.7 h · expired"
     },
     {
      "words": 2,
@@ -174,8 +178,8 @@
      "text": "BUF @ CIN"
     },
     {
-     "words": 5,
-     "text": "MGM · 1.6h · expired"
+     "words": 6,
+     "text": "MGM · 2.7 h · expired"
     },
     {
      "words": 2,
@@ -186,8 +190,8 @@
      "text": "PHI @ DAL"
     },
     {
-     "words": 5,
-     "text": "MGM · 1.6h · expired"
+     "words": 6,
+     "text": "MGM · 2.7 h · expired"
     },
     {
      "words": 2,
@@ -198,8 +202,8 @@
      "text": "NYK @ DEN"
     },
     {
-     "words": 5,
-     "text": "DK · 1.6h · stale"
+     "words": 6,
+     "text": "DK · 2.7 h · stale"
     },
     {
      "words": 2,
@@ -210,8 +214,8 @@
      "text": "DAL @ OKC"
     },
     {
-     "words": 5,
-     "text": "DK · 1.6h · expired"
+     "words": 6,
+     "text": "DK · 2.7 h · expired"
     },
     {
      "words": 2,
@@ -222,8 +226,8 @@
      "text": "DAL @ OKC"
     },
     {
-     "words": 5,
-     "text": "FD · 1.6h · expired"
+     "words": 6,
+     "text": "FD · 2.7 h · expired"
     },
     {
      "words": 2,
@@ -243,7 +247,7 @@
    "overflowPx": 339
   },
   "markets@1440": {
-   "words": 238,
+   "words": 239,
    "sections": 2,
    "blocks": 0,
    "tabs": 0,
@@ -366,7 +370,7 @@
    "overflowPx": 206
   },
   "research@1440": {
-   "words": 253,
+   "words": 255,
    "sections": 8,
    "blocks": 0,
    "tabs": 0,
@@ -375,10 +379,14 @@
    "cellLinesMax": 0,
    "cellsOver1Line": 0,
    "cellsOver2Lines": 0,
-   "helpers": 48,
+   "helpers": 49,
    "helperWordsAvg": 1,
    "helpersOver5Words": 0,
    "helperList": [
+    {
+     "words": 2,
+     "text": "8 games"
+    },
     {
      "words": 1,
      "text": "Kalshi"
@@ -582,55 +590,36 @@
    "overflowPx": 0
   },
   "performance@1440": {
-   "words": 149,
-   "sections": 1,
+   "words": 86,
+   "sections": 2,
    "blocks": 0,
    "tabs": 6,
    "labelledRows": 4,
-   "cells": 18,
-   "cellLinesMax": 2,
-   "cellsOver1Line": 4,
+   "cells": 0,
+   "cellLinesMax": 0,
+   "cellsOver1Line": 0,
    "cellsOver2Lines": 0,
-   "helpers": 5,
-   "helperWordsAvg": 9.2,
+   "helpers": 1,
+   "helperWordsAvg": 13,
    "helpersOver5Words": 1,
    "helperList": [
     {
-     "words": 2,
-     "text": "n 0"
-    },
-    {
-     "words": 2,
-     "text": "t unavailable"
-    },
-    {
-     "words": 2,
-     "text": "n 0"
-    },
-    {
-     "words": 2,
-     "text": "t unavailable"
-    },
-    {
-     "words": 38,
-     "text": "Taken: calls with a bet in your journal. Passed: calls the desk made that you did not log. Both are graded against the Pinnacle close. A sma"
+     "words": 13,
+     "text": "A small count says little, and neither row is a record of profit."
     }
    ],
    "numberInputs": 0,
    "visibleSpinners": 0,
    "selects": 2,
-   "tableCells": 21,
-   "cellsWithBorder": 12,
-   "borderWidths": {
-    "0/0/0/0": 9,
-    "0/0/1/0": 12
-   },
+   "tableCells": 0,
+   "cellsWithBorder": 0,
+   "borderWidths": {},
    "scoreParts": false,
    "overflowPx": 0
   },
   "record@1440": {
-   "words": 256,
-   "sections": 2,
+   "words": 258,
+   "sections": 4,
    "blocks": 0,
    "tabs": 3,
    "labelledRows": 0,
@@ -717,10 +706,10 @@
     "0/0/1/0": 54
    },
    "scoreParts": false,
-   "overflowPx": 98
+   "overflowPx": 170
   },
   "autopsy@1440": {
-   "words": 34,
+   "words": 54,
    "sections": 2,
    "blocks": 0,
    "tabs": 0,
@@ -730,20 +719,20 @@
    "cellsOver1Line": 0,
    "cellsOver2Lines": 0,
    "helpers": 3,
-   "helperWordsAvg": 5.3,
-   "helpersOver5Words": 1,
+   "helperWordsAvg": 12,
+   "helpersOver5Words": 3,
    "helperList": [
     {
-     "words": 4,
-     "text": "No guard is armed."
+     "words": 11,
+     "text": "No guard is armed. Arm one from a contract's price details."
     },
     {
-     "words": 8,
-     "text": "A Kalshi or Polymarket US export. Never uploaded."
+     "words": 12,
+     "text": "A Kalshi or Polymarket US export. Read on this computer, never uploaded."
     },
     {
-     "words": 4,
-     "text": "No export read yet."
+     "words": 13,
+     "text": "No export read yet. Choose a file or load the sample (made up)."
     }
    ],
    "numberInputs": 0,
@@ -756,7 +745,7 @@
    "overflowPx": 0
   },
   "journal@1440": {
-   "words": 415,
+   "words": 427,
    "sections": 5,
    "blocks": 0,
    "tabs": 0,
@@ -765,17 +754,21 @@
    "cellLinesMax": 2,
    "cellsOver1Line": 80,
    "cellsOver2Lines": 0,
-   "helpers": 53,
-   "helperWordsAvg": 1.4,
+   "helpers": 54,
+   "helperWordsAvg": 1.5,
    "helpersOver5Words": 1,
    "helperList": [
     {
-     "words": 4,
-     "text": "Settled Wed 10:20 PM"
+     "words": 5,
+     "text": "Last settled Wed 10:20 PM"
     },
     {
-     "words": 16,
-     "text": "Bankroll $1,000 Balance $1,063.08 Open risk $90 ROI, All time +16.6% CLV +1.14 pp n 14"
+     "words": 17,
+     "text": "Bankroll $1,000 Balance $1,063.08 Open risk $90 ROI, All time +16.6% CLV +1.14 pp · 14 closes"
+    },
+    {
+     "words": 4,
+     "text": "Cumulative · 14 settled"
     },
     {
      "words": 2,
@@ -994,7 +987,7 @@
    "overflowPx": 1260
   },
   "guard@1440": {
-   "words": 222,
+   "words": 225,
    "sections": 4,
    "blocks": 0,
    "tabs": 0,
@@ -1079,10 +1072,10 @@
    "cellsWithBorder": 0,
    "borderWidths": {},
    "scoreParts": false,
-   "overflowPx": 196
+   "overflowPx": 217
   },
   "settings@1440": {
-   "words": 275,
+   "words": 311,
    "sections": 19,
    "blocks": 0,
    "tabs": 0,
@@ -1091,10 +1084,14 @@
    "cellLinesMax": 2,
    "cellsOver1Line": 2,
    "cellsOver2Lines": 0,
-   "helpers": 7,
-   "helperWordsAvg": 3.3,
-   "helpersOver5Words": 0,
+   "helpers": 10,
+   "helperWordsAvg": 5.2,
+   "helpersOver5Words": 3,
    "helperList": [
+    {
+     "words": 12,
+     "text": "Kept in .env on this computer. Sent only to the Odds API."
+    },
     {
      "words": 4,
      "text": "Demo, no API use"
@@ -1108,8 +1105,16 @@
      "text": "2 Active"
     },
     {
-     "words": 2,
-     "text": "Credentials redacted"
+     "words": 8,
+     "text": "Credentials redacted · no bankroll, stakes or profit"
+    },
+    {
+     "words": 4,
+     "text": "Nothing is sent automatically"
+    },
+    {
+     "words": 3,
+     "text": "Never your records"
     },
     {
      "words": 5,
@@ -1120,8 +1125,8 @@
      "text": "Commercial, 8 sources off"
     },
     {
-     "words": 4,
-     "text": "Public data, paper only"
+     "words": 8,
+     "text": "Public data · paper only · places nothing"
     }
    ],
    "numberInputs": 13,
@@ -1137,7 +1142,7 @@
    "overflowPx": 1536
   },
   "markets-open@1440": {
-   "words": 302,
+   "words": 291,
    "sections": 3,
    "blocks": 0,
    "tabs": 0,
@@ -1264,7 +1269,7 @@
    "overflowPx": 633
   },
   "panel@1440": {
-   "words": 116,
+   "words": 109,
    "sections": 3,
    "blocks": 5,
    "tabs": 0,
@@ -1298,15 +1303,15 @@
    "overflowPx": 0
   },
   "panel-details-open@1440": {
-   "words": 1459,
+   "words": 1452,
    "sections": 12,
    "blocks": 5,
    "tabs": 4,
    "labelledRows": 37,
    "cells": 50,
-   "cellLinesMax": 3,
+   "cellLinesMax": 4,
    "cellsOver1Line": 24,
-   "cellsOver2Lines": 10,
+   "cellsOver2Lines": 7,
    "helpers": 49,
    "helperWordsAvg": 10.3,
    "helpersOver5Words": 25,
@@ -1321,7 +1326,7 @@
     },
     {
      "words": 9,
-     "text": "$0.47 on $10.00 · Room for error +0.3 pts"
+     "text": "$0.47 on $10.00 · Room for error −0.9 pts"
     },
     {
      "words": 4,
@@ -1329,7 +1334,7 @@
     },
     {
      "words": 15,
-     "text": "1.6 h old · Doubt 1.7 pts Proportional 43.3% · Power 43.1% · Shin 43.2%"
+     "text": "2.7 h old · Doubt 2.8 pts Proportional 43.3% · Power 43.1% · Shin 43.2%"
     },
     {
      "words": 10,
@@ -1349,7 +1354,7 @@
     },
     {
      "words": 24,
-     "text": "power devig · expired, 1.6 h old when measured Dec 23, 11:57 PM EST · the reference at this scan, not a closing price"
+     "text": "power devig · expired, 2.7 h old when measured Dec 24, 1:04 AM EST · the reference at this scan, not a closing price"
     },
     {
      "words": 22,
@@ -1520,7 +1525,7 @@
    "overflowPx": 4014
   },
   "home@390": {
-   "words": 154,
+   "words": 167,
    "sections": 0,
    "blocks": 0,
    "tabs": 0,
@@ -1529,7 +1534,7 @@
    "cellLinesMax": 0,
    "cellsOver1Line": 0,
    "cellsOver2Lines": 0,
-   "helpers": 14,
+   "helpers": 15,
    "helperWordsAvg": 2.6,
    "helpersOver5Words": 1,
    "helperList": [
@@ -1538,12 +1543,16 @@
      "text": "14 settled"
     },
     {
+     "words": 2,
+     "text": "Drawdown -$44.00"
+    },
+    {
      "words": 3,
      "text": "NYK @ DEN"
     },
     {
      "words": 2,
-     "text": "DK -109"
+     "text": "DraftKings -109"
     },
     {
      "words": 3,
@@ -1597,10 +1606,10 @@
    "cellsWithBorder": 0,
    "borderWidths": {},
    "scoreParts": false,
-   "overflowPx": 1403
+   "overflowPx": 1421
   },
   "opportunities@390": {
-   "words": 181,
+   "words": 255,
    "sections": 12,
    "blocks": 0,
    "tabs": 0,
@@ -1609,17 +1618,13 @@
    "cellLinesMax": 0,
    "cellsOver1Line": 0,
    "cellsOver2Lines": 0,
-   "helpers": 22,
-   "helperWordsAvg": 1.5,
+   "helpers": 34,
+   "helperWordsAvg": 2.6,
    "helpersOver5Words": 0,
    "helperList": [
     {
-     "words": 1,
-     "text": "DK"
-    },
-    {
-     "words": 2,
-     "text": "EV Unavailable"
+     "words": 5,
+     "text": "Moneyline · Thu 11:00 PM"
     },
     {
      "words": 1,
@@ -1628,6 +1633,22 @@
     {
      "words": 2,
      "text": "EV Unavailable"
+    },
+    {
+     "words": 5,
+     "text": "Moneyline · Thu 1:30 PM"
+    },
+    {
+     "words": 1,
+     "text": "DK"
+    },
+    {
+     "words": 2,
+     "text": "EV Unavailable"
+    },
+    {
+     "words": 5,
+     "text": "Spread · Thu 1:30 PM"
     },
     {
      "words": 1,
@@ -1638,12 +1659,24 @@
      "text": "EV Unavailable"
     },
     {
+     "words": 5,
+     "text": "Moneyline · Thu 5:00 PM"
+    },
+    {
      "words": 1,
      "text": "BR"
     },
     {
      "words": 2,
      "text": "EV Unavailable"
+    },
+    {
+     "words": 2,
+     "text": "was Unverified"
+    },
+    {
+     "words": 5,
+     "text": "Total · Thu 11:00 PM"
     },
     {
      "words": 1,
@@ -1654,12 +1687,8 @@
      "text": "EV Unavailable"
     },
     {
-     "words": 1,
-     "text": "MGM"
-    },
-    {
-     "words": 2,
-     "text": "EV Unavailable"
+     "words": 5,
+     "text": "Total · Thu 1:30 PM"
     },
     {
      "words": 1,
@@ -1670,12 +1699,32 @@
      "text": "EV Unavailable"
     },
     {
+     "words": 5,
+     "text": "Spread · Thu 6:00 AM"
+    },
+    {
      "words": 1,
      "text": "MGM"
     },
     {
      "words": 2,
      "text": "EV Unavailable"
+    },
+    {
+     "words": 5,
+     "text": "Total · Thu 1:30 AM"
+    },
+    {
+     "words": 1,
+     "text": "MGM"
+    },
+    {
+     "words": 2,
+     "text": "EV Unavailable"
+    },
+    {
+     "words": 5,
+     "text": "Spread · Fri 3:30 AM"
     },
     {
      "words": 1,
@@ -1686,12 +1735,20 @@
      "text": "EV Unavailable"
     },
     {
+     "words": 5,
+     "text": "Moneyline · Thu 1:00 PM"
+    },
+    {
      "words": 1,
      "text": "DK"
     },
     {
      "words": 2,
      "text": "EV Unavailable"
+    },
+    {
+     "words": 5,
+     "text": "Spread · Thu 1:00 PM"
     },
     {
      "words": 1,
@@ -1709,10 +1766,10 @@
    "cellsWithBorder": 0,
    "borderWidths": {},
    "scoreParts": false,
-   "overflowPx": 1480
+   "overflowPx": 1772
   },
   "markets@390": {
-   "words": 276,
+   "words": 297,
    "sections": 2,
    "blocks": 0,
    "tabs": 0,
@@ -1813,10 +1870,10 @@
    "cellsWithBorder": 0,
    "borderWidths": {},
    "scoreParts": false,
-   "overflowPx": 1285
+   "overflowPx": 1486
   },
   "research@390": {
-   "words": 205,
+   "words": 207,
    "sections": 8,
    "blocks": 0,
    "tabs": 0,
@@ -1825,10 +1882,14 @@
    "cellLinesMax": 0,
    "cellsOver1Line": 0,
    "cellsOver2Lines": 0,
-   "helpers": 32,
+   "helpers": 33,
    "helperWordsAvg": 1,
    "helpersOver5Words": 0,
    "helperList": [
+    {
+     "words": 2,
+     "text": "8 games"
+    },
     {
      "words": 1,
      "text": "Kalshi"
@@ -1968,62 +2029,43 @@
    "overflowPx": 1189
   },
   "performance@390": {
-   "words": 149,
-   "sections": 1,
+   "words": 86,
+   "sections": 2,
    "blocks": 0,
    "tabs": 6,
    "labelledRows": 4,
-   "cells": 18,
-   "cellLinesMax": 3,
-   "cellsOver1Line": 4,
-   "cellsOver2Lines": 2,
-   "helpers": 5,
-   "helperWordsAvg": 9.2,
+   "cells": 0,
+   "cellLinesMax": 0,
+   "cellsOver1Line": 0,
+   "cellsOver2Lines": 0,
+   "helpers": 1,
+   "helperWordsAvg": 13,
    "helpersOver5Words": 1,
    "helperList": [
     {
-     "words": 2,
-     "text": "n 0"
-    },
-    {
-     "words": 2,
-     "text": "t unavailable"
-    },
-    {
-     "words": 2,
-     "text": "n 0"
-    },
-    {
-     "words": 2,
-     "text": "t unavailable"
-    },
-    {
-     "words": 38,
-     "text": "Taken: calls with a bet in your journal. Passed: calls the desk made that you did not log. Both are graded against the Pinnacle close. A sma"
+     "words": 13,
+     "text": "A small count says little, and neither row is a record of profit."
     }
    ],
    "numberInputs": 0,
    "visibleSpinners": 0,
    "selects": 2,
-   "tableCells": 21,
-   "cellsWithBorder": 12,
-   "borderWidths": {
-    "0/0/0/0": 9,
-    "0/0/1/0": 12
-   },
+   "tableCells": 0,
+   "cellsWithBorder": 0,
+   "borderWidths": {},
    "scoreParts": false,
-   "overflowPx": 483
+   "overflowPx": 213
   },
   "record@390": {
-   "words": 256,
-   "sections": 2,
+   "words": 258,
+   "sections": 4,
    "blocks": 0,
    "tabs": 3,
    "labelledRows": 0,
    "cells": 63,
-   "cellLinesMax": 6,
-   "cellsOver1Line": 25,
-   "cellsOver2Lines": 12,
+   "cellLinesMax": 2,
+   "cellsOver1Line": 21,
+   "cellsOver2Lines": 0,
    "helpers": 16,
    "helperWordsAvg": 7.2,
    "helpersOver5Words": 4,
@@ -2103,10 +2145,10 @@
     "0/0/1/0": 54
    },
    "scoreParts": false,
-   "overflowPx": 853
+   "overflowPx": 633
   },
   "autopsy@390": {
-   "words": 34,
+   "words": 54,
    "sections": 2,
    "blocks": 0,
    "tabs": 0,
@@ -2116,20 +2158,20 @@
    "cellsOver1Line": 0,
    "cellsOver2Lines": 0,
    "helpers": 3,
-   "helperWordsAvg": 5.3,
-   "helpersOver5Words": 1,
+   "helperWordsAvg": 12,
+   "helpersOver5Words": 3,
    "helperList": [
     {
-     "words": 4,
-     "text": "No guard is armed."
+     "words": 11,
+     "text": "No guard is armed. Arm one from a contract's price details."
     },
     {
-     "words": 8,
-     "text": "A Kalshi or Polymarket US export. Never uploaded."
+     "words": 12,
+     "text": "A Kalshi or Polymarket US export. Read on this computer, never uploaded."
     },
     {
-     "words": 4,
-     "text": "No export read yet."
+     "words": 13,
+     "text": "No export read yet. Choose a file or load the sample (made up)."
     }
    ],
    "numberInputs": 0,
@@ -2142,7 +2184,7 @@
    "overflowPx": 0
   },
   "journal@390": {
-   "words": 415,
+   "words": 427,
    "sections": 5,
    "blocks": 0,
    "tabs": 0,
@@ -2151,17 +2193,21 @@
    "cellLinesMax": 2,
    "cellsOver1Line": 80,
    "cellsOver2Lines": 0,
-   "helpers": 53,
-   "helperWordsAvg": 1.4,
+   "helpers": 54,
+   "helperWordsAvg": 1.5,
    "helpersOver5Words": 1,
    "helperList": [
     {
-     "words": 4,
-     "text": "Settled Wed 10:20 PM"
+     "words": 5,
+     "text": "Last settled Wed 10:20 PM"
     },
     {
-     "words": 16,
-     "text": "Bankroll $1,000 Balance $1,063.08 Open risk $90 ROI, All time +16.6% CLV +1.14 pp n 14"
+     "words": 17,
+     "text": "Bankroll $1,000 Balance $1,063.08 Open risk $90 ROI, All time +16.6% CLV +1.14 pp · 14 closes"
+    },
+    {
+     "words": 4,
+     "text": "Cumulative · 14 settled"
     },
     {
      "words": 2,
@@ -2377,10 +2423,10 @@
     "0/0/0/0": 170
    },
    "scoreParts": false,
-   "overflowPx": 2311
+   "overflowPx": 2329
   },
   "guard@390": {
-   "words": 222,
+   "words": 225,
    "sections": 4,
    "blocks": 0,
    "tabs": 0,
@@ -2465,10 +2511,10 @@
    "cellsWithBorder": 0,
    "borderWidths": {},
    "scoreParts": false,
-   "overflowPx": 1216
+   "overflowPx": 1292
   },
   "settings@390": {
-   "words": 275,
+   "words": 311,
    "sections": 19,
    "blocks": 0,
    "tabs": 0,
@@ -2477,10 +2523,14 @@
    "cellLinesMax": 2,
    "cellsOver1Line": 2,
    "cellsOver2Lines": 0,
-   "helpers": 7,
-   "helperWordsAvg": 3.3,
-   "helpersOver5Words": 0,
+   "helpers": 10,
+   "helperWordsAvg": 5.2,
+   "helpersOver5Words": 3,
    "helperList": [
+    {
+     "words": 12,
+     "text": "Kept in .env on this computer. Sent only to the Odds API."
+    },
     {
      "words": 4,
      "text": "Demo, no API use"
@@ -2494,8 +2544,16 @@
      "text": "2 Active"
     },
     {
-     "words": 2,
-     "text": "Credentials redacted"
+     "words": 8,
+     "text": "Credentials redacted · no bankroll, stakes or profit"
+    },
+    {
+     "words": 4,
+     "text": "Nothing is sent automatically"
+    },
+    {
+     "words": 3,
+     "text": "Never your records"
     },
     {
      "words": 5,
@@ -2506,8 +2564,8 @@
      "text": "Commercial, 8 sources off"
     },
     {
-     "words": 4,
-     "text": "Public data, paper only"
+     "words": 8,
+     "text": "Public data · paper only · places nothing"
     }
    ],
    "numberInputs": 13,
@@ -2520,10 +2578,10 @@
     "0/0/1/0": 8
    },
    "scoreParts": false,
-   "overflowPx": 3773
+   "overflowPx": 3841
   },
   "markets-open@390": {
-   "words": 340,
+   "words": 349,
    "sections": 3,
    "blocks": 0,
    "tabs": 0,
@@ -2630,10 +2688,10 @@
     "0/0/0/0": 6
    },
    "scoreParts": false,
-   "overflowPx": 2017
+   "overflowPx": 2199
   },
   "panel@390": {
-   "words": 117,
+   "words": 110,
    "sections": 3,
    "blocks": 5,
    "tabs": 0,
@@ -2664,17 +2722,17 @@
     "0/0/0/0": 6
    },
    "scoreParts": false,
-   "overflowPx": 143
+   "overflowPx": 283
   },
   "panel-details-open@390": {
-   "words": 1438,
+   "words": 1431,
    "sections": 12,
    "blocks": 5,
    "tabs": 4,
    "labelledRows": 37,
    "cells": 30,
    "cellLinesMax": 5,
-   "cellsOver1Line": 17,
+   "cellsOver1Line": 18,
    "cellsOver2Lines": 11,
    "helpers": 49,
    "helperWordsAvg": 10.8,
@@ -2690,7 +2748,7 @@
     },
     {
      "words": 9,
-     "text": "$0.47 on $10.00 · Room for error +0.2 pts"
+     "text": "$0.47 on $10.00 · Room for error −0.9 pts"
     },
     {
      "words": 4,
@@ -2698,7 +2756,7 @@
     },
     {
      "words": 15,
-     "text": "1.6 h old · Doubt 1.7 pts Proportional 43.3% · Power 43.1% · Shin 43.2%"
+     "text": "2.7 h old · Doubt 2.8 pts Proportional 43.3% · Power 43.1% · Shin 43.2%"
     },
     {
      "words": 10,
@@ -2718,7 +2776,7 @@
     },
     {
      "words": 24,
-     "text": "power devig · expired, 1.6 h old when measured Dec 23, 11:58 PM EST · the reference at this scan, not a closing price"
+     "text": "power devig · expired, 2.7 h old when measured Dec 24, 1:04 AM EST · the reference at this scan, not a closing price"
     },
     {
      "words": 22,
@@ -2798,7 +2856,7 @@
     },
     {
      "words": 4,
-     "text": "expired · 1.6 h"
+     "text": "expired · 2.7 h"
     },
     {
      "words": 1,
@@ -2806,7 +2864,7 @@
     },
     {
      "words": 4,
-     "text": "expired · 1.6 h"
+     "text": "expired · 2.7 h"
     },
     {
      "words": 1,
@@ -2818,7 +2876,7 @@
     },
     {
      "words": 4,
-     "text": "expired · 1.6 h"
+     "text": "expired · 2.7 h"
     },
     {
      "words": 1,
@@ -2826,7 +2884,7 @@
     },
     {
      "words": 4,
-     "text": "expired · 1.6 h"
+     "text": "expired · 2.7 h"
     },
     {
      "words": 1,
@@ -2834,7 +2892,7 @@
     },
     {
      "words": 4,
-     "text": "expired · 1.6 h"
+     "text": "expired · 2.7 h"
     },
     {
      "words": 1,
@@ -2842,7 +2900,7 @@
     },
     {
      "words": 4,
-     "text": "expired · 1.6 h"
+     "text": "expired · 2.7 h"
     },
     {
      "words": 3,
@@ -2850,7 +2908,7 @@
     },
     {
      "words": 4,
-     "text": "expired · 1.6 h"
+     "text": "expired · 2.7 h"
     },
     {
      "words": 1,
@@ -2858,7 +2916,7 @@
     },
     {
      "words": 4,
-     "text": "expired · 1.6 h"
+     "text": "expired · 2.7 h"
     },
     {
      "words": 1,
@@ -2866,7 +2924,7 @@
     },
     {
      "words": 4,
-     "text": "expired · 1.6 h"
+     "text": "expired · 2.7 h"
     },
     {
      "words": 3,
@@ -2886,7 +2944,7 @@
     "0/0/0/0": 6
    },
    "scoreParts": false,
-   "overflowPx": 5110
+   "overflowPx": 5250
   }
  },
  "keys": [
