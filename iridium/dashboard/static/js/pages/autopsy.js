@@ -48,14 +48,14 @@ function importCard() {
   const many = (X.batches || []).length > 1;
   const pick = many ? `<label class="xa-pick">Import<select data-change="xa.pick" aria-label="Choose an import to read">${X.batches.map(b => `<option value="${b.id}" ${b.id === X.id ? "selected" : ""}>${b.is_demo ? "DEMO DATA · " : ""}${esc(b.filename || "Import " + b.id)} · ${b.row_count} fills · ${esc(stamp(b.imported_at))}</option>`).join("")}</select></label>` : "";
   return `<section class="card xa-import" aria-labelledby="xa-h"><h2 id="xa-h">Read your trade history</h2>
-    <p class="muted small">A Kalshi or Polymarket US export. Read on this computer and never uploaded.</p>
+    <p class="muted small" title="Read on this computer and never uploaded.">A Kalshi or Polymarket US export. Never uploaded.</p>
     <div class="xa-drop" data-xa-drop aria-busy="${X.busy ? "true" : "false"}"><b>${X.busy ? esc(X.busy) : "Drop A File here"}</b>
       <span class="xa-or"><input id="xa-file" class="sr-only" type="file" accept=".csv,.json,.txt,text/csv,application/json" data-change="xa.file" ${X.busy ? "disabled" : ""}><label class="btn ghost sm" for="xa-file">Choose file</label>
-      <button type="button" class="btn ghost sm" ${act("xa.demo")} ${X.busy ? "disabled" : ""}>Load demo autopsy (Sample data)</button></span></div>${pick}</section>`;
+      <button type="button" class="btn ghost sm" ${act("xa.demo")} ${X.busy ? "disabled" : ""} title="The sample is made up and badged DEMO DATA wherever it appears.">Load demo autopsy (Sample data)</button></span></div>${pick}</section>`;
 }
 const cardNote = () => `<div class="card soft small">Drop this file in again to build its Report card.</div>`;
 const detailNote = () => `<div class="card soft small">Fill detail reads Kalshi files only.</div>`;
-const emptyNote = () => `<div class="card soft small">No export read yet. Choose a file above, or load the sample. The sample is made up and badged <span class="chip warn">DEMO DATA</span> wherever it appears.</div>`;
+const emptyNote = () => `<div class="card soft small">No export read yet.</div>`;
 
 async function send(run, doing) {
   if (X.busy) return;

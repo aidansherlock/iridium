@@ -49,7 +49,7 @@ function tiles(g) {
     ${tile(r.budget == null ? s.bets : `${s.bets} of ${r.budget}`, "Bets today", s.since_result == null ? "No result yet" : `Last result ${s.since_result} min ago`, meter(s.bets, r.budget, r.budget != null && s.bets >= r.budget ? "bad" : ""))}
     ${tile(`<span class="${tone(s.result)}">${usd(s.result, 2)}</span>`, "Result today", stop == null ? (r.loss_pct == null ? "Loss stop is off" : "Set your bankroll for a loss stop") : `Stop at ${minus(money(-stop, 2))}`, meter(-s.low, stop, "bad"))}
     ${tile(usd(s.risked, 2), "Risked today", share || (s.usual == null ? "No usual stake yet" : `Usual stake ${money(s.usual, 2)}`))}
-    <div class="tile"><div class="v">${s.deposits}</div><div class="l">Deposits today</div><form class="watchform gd-dep" data-submit="gd.deposit" aria-label="Note a deposit"><label><span>Amount</span><input name="amount" type="number" min="0.01" step="0.01" inputmode="decimal" required></label><button type="submit" class="btn ghost sm">Add deposit</button></form></div></div>`;
+    <div class="tile"><div class="v">${s.deposits}</div><div class="l">Deposits today</div><form class="watchform gd-dep" data-submit="gd.deposit" aria-label="Note a deposit"><label><input name="amount" type="number" min="0.01" step="0.01" inputmode="decimal" required aria-label="Amount" placeholder="Amount"></label><button type="submit" class="btn ghost sm" aria-label="Add deposit">Add</button></form></div></div>`;
 }
 on("gd.deposit", async d => {
   const amount = Number(d.amount);
@@ -61,7 +61,7 @@ on("gd.deposit", async d => {
 // ---------------------------------------------------------------- the rules
 const num = (name, v, unit, o) => `<span class="gd-n"><input type="number" name="${name}" value="${v ?? ""}" min="${o.min}" max="${o.max}" step="${o.step || 1}" aria-label="${o.label}" inputmode="decimal" ${o.need ? "required" : `placeholder="Off"`}><i>${unit}</i></span>`;
 const flip = (name, v, label) => `<label class="switch"><input type="checkbox" name="${name}" ${v ? "checked" : ""} aria-label="${label}">${v ? "On" : "Off"}</label>`;
-const hour = (name, v, label) => `<select name="${name}" aria-label="${label}">${Array.from({length: 24}, (_, i) => name === "hours_to" ? i + 1 : i).map(h => `<option value="${h}" ${h === v ? "selected" : ""}>${h % 12 || 12} ${h % 24 < 12 ? "AM" : "PM"}</option>`).join("")}</select>`;
+const hour = (name, v, label) => `<select name="${name}" aria-label="${label}">${Array.from({length: 24}, (_, i) => name === "hours_to" ? i + 1 : i).map(h => `<option value="${h}" ${h === v ? "selected" : ""}>${h % 12 || 12}${h % 24 < 12 ? "am" : "pm"}</option>`).join("")}</select>`;
 const p100 = x => x == null ? null : +(100 * x).toFixed(2);
 
 function ruleCard(g) {
@@ -98,7 +98,7 @@ on("gd.rules", async (d, f) => {
 // ---------------------------------------------------------------- the week, and the history under the same rules
 const line = (label, sub, value) => `<li><div><b>${label}</b><span class="sub">${sub}</span></div><div class="gd-c"><b>${value}</b></div></li>`;
 const would = x => x.known ? `<span class="${tone(x.pnl)}">${usd(x.pnl, 2)}</span>` : `${x.n ? `<span class="muted">No results yet</span>` : ""}`;
-const told = (x, what) => !x.n ? "None this week" : x.known ? `${x.n} · ${x.known} settled · ${what}` : `${x.n}`;
+const told = (x, what) => !x.n ? "None" : x.known ? `${x.n} · ${x.known} settled · ${what}` : `${x.n}`;
 function week(g) {
   const m = g.mirror, c = m.close;
   return `<section class="card" aria-labelledby="gd-w"><div class="flex between"><h2 id="gd-w">This week</h2>${g.channels.length ? `<button type="button" class="btn ghost sm" ${act("gd.send")}>Send to phone</button>` : ""}</div><ul class="gd-rules">
@@ -106,7 +106,7 @@ function week(g) {
     ${line("Tickets skipped", told(m.skipped, "would have returned"), would(m.skipped))}
     ${line("Overrides", told(m.overrides, "returned"), would(m.overrides))}
     ${line("Against the Pinnacle close", c.n ? `${c.beat} of ${c.n} tickets beat it after the fee` : "After the fee", c.mean == null ? `<span class="muted">No close yet</span>` : `<span class="${tone(c.mean)}">${minus(pts(c.mean, 1))}</span>`)}
-    ${line("Costliest pattern", m.pattern ? `${esc(sentence(m.pattern.name))} · ${bets(m.pattern.n)}` : `${bets(m.bets)} this week`, m.pattern ? `<span class="neg">${usd(m.pattern.pnl, 2)}</span>` : `<span class="muted">None</span>`)}
+    ${line("Costliest pattern", m.pattern ? `${esc(sentence(m.pattern.name))} · ${bets(m.pattern.n)}` : bets(m.bets), m.pattern ? `<span class="neg">${usd(m.pattern.pnl, 2)}</span>` : `<span class="muted">None</span>`)}
     ${g.channels.length ? `<li><div><b>Send it every week</b><span class="sub">Counts only. No amounts leave this computer</span></div><div class="gd-c"><label class="switch"><input type="checkbox" data-change="gd.weekly" ${g.rules.mirror_push ? "checked" : ""} aria-label="Send the week to my phone">${g.rules.mirror_push ? "On" : "Off"}</label></div></li>` : ""}</ul></section>`;
 }
 on("gd.weekly", async (a, el) => { try { await post("/api/guard/rules", {rules: {mirror_push: el.checked}}); } catch (e) { toast(e.message, true); } await load(); emit(); });

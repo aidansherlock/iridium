@@ -37,7 +37,7 @@ const closeBtns = g => `<span class="mk-acts"><button type="button" class="btn g
 export function guardsPanel({empty = false} = {}) {
   const d = G.data;
   const rows = d ? [...d.triggered, ...d.active] : [];
-  if (!rows.length) return empty ? `<section class="card mk-guards" aria-labelledby="mk-guards-h"><h2 id="mk-guards-h">Active cancel guards</h2><div class="muted small">${G.error ? "The guards could not be read: " + esc(G.error) : "No guard is armed. Open a contract on the board and use Arm cancel guard in its price details."}</div></section>` : "";
+  if (!rows.length) return empty ? `<section class="card mk-guards" aria-labelledby="mk-guards-h"><h2 id="mk-guards-h">Active cancel guards</h2><div class="muted small"${G.error ? "" : ' title="Open a contract on the board and use Arm cancel guard in its price details."'}>${G.error ? "The guards could not be read: " + esc(G.error) : "No guard is armed."}</div></section>` : "";
   const row = g => {
     const now = g.status === "active" ? g.pinnacle_prob : g.last_pinnacle_prob;
     const ref = now != null ? `<b class="numeric">${pct(now)}</b>` : `<span class="miss">Unknown</span>`;
@@ -140,10 +140,10 @@ function receiptHtml(p) {
 
 // ---------------------------------------------------------------- Settings > Edit
 addSlot("setup.more", u => !u.setup_done ? "" : `<div class="mk-set-h" style="grid-column:1/-1">Maker desk</div>
-  <label class="f">Maker order size (Contracts)<input name="maker_default_contracts" type="number" min="1" step="1" value="${esc(u.maker_default_contracts ?? 100)}"></label>
-  <label class="f">Maker edge buffer (% EV)<input name="maker_min_ev_pct" type="number" min="0" max="50" step="0.1" value="${esc(u.maker_min_ev_pct ?? 1.5)}"></label>
+  <label class="f">Order size (Contracts)<input name="maker_default_contracts" type="number" min="1" step="1" value="${esc(u.maker_default_contracts ?? 100)}"></label>
+  <label class="f">Edge buffer (% EV)<input name="maker_min_ev_pct" type="number" min="0" max="50" step="0.1" value="${esc(u.maker_min_ev_pct ?? 1.5)}"></label>
   <label class="f">Cancel before start (Min)<input name="maker_pre_tipoff_cancel_min" type="number" min="0" max="1440" step="1" value="${esc(u.maker_pre_tipoff_cancel_min ?? 10)}"></label>
-  <label class="f">Marginal tax rate (%)<input name="tax_marginal_rate" type="number" min="0" max="99" step="1" value="${Math.round(100 * (u.tax_marginal_rate ?? 0.24))}"></label>
+  <label class="f" title="Marginal tax rate">Tax rate (%)<input name="tax_marginal_rate" type="number" min="0" max="99" step="1" value="${Math.round(100 * (u.tax_marginal_rate ?? 0.24))}"></label>
   <label class="switch" style="grid-column:1/-1"><input type="checkbox" name="show_tax_breakeven" ${u.show_tax_breakeven ? "checked" : ""}>Show the after-tax sportsbook breakeven line (general info under 26 U.S.C. § 165(d), not tax or legal advice)</label>`);
 addSlot("setup.save", (d, body) => {
   if (d.maker_default_contracts === undefined) return;                  // the first-run dialog does not carry these fields
