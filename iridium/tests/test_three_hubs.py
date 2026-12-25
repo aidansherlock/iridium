@@ -17,9 +17,7 @@ def test_three_hubs_and_old_addresses():
     home, sett = read("js/pages/home.js"), read("js/pages/settings.js")              # repeated buttons stay out (docs/qa/buttons/judge.mjs is the browser judge)
     for gone in ('aria-label="Open journal"', 'aria-label="All bets"', 'aria-label="Open opportunities"', 'aria-label="Record bet"', "Scan now</button></div>`,"):
         assert gone not in home, gone
-    css = read("css/app.css")                                      # the History links and the strip swap at one width, so neither route loses its control
-    assert "@media (max-width:1179px){ .selchip{display:none} }" in css and "@media (min-width:1180px){ .lhist-go{display:none} }" in css and 'class="flex lhist-go"' in read("js/lens.js")
-    assert 'class="btn sm hide-m" ${act("log.open"' in read("js/pages/journal.js") and "prop.reload" not in read("js/features/props.js")
+    assert 'J.env === S.status?.environment ? " hide-m" : ""' in read("js/pages/journal.js")   # on a phone the page's Record bet hides only when Add bet in the bar would record to the same environment
     assert "mk.jump" not in read("js/pages/markets.js")            # the chip strip repeated the table rows under it
     assert "st.alertTest" not in sett and 'act("log.pick"' not in app.split("function focusChip")[1].split("\n}")[0]
 

@@ -120,7 +120,7 @@
     "contract panel"
    ],
    "sameRegion": true,
-   "reason": "An Evidence card in the panel links to the source of its own evidence, which can be the page the top bar's selection strip also opens."
+   "reason": "The panel's Evidence cards and its History tab's Open in markets beside the top bar's selection strip. Kept: the strip follows the selection in focus, which can differ from the one the panel shows, and it is hidden below 1180 px."
   },
   {
    "key": "open:Risk meters*",
