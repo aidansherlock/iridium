@@ -415,7 +415,7 @@ svg.chart text{fill:var(--t3);font-size:var(--fs-11);font-family:var(--mono)}   
 .scanbox{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .bookpick{display:flex;gap:8px;flex-wrap:wrap}
 
-#intro{position:fixed;inset:0;z-index:100;background:var(--bg0);display:flex;align-items:center;justify-content:center;transition:opacity .3s ease;overflow:hidden}
+#intro{position:fixed;inset:0;z-index:100;background:var(--bg0);filter:contrast(1.35);display:flex;align-items:center;justify-content:center;transition:opacity .3s ease;overflow:hidden}
 #intro.out{opacity:0;pointer-events:none}
 body:has(#intro:not(.out)) .app,body:has(#intro:not(.out)) .bottom,body:has(#intro:not(.out)) #dock{opacity:0}
 body:has(#intro.out) .app,body:has(#intro.out) .bottom,body:has(#intro.out) #dock{opacity:1;transition:opacity .3s ease}
@@ -1335,6 +1335,7 @@ td.numeric,th.numeric{text-align:end}
 #intro .intro-controls{position:absolute;right:22px;bottom:22px;display:flex;gap:8px}
 #intro .intro-controls .skip{position:static}
 @media (pointer:coarse){ #intro .intro-controls .skip{min-height:44px} }   /* a full 44 px under a finger */
+#intro .skip{background:color-mix(in srgb,var(--t1) 21%,transparent);border-color:color-mix(in srgb,var(--t1) 32%,transparent)}   /* the plate's contrast (it makes the back full black: the graphite plate and the film's own near-black backdrop both drop to black, so no oval shows before the light does) would take Skip's faint fill with it; this puts it back */
 /* first-run setup: four choices, the rest under one disclosure */
 .setup-advanced>.form{margin-top:var(--s3)}
 .setup-form{row-gap:var(--s5)}   /* 20 px between the groups of the dialog, so each choice reads as its own step */
