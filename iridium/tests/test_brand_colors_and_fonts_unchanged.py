@@ -17,8 +17,9 @@ For six days navigation, page titles and section headings were in Outfit as well
 they are IBM Plex Sans like everything else. The same day the rule that capitalised every label for the reader was removed:
 a label is shown in the case it is written in.
 A second exception, at Aidan's word (25 December 2026): the setup dialog ("Welcome to Iridium", and Settings, which is the
-same dialog) is set in Outfit as well, with its step titles bold.
-Exactly three stylesheet lines are let through, word for word (`OUTFIT_FACE`, `OUTFIT_MARK`, `OUTFIT_SETUP`), and the font file
+same dialog) has a face of its own, with its step titles bold. It was Outfit for an hour; he then asked for "a different font
+for the screen that fits well with everything else", and it is Geist, from the file the desk already ships (`GEIST_SETUP`).
+Exactly two stylesheet lines naming Outfit are let through, word for word (`OUTFIT_FACE`, `OUTFIT_MARK`), and the font file
 is pinned by its hash. Nothing else may name the face: not another rule, not a script, not the page beyond its one preload line.
 """
 import hashlib
@@ -41,8 +42,8 @@ OUTFIT_FACE = '@font-face{font-family:Outfit;font-weight:100 900;font-display:bl
 OUTFIT_MARK = ".brand .wordmark,.gate .mark{font-family:Outfit,var(--font-ui);font-weight:520;letter-spacing:.13em}"
 OUTFIT_PRELOAD = '<link rel="preload" href="/static/fonts/outfit-variable.woff2" as="font" type="font/woff2" crossorigin>'
 OUTFIT_SHA256 = "d7340c446921781adfcf7c8fbffab32867904caa14cf6170533f5a58e2051e1b"   # Outfit[wght].woff2 as its authors publish it, 45,064 bytes
-OUTFIT_SETUP = ".modal:has(>.setup-form),.modal:has(>.setup-form) :is(button,input,select,textarea){font-family:Outfit,var(--font-ui)}"
-ALLOWED = {OUTFIT_FACE, OUTFIT_MARK, OUTFIT_SETUP}
+GEIST_SETUP = ".modal:has(>.setup-form),.modal:has(>.setup-form) :is(button,input,select,textarea){font-family:Geist,var(--font-ui)}"
+ALLOWED = {OUTFIT_FACE, OUTFIT_MARK, GEIST_SETUP}
 
 
 def text(path: Path) -> str:
@@ -74,7 +75,8 @@ def test_the_one_exception_is_the_wordmark_in_outfit_and_nothing_else():
     css = text(STATIC / "css" / "app.css")
     assert "text-transform:capitalize" not in css                       # labels are shown as written (8 December 2026)
     naming = [l.strip() for l in css.split("\n") if "Outfit" in l and FONT_RULE.search(l)]
-    assert sorted(naming) == sorted(ALLOWED), naming                     # the face, and the two rules that use it
+    assert sorted(naming) == sorted([OUTFIT_FACE, OUTFIT_MARK]), naming   # the face, and the one rule that uses it
+    assert css.count(GEIST_SETUP) == 1                                   # the setup dialog's own face, and only there
     font = STATIC / "fonts" / "outfit-variable.woff2"
     assert hashlib.sha256(font.read_bytes()).hexdigest() == OUTFIT_SHA256   # the published file, not a subset or a rebuild
     assert text(STATIC / "fonts" / "LICENSE-outfit.txt").startswith("Copyright 2021 The Outfit Project Authors")
