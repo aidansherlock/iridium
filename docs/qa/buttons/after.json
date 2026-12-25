@@ -3,7 +3,7 @@
   {
    "view": "home",
    "width": 1440,
-   "count": 35,
+   "count": 30,
    "controls": [
     {
      "key": "go:/landing",
@@ -174,14 +174,14 @@
      "focusable": true
     },
     {
-     "key": "go:#/opportunities?filter=expired",
-     "label": "Last scan",
+     "key": "go:#/opportunities?filter=watch",
+     "label": "Watch list",
      "region": "page",
      "tag": "a",
      "disabled": false,
      "x": 125,
      "y": 215,
-     "w": 82,
+     "w": 85,
      "h": 33,
      "focusable": true
     },
@@ -222,51 +222,15 @@
      "focusable": true
     },
     {
-     "key": "go:#/opportunities?open=demo-nba-mb-bc-2026-12-24%7Ch2h%7CMilwaukee+Bucks%7C",
-     "label": "MB Milwaukee Bucks BOS @ MIL Unavailable last observed +143 ",
+     "key": "act:scan.run",
+     "label": "Scan now",
      "region": "page",
-     "tag": "a",
+     "tag": "button",
      "disabled": false,
-     "x": 125,
-     "y": 852,
-     "w": 594,
-     "h": 59,
-     "focusable": true
-    },
-    {
-     "key": "go:#/opportunities?open=demo-nba-mt-lal-2026-12-24%7Ch2h%7CMinnesota+Timberwolves%7C",
-     "label": "MT Minnesota Timberwolves LAL @ MIN Unavailable last observe",
-     "region": "page",
-     "tag": "a",
-     "disabled": false,
-     "x": 125,
-     "y": 912,
-     "w": 594,
-     "h": 72,
-     "focusable": true
-    },
-    {
-     "key": "go:#/opportunities?open=demo-nfl-br-sf4-2026-12-24%7Ch2h%7CSan+Francisco+49ers%7C",
-     "label": "SF4 San Francisco 49ers SF @ BAL Unavailable last observed +",
-     "region": "page",
-     "tag": "a",
-     "disabled": false,
-     "x": 125,
-     "y": 984,
-     "w": 594,
-     "h": 72,
-     "focusable": true
-    },
-    {
-     "key": "go:#/opportunities?open=demo-nba-oct-dm-2026-12-24%7Ch2h%7COklahoma+City+Thunder%7C",
-     "label": "OCT Oklahoma City Thunder DAL @ OKC Unavailable last observe",
-     "region": "page",
-     "tag": "a",
-     "disabled": false,
-     "x": 125,
-     "y": 1057,
-     "w": 594,
-     "h": 62,
+     "x": 140,
+     "y": 859,
+     "w": 83,
+     "h": 34,
      "focusable": true
     },
     {
@@ -282,8 +246,8 @@
      "focusable": true
     },
     {
-     "key": "go:#/research/game/demo-nfl-cb-bb-2026-12-24",
-     "label": "Buffalo Bills @ Cincinnati Bengals Thu 6:00 AM 6 Signals",
+     "key": "go:#/research/game/demo-nba-mt-lal-2026-12-24",
+     "label": "Lakers @ Minnesota Timberwolves Thu 5:00 PM 8 Signals",
      "region": "page",
      "tag": "a",
      "disabled": false,
@@ -294,37 +258,13 @@
      "focusable": true
     },
     {
-     "key": "go:#/research/game/demo-nba-oct-dm-2026-12-24",
-     "label": "Dallas Mavericks @ Thunder Thu 1:00 PM 7 Signals",
+     "key": "go:#/research/game/demo-nfl-md-gbp-2026-12-24",
+     "label": "Packers @ Miami Dolphins Thu 5:30 PM 4 Signals",
      "region": "page",
      "tag": "a",
      "disabled": false,
      "x": 793,
      "y": 503,
-     "w": 594,
-     "h": 70,
-     "focusable": true
-    },
-    {
-     "key": "go:#/research/game/demo-nfl-br-sf4-2026-12-24",
-     "label": "49ers @ Baltimore Ravens Thu 1:30 PM 10 Signals",
-     "region": "page",
-     "tag": "a",
-     "disabled": false,
-     "x": 793,
-     "y": 572,
-     "w": 594,
-     "h": 70,
-     "focusable": true
-    },
-    {
-     "key": "go:#/research/game/demo-nba-mt-lal-2026-12-24",
-     "label": "Lakers @ Minnesota Timberwolves Thu 5:00 PM 8 Signals",
-     "region": "page",
-     "tag": "a",
-     "disabled": false,
-     "x": 793,
-     "y": 642,
      "w": 594,
      "h": 60,
      "focusable": true
@@ -336,7 +276,7 @@
      "tag": "button",
      "disabled": false,
      "x": 793,
-     "y": 831,
+     "y": 815,
      "w": 594,
      "h": 57,
      "focusable": true
@@ -348,7 +288,7 @@
      "tag": "button",
      "disabled": false,
      "x": 793,
-     "y": 888,
+     "y": 871,
      "w": 594,
      "h": 70,
      "focusable": true
@@ -360,7 +300,7 @@
      "tag": "button",
      "disabled": false,
      "x": 793,
-     "y": 957,
+     "y": 941,
      "w": 594,
      "h": 61,
      "focusable": true
@@ -372,7 +312,7 @@
      "tag": "button",
      "disabled": false,
      "x": 793,
-     "y": 1018,
+     "y": 1002,
      "w": 594,
      "h": 61,
      "focusable": true
@@ -384,7 +324,7 @@
      "tag": "button",
      "disabled": false,
      "x": 793,
-     "y": 1079,
+     "y": 1063,
      "w": 594,
      "h": 61,
      "focusable": true
@@ -396,7 +336,7 @@
      "tag": "button",
      "disabled": false,
      "x": 793,
-     "y": 1140,
+     "y": 1124,
      "w": 594,
      "h": 51,
      "focusable": true
@@ -408,7 +348,7 @@
      "tag": "button",
      "disabled": false,
      "x": 265,
-     "y": 1253,
+     "y": 1237,
      "w": 114,
      "h": 33,
      "focusable": true
@@ -420,7 +360,7 @@
      "tag": "a",
      "disabled": false,
      "x": 389,
-     "y": 1253,
+     "y": 1237,
      "w": 119,
      "h": 33,
      "focusable": true
@@ -798,7 +738,7 @@
      "region": "page",
      "tag": "button",
      "disabled": false,
-     "x": 1065,
+     "x": 1067,
      "y": 405,
      "w": 111,
      "h": 24,
@@ -818,7 +758,7 @@
     },
     {
      "key": "act:opp.open:\"demo-nba-mb-bc-2026-12-24|h2h|Milwaukee Bucks|\"",
-     "label": "Milwaukee Bucks BOS @ MIL +143 DK · 8.0 h · expired 43.1% Un",
+     "label": "Milwaukee Bucks BOS @ MIL +143 DK · 21.2 h · expired 43.1% U",
      "region": "page",
      "tag": "tr",
      "disabled": false,
@@ -830,7 +770,7 @@
     },
     {
      "key": "act:opp.open:\"demo-nfl-br-sf4-2026-12-24|h2h|San Francisco 49ers|\"",
-     "label": "San Francisco 49ers SF @ BAL +142 DK · 8.0 h · expired 41.5%",
+     "label": "San Francisco 49ers SF @ BAL +142 DK · 21.2 h · expired 41.5",
      "region": "page",
      "tag": "tr",
      "disabled": false,
@@ -842,7 +782,7 @@
     },
     {
      "key": "act:opp.open:\"demo-nfl-br-sf4-2026-12-24|spreads|San Francisco 49ers|+3\"",
-     "label": "San Francisco 49ers +3 SF @ BAL −113 CZR · 8.0 h · expired 5",
+     "label": "San Francisco 49ers +3 SF @ BAL −113 CZR · 21.2 h · expired ",
      "region": "page",
      "tag": "tr",
      "disabled": false,
@@ -854,7 +794,7 @@
     },
     {
      "key": "act:opp.open:\"demo-nba-mt-lal-2026-12-24|h2h|Minnesota Timberwolves|\"",
-     "label": "Minnesota Timberwolves LAL @ MIN −210 BR · 8.0 h · expired 6",
+     "label": "Minnesota Timberwolves LAL @ MIN −210 BR · 21.2 h · expired ",
      "region": "page",
      "tag": "tr",
      "disabled": false,
@@ -866,7 +806,7 @@
     },
     {
      "key": "act:opp.open:\"demo-nba-mb-bc-2026-12-24|totals|Over|227\"",
-     "label": "Over 227 BOS @ MIL $0.49 POLY · 8.0 h · expired 47.7% Unavai",
+     "label": "Over 227 BOS @ MIL $0.49 POLY · 21.2 h · expired 47.7% Unava",
      "region": "page",
      "tag": "tr",
      "disabled": false,
@@ -878,7 +818,7 @@
     },
     {
      "key": "act:opp.open:\"demo-nfl-br-sf4-2026-12-24|totals|Over|46\"",
-     "label": "Over 46 SF @ BAL −105 MGM · 8.0 h · expired 49.0% Unavailabl",
+     "label": "Over 46 SF @ BAL −105 MGM · 21.2 h · expired 49.0% Unavailab",
      "region": "page",
      "tag": "tr",
      "disabled": false,
@@ -890,7 +830,7 @@
     },
     {
      "key": "act:opp.open:\"demo-nfl-cb-bb-2026-12-24|spreads|Buffalo Bills|+3\"",
-     "label": "Buffalo Bills +3 BUF @ CIN −117 MGM · 8.0 h · expired 52.0% ",
+     "label": "Buffalo Bills +3 BUF @ CIN −117 MGM · 21.2 h · expired 52.0%",
      "region": "page",
      "tag": "tr",
      "disabled": false,
@@ -902,7 +842,7 @@
     },
     {
      "key": "act:opp.open:\"demo-nfl-dc-pe-2026-12-24|totals|Over|46.5\"",
-     "label": "Over 46.5 PHI @ DAL +102 MGM · 8.0 h · expired 48.0% Unavail",
+     "label": "Over 46.5 PHI @ DAL +102 MGM · 21.2 h · expired 48.0% Unavai",
      "region": "page",
      "tag": "tr",
      "disabled": false,
@@ -914,7 +854,7 @@
     },
     {
      "key": "act:opp.open:\"demo-nba-dn-nyk-2026-12-24|spreads|Denver Nuggets|+1.5\"",
-     "label": "Denver Nuggets +1.5 NYK @ DEN −109 DK · 8.0 h · expired 50.5",
+     "label": "Denver Nuggets +1.5 NYK @ DEN −109 DK · 21.2 h · expired 50.",
      "region": "page",
      "tag": "tr",
      "disabled": false,
@@ -926,7 +866,7 @@
     },
     {
      "key": "act:opp.open:\"demo-nba-oct-dm-2026-12-24|h2h|Oklahoma City Thunder|\"",
-     "label": "Oklahoma City Thunder DAL @ OKC −125 DK · 8.0 h · expired 55",
+     "label": "Oklahoma City Thunder DAL @ OKC −125 DK · 21.2 h · expired 5",
      "region": "page",
      "tag": "tr",
      "disabled": false,
@@ -938,7 +878,7 @@
     },
     {
      "key": "act:opp.open:\"demo-nba-oct-dm-2026-12-24|spreads|Oklahoma City Thunder|-3\"",
-     "label": "Oklahoma City Thunder -3 DAL @ OKC −107 FD · 8.0 h · expired",
+     "label": "Oklahoma City Thunder -3 DAL @ OKC −107 FD · 21.2 h · expire",
      "region": "page",
      "tag": "tr",
      "disabled": false,
@@ -953,7 +893,7 @@
   {
    "view": "markets",
    "width": 1440,
-   "count": 50,
+   "count": 40,
    "controls": [
     {
      "key": "go:/landing",
@@ -1172,133 +1112,13 @@
      "focusable": true
     },
     {
-     "key": "act:mk.jump:\"demo-nba-oct-dm-2026-12-24|h2h|Oklahoma City Thunder|\"",
-     "label": "OCT OKC 63",
-     "region": "page",
-     "tag": "button",
-     "disabled": false,
-     "x": 100,
-     "y": 145,
-     "w": 164,
-     "h": 49,
-     "focusable": true
-    },
-    {
-     "key": "act:mk.jump:\"demo-nba-mb-bc-2026-12-24|h2h|Milwaukee Bucks|\"",
-     "label": "MB MIL 61",
-     "region": "page",
-     "tag": "button",
-     "disabled": false,
-     "x": 272,
-     "y": 145,
-     "w": 164,
-     "h": 49,
-     "focusable": true
-    },
-    {
-     "key": "act:mk.jump:\"demo-nba-mt-lal-2026-12-24|h2h|Minnesota Timberwolves|\"",
-     "label": "MT MIN 60",
-     "region": "page",
-     "tag": "button",
-     "disabled": false,
-     "x": 444,
-     "y": 145,
-     "w": 164,
-     "h": 49,
-     "focusable": true
-    },
-    {
-     "key": "act:mk.jump:\"demo-nfl-br-sf4-2026-12-24|spreads|San Francisco 49ers|+3\"",
-     "label": "SF4 SF +3 59",
-     "region": "page",
-     "tag": "button",
-     "disabled": false,
-     "x": 616,
-     "y": 145,
-     "w": 164,
-     "h": 49,
-     "focusable": true
-    },
-    {
-     "key": "act:mk.jump:\"demo-nba-oct-dm-2026-12-24|spreads|Oklahoma City Thunder|-3\"",
-     "label": "OCT OKC -3 56",
-     "region": "page",
-     "tag": "button",
-     "disabled": false,
-     "x": 788,
-     "y": 145,
-     "w": 164,
-     "h": 49,
-     "focusable": true
-    },
-    {
-     "key": "act:mk.jump:\"demo-nfl-br-sf4-2026-12-24|h2h|San Francisco 49ers|\"",
-     "label": "SF4 SF 50",
-     "region": "page",
-     "tag": "button",
-     "disabled": false,
-     "x": 960,
-     "y": 145,
-     "w": 164,
-     "h": 49,
-     "focusable": true
-    },
-    {
-     "key": "act:mk.jump:\"demo-nba-mb-bc-2026-12-24|spreads|Milwaukee Bucks|+0.5\"",
-     "label": "MB MIL +0.5 49",
-     "region": "page",
-     "tag": "button",
-     "disabled": false,
-     "x": 1132,
-     "y": 145,
-     "w": 164,
-     "h": 49,
-     "focusable": true
-    },
-    {
-     "key": "act:mk.jump:\"demo-nba-mt-lal-2026-12-24|spreads|Minnesota Timberwolves|-6.5\"",
-     "label": "MT MIN -6.5 48",
-     "region": "page",
-     "tag": "button",
-     "disabled": false,
-     "x": 1304,
-     "y": 145,
-     "w": 164,
-     "h": 49,
-     "focusable": true
-    },
-    {
-     "key": "act:mk.jump:\"demo-nfl-md-gbp-2026-12-24|totals|Over|47\"",
-     "label": "MD OVER 47 36",
-     "region": "page",
-     "tag": "button",
-     "disabled": false,
-     "x": 1476,
-     "y": 145,
-     "w": 164,
-     "h": 49,
-     "focusable": true
-    },
-    {
-     "key": "act:mk.jump:\"demo-nfl-cb-bb-2026-12-24|totals|Over|46\"",
-     "label": "CB OVER 46 35",
-     "region": "page",
-     "tag": "button",
-     "disabled": false,
-     "x": 1648,
-     "y": 145,
-     "w": 164,
-     "h": 49,
-     "focusable": true
-    },
-    {
      "key": "act:mk.flag:\"line_move\"",
      "label": "Line move 10",
      "region": "page",
      "tag": "button",
      "disabled": false,
      "x": 100,
-     "y": 202,
+     "y": 143,
      "w": 119,
      "h": 33,
      "focusable": true
@@ -1310,7 +1130,7 @@
      "tag": "button",
      "disabled": false,
      "x": 227,
-     "y": 202,
+     "y": 143,
      "w": 131,
      "h": 33,
      "focusable": true
@@ -1322,7 +1142,7 @@
      "tag": "button",
      "disabled": false,
      "x": 366,
-     "y": 202,
+     "y": 143,
      "w": 124,
      "h": 33,
      "focusable": true
@@ -1334,7 +1154,7 @@
      "tag": "button",
      "disabled": false,
      "x": 497,
-     "y": 202,
+     "y": 143,
      "w": 181,
      "h": 33,
      "focusable": true
@@ -1346,7 +1166,7 @@
      "tag": "button",
      "disabled": false,
      "x": 686,
-     "y": 202,
+     "y": 143,
      "w": 130,
      "h": 33,
      "focusable": true
@@ -1358,7 +1178,7 @@
      "tag": "button",
      "disabled": false,
      "x": 824,
-     "y": 202,
+     "y": 143,
      "w": 113,
      "h": 33,
      "focusable": true
@@ -1370,7 +1190,7 @@
      "tag": "button",
      "disabled": false,
      "x": 1176,
-     "y": 205,
+     "y": 146,
      "w": 40,
      "h": 31,
      "focusable": true
@@ -1382,7 +1202,7 @@
      "tag": "button",
      "disabled": false,
      "x": 1218,
-     "y": 205,
+     "y": 146,
      "w": 92,
      "h": 31,
      "focusable": true
@@ -1394,7 +1214,7 @@
      "tag": "button",
      "disabled": false,
      "x": 1312,
-     "y": 205,
+     "y": 146,
      "w": 47,
      "h": 31,
      "focusable": true
@@ -1406,7 +1226,7 @@
      "tag": "button",
      "disabled": false,
      "x": 1362,
-     "y": 205,
+     "y": 146,
      "w": 47,
      "h": 31,
      "focusable": true
@@ -1418,7 +1238,7 @@
      "tag": "button",
      "disabled": false,
      "x": 927,
-     "y": 268,
+     "y": 210,
      "w": 16,
      "h": 16,
      "focusable": true
@@ -1430,7 +1250,7 @@
      "tag": "tr",
      "disabled": false,
      "x": 101,
-     "y": 298,
+     "y": 239,
      "w": 1310,
      "h": 65,
      "focusable": true
@@ -1442,7 +1262,7 @@
      "tag": "tr",
      "disabled": false,
      "x": 101,
-     "y": 363,
+     "y": 304,
      "w": 1310,
      "h": 65,
      "focusable": true
@@ -1454,7 +1274,7 @@
      "tag": "tr",
      "disabled": false,
      "x": 101,
-     "y": 428,
+     "y": 369,
      "w": 1310,
      "h": 65,
      "focusable": true
@@ -1466,7 +1286,7 @@
      "tag": "tr",
      "disabled": false,
      "x": 101,
-     "y": 493,
+     "y": 434,
      "w": 1310,
      "h": 65,
      "focusable": true
@@ -1478,7 +1298,7 @@
      "tag": "tr",
      "disabled": false,
      "x": 101,
-     "y": 558,
+     "y": 499,
      "w": 1310,
      "h": 65,
      "focusable": true
@@ -1490,7 +1310,7 @@
      "tag": "tr",
      "disabled": false,
      "x": 101,
-     "y": 623,
+     "y": 564,
      "w": 1310,
      "h": 65,
      "focusable": true
@@ -1502,7 +1322,7 @@
      "tag": "tr",
      "disabled": false,
      "x": 101,
-     "y": 688,
+     "y": 629,
      "w": 1310,
      "h": 65,
      "focusable": true
@@ -1514,7 +1334,7 @@
      "tag": "tr",
      "disabled": false,
      "x": 101,
-     "y": 753,
+     "y": 694,
      "w": 1310,
      "h": 65,
      "focusable": true
@@ -1526,7 +1346,7 @@
      "tag": "tr",
      "disabled": false,
      "x": 101,
-     "y": 818,
+     "y": 759,
      "w": 1310,
      "h": 65,
      "focusable": true
@@ -1538,7 +1358,7 @@
      "tag": "tr",
      "disabled": false,
      "x": 101,
-     "y": 883,
+     "y": 824,
      "w": 1310,
      "h": 65,
      "focusable": true
@@ -1550,7 +1370,7 @@
      "tag": "summary",
      "disabled": false,
      "x": 119,
-     "y": 987,
+     "y": 929,
      "w": 1274,
      "h": 19,
      "focusable": true
@@ -1780,7 +1600,7 @@
     },
     {
      "key": "go:#/research/game/demo-nfl-dc-pe-2026-12-24",
-     "label": "NFL Demo Thu 1:30 AM Started 4.9 h ago Moneyline Spread Tota",
+     "label": "NFL Demo Thu 1:30 AM Started 18.0 h ago Moneyline Spread Tot",
      "region": "page",
      "tag": "a",
      "disabled": false,
@@ -1792,7 +1612,7 @@
     },
     {
      "key": "go:#/research/game/demo-nfl-cb-bb-2026-12-24",
-     "label": "NFL Demo Thu 6:00 AM Started 23 min ago Moneyline Spread Tot",
+     "label": "NFL Demo Thu 6:00 AM Started 13.5 h ago Moneyline Spread Tot",
      "region": "page",
      "tag": "a",
      "disabled": false,
@@ -1804,7 +1624,7 @@
     },
     {
      "key": "go:#/research/game/demo-nba-oct-dm-2026-12-24",
-     "label": "NBA Demo Thu 1:00 PM expired quote Moneyline Spread Total 22",
+     "label": "NBA Demo Thu 1:00 PM Started 6.5 h ago Moneyline Spread Tota",
      "region": "page",
      "tag": "a",
      "disabled": false,
@@ -1816,7 +1636,7 @@
     },
     {
      "key": "go:#/research/game/demo-nfl-br-sf4-2026-12-24",
-     "label": "NFL Demo Thu 1:30 PM expired quote Moneyline Spread Total 46",
+     "label": "NFL Demo Thu 1:30 PM Started 6.0 h ago Moneyline Spread Tota",
      "region": "page",
      "tag": "a",
      "disabled": false,
@@ -1828,7 +1648,7 @@
     },
     {
      "key": "go:#/research/game/demo-nba-mt-lal-2026-12-24",
-     "label": "NBA Demo Thu 5:00 PM expired quote Moneyline Spread Total 22",
+     "label": "NBA Demo Thu 5:00 PM Started 2.5 h ago Moneyline Spread Tota",
      "region": "page",
      "tag": "a",
      "disabled": false,
@@ -1840,7 +1660,7 @@
     },
     {
      "key": "go:#/research/game/demo-nfl-md-gbp-2026-12-24",
-     "label": "NFL Demo Thu 5:30 PM expired quote Moneyline Spread Total 47",
+     "label": "NFL Demo Thu 5:30 PM Started 2.0 h ago Moneyline Spread Tota",
      "region": "page",
      "tag": "a",
      "disabled": false,
@@ -4937,7 +4757,7 @@
     },
     {
      "key": "act:lens.pick:\"draftkings\"",
-     "label": "DraftKings +143 +4.73% 8.0h",
+     "label": "DraftKings +143 +4.73% 21.2h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -4949,7 +4769,7 @@
     },
     {
      "key": "act:lens.pick:\"bovada\"",
-     "label": "Bovada +140 +3.41% 8.0h",
+     "label": "Bovada +140 +3.41% 21.2h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -4961,7 +4781,7 @@
     },
     {
      "key": "act:lens.pick:\"pinnacle\"",
-     "label": "Pinnacle +125 −2.98% 8.0h",
+     "label": "Pinnacle +125 −2.98% 21.2h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -4973,7 +4793,7 @@
     },
     {
      "key": "act:lens.pick:\"betrivers\"",
-     "label": "BetRivers +123 −3.94% 8.0h",
+     "label": "BetRivers +123 −3.94% 21.2h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -5652,7 +5472,7 @@
     },
     {
      "key": "act:lens.pick:\"draftkings\"",
-     "label": "DraftKings +143 +4.73% 8.0h",
+     "label": "DraftKings +143 +4.73% 21.2h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -5664,7 +5484,7 @@
     },
     {
      "key": "act:lens.pick:\"bovada\"",
-     "label": "Bovada +140 +3.41% 8.0h",
+     "label": "Bovada +140 +3.41% 21.2h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -5676,7 +5496,7 @@
     },
     {
      "key": "act:lens.pick:\"pinnacle\"",
-     "label": "Pinnacle +125 −2.98% 8.0h",
+     "label": "Pinnacle +125 −2.98% 21.2h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -5688,7 +5508,7 @@
     },
     {
      "key": "act:lens.pick:\"betrivers\"",
-     "label": "BetRivers +123 −3.94% 8.0h",
+     "label": "BetRivers +123 −3.94% 21.2h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -5856,7 +5676,7 @@
     },
     {
      "key": "act:lens.venue:\"draftkings\"",
-     "label": "DraftKings yours +143 41.1¢ +4.73% +1.95 pp 8.0 h expired",
+     "label": "DraftKings yours +143 41.1¢ +4.73% +1.95 pp 21.2 h expired",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -5868,7 +5688,7 @@
     },
     {
      "key": "act:lens.venue:\"bovada\"",
-     "label": "Bovada +140 41.7¢ +3.41% +1.42 pp 8.0 h expired",
+     "label": "Bovada +140 41.7¢ +3.41% +1.42 pp 21.2 h expired",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -5880,7 +5700,7 @@
     },
     {
      "key": "act:lens.venue:\"pinnacle\"",
-     "label": "Pinnacle +125 44.4¢ -2.98% -1.32 pp 8.0 h expired",
+     "label": "Pinnacle +125 44.4¢ -2.98% -1.32 pp 21.2 h expired",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -5892,7 +5712,7 @@
     },
     {
      "key": "act:lens.venue:\"betrivers\"",
-     "label": "BetRivers yours +123 44.9¢ -3.94% -1.77 pp 8.0 h expired",
+     "label": "BetRivers yours +123 44.9¢ -3.94% -1.77 pp 21.2 h expired",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -5904,7 +5724,7 @@
     },
     {
      "key": "act:lens.venue:\"betmgm\"",
-     "label": "BetMGM yours +120 45.4¢ -5.06% -2.29 pp 8.0 h expired",
+     "label": "BetMGM yours +120 45.4¢ -5.06% -2.29 pp 21.2 h expired",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -5928,7 +5748,7 @@
     },
     {
      "key": "act:lens.venue:\"fanduel\"",
-     "label": "FanDuel yours +117 46.0¢ -6.35% -2.92 pp 8.0 h expired",
+     "label": "FanDuel yours +117 46.0¢ -6.35% -2.92 pp 21.2 h expired",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -5940,7 +5760,7 @@
     },
     {
      "key": "act:lens.venue:\"williamhill_us\"",
-     "label": "Caesars yours +117 46.2¢ -6.70% -3.09 pp 8.0 h expired",
+     "label": "Caesars yours +117 46.2¢ -6.70% -3.09 pp 21.2 h expired",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -6631,7 +6451,7 @@
     },
     {
      "key": "act:lens.pick:\"draftkings\"",
-     "label": "DraftKings +143 +4.73% 8.1h",
+     "label": "DraftKings +143 +4.73% 21.2h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -6643,7 +6463,7 @@
     },
     {
      "key": "act:lens.pick:\"bovada\"",
-     "label": "Bovada +140 +3.41% 8.1h",
+     "label": "Bovada +140 +3.41% 21.2h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -6655,7 +6475,7 @@
     },
     {
      "key": "act:lens.pick:\"pinnacle\"",
-     "label": "Pinnacle +125 −2.98% 8.1h",
+     "label": "Pinnacle +125 −2.98% 21.2h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -6667,7 +6487,7 @@
     },
     {
      "key": "act:lens.pick:\"betrivers\"",
-     "label": "BetRivers +123 −3.94% 8.1h",
+     "label": "BetRivers +123 −3.94% 21.2h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -7586,7 +7406,7 @@
     },
     {
      "key": "act:lens.pick:\"draftkings\"",
-     "label": "DraftKings +143 +4.73% 8.1h",
+     "label": "DraftKings +143 +4.73% 21.2h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -7598,7 +7418,7 @@
     },
     {
      "key": "act:lens.pick:\"bovada\"",
-     "label": "Bovada +140 +3.41% 8.1h",
+     "label": "Bovada +140 +3.41% 21.2h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -7610,7 +7430,7 @@
     },
     {
      "key": "act:lens.pick:\"pinnacle\"",
-     "label": "Pinnacle +125 −2.98% 8.1h",
+     "label": "Pinnacle +125 −2.98% 21.2h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -7622,7 +7442,7 @@
     },
     {
      "key": "act:lens.pick:\"betrivers\"",
-     "label": "BetRivers +123 −3.94% 8.1h",
+     "label": "BetRivers +123 −3.94% 21.2h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -8553,7 +8373,7 @@
     },
     {
      "key": "act:lens.pick:\"draftkings\"",
-     "label": "DraftKings +143 +4.73% 8.1h",
+     "label": "DraftKings +143 +4.73% 21.2h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -8565,7 +8385,7 @@
     },
     {
      "key": "act:lens.pick:\"bovada\"",
-     "label": "Bovada +140 +3.41% 8.1h",
+     "label": "Bovada +140 +3.41% 21.2h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -8577,7 +8397,7 @@
     },
     {
      "key": "act:lens.pick:\"pinnacle\"",
-     "label": "Pinnacle +125 −2.98% 8.1h",
+     "label": "Pinnacle +125 −2.98% 21.2h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -8589,7 +8409,7 @@
     },
     {
      "key": "act:lens.pick:\"betrivers\"",
-     "label": "BetRivers +123 −3.94% 8.1h",
+     "label": "BetRivers +123 −3.94% 21.2h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -12311,7 +12131,7 @@
   {
    "view": "markets + open row",
    "width": 1440,
-   "count": 65,
+   "count": 55,
    "controls": [
     {
      "key": "go:/landing",
@@ -12566,133 +12386,13 @@
      "focusable": true
     },
     {
-     "key": "act:mk.jump:\"demo-nba-oct-dm-2026-12-24|h2h|Oklahoma City Thunder|\"",
-     "label": "OCT OKC 63",
-     "region": "page",
-     "tag": "button",
-     "disabled": false,
-     "x": 100,
-     "y": 145,
-     "w": 164,
-     "h": 49,
-     "focusable": true
-    },
-    {
-     "key": "act:mk.jump:\"demo-nba-mb-bc-2026-12-24|h2h|Milwaukee Bucks|\"",
-     "label": "MB MIL 61",
-     "region": "page",
-     "tag": "button",
-     "disabled": false,
-     "x": 272,
-     "y": 145,
-     "w": 164,
-     "h": 49,
-     "focusable": true
-    },
-    {
-     "key": "act:mk.jump:\"demo-nba-mt-lal-2026-12-24|h2h|Minnesota Timberwolves|\"",
-     "label": "MT MIN 60",
-     "region": "page",
-     "tag": "button",
-     "disabled": false,
-     "x": 444,
-     "y": 145,
-     "w": 164,
-     "h": 49,
-     "focusable": true
-    },
-    {
-     "key": "act:mk.jump:\"demo-nfl-br-sf4-2026-12-24|spreads|San Francisco 49ers|+3\"",
-     "label": "SF4 SF +3 59",
-     "region": "page",
-     "tag": "button",
-     "disabled": false,
-     "x": 616,
-     "y": 145,
-     "w": 164,
-     "h": 49,
-     "focusable": true
-    },
-    {
-     "key": "act:mk.jump:\"demo-nba-oct-dm-2026-12-24|spreads|Oklahoma City Thunder|-3\"",
-     "label": "OCT OKC -3 56",
-     "region": "page",
-     "tag": "button",
-     "disabled": false,
-     "x": 788,
-     "y": 145,
-     "w": 164,
-     "h": 49,
-     "focusable": true
-    },
-    {
-     "key": "act:mk.jump:\"demo-nfl-br-sf4-2026-12-24|h2h|San Francisco 49ers|\"",
-     "label": "SF4 SF 50",
-     "region": "page",
-     "tag": "button",
-     "disabled": false,
-     "x": 960,
-     "y": 145,
-     "w": 164,
-     "h": 49,
-     "focusable": true
-    },
-    {
-     "key": "act:mk.jump:\"demo-nba-mb-bc-2026-12-24|spreads|Milwaukee Bucks|+0.5\"",
-     "label": "MB MIL +0.5 49",
-     "region": "page",
-     "tag": "button",
-     "disabled": false,
-     "x": 1132,
-     "y": 145,
-     "w": 164,
-     "h": 49,
-     "focusable": true
-    },
-    {
-     "key": "act:mk.jump:\"demo-nba-mt-lal-2026-12-24|spreads|Minnesota Timberwolves|-6.5\"",
-     "label": "MT MIN -6.5 48",
-     "region": "page",
-     "tag": "button",
-     "disabled": false,
-     "x": 1304,
-     "y": 145,
-     "w": 164,
-     "h": 49,
-     "focusable": true
-    },
-    {
-     "key": "act:mk.jump:\"demo-nfl-md-gbp-2026-12-24|totals|Over|47\"",
-     "label": "MD OVER 47 36",
-     "region": "page",
-     "tag": "button",
-     "disabled": false,
-     "x": 1476,
-     "y": 145,
-     "w": 164,
-     "h": 49,
-     "focusable": true
-    },
-    {
-     "key": "act:mk.jump:\"demo-nfl-cb-bb-2026-12-24|totals|Over|46\"",
-     "label": "CB OVER 46 35",
-     "region": "page",
-     "tag": "button",
-     "disabled": false,
-     "x": 1648,
-     "y": 145,
-     "w": 164,
-     "h": 49,
-     "focusable": true
-    },
-    {
      "key": "act:mk.flag:\"line_move\"",
      "label": "Line move 10",
      "region": "page",
      "tag": "button",
      "disabled": false,
      "x": 100,
-     "y": 202,
+     "y": 143,
      "w": 119,
      "h": 33,
      "focusable": true
@@ -12704,7 +12404,7 @@
      "tag": "button",
      "disabled": false,
      "x": 227,
-     "y": 202,
+     "y": 143,
      "w": 131,
      "h": 33,
      "focusable": true
@@ -12716,7 +12416,7 @@
      "tag": "button",
      "disabled": false,
      "x": 366,
-     "y": 202,
+     "y": 143,
      "w": 124,
      "h": 33,
      "focusable": true
@@ -12728,7 +12428,7 @@
      "tag": "button",
      "disabled": false,
      "x": 497,
-     "y": 202,
+     "y": 143,
      "w": 181,
      "h": 33,
      "focusable": true
@@ -12740,7 +12440,7 @@
      "tag": "button",
      "disabled": false,
      "x": 686,
-     "y": 202,
+     "y": 143,
      "w": 130,
      "h": 33,
      "focusable": true
@@ -12752,7 +12452,7 @@
      "tag": "button",
      "disabled": false,
      "x": 824,
-     "y": 202,
+     "y": 143,
      "w": 113,
      "h": 33,
      "focusable": true
@@ -12764,7 +12464,7 @@
      "tag": "button",
      "disabled": false,
      "x": 1176,
-     "y": 205,
+     "y": 146,
      "w": 40,
      "h": 31,
      "focusable": true
@@ -12776,7 +12476,7 @@
      "tag": "button",
      "disabled": false,
      "x": 1218,
-     "y": 205,
+     "y": 146,
      "w": 92,
      "h": 31,
      "focusable": true
@@ -12788,7 +12488,7 @@
      "tag": "button",
      "disabled": false,
      "x": 1312,
-     "y": 205,
+     "y": 146,
      "w": 47,
      "h": 31,
      "focusable": true
@@ -12800,7 +12500,7 @@
      "tag": "button",
      "disabled": false,
      "x": 1362,
-     "y": 205,
+     "y": 146,
      "w": 47,
      "h": 31,
      "focusable": true
@@ -12812,7 +12512,7 @@
      "tag": "button",
      "disabled": false,
      "x": 922,
-     "y": 268,
+     "y": 210,
      "w": 16,
      "h": 16,
      "focusable": true
@@ -12824,7 +12524,7 @@
      "tag": "tr",
      "disabled": false,
      "x": 101,
-     "y": 298,
+     "y": 239,
      "w": 1310,
      "h": 65,
      "focusable": true
@@ -12836,7 +12536,7 @@
      "tag": "button",
      "disabled": false,
      "x": 1007,
-     "y": 377,
+     "y": 319,
      "w": 35,
      "h": 25,
      "focusable": true
@@ -12848,7 +12548,7 @@
      "tag": "button",
      "disabled": false,
      "x": 1044,
-     "y": 377,
+     "y": 319,
      "w": 35,
      "h": 25,
      "focusable": true
@@ -12860,7 +12560,7 @@
      "tag": "button",
      "disabled": false,
      "x": 1081,
-     "y": 377,
+     "y": 319,
      "w": 43,
      "h": 25,
      "focusable": true
@@ -12872,7 +12572,7 @@
      "tag": "button",
      "disabled": false,
      "x": 1126,
-     "y": 377,
+     "y": 319,
      "w": 34,
      "h": 25,
      "focusable": true
@@ -12884,7 +12584,7 @@
      "tag": "button",
      "disabled": false,
      "x": 1176,
-     "y": 377,
+     "y": 319,
      "w": 75,
      "h": 25,
      "focusable": true
@@ -12896,7 +12596,7 @@
      "tag": "button",
      "disabled": false,
      "x": 1253,
-     "y": 377,
+     "y": 319,
      "w": 67,
      "h": 25,
      "focusable": true
@@ -12908,7 +12608,7 @@
      "tag": "button",
      "disabled": false,
      "x": 1321,
-     "y": 377,
+     "y": 319,
      "w": 30,
      "h": 25,
      "focusable": true
@@ -12920,7 +12620,7 @@
      "tag": "button",
      "disabled": false,
      "x": 1365,
-     "y": 380,
+     "y": 322,
      "w": 32,
      "h": 19,
      "focusable": true
@@ -12932,7 +12632,7 @@
      "tag": "a",
      "disabled": false,
      "x": 115,
-     "y": 868,
+     "y": 809,
      "w": 114,
      "h": 33,
      "focusable": true
@@ -12944,7 +12644,7 @@
      "tag": "a",
      "disabled": false,
      "x": 241,
-     "y": 868,
+     "y": 809,
      "w": 116,
      "h": 33,
      "focusable": true
@@ -12956,7 +12656,7 @@
      "tag": "button",
      "disabled": false,
      "x": 369,
-     "y": 869,
+     "y": 810,
      "w": 89,
      "h": 31,
      "focusable": true
@@ -12968,7 +12668,7 @@
      "tag": "summary",
      "disabled": false,
      "x": 115,
-     "y": 919,
+     "y": 861,
      "w": 1282,
      "h": 19,
      "focusable": true
@@ -12980,7 +12680,7 @@
      "tag": "tr",
      "disabled": false,
      "x": 101,
-     "y": 951,
+     "y": 892,
      "w": 1310,
      "h": 65,
      "focusable": true
@@ -12992,7 +12692,7 @@
      "tag": "tr",
      "disabled": false,
      "x": 101,
-     "y": 1016,
+     "y": 957,
      "w": 1310,
      "h": 65,
      "focusable": true
@@ -13004,7 +12704,7 @@
      "tag": "tr",
      "disabled": false,
      "x": 101,
-     "y": 1081,
+     "y": 1022,
      "w": 1310,
      "h": 65,
      "focusable": true
@@ -13016,7 +12716,7 @@
      "tag": "tr",
      "disabled": false,
      "x": 101,
-     "y": 1146,
+     "y": 1087,
      "w": 1310,
      "h": 65,
      "focusable": true
@@ -13028,7 +12728,7 @@
      "tag": "tr",
      "disabled": false,
      "x": 101,
-     "y": 1211,
+     "y": 1152,
      "w": 1310,
      "h": 65,
      "focusable": true
@@ -13040,7 +12740,7 @@
      "tag": "tr",
      "disabled": false,
      "x": 101,
-     "y": 1276,
+     "y": 1217,
      "w": 1310,
      "h": 65,
      "focusable": true
@@ -13052,7 +12752,7 @@
      "tag": "tr",
      "disabled": false,
      "x": 101,
-     "y": 1341,
+     "y": 1282,
      "w": 1310,
      "h": 65,
      "focusable": true
@@ -13064,7 +12764,7 @@
      "tag": "tr",
      "disabled": false,
      "x": 101,
-     "y": 1406,
+     "y": 1347,
      "w": 1310,
      "h": 65,
      "focusable": true
@@ -13076,7 +12776,7 @@
      "tag": "tr",
      "disabled": false,
      "x": 101,
-     "y": 1471,
+     "y": 1412,
      "w": 1310,
      "h": 65,
      "focusable": true
@@ -13088,7 +12788,7 @@
      "tag": "summary",
      "disabled": false,
      "x": 119,
-     "y": 1575,
+     "y": 1517,
      "w": 1274,
      "h": 19,
      "focusable": true
@@ -16207,7 +15907,7 @@
   {
    "view": "home",
    "width": 390,
-   "count": 32,
+   "count": 30,
    "controls": [
     {
      "key": "go:#/opportunities",
@@ -16390,8 +16090,8 @@
      "focusable": true
     },
     {
-     "key": "go:#/research/game/demo-nfl-cb-bb-2026-12-24",
-     "label": "Buffalo Bills @ Cincinnati Bengals Thu 6:00 AM 6 Signals",
+     "key": "go:#/research/game/demo-nba-mt-lal-2026-12-24",
+     "label": "Lakers @ Minnesota Timberwolves Thu 5:00 PM 8 Signals",
      "region": "page",
      "tag": "a",
      "disabled": false,
@@ -16402,37 +16102,13 @@
      "focusable": true
     },
     {
-     "key": "go:#/research/game/demo-nba-oct-dm-2026-12-24",
-     "label": "Dallas Mavericks @ Thunder Thu 1:00 PM 7 Signals",
+     "key": "go:#/research/game/demo-nfl-md-gbp-2026-12-24",
+     "label": "Packers @ Miami Dolphins Thu 5:30 PM 4 Signals",
      "region": "page",
      "tag": "a",
      "disabled": false,
      "x": 33,
      "y": 1501,
-     "w": 324,
-     "h": 62,
-     "focusable": true
-    },
-    {
-     "key": "go:#/research/game/demo-nfl-br-sf4-2026-12-24",
-     "label": "49ers @ Baltimore Ravens Thu 1:30 PM 10 Signals",
-     "region": "page",
-     "tag": "a",
-     "disabled": false,
-     "x": 33,
-     "y": 1563,
-     "w": 324,
-     "h": 62,
-     "focusable": true
-    },
-    {
-     "key": "go:#/research/game/demo-nba-mt-lal-2026-12-24",
-     "label": "Lakers @ Minnesota Timberwolves Thu 5:00 PM 8 Signals",
-     "region": "page",
-     "tag": "a",
-     "disabled": false,
-     "x": 33,
-     "y": 1626,
      "w": 324,
      "h": 54,
      "focusable": true
@@ -16444,7 +16120,7 @@
      "tag": "button",
      "disabled": false,
      "x": 33,
-     "y": 1781,
+     "y": 1657,
      "w": 324,
      "h": 51,
      "focusable": true
@@ -16456,7 +16132,7 @@
      "tag": "button",
      "disabled": false,
      "x": 33,
-     "y": 1833,
+     "y": 1708,
      "w": 324,
      "h": 62,
      "focusable": true
@@ -16468,7 +16144,7 @@
      "tag": "button",
      "disabled": false,
      "x": 33,
-     "y": 1895,
+     "y": 1770,
      "w": 324,
      "h": 57,
      "focusable": true
@@ -16480,7 +16156,7 @@
      "tag": "button",
      "disabled": false,
      "x": 33,
-     "y": 1952,
+     "y": 1827,
      "w": 324,
      "h": 57,
      "focusable": true
@@ -16492,7 +16168,7 @@
      "tag": "button",
      "disabled": false,
      "x": 33,
-     "y": 2009,
+     "y": 1884,
      "w": 324,
      "h": 57,
      "focusable": true
@@ -16504,7 +16180,7 @@
      "tag": "button",
      "disabled": false,
      "x": 33,
-     "y": 2066,
+     "y": 1941,
      "w": 324,
      "h": 49,
      "focusable": true
@@ -16516,7 +16192,7 @@
      "tag": "button",
      "disabled": false,
      "x": 181,
-     "y": 2163,
+     "y": 2038,
      "w": 114,
      "h": 44,
      "focusable": true
@@ -16528,7 +16204,7 @@
      "tag": "a",
      "disabled": false,
      "x": 33,
-     "y": 2217,
+     "y": 2092,
      "w": 119,
      "h": 44,
      "focusable": true
@@ -17133,7 +16809,7 @@
   {
    "view": "markets",
    "width": 390,
-   "count": 46,
+   "count": 36,
    "controls": [
     {
      "key": "go:#/opportunities",
@@ -17256,133 +16932,13 @@
      "focusable": true
     },
     {
-     "key": "act:mk.jump:\"demo-nba-oct-dm-2026-12-24|h2h|Oklahoma City Thunder|\"",
-     "label": "OCT OKC 63",
-     "region": "page",
-     "tag": "button",
-     "disabled": false,
-     "x": 16,
-     "y": 195,
-     "w": 164,
-     "h": 49,
-     "focusable": true
-    },
-    {
-     "key": "act:mk.jump:\"demo-nba-mb-bc-2026-12-24|h2h|Milwaukee Bucks|\"",
-     "label": "MB MIL 61",
-     "region": "page",
-     "tag": "button",
-     "disabled": false,
-     "x": 188,
-     "y": 195,
-     "w": 164,
-     "h": 49,
-     "focusable": true
-    },
-    {
-     "key": "act:mk.jump:\"demo-nba-mt-lal-2026-12-24|h2h|Minnesota Timberwolves|\"",
-     "label": "MT MIN 60",
-     "region": "page",
-     "tag": "button",
-     "disabled": false,
-     "x": 360,
-     "y": 195,
-     "w": 164,
-     "h": 49,
-     "focusable": true
-    },
-    {
-     "key": "act:mk.jump:\"demo-nfl-br-sf4-2026-12-24|spreads|San Francisco 49ers|+3\"",
-     "label": "SF4 SF +3 59",
-     "region": "page",
-     "tag": "button",
-     "disabled": false,
-     "x": 532,
-     "y": 195,
-     "w": 164,
-     "h": 49,
-     "focusable": true
-    },
-    {
-     "key": "act:mk.jump:\"demo-nba-oct-dm-2026-12-24|spreads|Oklahoma City Thunder|-3\"",
-     "label": "OCT OKC -3 56",
-     "region": "page",
-     "tag": "button",
-     "disabled": false,
-     "x": 704,
-     "y": 195,
-     "w": 164,
-     "h": 49,
-     "focusable": true
-    },
-    {
-     "key": "act:mk.jump:\"demo-nfl-br-sf4-2026-12-24|h2h|San Francisco 49ers|\"",
-     "label": "SF4 SF 50",
-     "region": "page",
-     "tag": "button",
-     "disabled": false,
-     "x": 876,
-     "y": 195,
-     "w": 164,
-     "h": 49,
-     "focusable": true
-    },
-    {
-     "key": "act:mk.jump:\"demo-nba-mb-bc-2026-12-24|spreads|Milwaukee Bucks|+0.5\"",
-     "label": "MB MIL +0.5 49",
-     "region": "page",
-     "tag": "button",
-     "disabled": false,
-     "x": 1048,
-     "y": 195,
-     "w": 164,
-     "h": 49,
-     "focusable": true
-    },
-    {
-     "key": "act:mk.jump:\"demo-nba-mt-lal-2026-12-24|spreads|Minnesota Timberwolves|-6.5\"",
-     "label": "MT MIN -6.5 48",
-     "region": "page",
-     "tag": "button",
-     "disabled": false,
-     "x": 1220,
-     "y": 195,
-     "w": 164,
-     "h": 49,
-     "focusable": true
-    },
-    {
-     "key": "act:mk.jump:\"demo-nfl-md-gbp-2026-12-24|totals|Over|47\"",
-     "label": "MD OVER 47 36",
-     "region": "page",
-     "tag": "button",
-     "disabled": false,
-     "x": 1392,
-     "y": 195,
-     "w": 164,
-     "h": 49,
-     "focusable": true
-    },
-    {
-     "key": "act:mk.jump:\"demo-nfl-cb-bb-2026-12-24|totals|Over|46\"",
-     "label": "CB OVER 46 35",
-     "region": "page",
-     "tag": "button",
-     "disabled": false,
-     "x": 1564,
-     "y": 195,
-     "w": 164,
-     "h": 49,
-     "focusable": true
-    },
-    {
      "key": "act:mk.flag:\"line_move\"",
      "label": "Line move 10",
      "region": "page",
      "tag": "button",
      "disabled": false,
      "x": 16,
-     "y": 252,
+     "y": 193,
      "w": 119,
      "h": 33,
      "focusable": true
@@ -17394,7 +16950,7 @@
      "tag": "button",
      "disabled": false,
      "x": 143,
-     "y": 252,
+     "y": 193,
      "w": 131,
      "h": 33,
      "focusable": true
@@ -17406,7 +16962,7 @@
      "tag": "button",
      "disabled": false,
      "x": 16,
-     "y": 293,
+     "y": 234,
      "w": 124,
      "h": 33,
      "focusable": true
@@ -17418,7 +16974,7 @@
      "tag": "button",
      "disabled": false,
      "x": 148,
-     "y": 293,
+     "y": 234,
      "w": 181,
      "h": 33,
      "focusable": true
@@ -17430,7 +16986,7 @@
      "tag": "button",
      "disabled": false,
      "x": 16,
-     "y": 334,
+     "y": 275,
      "w": 130,
      "h": 33,
      "focusable": true
@@ -17442,7 +16998,7 @@
      "tag": "button",
      "disabled": false,
      "x": 154,
-     "y": 334,
+     "y": 275,
      "w": 113,
      "h": 33,
      "focusable": true
@@ -17454,7 +17010,7 @@
      "tag": "button",
      "disabled": false,
      "x": 134,
-     "y": 382,
+     "y": 323,
      "w": 44,
      "h": 44,
      "focusable": true
@@ -17466,7 +17022,7 @@
      "tag": "button",
      "disabled": false,
      "x": 180,
-     "y": 382,
+     "y": 323,
      "w": 92,
      "h": 44,
      "focusable": true
@@ -17478,7 +17034,7 @@
      "tag": "button",
      "disabled": false,
      "x": 274,
-     "y": 382,
+     "y": 323,
      "w": 47,
      "h": 44,
      "focusable": true
@@ -17490,7 +17046,7 @@
      "tag": "button",
      "disabled": false,
      "x": 324,
-     "y": 382,
+     "y": 323,
      "w": 47,
      "h": 44,
      "focusable": true
@@ -17502,7 +17058,7 @@
      "tag": "div",
      "disabled": false,
      "x": 33,
-     "y": 462,
+     "y": 403,
      "w": 324,
      "h": 129,
      "focusable": true
@@ -17514,7 +17070,7 @@
      "tag": "div",
      "disabled": false,
      "x": 33,
-     "y": 635,
+     "y": 576,
      "w": 324,
      "h": 129,
      "focusable": true
@@ -17526,7 +17082,7 @@
      "tag": "div",
      "disabled": false,
      "x": 33,
-     "y": 807,
+     "y": 749,
      "w": 324,
      "h": 129,
      "focusable": true
@@ -17538,7 +17094,7 @@
      "tag": "div",
      "disabled": false,
      "x": 33,
-     "y": 980,
+     "y": 921,
      "w": 324,
      "h": 129,
      "focusable": true
@@ -17550,7 +17106,7 @@
      "tag": "div",
      "disabled": false,
      "x": 33,
-     "y": 1153,
+     "y": 1094,
      "w": 324,
      "h": 129,
      "focusable": true
@@ -17562,7 +17118,7 @@
      "tag": "div",
      "disabled": false,
      "x": 33,
-     "y": 1325,
+     "y": 1267,
      "w": 324,
      "h": 129,
      "focusable": true
@@ -17574,7 +17130,7 @@
      "tag": "div",
      "disabled": false,
      "x": 33,
-     "y": 1498,
+     "y": 1439,
      "w": 324,
      "h": 129,
      "focusable": true
@@ -17586,7 +17142,7 @@
      "tag": "div",
      "disabled": false,
      "x": 33,
-     "y": 1670,
+     "y": 1612,
      "w": 324,
      "h": 129,
      "focusable": true
@@ -17598,7 +17154,7 @@
      "tag": "div",
      "disabled": false,
      "x": 33,
-     "y": 1843,
+     "y": 1784,
      "w": 324,
      "h": 103,
      "focusable": true
@@ -17610,7 +17166,7 @@
      "tag": "div",
      "disabled": false,
      "x": 33,
-     "y": 1991,
+     "y": 1932,
      "w": 324,
      "h": 103,
      "focusable": true
@@ -17622,7 +17178,7 @@
      "tag": "summary",
      "disabled": false,
      "x": 35,
-     "y": 2136,
+     "y": 2077,
      "w": 320,
      "h": 45,
      "focusable": true
@@ -17816,7 +17372,7 @@
     },
     {
      "key": "go:#/research/game/demo-nfl-dc-pe-2026-12-24",
-     "label": "NFL Demo Thu 1:30 AM Started 5.0 h ago Moneyline Spread PE P",
+     "label": "NFL Demo Thu 1:30 AM Started 18.1 h ago Moneyline Spread PE ",
      "region": "page",
      "tag": "a",
      "disabled": false,
@@ -17828,7 +17384,7 @@
     },
     {
      "key": "go:#/research/game/demo-nfl-cb-bb-2026-12-24",
-     "label": "NFL Demo Thu 6:00 AM Started 30 min ago Moneyline Spread BB ",
+     "label": "NFL Demo Thu 6:00 AM Started 13.6 h ago Moneyline Spread BB ",
      "region": "page",
      "tag": "a",
      "disabled": false,
@@ -17840,7 +17396,7 @@
     },
     {
      "key": "go:#/research/game/demo-nba-oct-dm-2026-12-24",
-     "label": "NBA Demo Thu 1:00 PM expired quote Moneyline Spread DM Dalla",
+     "label": "NBA Demo Thu 1:00 PM Started 6.6 h ago Moneyline Spread DM D",
      "region": "page",
      "tag": "a",
      "disabled": false,
@@ -17852,7 +17408,7 @@
     },
     {
      "key": "go:#/research/game/demo-nfl-br-sf4-2026-12-24",
-     "label": "NFL Demo Thu 1:30 PM expired quote Moneyline Spread SF4 San ",
+     "label": "NFL Demo Thu 1:30 PM Started 6.1 h ago Moneyline Spread SF4 ",
      "region": "page",
      "tag": "a",
      "disabled": false,
@@ -17864,7 +17420,7 @@
     },
     {
      "key": "go:#/research/game/demo-nba-mt-lal-2026-12-24",
-     "label": "NBA Demo Thu 5:00 PM expired quote Moneyline Spread LAL Los ",
+     "label": "NBA Demo Thu 5:00 PM Started 2.6 h ago Moneyline Spread LAL ",
      "region": "page",
      "tag": "a",
      "disabled": false,
@@ -17876,7 +17432,7 @@
     },
     {
      "key": "go:#/research/game/demo-nfl-md-gbp-2026-12-24",
-     "label": "NFL Demo Thu 5:30 PM expired quote Moneyline Spread GBP Gree",
+     "label": "NFL Demo Thu 5:30 PM Started 2.1 h ago Moneyline Spread GBP ",
      "region": "page",
      "tag": "a",
      "disabled": false,
@@ -20457,7 +20013,7 @@
     },
     {
      "key": "act:lens.pick:\"draftkings\"",
-     "label": "DraftKings +143 +4.73% 8.2h",
+     "label": "DraftKings +143 +4.73% 21.3h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -20469,7 +20025,7 @@
     },
     {
      "key": "act:lens.pick:\"bovada\"",
-     "label": "Bovada +140 +3.41% 8.2h",
+     "label": "Bovada +140 +3.41% 21.3h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -20481,7 +20037,7 @@
     },
     {
      "key": "act:lens.pick:\"pinnacle\"",
-     "label": "Pinnacle +125 −2.98% 8.2h",
+     "label": "Pinnacle +125 −2.98% 21.3h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -20493,7 +20049,7 @@
     },
     {
      "key": "act:lens.pick:\"betrivers\"",
-     "label": "BetRivers +123 −3.94% 8.2h",
+     "label": "BetRivers +123 −3.94% 21.3h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -20860,7 +20416,7 @@
     },
     {
      "key": "act:lens.pick:\"draftkings\"",
-     "label": "DraftKings +143 +4.73% 8.2h",
+     "label": "DraftKings +143 +4.73% 21.3h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -20872,7 +20428,7 @@
     },
     {
      "key": "act:lens.pick:\"bovada\"",
-     "label": "Bovada +140 +3.41% 8.2h",
+     "label": "Bovada +140 +3.41% 21.3h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -20884,7 +20440,7 @@
     },
     {
      "key": "act:lens.pick:\"pinnacle\"",
-     "label": "Pinnacle +125 −2.98% 8.2h",
+     "label": "Pinnacle +125 −2.98% 21.3h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -20896,7 +20452,7 @@
     },
     {
      "key": "act:lens.pick:\"betrivers\"",
-     "label": "BetRivers +123 −3.94% 8.2h",
+     "label": "BetRivers +123 −3.94% 21.3h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -21028,7 +20584,7 @@
     },
     {
      "key": "act:lens.venue:\"draftkings\"",
-     "label": "DraftKings yours expired · 8.2 h +143 41.1¢ +4.73%",
+     "label": "DraftKings yours expired · 21.3 h +143 41.1¢ +4.73%",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -21040,96 +20596,96 @@
     },
     {
      "key": "act:lens.venue:\"bovada\"",
-     "label": "Bovada expired · 8.2 h +140 41.7¢ +3.41%",
+     "label": "Bovada expired · 21.3 h +140 41.7¢ +3.41%",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
      "x": 30,
      "y": 1533,
      "w": 330,
-     "h": 55,
+     "h": 61,
      "focusable": true
     },
     {
      "key": "act:lens.venue:\"pinnacle\"",
-     "label": "Pinnacle expired · 8.2 h +125 44.4¢ -2.98%",
+     "label": "Pinnacle expired · 21.3 h +125 44.4¢ -2.98%",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
      "x": 30,
-     "y": 1651,
+     "y": 1657,
      "w": 330,
      "h": 61,
      "focusable": true
     },
     {
      "key": "act:lens.venue:\"betrivers\"",
-     "label": "BetRivers yours expired · 8.2 h +123 44.9¢ -3.94%",
+     "label": "BetRivers yours expired · 21.3 h +123 44.9¢ -3.94%",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
      "x": 30,
-     "y": 1712,
+     "y": 1718,
      "w": 330,
      "h": 63,
      "focusable": true
     },
     {
      "key": "act:lens.venue:\"betmgm\"",
-     "label": "BetMGM yours expired · 8.2 h +120 45.4¢ -5.06%",
+     "label": "BetMGM yours expired · 21.3 h +120 45.4¢ -5.06%",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
      "x": 30,
-     "y": 1775,
+     "y": 1781,
      "w": 330,
      "h": 63,
      "focusable": true
     },
     {
      "key": "act:lens.venue:\"kalshi\"",
-     "label": "Kalshi yours prediction expired · 8.2 h $0.44 +119 After fee",
+     "label": "Kalshi yours prediction expired · 21.3 h $0.44 +119 After fe",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
      "x": 30,
-     "y": 1839,
+     "y": 1845,
      "w": 330,
      "h": 90,
      "focusable": true
     },
     {
      "key": "act:lens.venue:\"fanduel\"",
-     "label": "FanDuel yours expired · 8.2 h +117 46.0¢ -6.35%",
+     "label": "FanDuel yours expired · 21.3 h +117 46.0¢ -6.35%",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
      "x": 30,
-     "y": 1929,
+     "y": 1935,
      "w": 330,
      "h": 63,
      "focusable": true
     },
     {
      "key": "act:lens.venue:\"williamhill_us\"",
-     "label": "Caesars yours expired · 8.2 h +117 46.2¢ -6.70%",
+     "label": "Caesars yours expired · 21.3 h +117 46.2¢ -6.70%",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
      "x": 30,
-     "y": 1993,
+     "y": 1999,
      "w": 330,
      "h": 63,
      "focusable": true
     },
     {
      "key": "act:lens.venue:\"polymarket\"",
-     "label": "Polymarket yours prediction expired · 8.2 h $0.44 +126 After",
+     "label": "Polymarket yours prediction expired · 21.3 h $0.44 +126 Afte",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
      "x": 30,
-     "y": 2056,
+     "y": 2062,
      "w": 330,
      "h": 90,
      "focusable": true
@@ -21141,7 +20697,7 @@
      "tag": "summary",
      "disabled": false,
      "x": 31,
-     "y": 2157,
+     "y": 2163,
      "w": 328,
      "h": 39,
      "focusable": true
@@ -21153,7 +20709,7 @@
      "tag": "button",
      "disabled": false,
      "x": 30,
-     "y": 2334,
+     "y": 2340,
      "w": 88,
      "h": 44,
      "focusable": true
@@ -21165,7 +20721,7 @@
      "tag": "button",
      "disabled": false,
      "x": 124,
-     "y": 2334,
+     "y": 2340,
      "w": 107,
      "h": 44,
      "focusable": true
@@ -21177,7 +20733,7 @@
      "tag": "a",
      "disabled": false,
      "x": 236,
-     "y": 2334,
+     "y": 2340,
      "w": 115,
      "h": 44,
      "focusable": true
@@ -21491,7 +21047,7 @@
     },
     {
      "key": "act:lens.pick:\"draftkings\"",
-     "label": "DraftKings +143 +4.73% 8.2h",
+     "label": "DraftKings +143 +4.73% 21.3h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -21503,7 +21059,7 @@
     },
     {
      "key": "act:lens.pick:\"bovada\"",
-     "label": "Bovada +140 +3.41% 8.2h",
+     "label": "Bovada +140 +3.41% 21.3h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -21515,7 +21071,7 @@
     },
     {
      "key": "act:lens.pick:\"pinnacle\"",
-     "label": "Pinnacle +125 −2.98% 8.2h",
+     "label": "Pinnacle +125 −2.98% 21.3h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -21527,7 +21083,7 @@
     },
     {
      "key": "act:lens.pick:\"betrivers\"",
-     "label": "BetRivers +123 −3.94% 8.2h",
+     "label": "BetRivers +123 −3.94% 21.3h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -22098,7 +21654,7 @@
     },
     {
      "key": "act:lens.pick:\"draftkings\"",
-     "label": "DraftKings +143 +4.73% 8.2h",
+     "label": "DraftKings +143 +4.73% 21.3h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -22110,7 +21666,7 @@
     },
     {
      "key": "act:lens.pick:\"bovada\"",
-     "label": "Bovada +140 +3.41% 8.2h",
+     "label": "Bovada +140 +3.41% 21.3h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -22122,7 +21678,7 @@
     },
     {
      "key": "act:lens.pick:\"pinnacle\"",
-     "label": "Pinnacle +125 −2.98% 8.2h",
+     "label": "Pinnacle +125 −2.98% 21.3h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -22134,7 +21690,7 @@
     },
     {
      "key": "act:lens.pick:\"betrivers\"",
-     "label": "BetRivers +123 −3.94% 8.2h",
+     "label": "BetRivers +123 −3.94% 21.3h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -22717,7 +22273,7 @@
     },
     {
      "key": "act:lens.pick:\"draftkings\"",
-     "label": "DraftKings +143 +4.73% 8.2h",
+     "label": "DraftKings +143 +4.73% 21.3h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -22729,7 +22285,7 @@
     },
     {
      "key": "act:lens.pick:\"bovada\"",
-     "label": "Bovada +140 +3.41% 8.2h",
+     "label": "Bovada +140 +3.41% 21.3h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -22741,7 +22297,7 @@
     },
     {
      "key": "act:lens.pick:\"pinnacle\"",
-     "label": "Pinnacle +125 −2.98% 8.2h",
+     "label": "Pinnacle +125 −2.98% 21.3h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -22753,7 +22309,7 @@
     },
     {
      "key": "act:lens.pick:\"betrivers\"",
-     "label": "BetRivers +123 −3.94% 8.2h",
+     "label": "BetRivers +123 −3.94% 21.3h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -25395,7 +24951,7 @@
   {
    "view": "markets + open row",
    "width": 390,
-   "count": 58,
+   "count": 48,
    "controls": [
     {
      "key": "go:#/opportunities",
@@ -25518,133 +25074,13 @@
      "focusable": true
     },
     {
-     "key": "act:mk.jump:\"demo-nba-oct-dm-2026-12-24|h2h|Oklahoma City Thunder|\"",
-     "label": "OCT OKC 63",
-     "region": "page",
-     "tag": "button",
-     "disabled": false,
-     "x": 16,
-     "y": 195,
-     "w": 164,
-     "h": 49,
-     "focusable": true
-    },
-    {
-     "key": "act:mk.jump:\"demo-nba-mb-bc-2026-12-24|h2h|Milwaukee Bucks|\"",
-     "label": "MB MIL 61",
-     "region": "page",
-     "tag": "button",
-     "disabled": false,
-     "x": 188,
-     "y": 195,
-     "w": 164,
-     "h": 49,
-     "focusable": true
-    },
-    {
-     "key": "act:mk.jump:\"demo-nba-mt-lal-2026-12-24|h2h|Minnesota Timberwolves|\"",
-     "label": "MT MIN 60",
-     "region": "page",
-     "tag": "button",
-     "disabled": false,
-     "x": 360,
-     "y": 195,
-     "w": 164,
-     "h": 49,
-     "focusable": true
-    },
-    {
-     "key": "act:mk.jump:\"demo-nfl-br-sf4-2026-12-24|spreads|San Francisco 49ers|+3\"",
-     "label": "SF4 SF +3 59",
-     "region": "page",
-     "tag": "button",
-     "disabled": false,
-     "x": 532,
-     "y": 195,
-     "w": 164,
-     "h": 49,
-     "focusable": true
-    },
-    {
-     "key": "act:mk.jump:\"demo-nba-oct-dm-2026-12-24|spreads|Oklahoma City Thunder|-3\"",
-     "label": "OCT OKC -3 56",
-     "region": "page",
-     "tag": "button",
-     "disabled": false,
-     "x": 704,
-     "y": 195,
-     "w": 164,
-     "h": 49,
-     "focusable": true
-    },
-    {
-     "key": "act:mk.jump:\"demo-nfl-br-sf4-2026-12-24|h2h|San Francisco 49ers|\"",
-     "label": "SF4 SF 50",
-     "region": "page",
-     "tag": "button",
-     "disabled": false,
-     "x": 876,
-     "y": 195,
-     "w": 164,
-     "h": 49,
-     "focusable": true
-    },
-    {
-     "key": "act:mk.jump:\"demo-nba-mb-bc-2026-12-24|spreads|Milwaukee Bucks|+0.5\"",
-     "label": "MB MIL +0.5 49",
-     "region": "page",
-     "tag": "button",
-     "disabled": false,
-     "x": 1048,
-     "y": 195,
-     "w": 164,
-     "h": 49,
-     "focusable": true
-    },
-    {
-     "key": "act:mk.jump:\"demo-nba-mt-lal-2026-12-24|spreads|Minnesota Timberwolves|-6.5\"",
-     "label": "MT MIN -6.5 48",
-     "region": "page",
-     "tag": "button",
-     "disabled": false,
-     "x": 1220,
-     "y": 195,
-     "w": 164,
-     "h": 49,
-     "focusable": true
-    },
-    {
-     "key": "act:mk.jump:\"demo-nfl-md-gbp-2026-12-24|totals|Over|47\"",
-     "label": "MD OVER 47 36",
-     "region": "page",
-     "tag": "button",
-     "disabled": false,
-     "x": 1392,
-     "y": 195,
-     "w": 164,
-     "h": 49,
-     "focusable": true
-    },
-    {
-     "key": "act:mk.jump:\"demo-nfl-cb-bb-2026-12-24|totals|Over|46\"",
-     "label": "CB OVER 46 35",
-     "region": "page",
-     "tag": "button",
-     "disabled": false,
-     "x": 1564,
-     "y": 195,
-     "w": 164,
-     "h": 49,
-     "focusable": true
-    },
-    {
      "key": "act:mk.flag:\"line_move\"",
      "label": "Line move 10",
      "region": "page",
      "tag": "button",
      "disabled": false,
      "x": 16,
-     "y": 252,
+     "y": 193,
      "w": 119,
      "h": 33,
      "focusable": true
@@ -25656,7 +25092,7 @@
      "tag": "button",
      "disabled": false,
      "x": 143,
-     "y": 252,
+     "y": 193,
      "w": 131,
      "h": 33,
      "focusable": true
@@ -25668,7 +25104,7 @@
      "tag": "button",
      "disabled": false,
      "x": 16,
-     "y": 293,
+     "y": 234,
      "w": 124,
      "h": 33,
      "focusable": true
@@ -25680,7 +25116,7 @@
      "tag": "button",
      "disabled": false,
      "x": 148,
-     "y": 293,
+     "y": 234,
      "w": 181,
      "h": 33,
      "focusable": true
@@ -25692,7 +25128,7 @@
      "tag": "button",
      "disabled": false,
      "x": 16,
-     "y": 334,
+     "y": 275,
      "w": 130,
      "h": 33,
      "focusable": true
@@ -25704,7 +25140,7 @@
      "tag": "button",
      "disabled": false,
      "x": 154,
-     "y": 334,
+     "y": 275,
      "w": 113,
      "h": 33,
      "focusable": true
@@ -25716,7 +25152,7 @@
      "tag": "button",
      "disabled": false,
      "x": 134,
-     "y": 382,
+     "y": 323,
      "w": 44,
      "h": 44,
      "focusable": true
@@ -25728,7 +25164,7 @@
      "tag": "button",
      "disabled": false,
      "x": 180,
-     "y": 382,
+     "y": 323,
      "w": 92,
      "h": 44,
      "focusable": true
@@ -25740,7 +25176,7 @@
      "tag": "button",
      "disabled": false,
      "x": 274,
-     "y": 382,
+     "y": 323,
      "w": 47,
      "h": 44,
      "focusable": true
@@ -25752,7 +25188,7 @@
      "tag": "button",
      "disabled": false,
      "x": 324,
-     "y": 382,
+     "y": 323,
      "w": 47,
      "h": 44,
      "focusable": true
@@ -25764,7 +25200,7 @@
      "tag": "div",
      "disabled": false,
      "x": 33,
-     "y": 462,
+     "y": 403,
      "w": 324,
      "h": 129,
      "focusable": true
@@ -25776,7 +25212,7 @@
      "tag": "button",
      "disabled": false,
      "x": 172,
-     "y": 666,
+     "y": 607,
      "w": 44,
      "h": 44,
      "focusable": true
@@ -25788,7 +25224,7 @@
      "tag": "button",
      "disabled": false,
      "x": 218,
-     "y": 666,
+     "y": 607,
      "w": 44,
      "h": 44,
      "focusable": true
@@ -25800,7 +25236,7 @@
      "tag": "button",
      "disabled": false,
      "x": 264,
-     "y": 666,
+     "y": 607,
      "w": 44,
      "h": 44,
      "focusable": true
@@ -25812,7 +25248,7 @@
      "tag": "button",
      "disabled": false,
      "x": 310,
-     "y": 666,
+     "y": 607,
      "w": 44,
      "h": 44,
      "focusable": true
@@ -25824,7 +25260,7 @@
      "tag": "button",
      "disabled": false,
      "x": 36,
-     "y": 726,
+     "y": 667,
      "w": 75,
      "h": 44,
      "focusable": true
@@ -25836,7 +25272,7 @@
      "tag": "button",
      "disabled": false,
      "x": 113,
-     "y": 726,
+     "y": 667,
      "w": 67,
      "h": 44,
      "focusable": true
@@ -25848,7 +25284,7 @@
      "tag": "button",
      "disabled": false,
      "x": 182,
-     "y": 726,
+     "y": 667,
      "w": 44,
      "h": 44,
      "focusable": true
@@ -25860,7 +25296,7 @@
      "tag": "button",
      "disabled": false,
      "x": 239,
-     "y": 726,
+     "y": 667,
      "w": 44,
      "h": 44,
      "focusable": true
@@ -25872,7 +25308,7 @@
      "tag": "a",
      "disabled": false,
      "x": 33,
-     "y": 1255,
+     "y": 1197,
      "w": 114,
      "h": 44,
      "focusable": true
@@ -25884,7 +25320,7 @@
      "tag": "a",
      "disabled": false,
      "x": 159,
-     "y": 1255,
+     "y": 1197,
      "w": 116,
      "h": 44,
      "focusable": true
@@ -25896,7 +25332,7 @@
      "tag": "button",
      "disabled": false,
      "x": 33,
-     "y": 1311,
+     "y": 1253,
      "w": 89,
      "h": 44,
      "focusable": true
@@ -25908,7 +25344,7 @@
      "tag": "summary",
      "disabled": false,
      "x": 33,
-     "y": 1441,
+     "y": 1383,
      "w": 324,
      "h": 45,
      "focusable": true
@@ -25920,7 +25356,7 @@
      "tag": "div",
      "disabled": false,
      "x": 33,
-     "y": 1530,
+     "y": 1471,
      "w": 324,
      "h": 129,
      "focusable": true
@@ -25932,7 +25368,7 @@
      "tag": "div",
      "disabled": false,
      "x": 33,
-     "y": 1703,
+     "y": 1644,
      "w": 324,
      "h": 129,
      "focusable": true
@@ -25944,7 +25380,7 @@
      "tag": "div",
      "disabled": false,
      "x": 33,
-     "y": 1875,
+     "y": 1817,
      "w": 324,
      "h": 129,
      "focusable": true
@@ -25956,7 +25392,7 @@
      "tag": "div",
      "disabled": false,
      "x": 33,
-     "y": 2048,
+     "y": 1989,
      "w": 324,
      "h": 129,
      "focusable": true
@@ -25968,7 +25404,7 @@
      "tag": "div",
      "disabled": false,
      "x": 33,
-     "y": 2221,
+     "y": 2162,
      "w": 324,
      "h": 129,
      "focusable": true
@@ -25980,7 +25416,7 @@
      "tag": "div",
      "disabled": false,
      "x": 33,
-     "y": 2393,
+     "y": 2335,
      "w": 324,
      "h": 129,
      "focusable": true
@@ -25992,7 +25428,7 @@
      "tag": "div",
      "disabled": false,
      "x": 33,
-     "y": 2566,
+     "y": 2507,
      "w": 324,
      "h": 129,
      "focusable": true
@@ -26004,7 +25440,7 @@
      "tag": "div",
      "disabled": false,
      "x": 33,
-     "y": 2738,
+     "y": 2680,
      "w": 324,
      "h": 103,
      "focusable": true
@@ -26016,7 +25452,7 @@
      "tag": "div",
      "disabled": false,
      "x": 33,
-     "y": 2886,
+     "y": 2827,
      "w": 324,
      "h": 103,
      "focusable": true
@@ -26028,7 +25464,7 @@
      "tag": "summary",
      "disabled": false,
      "x": 35,
-     "y": 3031,
+     "y": 2973,
      "w": 320,
      "h": 45,
      "focusable": true
@@ -28915,16 +28351,6 @@
   "act:mk.flag:\"line_move\"",
   "act:mk.flag:\"reference_divergence\"",
   "act:mk.flag:\"soft_book_lag\"",
-  "act:mk.jump:\"demo-nba-mb-bc-2026-12-24|h2h|Milwaukee Bucks|\"",
-  "act:mk.jump:\"demo-nba-mb-bc-2026-12-24|spreads|Milwaukee Bucks|+0.5\"",
-  "act:mk.jump:\"demo-nba-mt-lal-2026-12-24|h2h|Minnesota Timberwolves|\"",
-  "act:mk.jump:\"demo-nba-mt-lal-2026-12-24|spreads|Minnesota Timberwolves|-6.5\"",
-  "act:mk.jump:\"demo-nba-oct-dm-2026-12-24|h2h|Oklahoma City Thunder|\"",
-  "act:mk.jump:\"demo-nba-oct-dm-2026-12-24|spreads|Oklahoma City Thunder|-3\"",
-  "act:mk.jump:\"demo-nfl-br-sf4-2026-12-24|h2h|San Francisco 49ers|\"",
-  "act:mk.jump:\"demo-nfl-br-sf4-2026-12-24|spreads|San Francisco 49ers|+3\"",
-  "act:mk.jump:\"demo-nfl-cb-bb-2026-12-24|totals|Over|46\"",
-  "act:mk.jump:\"demo-nfl-md-gbp-2026-12-24|totals|Over|47\"",
   "act:mk.open:\"demo-nba-mb-bc-2026-12-24|h2h|Milwaukee Bucks|\"",
   "act:mk.open:\"demo-nba-mb-bc-2026-12-24|spreads|Milwaukee Bucks|+0.5\"",
   "act:mk.open:\"demo-nba-mt-lal-2026-12-24|h2h|Minnesota Timberwolves|\"",
@@ -29103,6 +28529,7 @@
   "go:#/markets?sel=demo-nfl-dc-pe-2026-12-24%7Ctotals%7COver%7C46.5",
   "go:#/opportunities",
   "go:#/opportunities?filter=expired",
+  "go:#/opportunities?filter=watch",
   "go:#/opportunities?open=demo-nba-mb-bc-2026-12-24%7Ch2h%7CMilwaukee+Bucks%7C",
   "go:#/opportunities?open=demo-nba-mt-lal-2026-12-24%7Ch2h%7CMinnesota+Timberwolves%7C",
   "go:#/opportunities?open=demo-nba-oct-dm-2026-12-24%7Ch2h%7COklahoma+City+Thunder%7C",
@@ -29161,6 +28588,34 @@
   "open:Touchdowns 10 entries"
  ],
  "repeats": {
+  "act:scan.run": [
+   {
+    "view": "home",
+    "width": 1440,
+    "regions": [
+     "top bar",
+     "page"
+    ],
+    "sameRegion": false,
+    "where": [
+     "top bar: \"Scan\"",
+     "page: \"Scan now\""
+    ]
+   },
+   {
+    "view": "opportunities",
+    "width": 390,
+    "regions": [
+     "top bar",
+     "page"
+    ],
+    "sameRegion": false,
+    "where": [
+     "top bar: \"Scan\"",
+     "page: \"Scan now\""
+    ]
+   }
+  ],
   "act:log.open": [
    {
     "view": "journal",
@@ -29930,21 +29385,6 @@
     ]
    }
   ],
-  "act:scan.run": [
-   {
-    "view": "opportunities",
-    "width": 390,
-    "regions": [
-     "top bar",
-     "page"
-    ],
-    "sameRegion": false,
-    "where": [
-     "top bar: \"Scan\"",
-     "page: \"Scan now\""
-    ]
-   }
-  ],
   "go:#/performance": [
    {
     "view": "performance",
@@ -30299,6 +29739,7 @@
  },
  "notOnAllowList": [],
  "keptByAllowList": {
+  "act:scan.run": "The top bar's Scan is the home. A second one appears only inside a message that a scan is missing, stale or older than Settings: the fix sits with the warning.",
   "act:log.open": "Bets page from 1024 px: its Record bet records into the environment the Bets page is showing; the top bar's is the global one. Question for Aidan.",
   "go:#/research/game/demo-nba-mb-bc-2026-12-24": "The top bar's selection strip keeps a route to the selection's game on every page; with the panel open it sits beside the panel's Game research. Question for Aidan.",
   "go:#/markets?sel=demo-nba-mb-bc-2026-12-24%7Ch2h%7CMilwaukee+Bucks%7C": "The panel's Evidence cards and its History tab's Open in markets beside the top bar's selection strip. Below 1024 px the strip is hidden, so the panel's link is the only one. Question for Aidan.",
@@ -30315,7 +29756,6 @@
   "go:#/research/game/demo-nba-oct-dm-2026-12-24": "The same strip beside an open Markets row's Game research. Question for Aidan.",
   "act:modal.close": "A dialog has a corner Close and the form's own Cancel beside Save: the standard pair.",
   "go:#/opportunities": "Below 1024 px: the logo is the brand's way home, the phone bar's Desk opens the section, and the section strip's first tab is that same page (a section's tabs include its own page).",
-  "act:scan.run": "The top bar's Scan is the home. A second one appears only inside a message that a scan is missing, stale or older than Settings: the fix sits with the warning.",
   "go:#/performance": "Below 1024 px: the Performance strip's first tab is the page the phone bar's Performance opens.",
   "go:#/journal": "Below 1024 px: the Bets strip's first tab is the page the phone bar's Bets opens."
  },
