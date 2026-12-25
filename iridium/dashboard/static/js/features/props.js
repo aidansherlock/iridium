@@ -148,9 +148,9 @@ async function loadBoard(id, force = false) {
 addSlot("research.props", e => { css(); const id = e.event.id;
   if (B.id !== id) Object.assign(B, {id, board: null, at: 0, open: new Set(), touched: false, hist: {}});
   if (!B.board || Date.now() - B.at > 30000) queueMicrotask(() => loadBoard(id));        // drawn at once from what it has; re-read behind it
-  return `<div class="card pb" id="props-board"><div class="flex between"><h2 style="margin:0">Props board</h2><button type="button" class="btn ghost sm" ${act("prop.reload", id)}>Refresh</button></div>
+  return `<div class="card pb" id="props-board"><h2 style="margin:0">Props board</h2>
     <div id="props-board-body" data-event="${esc(id)}"${B.board ? ' data-ready="1"' : ""}>${B.board ? boardHtml(B.board) : `<div class="muted small">Reading the stored prop prices…</div>`}</div></div>`; });
-on("prop.reload", id => loadBoard(id, true));
+document.addEventListener("iridium:props", () => { B.at = 0; });      // props were just loaded (Research's Refresh props): the next draw re-reads the board
 on("prop.rule", async id => {
   let r; try { r = await api(`/api/proprule?id=${encodeURIComponent(id)}`); } catch (e) { toast("That rule could not be read.", true); return; }
   modal(`<div class="flex between"><h2 style="margin:0">${r.known ? "How this settles" : "Settlement rule unknown"}</h2>${closeBtn()}</div>
