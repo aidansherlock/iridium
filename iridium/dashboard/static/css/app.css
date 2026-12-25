@@ -533,7 +533,6 @@ html[data-density="compact"] .tile{padding:10px 12px} html[data-density="compact
 .selchip a:hover,.selchip button:hover,.selchip a[aria-current="true"]{color:var(--t1);background:var(--bg3)}
 .selchip a[aria-current="true"]{color:var(--acc)}
 @media (max-width:1179px){ .selchip{display:none} }
-@media (min-width:1180px){ .lhist-go{display:none} }   /* the panel's History links repeat the top bar's selection strip, so they show only where the strip does not */
 /* Research: the board's selections for this game, one row under the matchup */
 .onboard{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
 .onboard .k{font-size:var(--fs-11);color:var(--t3);font-weight:600;margin-right:4px}
