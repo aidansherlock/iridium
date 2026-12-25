@@ -259,7 +259,11 @@ def test_stored_scans_replayed_never_suggest_a_stake_on_stale_or_thin_inputs(tmp
                 t = T.build(last, s, p["selection_key"], at + timedelta(minutes=minutes), venue=v, bank=1000.0)
                 staked += t["stake"]["amount"] > 0
                 if t["stake"]["amount"] > 0:
-                    assert minutes < 45 and t["eligible"] and t["reference"]["status"] == "fresh" and t["edge"]["points"] > t["reference"]["uncertainty"]
+                    # by hand: the Pinnacle price goes stale at 30 minutes, at 60 for a game more than a day away and at 15
+                    # inside two hours of the start (horizon_scale). Which of these the demo day deals depends on the date.
+                    away = (datetime.fromisoformat(p.get("commence") or p["event"]["commence"]) - at).total_seconds() / 60 - minutes
+                    limit = 30.0 * (2.0 if away > 24 * 60 else 0.5 if away < 120 else 1.0)
+                    assert minutes <= limit and t["eligible"] and t["reference"]["status"] == "fresh" and t["edge"]["points"] > t["reference"]["uncertainty"]
                 if t["price"].get("kind") == "contract" and not t["price"].get("available"):
                     assert t["stake"]["amount"] == 0
     assert staked                                                # the check means nothing if no ticket ever had a stake
