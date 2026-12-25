@@ -1340,6 +1340,8 @@ td.numeric,th.numeric{text-align:end}
 .setup-advanced>.form{margin-top:var(--s3)}
 .setup-form{row-gap:var(--s5)}   /* 20 px between the groups of the dialog, so each choice reads as its own step */
 .setup-form .setup-advanced{margin-top:0}
+.modal:has(>.setup-form),.modal:has(>.setup-form) :is(button,input,select,textarea){font-family:Outfit,var(--font-ui)}
+.modal:has(>.setup-form) h2,.setup-form>div>.muted.small:first-child,.setup-form .sdet>summary{font-weight:700}   /* the setup dialog is in the wordmark's face and its step titles are bold (Aidan, 25 December 2026) */
 .setup-actions{position:sticky;bottom:0;display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;padding:var(--s3) 0 0;background:var(--bg1);border-top:1px solid var(--line)}   /* the two ways on stay in view while the dialog scrolls */
 @media (max-width:600px){ .setup-actions{flex-direction:column-reverse;align-items:stretch;gap:var(--s2);padding-bottom:var(--s2)} }   /* on a phone: one above the other, the main one first */
 @media (max-width:600px){ .modal .expect li>span{display:none} }   /* on a phone the three statements stand without their explanations, so the choices are on the first screen */
