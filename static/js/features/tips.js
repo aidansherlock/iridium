@@ -15,18 +15,18 @@ import {S, on, onChange, act, modal, closeBtn, MOD, IS_MAC, announce} from "../c
 
 const K = k => `<kbd>${k}</kbd>`;
 const ROWS = () => [
-  ["Anywhere", [[`${K("G")} then ${K("H")} ${K("O")} ${K("M")} ${K("R")} ${K("P")} ${K("J")} ${K("S")}`, "Go to Home, Opportunities, Markets, Research, Performance, Journal, Settings"],
+  ["Anywhere", [[`${K("G")} then ${K("H")} ${K("O")} ${K("M")} ${K("R")} ${K("P")} ${K("J")} ${K("S")}`, "Go to home, Opportunities, Markets, Research, Performance, Journal, Settings"],
     [`${K(IS_MAC ? MOD + "K" : MOD + " K")} or ${K("/")}`, "Open the command menu: pages, teams, players, saved views"],
     [K("Esc"), "Close the dialog, the detail panel or the menu that is open"],
     [`${K(IS_MAC ? MOD + "Z" : MOD + " Z")}`, "Undo, while the Undo message is on screen"],
     [K("?"), "This list"]]],
-  ["On A List Or A Board", [[`${K("↑")} ${K("↓")}`, "Move between rows"], [K("Enter"), "Open the row in focus"]]],
-  ["On Opportunities", [[`${K("J")} ${K("K")}`, "Next or previous contract"], [K("Enter"), "Open or close the contract's detail"], [K("M")
+  ["On A List or A Board", [[`${K("↑")} ${K("↓")}`, "Move between rows"], [K("Enter"), "Open the row in focus"]]],
+  ["On opportunities", [[`${K("J")} ${K("K")}`, "Next or previous contract"], [K("Enter"), "Open or close the contract's detail"], [K("M")
 , "Pin the contract in the comparison dock, or take it out"], [K("R"), "Record a bet, filled in from the contract"]]],
-  ["On Tabs", [[`${K("←")} ${K("→")}`, "Previous or next tab"], [`${K("Home")} ${K("End")}`, "First or last tab"]]],
+  ["On tabs", [[`${K("←")} ${K("→")}`, "Previous or next tab"], [`${K("Home")} ${K("End")}`, "First or last tab"]]],
 ];
 function openKeys() {
-  modal(`<div class="flex between"><h2 style="margin:0">Keyboard Shortcuts</h2>${closeBtn()}</div>
+  modal(`<div class="flex between"><h2 style="margin:0">Keyboard shortcuts</h2>${closeBtn()}</div>
     ${ROWS().map(([h, rows]) => `<h3 class="keysh">${h}</h3><dl class="keys">${rows.map(([k, what]) => `<div><dt>${k}</dt><dd>${what}</dd></div>`).join("")}</dl>`).join("")}`, "narrow", "Keyboard shortcuts");
 }
 on("keys.open", openKeys);
@@ -35,7 +35,7 @@ document.addEventListener("keydown", e => {
   if (e.target.closest("input, select, textarea, [contenteditable]") || document.querySelector("#modal-root [role=dialog], #cmdk-root .cmdk, #intro")) return;
   e.preventDefault(); openKeys();
 });
-addSlot("settings.help", () => `<div class="helprow"><b>Keyboard</b>: every shortcut on one page. <button type="button" class="btn link" ${act("keys.open")}>Keyboard Shortcuts</button> <span class="muted">or press <kbd>?</kbd></span></div>`);
+addSlot("settings.help", () => `<div class="helprow"><b>Keyboard</b>: every shortcut on one page. <button type="button" class="btn link" ${act("keys.open")}>Keyboard shortcuts</button> <span class="muted">or press <kbd>?</kbd></span></div>`);
 // a close button says its key (the hint is added where the button is drawn, so no dialog has to know)
 new MutationObserver(() => { for (const b of document.querySelectorAll('[data-act$=".close"]:not([title])')) b.title = "Close · Esc"; }).observe(document.body, {childList: true, subtree: true});
 

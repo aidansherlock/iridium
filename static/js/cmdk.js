@@ -13,19 +13,19 @@ const ICON = {page: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" 
 
 function sources() {
   const items = [];
-  const pages = {home: "Overview", opportunities: "Contracts", markets: "Markets", research: "Research", performance: "Bankroll", journal: "Bets", settings: "Settings", autopsy: "Autopsy", guard: "Session Guard"};
+  const pages = {home: "Overview", opportunities: "Opportunities", markets: "All markets", research: "Research", performance: "Performance", journal: "Bets", settings: "Settings", autopsy: "Execution review", record: "Closing line value", guard: "Session Guard"};
   // a row's tag (at its right) is only for what the group heading does not already say: a page row shows that page's own icon instead
-  Object.entries(pages).forEach(([k, l]) => items.push({group: "Go To", iconHtml: document.querySelector(`nav.side a.item[href^="#/${k}"] svg`)?.outerHTML, icon: "page", label: l, run: () => go(k)}));
-  ["all", ...SPORTS].forEach(s => items.push({group: "Leagues", icon: "page", label: s === "all" ? "All Leagues" : SPORT_NAMES[s], run: () => { S.league = s; const r = S.route; go(r.page === "opportunities" || r.page === "markets" || r.page === "research" ? r.page : "opportunities", [], {league: s === "all" ? null : s}); }}));
+  Object.entries(pages).forEach(([k, l]) => items.push({group: "Go to", iconHtml: document.querySelector(`nav.side a.item[href^="#/${k}"] svg`)?.outerHTML, icon: "page", label: l, run: () => go(k)}));
+  ["all", ...SPORTS].forEach(s => items.push({group: "Leagues", icon: "page", label: s === "all" ? "All leagues" : SPORT_NAMES[s], run: () => { S.league = s; const r = S.route; go(r.page === "opportunities" || r.page === "markets" || r.page === "research" ? r.page : "opportunities", [], {league: s === "all" ? null : s}); }}));
   const seen = new Set();
-  (S.events || []).forEach(e => { [e.event.home, e.event.away].forEach(t => { if (seen.has(t)) return; seen.add(t); items.push({group: "Teams And Games", icon: "team", label: t, hint: `${SPORT_NAMES[e.event.sport]} · ${e.event.away} @ ${e.event.home}`, run: () => go("research", ["game", e.event.id])}); }); });
+  (S.events || []).forEach(e => { [e.event.home, e.event.away].forEach(t => { if (seen.has(t)) return; seen.add(t); items.push({group: "Teams and games", icon: "team", label: t, hint: `${SPORT_NAMES[e.event.sport]} · ${e.event.away} @ ${e.event.home}`, run: () => go("research", ["game", e.event.id])}); }); });
   const players = prefs().players || {};
   Object.entries(players).forEach(([name, p]) => items.push({group: "Players", icon: "player", label: name, hint: `${p.team} · ${SPORT_NAMES[p.sport] || p.sport}`, run: () => go("research", ["game", p.eventId], {tab: "stats", team: p.team, player: name})}));
-  (S.board?.picks || []).forEach(p => items.push({group: "On The Board", icon: "pick", label: `${p.side}${fmtPt(p.market, p.point)} · ${p.event.away} @ ${p.event.home}`, hint: `${SPORT_NAMES[p.event.sport]} · ${p.market}`, run: async () => { const m = await import("./pages/opportunities.js"); if (S.route.page !== "opportunities") { go("opportunities"); setTimeout(() => m.openPick(p.selection_key), 300); } else m.openPick(p.selection_key); }}));
+  (S.board?.picks || []).forEach(p => items.push({group: "On the board", icon: "pick", label: `${p.side}${fmtPt(p.market, p.point)} · ${p.event.away} @ ${p.event.home}`, hint: `${SPORT_NAMES[p.event.sport]} · ${p.market}`, run: async () => { const m = await import("./pages/opportunities.js"); if (S.route.page !== "opportunities") { go("opportunities"); setTimeout(() => m.openPick(p.selection_key), 300); } else m.openPick(p.selection_key); }}));
   let views = []; try { views = JSON.parse(localStorage.getItem("iridium.opp") || "{}").views || []; } catch (e) {}
-  views.forEach(v => items.push({group: "Saved Views", icon: "view", label: v.name, run: async () => { const m = await import("./pages/opportunities.js"); m.applyView(v); }}));
-  recentResearch().forEach(r => items.push({group: "Recent Research", icon: "recent", label: r.label, hint: r.hint || "", run: () => nav(r.href)}));
-  items.push({group: "Help", icon: "view", label: "Keyboard Shortcuts", run: () => document.body.dispatchEvent(new KeyboardEvent("keydown", {key: "?", bubbles: true}))});   // the same key press the list answers to (js/features/tips.js)
+  views.forEach(v => items.push({group: "Saved views", icon: "view", label: v.name, run: async () => { const m = await import("./pages/opportunities.js"); m.applyView(v); }}));
+  recentResearch().forEach(r => items.push({group: "Recent research", icon: "recent", label: r.label, hint: r.hint || "", run: () => nav(r.href)}));
+  items.push({group: "Help", icon: "view", label: "Keyboard shortcuts", run: () => document.body.dispatchEvent(new KeyboardEvent("keydown", {key: "?", bubbles: true}))});   // the same key press the list answers to (js/features/tips.js)
   return items;
 }
 const wordStart = (text, q) => text.split(/[^a-z0-9]+/).some(w => w.startsWith(q));

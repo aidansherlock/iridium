@@ -16,5 +16,5 @@ const list = () => `<ol class="expect">${POINTS.map(([h, s]) => `<li><b>${h}</b>
 
 // the first-run step: above the form, only until setup has been saved once
 // Performance and Journal
-addSlot("page.note", page => S.beginner === false ? "" : `<div class="pagenote"><button type="button" class="btn link" ${act("nu.expect")}>What To Expect</button></div>`);
-on("nu.expect", () => modal(`<div class="flex between"><h2 style="margin:0">What To Expect</h2>${closeBtn()}</div>${list()}<p class="muted small" style="margin:10px 0 0">Iridium finds prices. It cannot make a pick win.</p>`, "narrow", "What to expect"));
+addSlot("page.note", page => S.beginner === false ? "" : `<div class="pagenote"><button type="button" class="btn link" ${act("nu.expect")}>What to expect</button></div>`);
+on("nu.expect", () => modal(`<div class="flex between"><h2 style="margin:0">What to expect</h2>${closeBtn()}</div>${list()}<p class="muted small" style="margin:10px 0 0">Iridium finds prices. It cannot make a pick win.</p>`, "narrow", "What to expect"));

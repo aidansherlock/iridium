@@ -10,7 +10,7 @@ import {S, on, act, esc, modal, closeBtn, prefs, setPref, kellyX, emit, announce
 
 // Each question: the question, three answers, the index of the right one, and why it is right.
 export const LESSONS = [
-  {id: "novig", title: "The No-Vig Price", sub: "What the market thinks the chance is",
+  {id: "novig", title: "The no-vig price", sub: "What the market thinks the chance is",
     body: () => ["A sportsbook's prices include its margin, called the vig. That is why both sides of a coin-flip game are priced at -110 and not +100.",
       "Turn each price into a chance and the two add up to more than 100%. At -110 each side implies 52.4%, so the pair adds to 104.8%. The extra 4.8% is the margin.",
       "Take the margin out and you have the no-vig probability: here, 50% each. Iridium takes it from Pinnacle, a book with a small margin, and treats it as the market's estimate of the chance. It is an estimate, and it can be wrong."],
@@ -18,7 +18,7 @@ export const LESSONS = [
       ["Both sides of a game are -110. What is the no-vig probability of each side?", ["52.4%", "50%", "55%"], 1, "52.4% is what -110 implies with the margin still in. The two sides add to 104.8%; scaled back to 100%, each is 50%."],
       ["The two sides of a market imply 53% and 51%. What is the 4% above 100?", ["The book's margin", "The chance of a push", "A pricing error you can bet"], 0, "Implied chances always add to more than 100% at a sportsbook. The extra is the margin the book keeps."],
       ["What does the no-vig probability tell you?", ["Which side will win", "Iridium's own prediction", "The market's estimate of the chance, with the margin removed"], 2, "It comes from Pinnacle's prices, not from Iridium, and it is an estimate. It says how likely, never what will happen."]]},
-  {id: "ev", title: "EV After Fees", sub: "What a price is worth on average",
+  {id: "ev", title: "EV After fees", sub: "What a price is worth on average",
     body: () => ["Expected value (EV) is what a bet returns on average if it could be placed many times: the chance the bet wins times the profit, minus the chance of losing times the stake.",
       "Example: the no-vig chance is 50% and the price is +110. Per $100 staked: 0.50 × $110 minus 0.50 × $100 = +$5, which is +5% EV. At +100 the same bet is worth exactly $0.",
       "Fees come out first. A prediction-market contract that pays $1 and costs $0.50 with a $0.02 fee really costs $0.52. Iridium works out EV after fees, and shows no stake when a fee is unknown."],
@@ -26,7 +26,7 @@ export const LESSONS = [
       ["The no-vig chance is 50% and the price is +100. What is the EV?", ["0%", "+5%", "+50%"], 0, "0.50 × $100 minus 0.50 × $100 = $0. A fair price is worth nothing on average, in either direction."],
       ["The no-vig chance is 50% and the price is +110. What is the EV per $100 staked?", ["+$10", "+$55", "+$5"], 2, "0.50 × $110 minus 0.50 × $100 = +$5. Half the time you win $110, half the time you lose $100."],
       ["A contract pays $1, costs $0.50 plus a $0.02 fee, and the no-vig chance is 52%. What is the EV per contract?", ["+$0.02", "About $0.00: the fee used up the edge", "+$0.52"], 1, "0.52 × $1 = $0.52 back on average, and it cost $0.52 with the fee. Without the fee it looked like +$0.02."]]},
-  {id: "clv", title: "Closing-Line Value", sub: "Whether you got a good price",
+  {id: "clv", title: "Closing-line value", sub: "Whether you got a good price",
     body: () => ["The closing line is the last price before the game starts. By then the market has seen the most information, so it is the best public estimate of the chance.",
       "Closing-line value (CLV) compares the price you took with that final estimate. Iridium shows it in probability points: the closing no-vig probability minus the probability your price implied.",
       "Example: you took +150, which implies 40%. The close says 43%. Your CLV is +3 points: you paid for a 40% chance and got a 43% one. That is a good price. It is not a win: this bet still loses more often than it wins."],
@@ -34,7 +34,7 @@ export const LESSONS = [
       ["You took +150 (it implies 40%). The closing no-vig probability is 43%. What is your CLV?", ["-3 points", "+3 points", "+43 points"], 1, "43% minus 40% = +3 probability points. The market ended up rating your side higher than the price you paid."],
       ["What does positive CLV mean?", ["You got a better price than the market's final estimate", "The bet won", "You made a profit"], 0, "CLV is about the price, not the result. Good prices and results only line up over many bets, and never for certain."],
       ["You beat the close on a bet and it lost. What should you conclude?", ["The method is broken", "The closing line was wrong", "Nothing from one bet: CLV is judged over many"], 2, "A bet with a 43% chance loses 57% of the time. One result says almost nothing; a few hundred start to."]]},
-  {id: "kelly", title: "Kelly Sizing", sub: "How much an edge justifies",
+  {id: "kelly", title: "Kelly sizing", sub: "How much an edge justifies",
     body: () => ["Kelly sizing answers one question: how much of the bankroll does this edge justify? A bigger edge gives a bigger stake. No edge gives no stake.",
       "Full Kelly is the chance the bet wins times the net odds, minus the chance of losing, all divided by the net odds. At even money with a 55% chance: (0.55 × 1 minus 0.45) ÷ 1 = 10% of bankroll.",
       `Full Kelly assumes the 55% is exactly right, and it never is. So Iridium stakes a fraction of it (this desk uses ${kellyX()}), caps any one bet and fits it under your exposure limits. At or below the no-vig price the stake is zero.`],
@@ -46,7 +46,7 @@ export const LESSONS = [
 
 const scores = () => prefs().learn || {};
 const done = () => LESSONS.every(l => scores()[l.id] === l.quiz.length);
-const chip = l => { const s = scores()[l.id]; return s == null ? `<span class="chip outline">Not Started</span>` : `<span class="chip ${s === l.quiz.length ? "good" : "warn"}">${s} Of ${l.quiz.length}</span>`; };
+const chip = l => { const s = scores()[l.id]; return s == null ? `<span class="chip outline">Not started</span>` : `<span class="chip ${s === l.quiz.length ? "good" : "warn"}">${s} of ${l.quiz.length}</span>`; };
 
 function openList() {
   modal(`<div class="flex between"><h2 style="margin:0">Learn</h2>${closeBtn()}</div>
@@ -60,11 +60,11 @@ function openLesson(id) {
   run = {id, picked: l.quiz.map(() => null)};
   modal(`<div class="flex between"><h2 style="margin:0">${esc(l.title)}</h2>${closeBtn()}</div>
     <div class="lesson">${l.body().map(p => `<p>${esc(p)}</p>`).join("")}</div>
-    <h3 class="quizh">Check Yourself</h3>
+    <h3 class="quizh">Check yourself</h3>
     <div class="quiz">${l.quiz.map(([q, opts], qi) => `<div class="qa" role="group" aria-label="Question ${qi + 1}"><div class="qq"><span>${qi + 1}.</span> ${esc(q)}</div>
       <div class="opts">${opts.map((o, oi) => `<button type="button" class="opt" ${act("learn.pick", [qi, oi])}>${esc(o)}</button>`).join("")}</div><div class="why" data-why="${qi}" aria-live="polite"></div></div>`).join("")}</div>
     <div class="lscore" data-lscore aria-live="polite"></div>
-    <div class="flex" style="margin-top:12px;justify-content:space-between"><button type="button" class="btn ghost sm" ${act("learn.open")}>All Lessons</button><span data-lnext></span></div>`, "narrow", l.title);
+    <div class="flex" style="margin-top:12px;justify-content:space-between"><button type="button" class="btn ghost sm" ${act("learn.open")}>All lessons</button><span data-lnext></span></div>`, "narrow", l.title);
 }
 on("learn.open", openList);
 on("learn.lesson", openLesson);
@@ -79,8 +79,8 @@ on("learn.pick", ([qi, oi], el) => {
   const score = run.picked.filter((x, i) => x === l.quiz[i][2]).length;
   const best = Math.max(score, scores()[l.id] || 0); setPref("learn", {...scores(), [l.id]: best});
   const root = el.closest("[role=dialog]"), next = LESSONS[LESSONS.findIndex(x => x.id === l.id) + 1];
-  root.querySelector("[data-lscore]").innerHTML = `<b>${score} Of ${l.quiz.length}</b> ${score === l.quiz.length ? "All three right." : "Read the notes under the ones you missed, then try again if you like."}`;
-  root.querySelector("[data-lnext]").innerHTML = (score < l.quiz.length ? `<button type="button" class="btn ghost sm" ${act("learn.lesson", l.id)}>Try Again</button> ` : "") + (next ? `<button type="button" class="btn sm" ${act("learn.lesson", next.id)}>Next: ${esc(next.title)}</button>` : `<button type="button" class="btn sm" ${act("learn.open")}>Done</button>`);
+  root.querySelector("[data-lscore]").innerHTML = `<b>${score} of ${l.quiz.length}</b> ${score === l.quiz.length ? "All three right." : "Read the notes under the ones you missed, then try again if you like."}`;
+  root.querySelector("[data-lnext]").innerHTML = (score < l.quiz.length ? `<button type="button" class="btn ghost sm" ${act("learn.lesson", l.id)}>Try again</button> ` : "") + (next ? `<button type="button" class="btn sm" ${act("learn.lesson", next.id)}>Next: ${esc(next.title)}</button>` : `<button type="button" class="btn sm" ${act("learn.open")}>Done</button>`);
   announce(`${score} of ${l.quiz.length}.`);
   if (S.route.page === "home") emit();      // the Home offer leaves once all four are done
 });
@@ -89,7 +89,7 @@ on("learn.pick", ([qi, oi], el) => {
 // first run: a line in the setup dialog, and a card on Home afterwards until it is used up or declined
 addSlot("setup.more", u => u.setup_done ? "" : `<div class="nunote" style="grid-column:1/-1" data-learn-note>New to the numbers? After you save, Home offers <b>four two-minute lessons</b> with a short quiz each. They are always in Settings &gt; Help.</div>`);
 addSlot("setup.save", () => { if (!S.status?.user?.setup_done && prefs().learnOffer == null) setPref("learnOffer", "on"); });
-addSlot("home.top", () => prefs().learnOffer !== "on" || S.beginner === false || done() ? "" : `<div class="learnoffer" data-learn-offer><span class="lo-t"><b>New To The Numbers?</b> Four short lessons explain no-vig, EV after fees, closing-line value and Kelly sizing. About two minutes each.</span><button type="button" class="btn sm" ${act("learn.open")}>Start Lessons</button><button type="button" class="btn ghost sm" ${act("learn.later")}>Not Now</button></div>`);
+addSlot("home.top", () => prefs().learnOffer !== "on" || S.beginner === false || done() ? "" : `<div class="learnoffer" data-learn-offer><span class="lo-t"><b>New to the numbers?</b> Four short lessons explain no-vig, EV after fees, closing-line value and Kelly sizing. About two minutes each.</span><button type="button" class="btn sm" ${act("learn.open")}>Start lessons</button><button type="button" class="btn ghost sm" ${act("learn.later")}>Not now</button></div>`);
 on("learn.later", () => { setPref("learnOffer", "off"); emit(); });
 // always: Settings > Help
-addSlot("settings.help", () => `<div class="helprow"><b>Learn</b>: four short lessons with a quiz each (no-vig, EV after fees, closing-line value, Kelly sizing). <button type="button" class="btn link" ${act("learn.open")}>Open Lessons</button>${done() ? ` <span class="chip good">All Four Done</span>` : ""}</div>`);
+addSlot("settings.help", () => `<div class="helprow"><b>Learn</b>: four short lessons with a quiz each (no-vig, EV after fees, closing-line value, Kelly sizing). <button type="button" class="btn link" ${act("learn.open")}>Open lessons</button>${done() ? ` <span class="chip good">All four done</span>` : ""}</div>`);

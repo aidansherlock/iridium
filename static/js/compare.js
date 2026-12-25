@@ -32,7 +32,7 @@ export function renderDock() {
   el.hidden = false;
   const kinds = new Set(D.items.map(i => i.type));
   el.innerHTML = `<span class="dk">Compare</span>${D.items.map((it, i) => `<span class="pin lit"><span title="${esc(it.label)}">${esc(it.label)}</span><small>${esc(it.type === "opp" ? "pick" : it.type)}</small><button type="button" ${act("dock.remove", i)} aria-label="Remove ${esc(it.label)} from the dock">✕</button></span>`).join("")}${D.items.length < 3 ? `<span class="pin empty">${3 - D.items.length} more</span>` : ""}
-    <button class="btn sm" ${act("dock.compare")} ${D.items.length < 2 || kinds.size > 1 ? "disabled" : ""} title="${kinds.size > 1 ? "Pin items of one kind to compare them" : ""}">Open Comparison</button><button class="btn link" ${act("dock.clear")} aria-label="Clear the dock">Clear</button>`;
+    <button class="btn sm" ${act("dock.compare")} ${D.items.length < 2 || kinds.size > 1 ? "disabled" : ""} title="${kinds.size > 1 ? "Pin items of one kind to compare them" : ""}">Open comparison</button><button class="btn link" ${act("dock.clear")} aria-label="Clear the dock">Clear</button>`;
 }
 on("dock.pin", pin);
 on("dock.remove", i => { D.items.splice(i, 1); save(); renderDock(); });
@@ -58,18 +58,18 @@ function compareOpps() {
   const rows = [
     row("Game", picks.map(p => p ? `${esc(p.event.away)} @ ${esc(p.event.home)}<span class="sub">${esc(SPORT_NAMES[p.event.sport])} · ${esc(when(p.event.commence))}</span>` : MISS)),
     row("Status", picks.map(p => p ? `<span class="elig ${esc(stateOf(p))}">${esc(ELIG_LABEL[stateOf(p)] || stateOf(p))}</span>` : MISS)),
-    row("Best Usable Price", picks.map(p => p ? (p.best_venue ? `${p.best_venue.raw_price != null ? "$" + Number(p.best_venue.raw_price).toFixed(2) + " (" + amer(p.best_venue.decimal) + " after fees)" : amer(p.best_venue.decimal)}<span class="sub">${esc(p.best_venue.name || bookName(p.best_venue.venue))} · ${esc(p.best_venue.quote_status)}</span>` : MISS) : MISS)),
-    row("No-Vig Probability", g(p => p.fair_prob, null, v => pct(v)), "the market's chance, not a score"),
-    row("EV (%)", g(p => p.best_venue ? p.ev : null, true, v => evPct(v)), "After Fees"),
+    row("Best usable price", picks.map(p => p ? (p.best_venue ? `${p.best_venue.raw_price != null ? "$" + Number(p.best_venue.raw_price).toFixed(2) + " (" + amer(p.best_venue.decimal) + " after fees)" : amer(p.best_venue.decimal)}<span class="sub">${esc(p.best_venue.name || bookName(p.best_venue.venue))} · ${esc(p.best_venue.quote_status)}</span>` : MISS) : MISS)),
+    row("No-vig probability", g(p => p.fair_prob, null, v => pct(v)), "the market's chance, not a score"),
+    row("EV (%)", g(p => p.best_venue ? p.ev : null, true, v => evPct(v)), "After fees"),
     row(`Edge (${PP})`, g(p => p.best_venue ? p.edge : null, true, v => ptsH(v))),
-    row("Suggested Stake", g(p => actionable(p) && p.stake > 0 ? p.stake : 0, true, v => money(v, 2) + (v > 0 ? " · " + units(v) : "")), `${kellyX()}, under your limits`),
-    row("Movement Score", g(p => p.psr || null, true, v => Math.round(v) + " / 100")),
+    row("Suggested stake", g(p => actionable(p) && p.stake > 0 ? p.stake : 0, true, v => money(v, 2) + (v > 0 ? " · " + units(v) : "")), `${kellyX()}, under your limits`),
+    row("Movement score", g(p => p.psr || null, true, v => Math.round(v) + " / 100")),
     row("Confluence", g(p => p.confluence, true, v => Math.round(v) + " / 100")),
-    row("Signals On This Side", picks.map(p => p ? String((p.signals || []).filter(s => s.side === p.side && s.market === p.market).length) : MISS)),
+    row("Signals on this side", picks.map(p => p ? String((p.signals || []).filter(s => s.side === p.side && s.market === p.market).length) : MISS)),
     row("Conflicts", picks.map(p => p ? String((p.conflicts || []).length) : MISS)),
-    row("Offer Verified", picks.map(p => p ? (p.current?.offer?.verified_age_min != null ? esc(ago(p.current.offer.verified_age_min)) : MISS) : MISS)),
-    row("Model Estimate", g(p => p.model_prob, null, v => pct(v)), "experimental, never sizes a stake"),
-    row("Open", picks.map(p => p ? `<button class="btn link" ${act("dock.open", p.selection_key)}>Open On Board</button>` : MISS)),
+    row("Offer verified", picks.map(p => p ? (p.current?.offer?.verified_age_min != null ? esc(ago(p.current.offer.verified_age_min)) : MISS) : MISS)),
+    row("Model estimate", g(p => p.model_prob, null, v => pct(v)), "experimental, never sizes a stake"),
+    row("Open", picks.map(p => p ? `<button class="btn link" ${act("dock.open", p.selection_key)}>Open on board</button>` : MISS)),
   ];
   return grid(cols, rows.join("")) + `<p class="muted small" style="margin-top:10px">Green: better where comparable. Different lines or markets are not.</p>`;
 }
@@ -94,10 +94,10 @@ async function comparePlayers(kind) {
     row("Handedness", reps.map(r => r.player?.hand ? esc(r.player.hand) : MISS)),
     row("Line", reps.map(r => r.player?.line != null ? `${r.player.line}<span class="sub">${esc(r.player.line_source || "")}</span>` : MISS)),
     ...["L5", "L10", "L20", "season"].map(k => row(`Average · ${k}`, vals(r => win(r, k)?.avg, true, v => Number(v).toFixed(1)), "same window for every column")),
-    ...["L5", "L10", "season"].map(k => row(`Over Rate · ${k}`, reps.map(r => { const w = win(r, k); return w && w.pct != null ? `<span data-hit>${Math.round(100 * w.pct)}% (${w.hits}/${w.n - w.pushes})</span>` : MISS; }), "vs each player's own line; shown with its count")),
+    ...["L5", "L10", "season"].map(k => row(`Over rate · ${k}`, reps.map(r => { const w = win(r, k); return w && w.pct != null ? `<span data-hit>${Math.round(100 * w.pct)}% (${w.hits}/${w.n - w.pushes})</span>` : MISS; }), "vs each player's own line; shown with its count")),
     row("Median · L10", vals(r => win(r, "L10")?.median, true, v => Number(v).toFixed(1))),
-    row("Home / Away Over Rate", reps.map(r => r.player?.splits ? `${r.player.splits.home?.pct != null ? `<span data-hit>${Math.round(100 * r.player.splits.home.pct)}% (${r.player.splits.home.hits}/${r.player.splits.home.n - r.player.splits.home.pushes})</span>` : "N/A"} / ${r.player.splits.away?.pct != null ? `<span data-hit>${Math.round(100 * r.player.splits.away.pct)}% (${r.player.splits.away.hits}/${r.player.splits.away.n - r.player.splits.away.pushes})</span>` : "N/A"}` : MISS)),
-    row("Games Logged", reps.map(r => r.player ? String(r.player.windows?.find(w => w.key === "season")?.n ?? r.player.bars?.length ?? 0) : MISS)),
+    row("Home / Away over rate", reps.map(r => r.player?.splits ? `${r.player.splits.home?.pct != null ? `<span data-hit>${Math.round(100 * r.player.splits.home.pct)}% (${r.player.splits.home.hits}/${r.player.splits.home.n - r.player.splits.home.pushes})</span>` : "Unavailable"} / ${r.player.splits.away?.pct != null ? `<span data-hit>${Math.round(100 * r.player.splits.away.pct)}% (${r.player.splits.away.hits}/${r.player.splits.away.n - r.player.splits.away.pushes})</span>` : "Unavailable"}` : MISS)),
+    row("Games logged", reps.map(r => r.player ? String(r.player.windows?.find(w => w.key === "season")?.n ?? r.player.bars?.length ?? 0) : MISS)),
   ];
   return grid(cols, rows.join("")) + `<p class="muted small" style="margin-top:10px">Rates are against each player's own line${statKey ? ` (${esc(statKey)})` : ""}.</p>`;
 }
@@ -114,21 +114,21 @@ function comparePitchers(reps, cols) {
   const rows = [
     row("Handedness", reps.map(r => r.player?.hand ? esc(r.player.hand) + "HP" : MISS), "from the player record"),
     row("ERA · Season", vals(s => s.era_season, false, v => Number(v).toFixed(2)), "starts this season below"),
-    row("Starts This Season", st.map(s => s ? String(s.starts_this_season) : MISS)),
+    row("Starts this season", st.map(s => s ? String(s.starts_this_season) : MISS)),
     row("ERA · Last 5", vals(s => s.era_l5, false, v => Number(v).toFixed(2))),
     row("FIP / K-BB proxy", reps.map(r => r.team?.stats?.sp_fip != null ? Number(r.team.stats.sp_fip).toFixed(2) + `<span class="sub">${r.team.stats.sp_fip_kind === 1 ? "FIP" : "K/BB proxy (HR, HBP missing)"}</span>` : MISS)),
-    row("Strikeouts Per Start · L5", vals(s => kw(s, "L5")?.avg, true, v => Number(v).toFixed(1))),
-    row("Strikeouts Per Start · L10", vals(s => kw(s, "L10")?.avg, true, v => Number(v).toFixed(1))),
-    row("Strikeouts Per Start · Season", vals(s => kw(s, "season")?.avg, true, v => Number(v).toFixed(1))),
-    row("Walks Per Start · L10", vals(s => { const b = bars(s).slice(-10).filter(x => x.walks != null); return b.length ? b.reduce((a, x) => a + x.walks, 0) / b.length : null; }, false, v => Number(v).toFixed(1))),
-    row("Hits Allowed Per Start · L10", vals(s => { const b = bars(s).slice(-10).filter(x => x.hits != null); return b.length ? b.reduce((a, x) => a + x.hits, 0) / b.length : null; }, false, v => Number(v).toFixed(1))),
+    row("Strikeouts per start · L5", vals(s => kw(s, "L5")?.avg, true, v => Number(v).toFixed(1))),
+    row("Strikeouts per start · L10", vals(s => kw(s, "L10")?.avg, true, v => Number(v).toFixed(1))),
+    row("Strikeouts per start · Season", vals(s => kw(s, "season")?.avg, true, v => Number(v).toFixed(1))),
+    row("Walks per start · L10", vals(s => { const b = bars(s).slice(-10).filter(x => x.walks != null); return b.length ? b.reduce((a, x) => a + x.walks, 0) / b.length : null; }, false, v => Number(v).toFixed(1))),
+    row("Hits allowed per start · L10", vals(s => { const b = bars(s).slice(-10).filter(x => x.hits != null); return b.length ? b.reduce((a, x) => a + x.hits, 0) / b.length : null; }, false, v => Number(v).toFixed(1))),
     row("Home ERA", vals(s => s.splits?.home?.era, false, v => Number(v).toFixed(2)), st.map(s => s?.splits?.home ? `${s.splits.home.starts} starts` : "").join(" · ")),
     row("Away ERA", vals(s => s.splits?.away?.era, false, v => Number(v).toFixed(2))),
     row("Avg. Pitches · L10", vals(s => s.avg_pitches, true, v => Math.round(v))),
-    row("Rest Pattern", st.map(s => s ? `${s.typical_rest_days ? "every " + s.typical_rest_days + " d" : "N/A"}<span class="sub">now on ${s.rest_now} days</span>` : MISS)),
-    row("Strikeouts, Last 10 Starts", st.map(s => s ? spark(s) : MISS), "shared scale"),
-    row("Prior Starts Vs This Opponent", reps.map((r, i) => st[i] ? matchups(st[i], r) : MISS), "verified from game logs; final scores where the team log has them"),
-    row("Pitch Mix", st.map(() => `<span class="miss">not available from the current data source (needs Statcast pitch-level data)</span>`)),
+    row("Rest pattern", st.map(s => s ? `${s.typical_rest_days ? "every " + s.typical_rest_days + " d" : "Unavailable"}<span class="sub">now on ${s.rest_now} days</span>` : MISS)),
+    row("Strikeouts, Last 10 starts", st.map(s => s ? spark(s) : MISS), "shared scale"),
+    row("Prior starts vs this opponent", reps.map((r, i) => st[i] ? matchups(st[i], r) : MISS), "verified from game logs; final scores where the team log has them"),
+    row("Pitch mix", st.map(() => `<span class="miss">not available from the current data source (needs Statcast pitch-level data)</span>`)),
     row("Velocity", st.map(() => `<span class="miss">not available from the current data source (needs Statcast pitch-level data)</span>`)),
   ];
   return grid(cols, rows.join("")) + `<p class="muted small" style="margin-top:10px">Green: better where lower or higher is clearly better.</p>`;
