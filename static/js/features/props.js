@@ -23,21 +23,21 @@ function budgetHtml() {
   const b = P.budget; if (!b) return `<span class="muted">reading…</span>`;
   const per = Object.entries(b.per_game || {}).filter(([, n]) => n).map(([s, n]) => `${esc(s.toUpperCase())} ${n}`).join(" · ");
   const last = b.last ? ` · last call estimated ${b.last.estimated}, actual ${b.last.actual} (${esc(stamp(b.last.ts))})` : "";
-  return (b.automated ? `${b.spent_today} Of ${b.daily_budget} Credits Today` : "Automatic Sweeps Off")
-    + ` <small data-part="prop-credits">${b.automated ? `every ${b.sweep_min} min · ` : "set PROP_DAILY_CREDITS to turn them on · "}per game: ${per || "n/a"}${last}</small>`;
+  return (b.automated ? `${b.spent_today} of ${b.daily_budget} credits today ` : "")
+    + `<small data-part="prop-credits" title="${esc((b.automated ? "" : "Automatic sweeps are off. Set PROP_DAILY_CREDITS. ") + "Credits per game: " + (per || "n/a") + last)}">${b.automated ? `Every ${b.sweep_min} min` : "Sweeps off"}</small>`;
 }
-addSlot("settings.scan", () => { loadBudget(); return `<div><span>Player Props</span><b id="prop-budget">${budgetHtml()}</b></div>`; });
+addSlot("settings.scan", () => { loadBudget(); return `<div><span>Player props</span><b id="prop-budget">${budgetHtml()}</b></div>`; });
 
 // ------------------------------------------------------------------ 8. the prop feed in Data Health
 // Books and markets present per league, what disappeared or opened, how old book clocks were when captured (p50 / p90),
 // rows the parser dropped by reason, player names waiting for a link, and credits estimated against actual.
-const secs = x => x == null ? "N/A" : (x < 90 ? `${Math.round(x)} s` : `${(x / 60).toFixed(1)} min`);
+const secs = x => x == null ? "Unavailable" : (x < 90 ? `${Math.round(x)} s` : `${(x / 60).toFixed(1)} min`);
 addSlot("settings.health", h => {
   const p = h.props; if (!p) return "";
   const st = p.staleness || {}, cr = p.credits || {};
-  return `<h3 style="margin:14px 0 6px">Player Props Feed</h3><div class="kv" data-part="prop-health">
-    <b>Price Staleness</b><span data-part="staleness">${st.n ? `book clock to capture, last ${st.hours} h: p50 ${secs(st.p50_s)}, p90 ${secs(st.p90_s)} over ${st.n} prices${st.without_book_clock ? ` · ${st.without_book_clock} with no book clock` : ""}` : "No Live Prop Prices Captured In The Last 24 h"}</span>
-    <b>Prop Credits</b><span data-part="prop-credits-health">${cr.calls_logged ? `estimated ${cr.estimated}, actual ${cr.actual} over the last ${cr.calls_logged} call${cr.calls_logged === 1 ? "" : "s"} · today ${cr.spent_today}${cr.automated ? ` of ${cr.daily_budget}` : " (automatic sweeps off)"}` : "No Prop Call Logged Yet"}</span></div>`;
+  return `<h3 style="margin:14px 0 6px">Props feed</h3><div class="kv" data-part="prop-health">
+    <b title="Price staleness">Staleness</b><span data-part="staleness">${st.n ? `book clock to capture, last ${st.hours} h: p50 ${secs(st.p50_s)}, p90 ${secs(st.p90_s)} over ${st.n} prices${st.without_book_clock ? ` · ${st.without_book_clock} with no book clock` : ""}` : `<span title="No live prop prices captured in the last 24 h">None in 24 h</span>`}</span>
+    <b title="Prop credits">Credits</b><span data-part="prop-credits-health">${cr.calls_logged ? `estimated ${cr.estimated}, actual ${cr.actual} over the last ${cr.calls_logged} call${cr.calls_logged === 1 ? "" : "s"} · today ${cr.spent_today}${cr.automated ? ` of ${cr.daily_budget}` : " (automatic sweeps off)"}` : `<span title="No prop call logged yet">None yet</span>`}</span></div>`;
 });
 
 // ------------------------------------------------------------------ 7. the props board
@@ -48,9 +48,9 @@ document.addEventListener("toggle", e => { const d = e.target; if (d && d.matche
 let cssLoaded = false;
 function css() { if (cssLoaded) return; cssLoaded = true; const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "../static/css/props.css"; document.head.append(l); }
 const hms = iso => iso ? new Date(iso).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit", second: "2-digit"}) : "";
-const am = a => a == null ? "N/A" : (a > 0 ? "+" + a : String(a));
-const pc = (x, d = 1) => x == null ? "N/A" : (100 * x).toFixed(d) + "%";
-const cents = x => x == null ? "N/A" : (100 * x).toFixed(1) + "¢";
+const am = a => a == null ? "Unavailable" : (a > 0 ? "+" + a : String(a));
+const pc = (x, d = 1) => x == null ? "Unavailable" : (100 * x).toFixed(d) + "%";
+const cents = x => x == null ? "Unavailable" : (100 * x).toFixed(1) + "¢";
 /** A hit rate is never a bare percentage: "33% (4/12)". */
 export const hitRate = c => !c || !c.n ? `<span class="muted" data-hit="none">no games</span>` : `<span data-hit>${Math.round(100 * c.k / c.n)}% (${c.k}/${c.n})</span>`;
 const STATUS_WORD = {fresh: "fresh", stale: "stale", expired: "expired", unknown: "unverified · no book time", unverified: "unverified", suspended: "suspended"};
@@ -64,7 +64,7 @@ function price(q) {
     <b>${am(q.american)}</b> <span class="age ${esc(cls)}" data-chip="freshness"><i></i>${esc(STATUS_WORD[st] || st)}</span>
     <small class="clk">${q.source_ts ? `as of ${esc(hms(q.source_ts))} (book clock)` : "no book clock"} · fetched ${esc(hms(q.captured_ts))}</small></span>`;
 }
-const ruleChip = b => `<button type="button" class="chip rulechip${b.rule_known ? "" : " warn"}" ${act("prop.rule", b.rule_id)} data-rule="${esc(b.rule_id || "")}">${b.protected ? "Protected · " : ""}${b.rule_known ? "Settlement Rule" : "Unknown Rule"}</button>`;
+const ruleChip = b => `<button type="button" class="chip rulechip${b.rule_known ? "" : " warn"}" ${act("prop.rule", b.rule_id)} data-rule="${esc(b.rule_id || "")}">${b.protected ? "Protected · " : ""}${b.rule_known ? "Settlement rule" : "Unknown rule"}</button>`;
 
 function hitLine(r) {
   if (!r.hit) return `<div class="pbhit muted small" data-part="hit-note">Hit rate not shown: ${esc(r.hit_note || "no game log")}</div>`;
@@ -79,15 +79,15 @@ function fairLine(r, sideA, sideB, pricing) {
   const edge = s => e[s] == null ? "" : ` · edge at best ${s} ${(100 * e[s]) >= 0 ? "+" : ""}${(100 * e[s]).toFixed(1)} pts`;
   return `<div class="small" data-part="fair">Fair (display only, no stake): ${sideA} ${pc(r.fair[sideA.toLowerCase()])} · ${sideB} ${pc(r.fair[sideB.toLowerCase()])} <span class="muted">· ${esc(r.fair.source)}</span>${edge(sideA.toLowerCase())}</div>`;
 }
-const historyBtn = (ev, r) => r.player_id ? `<button type="button" class="btn link sm" ${act("prop.history", {e: ev, p: r.player_id, m: r.market_key, id: `${r.market_key}|${r.player_id}|${r.threshold || ""}`})}>Line History</button>` : "";
+const historyBtn = (ev, r) => r.player_id ? `<button type="button" class="btn link sm" ${act("prop.history", {e: ev, p: r.player_id, m: r.market_key, id: `${r.market_key}|${r.player_id}|${r.threshold || ""}`})}>Line history</button>` : "";
 const histSlot = r => { const k = `${r.market_key}|${r.player_id}|${r.threshold || ""}`; return `<div class="pbhist" data-hist="${esc(k)}">${B.hist[k] || ""}</div>`; };
 
 function ouRow(b, r) {
   const rows = r.books.map(k => `<tr data-ou data-class="book"><td data-label="Book">${esc(k.name)}</td><td data-side="over" data-label="Over">${price(k.over) || `<span class="muted small">Over not offered</span>`}</td>
     <td data-side="under" data-label="Under">${price(k.under) || `<span class="muted small">${esc(k.under_note || "Under not offered at " + k.name)}</span>`}</td></tr>`).join("");
   const best = r.best_over || r.best_under ? `<span class="small">Best fresh price: ${r.best_over ? `Over ${am(r.best_over.american)} ${esc(r.best_over.name)}` : "no fresh Over"} · ${r.best_under ? `Under ${am(r.best_under.american)} ${esc(r.best_under.name)}` : "no fresh Under"}</span>`
-    : `<span class="muted small">${esc(r.line_note || "No fresh price at this line, so no Best Price is marked.")}</span>`;
-  return `<div class="pbrow" data-kind="ou"><div class="pbh"><b>${esc(r.player)}</b> <span class="muted">${esc(r.stat_label)} · line ${r.line ?? "N/A"}${r.line_current ? "" : " (most-quoted line; no current line)"}</span>${historyBtn(b.event_id, r)}</div>
+    : `<span class="muted small">${esc(r.line_note || "No fresh price at this line, so no Best price is marked.")}</span>`;
+  return `<div class="pbrow" data-kind="ou"><div class="pbh"><b>${esc(r.player)}</b> <span class="muted">${esc(r.stat_label)} · line ${r.line ?? "Unavailable"}${r.line_current ? "" : " (most-quoted line; no current line)"}</span>${historyBtn(b.event_id, r)}</div>
     ${hitLine(r)}<div class="tblwrap" tabindex="0" role="group" aria-label="Table"><table class="tbl compact pbt"><thead><tr><th>Book</th><th>Over</th><th>Under</th></tr></thead><tbody>${rows}</tbody></table></div>
     ${best}${fairLine(r, "Over", "Under", b.pricing)}${r.alts.length ? `<div class="muted small">Other lines quoted: ${r.alts.map(a => `${a.line} (${a.books} book${a.books === 1 ? "" : "s"})`).join(", ")}</div>` : ""}${histSlot(r)}</div>`;
 }
@@ -103,7 +103,7 @@ function ynRow(b, r) {
   const model = (r.model || []).map(m => `<div class="pbmodel small" data-model>${esc(m.venue)} Yes ${am(m.american)} · fair ${pc(m.fair)} <span class="muted">(${esc(m.source)})</span> · edge ${m.edge_pts == null ? "not shown: fee unknown" : `${m.edge_pts >= 0 ? "+" : ""}${m.edge_pts.toFixed(1)} pts after fee`} · price updated ${esc(hms(m.updated))} <span class="muted">· indicative price: display only, no stake</span></div>`).join("");
   const field = r.field.length ? `<div class="muted small">Field also lists: ${[...new Set(r.field.map(f => f.name))].map(esc).join(", ")} (not a player; counted when the vig is removed across the field)</div>` : "";
   return `<div class="pbrow" data-kind="yn"><div class="pbh"><b>${esc(r.player)}</b> <span class="muted">${esc(r.stat_label)}${r.threshold > 1 ? ` · ${r.threshold}+` : ""}${r.entity === "team" ? " · team entry, not a player" : ""}</span>${historyBtn(b.event_id, r)}</div>
-    ${r.entity === "player" ? hitLine(r) : ""}<div class="tblwrap" tabindex="0" role="group" aria-label="Table"><table class="tbl compact pbt"><thead><tr><th>Book Or Venue</th><th>Yes</th><th>No</th><th>How It Settles</th></tr></thead><tbody>${rows}</tbody></table></div>
+    ${r.entity === "player" ? hitLine(r) : ""}<div class="tblwrap" tabindex="0" role="group" aria-label="Table"><table class="tbl compact pbt"><thead><tr><th>Book or venue</th><th>Yes</th><th>No</th><th>How it settles</th></tr></thead><tbody>${rows}</tbody></table></div>
     ${fairLine(r, "Yes", "No", b.pricing)}${model}${field}${histSlot(r)}</div>`;
 }
 const GRADE_CLS = {win: "good", loss: "bad", push: "", void: "", fair_price: "warn", pending: "warn"};
@@ -112,12 +112,12 @@ function gradesHtml(b) {
   return `<div class="tblwrap" tabindex="0" role="group" aria-label="Table"><table class="tbl compact pbt"><thead><tr><th>Player</th><th>Proposition</th><th>Venue</th><th>Result</th><th>Value</th><th>Rule</th><th>Note</th></tr></thead><tbody>
     ${b.grades.map(g => `<tr data-grade="${esc(g.grade)}"><td>${esc(g.player)}</td><td>${esc(g.stat)} ${esc(g.op)} ${g.k}</td><td>${esc(g.venue)}${g.contract_id ? ` <span class="muted small">${esc(g.contract_id)}</span>` : ""}</td>
       <td><span class="chip ${GRADE_CLS[g.grade] || ""}">${esc(g.grade === "fair_price" ? "fair price" : g.grade)}</span></td>
-      <td>${g.graded_value == null ? "N/A" : esc(g.graded_value)}${g.source ? ` <span class="muted small">${esc(g.source)} v${esc(g.value_version ?? "?")}${g.versions > 1 ? ` of ${g.versions}` : ""}</span>` : ""}</td>
+      <td>${g.graded_value == null ? "Unavailable" : esc(g.graded_value)}${g.source ? ` <span class="muted small">${esc(g.source)} v${esc(g.value_version ?? "?")}${g.versions > 1 ? ` of ${g.versions}` : ""}</span>` : ""}</td>
       <td>${ruleChip({rule_id: g.rule_id, rule_known: !/sportsbook|exchange|:any$/.test(g.rule_id || "")})}</td><td class="small">${esc(g.note || "")}</td></tr>`).join("")}</tbody></table></div>`;
 }
 function betsHtml(b) {
   if (!b.bets.length) return "";
-  return `<h3>Your Prop Bets On This Game</h3>${b.bets.map(x => { const c = x.clv || {};
+  return `<h3>Your prop bets on this game</h3>${b.bets.map(x => { const c = x.clv || {};
     return `<div class="small pbbet" data-bet>${esc(x.player || "")} ${esc(x.stat || "")} ${esc(x.side || "")} ${x.line ?? ""} at ${am(x.odds_decimal >= 2 ? Math.round((x.odds_decimal - 1) * 100) : Math.round(-100 / (x.odds_decimal - 1)))} · ${esc(x.result === "FAIR_PRICE" ? "Fair price" : (x.result || "PENDING"))}
       · ${c.status === "qualified" ? `Bet CLV ${(100 * c.clv_points) >= 0 ? "+" : ""}${(100 * c.clv_points).toFixed(1)} pts against the close at the same line <span class="muted">(${esc(c.reference_source || "")}, close ${esc(hms(c.close_ts))})</span>` : `<span class="muted">Bet CLV not available: ${esc(c.note || (c.reasons || []).join(", "))}</span>`}</div>`; }).join("")}`;
 }
@@ -129,7 +129,7 @@ function boardHtml(b) {
   const ou = b.ou.map(m => sec("ou:" + m.market, m.label, `${m.rows.length} player${m.rows.length === 1 ? "" : "s"}`, m.rows.map(r => ouRow(b, r)).join(""), false)).join("");
   const yn = b.yesno.map((m, i) => sec("yn:" + m.market, m.label, `${m.rows.length} entr${m.rows.length === 1 ? "y" : "ies"}`, m.rows.map(r => ynRow(b, r)).join(""), i === b.yesno.length - 1)).join("");
   if (!b.ou.length && !b.yesno.length) return head + `<div class="muted small">No prop prices are stored for this game yet.</div>`;
-  return head + (yn ? `<h3>Yes / No Props</h3>${yn}` : "") + (ou ? `<h3>Over / Under Props</h3>${ou}` : "") + `<h3>Graded Results</h3>${gradesHtml(b)}` + betsHtml(b);
+  return head + (yn ? `<h3>Yes / No props</h3>${yn}` : "") + (ou ? `<h3>Over / Under props</h3>${ou}` : "") + `<h3>Graded results</h3>${gradesHtml(b)}` + betsHtml(b);
 }
 let loading = null;
 async function loadBoard(id, force = false) {
@@ -148,12 +148,12 @@ async function loadBoard(id, force = false) {
 addSlot("research.props", e => { css(); const id = e.event.id;
   if (B.id !== id) Object.assign(B, {id, board: null, at: 0, open: new Set(), touched: false, hist: {}});
   if (!B.board || Date.now() - B.at > 30000) queueMicrotask(() => loadBoard(id));        // drawn at once from what it has; re-read behind it
-  return `<div class="card pb" id="props-board"><div class="flex between"><h2 style="margin:0">Props Board</h2><button type="button" class="btn ghost sm" ${act("prop.reload", id)}>Refresh</button></div>
+  return `<div class="card pb" id="props-board"><div class="flex between"><h2 style="margin:0">Props board</h2><button type="button" class="btn ghost sm" ${act("prop.reload", id)}>Refresh</button></div>
     <div id="props-board-body" data-event="${esc(id)}"${B.board ? ' data-ready="1"' : ""}>${B.board ? boardHtml(B.board) : `<div class="muted small">Reading the stored prop prices…</div>`}</div></div>`; });
 on("prop.reload", id => loadBoard(id, true));
 on("prop.rule", async id => {
   let r; try { r = await api(`/api/proprule?id=${encodeURIComponent(id)}`); } catch (e) { toast("That rule could not be read.", true); return; }
-  modal(`<div class="flex between"><h2 style="margin:0">${r.known ? "How This Settles" : "Settlement Rule Unknown"}</h2>${closeBtn()}</div>
+  modal(`<div class="flex between"><h2 style="margin:0">${r.known ? "How this settles" : "Settlement rule unknown"}</h2>${closeBtn()}</div>
     <p class="muted small">${esc(r.venue)}${r.protected ? " · Protected contract" : ""}${(r.kalshi_series || []).length ? " · " + r.kalshi_series.map(s => esc(s.series)).join(", ") : ""}</p>
     <ul class="small" data-part="rule">${r.plain.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
     ${r.known ? "" : `<p class="small warn">This price is left out of any cross-venue comparison that depends on the rule.</p>`}

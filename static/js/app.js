@@ -3,7 +3,7 @@
 // ============================================================================
 import {S, SPORTS, SPORT_NAMES, esc, act, when, clock, ageText, api, post, toast, on, onChange, emit, onRoute, route, go, hrefTo, loadAll, loadStatus, loadScan, loadLedger, closeDialogs, LOGO_MARK, announce, applyAppearance, noteRecent, IS_MAC, MOD} from "./core.js";
 applyAppearance();                       // before anything renders: glow, motion and density come from the remembered appearance
-import {maybeIntro, introDone, updateIntroTelemetry} from "./intro.js";
+import {introDone} from "./intro.js";
 
 /** "N/A" is the absence of a figure. Wherever it stands alone as a value (a tile, a table cell, a detail-panel fact) it is marked .na
  *  and the stylesheet draws it quietly; one pass per frame in which the page, a sheet or a dialog changed. */
@@ -12,9 +12,9 @@ function quietUnavailable() {
   let queued = false;
   const mark = () => { queued = false;
     for (const root of roots) {
-      root.querySelectorAll(".na").forEach(el => { if (el.textContent.trim() !== "N/A") el.classList.remove("na"); });
+      root.querySelectorAll(".na").forEach(el => { if (el.textContent.trim() !== "Unavailable") el.classList.remove("na"); });
       const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
-      while ((n = w.nextNode())) if (n.nodeValue.length < 8 && n.nodeValue.trim() === "N/A" && n.parentElement.childNodes.length === 1) n.parentElement.classList.add("na");
+      while ((n = w.nextNode())) if (n.nodeValue.length < 16 && n.nodeValue.trim() === "Unavailable" && n.parentElement.childNodes.length === 1) n.parentElement.classList.add("na");
     } };
   const queue = () => { if (!queued) { queued = true; requestAnimationFrame(mark); } };
   roots.forEach(r => new MutationObserver(queue).observe(r, {childList: true, subtree: true, characterData: true}));
@@ -51,7 +51,7 @@ const ICON = {
   settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
   guard: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6z"/><path d="M12 8v4l2.5 2"/></svg>',
   autopsy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>',
-  ledger: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg>',   // Track Record: a checked record, so the plus sign means only "record a bet"
+  ledger: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg>',   // Track record: a checked record, so the plus sign means only "record a bet"
   more: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>',
 };
 const SPORT_ICON = {mlb: "baseball", nfl: "football", ncaaf: "football", soccer: "soccer", wnba: "basketball", nba: "basketball", nhl: "hockey", ncaamb: "basketball", tennis: "tennis"};
@@ -65,16 +65,18 @@ const GENERIC = {
   all: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
 };
 const GO_KEY = {home: "h", opportunities: "o", markets: "m", research: "r", performance: "p", journal: "j", settings: "s", autopsy: "a", guard: "g"};   // G, then the page's letter
-const PAGES = {home: "Overview", opportunities: "Contracts", markets: "Markets", research: "Research", performance: "Bankroll", journal: "Bets", settings: "Settings", autopsy: "Autopsy", record: "Track Record", guard: "Session Guard"};
+const PAGES = {home: "Overview", opportunities: "Opportunities", markets: "All markets", research: "Research", performance: "Performance", journal: "Bets", settings: "Settings", autopsy: "Execution review", record: "Closing line value", guard: "Session Guard"};
 const LEAGUE_PAGES = new Set(["opportunities", "markets", "research"]);
-// Three places to go: the desk, the record and settings. Every page lives in one of the first two, one click away on the
+// Four places to go: the market desk, your bets, performance and settings. A name means one thing: the header reads the page's own name.
+// (Before: the desk, the record and settings.) Every page lives in one of the first two, one click away on the
 // strip under the top bar; each page keeps its own address, so an old bookmark still opens it. A page marked true is in
 // its hub but off the lists: Overview still opens from its address, the command menu and G then H.
-const GROUPS = [{key: "opportunities", label: "Desk", pages: [["opportunities", "Contracts"], ["markets", "Markets"], ["research", "Research"], ["guard", "Session Guard"], ["home", "Overview", true]]},
-  {key: "journal", label: "Record", pages: [["journal", "Bets"], ["performance", "Bankroll"], ["autopsy", "Autopsy"], ["record", "Track Record"]]}];
+const GROUPS = [{key: "opportunities", label: "Market desk", short: "Desk", pages: [["opportunities", "Opportunities"], ["markets", "All markets"], ["research", "Research"], ["home", "Overview", true]]},
+  {key: "journal", label: "My bets", short: "Bets", pages: [["journal", "Bets"], ["guard", "Session Guard"]]},
+  {key: "performance", label: "Performance", pages: [["performance", "Overview"], ["record", "Closing line value"], ["autopsy", "Execution review"]]}];
 const listed = g => g.pages.filter(p => !p[2]);
 const groupOf = page => GROUPS.find(g => g.pages.some(([k]) => k === page));
-const MOBILE = ["opportunities", "record", "journal", "settings"];   // desk, Record in the centre, tracker, settings
+const MOBILE = ["opportunities", "journal", "record", "performance", "settings"];   // desk, bets, Add bet in the centre, performance, settings
 
 function renderNav() {
   const page = S.route.page in PAGES ? S.route.page : "home";
@@ -83,14 +85,13 @@ function renderNav() {
   // the sidebar lists every page under its hub, so each is one click away
   const row = ([k, label]) => `<a class="item" href="${hrefTo(k)}" ${k === page ? 'aria-current="page"' : ""}${GO_KEY[k] ? ` title="${label} · G then ${GO_KEY[k].toUpperCase()}" aria-keyshortcuts="g ${GO_KEY[k]}"` : ""}>${k === "record" ? ICON.ledger : ICON[k]}<span>${label}</span></a>`;
   document.querySelector("nav.side .items").innerHTML = GROUPS.map(g => `<div class="navh">${g.label}</div>` + listed(g).map(row).join("")).join("") + `<div class="sep"></div>` + row(["settings", "Settings"]) + navToggle();
-  document.getElementById("bottom-nav").innerHTML = MOBILE.map(k => k === "record" ? `<button type="button" class="rec" ${act("log.open", {environment: S.status?.environment || ""})} ><span class="ring">${ICON.record}</span><span>Add Bet</span></button>`
+  document.getElementById("bottom-nav").innerHTML = MOBILE.map(k => k === "record" ? `<button type="button" class="rec" ${act("log.open", {environment: S.status?.environment || ""})} ><span class="ring">${ICON.record}</span><span>Add bet</span></button>`
     : `<a href="${hrefTo(k)}" ${here(k) ? 'aria-current="page"' : ""}>${ICON[k]}<span>${name(k)}</span></a>`).join("");
   // the strip of pages inside the group; a game's own research page has its back link and needs none
   const sub = document.getElementById("subnav");
   sub.hidden = !group || S.route.parts[0] === "game";
   sub.innerHTML = sub.hidden ? "" : listed(group).map(([k, label]) => `<a href="${hrefTo(k)}" ${k === page ? 'aria-current="page"' : ""}>${label}</a>`).join("");
-  const gear = document.getElementById("top-settings"); if (gear && !gear.firstChild) gear.innerHTML = ICON.settings;
-  document.getElementById("page-title").textContent = S.route.parts[0] === "game" ? "Game Research" : (group ? group.label : PAGES[page]);
+  document.getElementById("page-title").textContent = S.route.parts[0] === "game" ? "Game research" : PAGES[page];
   document.title = `${PAGES[page]} · Iridium`;
 }
 
@@ -106,29 +107,30 @@ function renderLeagueBar() {
   const shown = moreLeagues ? SPORTS : SPORTS.filter(s => !quiet.includes(s));
   bar.innerHTML = ["all", ...shown].map(s => { const n = s === "all" ? (S.events || []).length : (counts[s] || 0); const off = s !== "all" && S.events && !scanned.has(s);
     const mark = GENERIC[SPORT_ICON[s] || "all"];
-    return `<button class="league ${off ? "off" : ""}" aria-pressed="${s === S.league}" ${act("league", s)}>${mark}${s === "all" ? "All Leagues" : SPORT_NAMES[s]}${S.events ? `<span class="n">${n}</span>` : ""}</button>`; }).join("")
+    return `<button class="league ${off ? "off" : ""}${rise && quiet.includes(s) ? " rev" : ""}" aria-pressed="${s === S.league}" ${act("league", s)}>${mark}${s === "all" ? "All leagues" : SPORT_NAMES[s]}${S.events ? `<span class="n">${n}</span>` : ""}</button>`; }).join("")
     + (quiet.length ? `<button class="league more" aria-expanded="${moreLeagues}" ${act("league.more")}>${moreLeagues ? "Fewer" : `More · ${quiet.length}`}</button>` : "");
 }
-let moreLeagues = false;
-on("league.more", () => { moreLeagues = !moreLeagues; renderLeagueBar(); document.querySelector("#league-bar .more")?.focus(); });
+let moreLeagues = false, rise = false;                    // rise: the leagues just revealed arrive once, on the click that opened them
+on("league.more", () => { moreLeagues = !moreLeagues; rise = moreLeagues; renderLeagueBar(); rise = false; document.querySelector("#league-bar .more")?.focus(); });
 on("league", l => { S.league = l; const r = S.route; go(r.page, r.parts, {...r.params, league: l === "all" ? null : l}); });
 
 function renderStatus() {
   const st = S.status;
   const el = document.getElementById("status-chips");
-  if (!st) { el.innerHTML = S.errors.status ? `<span class="pill"><span class="dot" style="background:var(--bad)"></span>Server Unreachable</span>` : ""; return; }
+  if (!st) { el.innerHTML = S.errors.status ? `<span class="pill"><span class="dot" style="background:var(--bad)"></span>Server unreachable</span>` : ""; return; }
   const mode = st.last_mode || st.mode;
-  el.innerHTML = `<span class="pill ${esc(mode)}"><span class="dot"></span>${esc(mode.toUpperCase())}</span><span class="pill">Last Scan · ${st.last_scan ? esc(when(st.last_scan)) : "Never"}</span>${st.credits_remaining ? `<span class="pill${lowCredits ? " low" : ""}"${lowCredits ? ` title="${esc(lowCredits)}"` : ""}>${lowCredits ? '<span class="dot"></span>' : ""}${esc(st.credits_remaining)} Credits${lowCredits ? '<span class="sr-only"> (running low)</span>' : ""}</span>` : ""}` + focusChip();
+  el.innerHTML = `<span class="pill ${esc(mode)}"><span class="dot"></span>${esc(mode.toUpperCase())}</span><span class="pill">Last scan · ${st.last_scan ? esc(when(st.last_scan)) : "Never"}</span>${st.credits_remaining ? `<span class="pill${lowCredits ? " low" : ""}"${lowCredits ? ` title="${esc(lowCredits)}"` : ""}>${lowCredits ? '<span class="dot"></span>' : ""}${esc(st.credits_remaining)} credits${lowCredits ? '<span class="sr-only"> (running low)</span>' : ""}</span>` : ""}` + focusChip();
   creditCheck(st);
   if (st.running && !scanning) scanState("Scanning…", true); else if (!st.running && !scanning) scanState("Scan", false);   // the button follows the server's real state
 }
 
-/** The selection in focus: one chip in the top bar with a one-step route to each view of it (board, markets, research, record). */
+/** The selection in focus: one chip in the top bar with a one-step route to each view of it (board, markets, research).
+ * Recording it is on the selection itself (the panel, the Markets row, the phone card): the top bar has one Record bet. */
 function focusChip() {
   const f = S.focus; if (!f) return "";
   const onBoard = (S.board?.picks || []).some(p => p.selection_key === f.key);
   const page = S.route.page, gameOpen = page === "research" && S.route.parts[1] === f.eventId;
-  return `<span class="selchip hide-m" role="group" aria-label="Selection in focus: ${esc(f.label)}, ${esc(f.sub)}" title="${esc(f.label)} · ${esc(f.sub)}">${onBoard ? `<a href="${hrefTo("opportunities", [], {open: f.key})}" ${page === "opportunities" ? 'aria-current="true"' : ""}>Contracts</a>` : ""}<a href="${hrefTo("markets", [], {sel: f.key})}" ${page === "markets" ? 'aria-current="true"' : ""}>Markets</a><a href="${hrefTo("research", ["game", f.eventId])}" ${gameOpen ? 'aria-current="true"' : ""}>Research</a><button type="button" ${act("log.pick", {id: f.eventId, market: f.market, side: f.side})} title="Record a bet you placed yourself; Iridium never places orders">Record Bet</button></span>`;
+  return `<span class="selchip hide-m" role="group" aria-label="Selection in focus: ${esc(f.label)}, ${esc(f.sub)}" title="${esc(f.label)} · ${esc(f.sub)}">${onBoard ? `<a href="${hrefTo("opportunities", [], {open: f.key})}" ${page === "opportunities" ? 'aria-current="true"' : ""}>Opportunities</a>` : ""}<a href="${hrefTo("markets", [], {sel: f.key})}" ${page === "markets" ? 'aria-current="true"' : ""}>All markets</a><a href="${hrefTo("research", ["game", f.eventId])}" ${gameOpen ? 'aria-current="true"' : ""}>Research</a></span>`;
 }
 document.addEventListener("iridium:focus", renderStatus);
 let scanning = false;
@@ -252,7 +254,7 @@ function land(r, moved, detail) { holding = false; const first = lastPage === nu
   lastPage = key;
   const page = document.getElementById("page");
   returnFocus(page);
-  if (moved && !detail) arrive(page); else if (first) introDone().then(() => arrive(page)); }      // the first rise waits for the opening mark to leave: the two playing together made the mark stutter
+  if (moved && !detail) arrive(page); else if (first) introDone().then(() => arrive(page)); }      // the first rise waits for the intro video to leave: it would play unseen under it
 onChange(restoreScroll);
 
 // ------------------------------------------------------------------ shown at once, re-read behind the page
@@ -287,7 +289,7 @@ function renderSynced() {
   const at = S.syncedAt; if (!at) { el.hidden = true; return; }
   const s = Math.max(0, Math.round((Date.now() - at) / 1000)), late = s > 150;
   const ago_ = s < 5 ? "just now" : (s < 60 ? s + "s ago" : Math.round(s / 60) + " min ago");
-  el.hidden = !late; el.classList.toggle("late", late);      // said only when a re-read did not get through: Last Scan beside it already gives the time
+  el.hidden = !late; el.classList.toggle("late", late);      // said only when a re-read did not get through: Last scan beside it already gives the time
   el.querySelector("span").textContent = "Synced " + ago_;
   el.title = `This screen last matched Iridium's record ${ago_}. Prices are as of the last scan.` + (late ? " The last re-read did not get through." : "");
 }
@@ -325,19 +327,15 @@ document.addEventListener("visibilitychange", cameBack); addEventListener("focus
 })();
 
 (async function boot() {
-  initMotion(); setShift(swapClick);   /* the light starts with the page, behind the reveal; waiting for the reveal left it black, then late, then a hitch when it moved */
+  initMotion(); setShift(swapClick);   /* the light starts with the page, behind the intro video; waiting for the video to leave left it black, then late, then a hitch when it moved */
   quietUnavailable();
-  maybeIntro();
   route();
   renderPage();
   const landed = !location.hash.replace(/^#\/?/, "");            // opened at the bare address, not at a page someone chose
   await loadAll();
-  { const ps = S.board?.picks || []; const lg = [...new Set(ps.map(p => SPORT_NAMES[p.event.sport] || p.event.sport))];
-    const where = lg.length > 2 ? `${lg.slice(0, 2).join(", ")} and ${lg.length - 2} more` : lg.join(" and ");
-    updateIntroTelemetry(ps.length ? `Ready · ${ps.length} contract${ps.length === 1 ? "" : "s"} across ${where} · Press Enter` : "Ready · no scan yet · Press Enter"); }
   // a desk with nothing in its journal opens on the contracts, where the first steps are; Home stays one click away
   if (landed && S.status && !(S.status.journal?.n > 0) && !location.hash.replace(/^#\/?/, "")) go("opportunities", [], {}, true);
-  if (S.status && !S.status.user?.setup_done) introDone().then(() => setTimeout(openSetup, 300));   // the first-run dialog waits for the reveal to leave
+  if (S.status && !S.status.user?.setup_done) introDone().then(() => setTimeout(openSetup, 300));   // the first-run dialog waits for the intro video to leave
   renderSynced();
   each("app.ready", S.status);                                  // a feature may act once the desk's state is known (js/slots.js)
   setInterval(refresh, 60000);

@@ -415,76 +415,16 @@ svg.chart text{fill:var(--t3);font-size:var(--fs-11);font-family:var(--mono)}   
 .scanbox{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .bookpick{display:flex;gap:8px;flex-wrap:wrap}
 
-/* ---------- intro: the Iridium Reveal (about 4.2 s with the dissolve; see intro.js for the clock and the sound) ----------
-   0.00-0.40  darkness, then a faint, concentrated glow where the mark will form (kept low, so the eye follows the point)
-   0.40-1.50  a point of light traces the bar from its foot to its head, revealing the mark behind it (soft trail); the aura
-              builds with the climb: the glow behind the mark and the point's own halo brighten, and the halo widens
-   1.50-2.07  the light crosses to the upper right and settles as the white dot; the mark is complete but still held back
-   2.12-2.85  IRIDIUM appears where it will stay, centred under the mark: a mask opens from the mark's centreline, its right edge
-              leading, the left half following; the word itself drifts 10 px and eases home, decelerating, no overshoot
-   2.90-3.35  the one light-up, after everything is still: slash, dot and wordmark together, brightest along the slash's edge
-   3.35-3.85  the finished logo holds
-   3.85-4.15  it dissolves into the application, already painted underneath */
-/* The reveal plays on black. The page's light stays behind this plate and is already moving when the plate dissolves, so a slow open never shows the field, or a rectangle of it, during the mark. The desk stays hidden until the dissolve. */
 #intro{position:fixed;inset:0;z-index:100;background:var(--bg0);display:flex;align-items:center;justify-content:center;transition:opacity .3s ease;overflow:hidden}
 #intro.out{opacity:0;pointer-events:none}
 body:has(#intro:not(.out)) .app,body:has(#intro:not(.out)) .bottom,body:has(#intro:not(.out)) #dock{opacity:0}
 body:has(#intro.out) .app,body:has(#intro.out) .bottom,body:has(#intro.out) #dock{opacity:1;transition:opacity .3s ease}
-/* Every element rests in its pre-animation state; the keyframes start when .run is applied
-   (the overlay is visible and painted); the point of light is one of them, so there is one clock. .paused freezes a hidden tab. */
-/* No blur filter: on a slow first paint Windows draws that filtered layer as a black box, then the glow pops in a frame later. The falloff is in the gradient. */
-#intro .glow{position:absolute;left:50%;top:50%;width:460px;height:460px;transform:translate(-50%,-56%) scale(.86);border-radius:50%;pointer-events:none;opacity:0;
-  background:radial-gradient(circle at 50% 48%,rgba(34,211,238,.30) 0%,rgba(96,165,250,.16) 26%,rgba(167,139,250,.09) 48%,rgba(167,139,250,.03) 64%,transparent 80%)}
-#intro.run .glow{animation:irGlow 3.85s linear forwards}   /* the longest keyframe: its end (after the hold) dismisses the intro */
-/* The aura builds with the climb: faint when the point sets off (0.4 s), at its held strength when the point reaches the head of the slash (1.5 s), on the point's own curve. The flash after it is unchanged. */
-@keyframes irGlow{0%{opacity:0;transform:translate(-50%,-56%) scale(.86)}10.4%{opacity:.1;transform:translate(-50%,-56%) scale(.88);animation-timing-function:cubic-bezier(.45,0,.2,1)}39%{opacity:.5;transform:translate(-50%,-56%) scale(1)}75.3%{opacity:.5;transform:translate(-50%,-56%) scale(1)}81.2%{opacity:1;transform:translate(-50%,-56%) scale(1.12)}87%{opacity:.66;transform:translate(-50%,-56%) scale(1.04)}100%{opacity:.66;transform:translate(-50%,-56%) scale(1.04)}}
-#intro .stage{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px}   /* a vertical composition: the mark, and IRIDIUM close beneath it; the word's final space is reserved from the start, so the mark never moves */
-/* color-scheme: light keeps the page's dark scheme from painting an opaque black canvas behind the slant. The stroke is the only thing drawn; the intro's own black shows around it. */
-#intro .mark{width:152px;height:152px;overflow:visible;background:transparent;color-scheme:light}
-@keyframes irIn{to{opacity:1}}   /* the mark stands directly on the dark, with no plate behind it */
-/* Until the final bloom the completed mark and the lettering are held a step below full brightness (--held); the moving point keeps its own light. */
-#intro .bar{stroke-dasharray:100;stroke-dashoffset:100;opacity:.78} #intro.run .bar{animation:irTrace 1.1s cubic-bezier(.45,0,.2,1) .4s forwards,irLit .45s cubic-bezier(.3,0,.3,1) 2.9s forwards}
-@keyframes irTrace{to{stroke-dashoffset:0}}
-/* the one light-up, on the slash and the dot themselves, at the same moment as the wordmark (irWordLit) and the
-   glow (irGlow). The light is tight to the shape, so the brightness reads along the slash's edge instead of as a cloud around it. */
-/* No CSS filter on the slant: Windows paints that filtered layer as a black box behind the stroke. The glow behind the mark is the light. */
-@keyframes irLit{45%{opacity:1}100%{opacity:1}}
-/* The point of light and what follows it. Each part rests at the foot of the slash and is moved from there by the same keyframe
-   clock that draws the slash, with the slash's own curve, so the point is always at the end of the line it is drawing. */
-#intro .light circle{transform-box:fill-box;transform-origin:center}
-@keyframes irClimb{to{translate:36.2px -151.9px}}                                             /* foot to head of the slash */
-@keyframes irAcross{from{translate:36.2px -151.9px}to{translate:90.3px -141.1px}}             /* and across to where the dot stands */
-@keyframes irSwell{to{scale:3.0625}}                                                          /* the point (r 8) becomes the dot (r 24.5) */
-#intro .light .head{opacity:0} #intro.run .light .head{animation:irHeadIn .2s ease-out .35s forwards,irHeadOut .15s linear 2.08s forwards,irClimb 1.1s cubic-bezier(.45,0,.2,1) .4s forwards,irAcross .45s cubic-bezier(.3,0,.2,1) 1.5s forwards,irSwell .35s cubic-bezier(.2,.8,.2,1) 1.72s forwards}
-@keyframes irHeadIn{to{opacity:1}} @keyframes irHeadOut{to{opacity:0}}
-#intro .light .halo{opacity:0} #intro.run .light .halo{animation:irHaloIn .4s ease-out forwards,irHaloUp 1.1s cubic-bezier(.45,0,.2,1) .4s forwards,irHaloOut .45s ease-in 2.15s forwards,irClimb 1.1s cubic-bezier(.45,0,.2,1) .4s forwards,irAcross .45s cubic-bezier(.3,0,.2,1) 1.5s forwards}
-@keyframes irHaloIn{to{opacity:.3}} @keyframes irHaloUp{to{opacity:.9;scale:2.417}} @keyframes irHaloOut{to{opacity:0}}   /* the point's own halo brightens and widens (r 24 to 58) as it climbs */   /* the halo stays under the point it follows */
-#intro .light .t1,#intro .light .t2,#intro .light .t3{opacity:0}
-#intro.run .light .t1{animation:irT1 .16s linear .46s forwards,irTrailOut .2s ease-in 1.5s forwards,irClimb 1.1s cubic-bezier(.45,0,.2,1) .46s forwards}
-#intro.run .light .t2{animation:irT2 .16s linear .53s forwards,irTrailOut .2s ease-in 1.5s forwards,irClimb 1.1s cubic-bezier(.45,0,.2,1) .53s forwards}
-#intro.run .light .t3{animation:irT3 .16s linear .6s forwards,irTrailOut .2s ease-in 1.5s forwards,irClimb 1.1s cubic-bezier(.45,0,.2,1) .6s forwards}
-@keyframes irT1{to{opacity:.6}} @keyframes irT2{to{opacity:.36}} @keyframes irT3{to{opacity:.18}} @keyframes irTrailOut{to{opacity:0}}
-#intro .dot{opacity:0} #intro.run .dot{animation:irDot .01s linear 2.06s forwards,irLit .45s cubic-bezier(.3,0,.3,1) 2.9s forwards}
-@keyframes irDot{to{opacity:.8}}
-/* The wordmark. Its box is in its final place, centred under the mark, from the first frame, and the word is only ever read there.
-   It is set in Outfit, one unmodified variable file kept for this word alone (fonts/LICENSE-outfit.txt). Each letter is its own box
-   (.ch, numbered --i in the markup): it rises 10 px, 32 ms after the letter before it, while the light crosses the
-   mark (irGlyphIn). The word's box holds at .82 until everything lights together (irWordLit, unchanged). */
+/* The intro is one video (static/video/intro.mp4, played by js/introplay.js) on the page's own dark, which is the video's edge colour, so no frame shows.
+   Wide screens show the whole 16:9 picture. An upright phone shows its middle at 1.5 times the screen's width: the mark and the word sit there, the rest is the dark. */
+#intro video{width:100%;height:100%;object-fit:contain;pointer-events:none;flex:none}
+#intro video{width:62%;height:62%;-webkit-mask-image:linear-gradient(to right,transparent,var(--bg0) 14%,var(--bg0) 86%,transparent),linear-gradient(to bottom,transparent,var(--bg0) 14%,var(--bg0) 86%,transparent);mask-image:linear-gradient(to right,transparent,var(--bg0) 14%,var(--bg0) 86%,transparent),linear-gradient(to bottom,transparent,var(--bg0) 14%,var(--bg0) 86%,transparent);-webkit-mask-composite:source-in;mask-composite:intersect}   /* a smaller mark, and the film's own backdrop fades out at its edges so no box shows around it (the mask reads only the opacity of the colour) */
+@media (orientation:portrait){ #intro video{width:110vw;height:auto} }
 @font-face{font-family:Outfit;font-weight:100 900;font-display:block;src:url(../fonts/outfit-variable.woff2) format("woff2")}
-#intro .word{--ls:.13em;font-family:Outfit,var(--font);font-weight:520;font-size:38px;line-height:1.04;color:var(--t1);letter-spacing:var(--ls);padding-left:var(--ls);opacity:.82;text-shadow:0 0 18px rgba(120,200,255,.22)}
-@media (max-width:1023px){ #intro .word{font-size:29px} }
-#intro .word .ch{display:inline-block;opacity:0}
-#intro.run .word{animation:irWordLit .45s cubic-bezier(.3,0,.3,1) 2.9s forwards}
-#intro.run .word .ch{opacity:1;animation:irGlyphIn .52s cubic-bezier(.22,1,.36,1) calc(1.52s + var(--i) * 32ms) backwards}   /* backwards only: a landed letter keeps no transform, so it is plain text again */
-@keyframes irGlyphIn{0%{opacity:0;transform:translate3d(calc(-3px + (var(--i) - 3) * 2px),10px,0) scale(.985)}55%{opacity:.98}100%{opacity:1;transform:none}}
-/* the letters gain light, not blur: a close, modest shadow, so the letterforms stay sharp at the brightest moment */
-@keyframes irWordLit{0%{opacity:.82;text-shadow:0 0 18px rgba(120,200,255,.22)}45%{opacity:1;text-shadow:0 0 12px rgba(190,222,255,.6),0 0 34px rgba(178,154,255,.26)}100%{opacity:1;text-shadow:0 0 16px rgba(140,205,255,.3)}}
-#intro.paused *{animation-play-state:paused !important}
-/* Motion set to Reduced (Display): the finished composition, with a gentle fade in, held briefly */
-#intro.still .glow{opacity:.5;transform:translate(-50%,-56%) scale(1)} #intro.still .bar{stroke-dashoffset:0} #intro.still .dot{opacity:1} #intro.still .light{display:none} #intro.still .sweep{display:none}
-#intro.still .word{opacity:1;transform:none;clip-path:none} #intro.still .bar{opacity:1}
-#intro.still .word .ch{opacity:1;animation:none}
-#intro.still .stage{opacity:0;animation:irIn .6s ease-out forwards}
 /* ---------- mobile ---------- */
 .bottom{display:none}
 @media (max-width:1023px){
@@ -515,7 +455,6 @@ body:has(#intro.out) .app,body:has(#intro.out) .bottom,body:has(#intro.out) #doc
   .card{padding:var(--s4)}
   .drawer,.drawer.wide{width:100%;padding:var(--s4) var(--s4) calc(100px + env(safe-area-inset-bottom,0px))}
   .modal{padding:var(--s4)}
-  #intro .mark{width:128px;height:128px}
   .cal{gap:4px} .day{padding:4px 5px;border-radius:8px} .day b{font-size:var(--fs-11)} .day .n{display:none}
   .pnlbig{font-size:var(--fs-24)}
   .tbl th,.tbl td{padding:8px 8px}
@@ -765,7 +704,6 @@ details.psum .pstrip{padding:0 10px 10px;margin:0}
 #intro .skip{position:absolute;right:22px;bottom:22px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);color:var(--t2);border-radius:999px;padding:8px 16px;font-size:var(--fs-12);font-weight:600;cursor:pointer;opacity:0;animation:fadein .4s ease .3s forwards}
 #intro .skip:hover{background:rgba(255,255,255,.12);color:#fff}
 #intro .skip:focus-visible{outline:1px solid rgba(255,255,255,.4);outline-offset:2px;box-shadow:none}
-#intro.still .skip{animation:none;opacity:1}
 
 @media (max-width:1023px){
   .lens-layout{display:block} .lens-list{position:static;max-height:none}
@@ -1373,8 +1311,6 @@ td.numeric,th.numeric{text-align:end}
 .tbl.desk:not(.compact) td.st{min-width:13rem} .tbl.desk td.st .rowrec{float:right;margin-left:12px} .tbl.desk td.st .sub.why{clear:both;padding-top:3px}   /* the row's action sits level with its status, at the table's right edge; the reason reads under both */
 .tbl.desk .contract .mk{color:var(--text-context);font-size:var(--fs-12)}
 .tbl.desk .age{font-size:inherit;color:var(--t1)}   /* the state is a word in the text colour; the dot beside it is the only hue */
-.tbl.desk td.num>b{font-weight:400}
-table[aria-label="Opportunities"].desk td.num.pos[data-cell]>b,table[aria-label="Opportunities"].desk td.num.neg[data-cell]>b{font-weight:500}   /* Net EV stays the figure a row is read for */
 .lens-list .tbl.desk tbody th{font-size:var(--fs-13);min-width:0;max-width:11.5rem;padding:10px} .lens-list .tbl.desk tbody td{padding:10px}
 .lens-list .rowbtn,.lens-list .tbl.desk .contract .sub{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}   /* beside an open contract the list is a way to move between contracts: one line for the name, one for the event */
 /* a laptop-width window: tighter cells and a narrower first column, so the columns fit without the sideways scroll (which stays as the fallback below that) */
@@ -1396,12 +1332,6 @@ table[aria-label="Opportunities"].desk td.num.pos[data-cell]>b,table[aria-label=
 @media (max-width:600px){ .facts.receipt>div{grid-template-columns:1fr;gap:1px} }
 
 /* ---- Desk upgrade (1 December 2026). Existing tokens only: no colour and no font is added (iridium/tests/test_brand_colors_and_fonts_unchanged.py). */
-/* the intro says what the product is and when the desk is ready; the lines hang under the stage so the mark and the word stay where they were */
-#intro .intro-lines{position:absolute;left:50%;top:calc(100% + var(--s3));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:.375rem;width:max-content;max-width:86vw;text-align:center;opacity:0}   /* 12 px under the wordmark, 6 px between the two lines */
-#intro .intro-tagline{font-size:var(--fs-12);font-weight:500;line-height:1.385;color:var(--text-context);text-wrap:balance}
-#intro .intro-telemetry{font-size:var(--fs-11);line-height:1.385;color:var(--t3);font-variant-numeric:tabular-nums}
-#intro.run .intro-lines{animation:fadein .4s ease 2.9s forwards}
-#intro.still .intro-lines{opacity:1}
 #intro .intro-controls{position:absolute;right:22px;bottom:22px;display:flex;gap:8px}
 #intro .intro-controls .skip{position:static}
 @media (pointer:coarse){ #intro .intro-controls .skip{min-height:44px} }   /* a full 44 px under a finger */
@@ -1496,22 +1426,23 @@ table[aria-label="Opportunities"].desk td.num.pos[data-cell]>b,table[aria-label=
 /* ---- 2 December 2026, owner's late round ---- */
 /* The sidebar mark is a link back to the landing page. */
 a.brand{color:inherit;text-decoration:none;cursor:pointer} a.brand .bw{display:none}      /* the rail shows the mark alone, as before */
-#intro .intro-telemetry:empty{display:none}
 /* Performance filters: rounded fields with their labels in the heading face. Where the browser lets a page style the list
    itself, the list is rounded too and unrolls from the field; elsewhere the system list opens as before. */
 .cohort{gap:var(--s3)} .cohort label{gap:8px;font-size:var(--fs-12);font-weight:500;color:var(--t2)}
 .cohort label select,.cohort label input,.cohort label input[type]{border-radius:999px;padding:6px 14px;background:color-mix(in srgb,var(--bg0) 72%,transparent);border-color:color-mix(in srgb,var(--t1) 16%,transparent);transition:border-color .16s ease,box-shadow .16s ease}
 .cohort select:hover,.cohort input:hover{border-color:color-mix(in srgb,var(--t1) 34%,transparent)}
+/* Every dropdown opens the same way (2026-12-23): 220 ms, opacity and transform only, and not at all under reduced motion (the rule near the top
+   of this file cuts every transition). A browser without base-select keeps its native list, which opens at once. */
 @supports (appearance:base-select){
-  .cohort select,.cohort select::picker(select){appearance:base-select}
-  .cohort select{display:inline-flex;align-items:center;gap:8px;cursor:pointer}
-  .cohort select::picker-icon{transition:transform .2s ease;color:var(--t3)} .cohort select:open::picker-icon{transform:rotate(180deg)}
-  .cohort select::picker(select){margin-top:6px;padding:6px;border-radius:14px;border:1px solid color-mix(in srgb,var(--t1) 16%,transparent);background:var(--bg1);box-shadow:var(--card-shadow);opacity:0;transform:translateY(-8px) scaleY(.9);transform-origin:top;transition:opacity .18s ease,transform .22s cubic-bezier(.22,1,.36,1),overlay .22s allow-discrete,display .22s allow-discrete}
-  .cohort select:open::picker(select){opacity:1;transform:none}
-  @starting-style{ .cohort select:open::picker(select){opacity:0;transform:translateY(-8px) scaleY(.9)} }
-  .cohort select option{padding:7px 12px;border-radius:9px;color:var(--t2);font-size:var(--fs-12);cursor:pointer}
-  .cohort select option:hover,.cohort select option:focus-visible{background:color-mix(in srgb,var(--t1) 8%,transparent);color:var(--t1)}
-  .cohort select option:checked{color:var(--t1);font-weight:600}
+  select:not([multiple]):not([size]),select:not([multiple]):not([size])::picker(select){appearance:base-select}
+  select:not([multiple]):not([size]){display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+  select:not([multiple]):not([size])::picker-icon{transition:transform .2s ease;color:var(--t3)} select:not([multiple]):not([size]):open::picker-icon{transform:rotate(180deg)}
+  select:not([multiple]):not([size])::picker(select){margin-top:6px;padding:6px;border-radius:14px;border:1px solid color-mix(in srgb,var(--t1) 16%,transparent);background:var(--bg1);box-shadow:var(--card-shadow);opacity:0;transform:translateY(-8px) scaleY(.9);transform-origin:top;transition:opacity .18s ease,transform .22s cubic-bezier(.22,1,.36,1),overlay .22s allow-discrete,display .22s allow-discrete}
+  select:not([multiple]):not([size]):open::picker(select){opacity:1;transform:none}
+  @starting-style{ select:not([multiple]):not([size]):open::picker(select){opacity:0;transform:translateY(-8px) scaleY(.9)} }
+  select:not([multiple]):not([size]) option{padding:7px 12px;border-radius:9px;color:var(--t2);font-size:var(--fs-12);cursor:pointer}
+  select:not([multiple]):not([size]) option:hover,select:not([multiple]):not([size]) option:focus-visible{background:color-mix(in srgb,var(--t1) 8%,transparent);color:var(--t1)}
+  select:not([multiple]):not([size]) option:checked{color:var(--t1);font-weight:600}
 }
 /* The status boxes in the top bar: the same quiet glass as the cards, fully rounded. */
 header.top .pill{padding:6px 12px;border-radius:999px;font-variant-numeric:tabular-nums;border-color:color-mix(in srgb,var(--t1) 13%,transparent);border-top-color:color-mix(in srgb,var(--t1) 26%,transparent);background:linear-gradient(160deg,color-mix(in srgb,var(--t1) 7%,transparent),color-mix(in srgb,var(--t1) 1%,transparent) 60%),color-mix(in srgb,var(--bg0) 70%,transparent);box-shadow:inset 0 1px 0 color-mix(in srgb,var(--t1) 10%,transparent)}
@@ -1528,10 +1459,6 @@ header.top .pill{padding:6px 12px;border-radius:999px;font-variant-numeric:tabul
 .mkbar button.chip.acc{color:var(--acc-ink);border-color:color-mix(in srgb,var(--acc) 55%,transparent);background:var(--acc-bg)} .mkbar button.chip.acc .n{color:var(--acc-ink);background:color-mix(in srgb,var(--acc) 22%,transparent)}
 /* Every control eases between its states. :where() adds no weight, so any control with a transition of its own keeps it. */
 :where(button,a,summary,select,input,textarea){transition:color .16s ease,background-color .16s ease,border-color .16s ease,box-shadow .16s ease,opacity .16s ease}
-/* The desk is drawn once, almost clear, under the opening mark while the mark holds still (from 3.4 s; the dissolve is at
-   3.85 s). Its first paint used to land on the dissolve's first frame and hold it for about a quarter of a second. */
-@keyframes irPre{to{opacity:.01}}
-body:has(#intro.run:not(.out)) .app{animation:irPre .01s linear 3.4s forwards}
 /* ---- 3 December 2026, rollout audit: on a touch screen every control is at least 44px to press (WCAG 2.5.8 asks for 24).
    The small "?" definition buttons keep their size and get a wider press area instead, so no label moves. */
 @media (pointer:coarse){
@@ -1564,7 +1491,7 @@ header.top:has(.selchip) .topbtn{min-width:0} .topbtn kbd{white-space:nowrap}   
 .subnav a{padding:10px 14px;font-weight:500;font-size:var(--fs-13);color:var(--t2);text-decoration:none;border-bottom:2px solid transparent;white-space:nowrap;min-height:24px}
 .subnav a:hover{color:var(--t1)} .subnav a[aria-current="page"]{color:var(--t1);border-bottom-color:var(--volt)}
 @media (pointer:coarse){ .subnav a{min-height:44px;display:inline-flex;align-items:center} }
-#top-settings{margin-right:10px} #top-settings svg{width:16px;height:16px}
+
 /* ---- 13 December 2026, from the break test at 390 and 320 px wide.
    The Track Record's export button keeps its width beside the tabs (it was squeezed to a 26 px sliver). On a phone a field is
    set at 16 px so the browser does not zoom the page on focus, keyboard focus scrolls clear of the fixed bottom bar, and a
@@ -1629,14 +1556,6 @@ header.top:has(.selchip) .topbtn{min-width:0} .topbtn kbd{white-space:nowrap}   
   nav.side a.item svg{transition:width .28s ease,height .28s ease}
   nav.side .navtog svg{width:18px;height:18px;flex:none;transition:width .28s ease,height .28s ease,transform .28s ease} html[data-nav="wide"] nav.side .navtog svg{transform:rotate(180deg)}
 }
-/* The intro's aura is no longer one disc: two softer clouds ride inside it, off centre, and each swells and turns on its own clock,
-   so the light shifts while the mark draws. They fade with the aura, which still times the intro. Still mode shows none of it moving. */
-#intro .glow::before,#intro .glow::after{content:"";position:absolute;border-radius:46% 54% 58% 42%/52% 44% 56% 48%;pointer-events:none}
-#intro .glow::before{inset:-14% 6% 10% -18%;background:radial-gradient(closest-side,color-mix(in srgb,var(--acc) 30%,transparent) 0%,color-mix(in srgb,var(--acc3) 12%,transparent) 50%,transparent 100%)}
-#intro .glow::after{inset:8% -20% -12% 10%;background:radial-gradient(closest-side,color-mix(in srgb,var(--acc2) 28%,transparent) 0%,color-mix(in srgb,var(--acc3) 10%,transparent) 52%,transparent 100%)}
-#intro.run .glow::before{animation:irCloud 2.3s ease-in-out infinite}
-#intro.run .glow::after{animation:irCloud 3.1s ease-in-out -1.2s infinite reverse}
-@keyframes irCloud{0%,100%{opacity:.35;transform:translate(-6%,4%) scale(.92) rotate(0deg)}21%{opacity:.95;transform:translate(7%,-5%) scale(1.1) rotate(16deg)}46%{opacity:.5;transform:translate(9%,7%) scale(.98) rotate(33deg)}68%{opacity:1;transform:translate(-7%,-7%) scale(1.14) rotate(20deg)}86%{opacity:.6;transform:translate(-9%,2%) scale(1.02) rotate(8deg)}}
 /* Contracts, clarity pass: the strip's three figures share its width; the venue scope and the filters sit on one row on a
    wide screen; on a phone the scope moves into the Filters sheet. */
 @media (min-width:1024px){
@@ -1696,7 +1615,6 @@ header.top:has(.selchip) .topbtn{min-width:0} .topbtn kbd{white-space:nowrap}   
 .mkscore{display:flex;align-items:center;gap:10px} .mkscore>b{font-size:var(--fs-32);font-weight:600;line-height:1;font-variant-numeric:tabular-nums} .mkscore .bar{height:8px;margin-bottom:6px}
 .mkfacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:var(--s2) var(--s4);margin-top:var(--s4);padding:var(--s3) 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .mkfacts>div{display:flex;flex-direction:column;gap:2px;min-width:0} .mkfacts span{font-size:var(--fs-12);color:var(--t3)} .mkfacts b{font-size:var(--fs-13);font-weight:600;overflow-wrap:anywhere}
-.mkparts{display:grid;grid-template-columns:max-content minmax(60px,1fr) max-content;gap:6px var(--s3);align-items:center;font-size:var(--fs-12)} .mkparts span{color:var(--t2)} .mkparts b{font-weight:500;color:var(--t3);text-align:right;font-variant-numeric:tabular-nums}
 
 /* The bet ticket (js/features/ticket.js) */
 .tk{padding:14px 20px;border-bottom:1px solid var(--line)} .tk h3{margin:0 0 var(--s3)}
@@ -1716,3 +1634,111 @@ header.top:has(.selchip) .topbtn{min-width:0} .topbtn kbd{white-space:nowrap}   
 @media (min-width:641px){ .gd .rc-what{grid-template-columns:minmax(92px,1.1fr) minmax(80px,2fr) minmax(64px,auto)} }
 .gd>.small{margin:var(--s4) 0 0}
 @media (max-width:600px){ .gd-n input,.gd-c select,.gd-c .switch,.gd-dep input,.gd-did input{min-height:44px} .gd-rules li{flex-wrap:wrap;gap:var(--s2) var(--s3)} .gd-rules li>div:first-child{flex:1 1 150px;min-width:0} .gd-c{margin-left:auto} .gd-n input{width:64px} .gd .btn{min-height:44px} .watchform.gd-did{grid-template-columns:1fr 1fr} .gd-did label{grid-column:1/-1} }
+
+/* risk meters and the maker desk's inventory bar: a status word every time, never colour alone */
+.bar.warn i{background:var(--warn)} .bar.acc i{background:var(--acc)}
+.mk-inv{display:flex;align-items:center;flex-wrap:wrap;gap:var(--s2) var(--s3)} .mk-inv .bar{flex:1 1 60px;min-width:40px;max-width:260px}
+.rmeters{margin:var(--s3) 0} .rmeters>summary{cursor:pointer;display:flex;align-items:center;gap:var(--s2);min-height:32px;font-size:var(--fs-13);color:var(--t2)}
+.rm{display:grid;gap:var(--s3) var(--s4);grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-top:var(--s2)}
+.rm .k{font-size:var(--fs-12);color:var(--t2)} .rm .v{font-size:var(--fs-13);color:var(--t1);font-variant-numeric:lining-nums tabular-nums;margin:2px 0 6px} .rm .bar{min-width:0}
+.rmeters p{margin:var(--s2) 0 0}
+
+/* Declutter, 22 December 2026. Layout only: every colour here is an existing token. */
+.ruler{container-type:inline-size} .ruler .lg b{font-weight:500;color:var(--t1);font-variant-numeric:lining-nums tabular-nums}
+@container (max-width:26rem){.ruler svg .k,.ruler svg .kd{display:none}}
+/* Workspace: the page uses the window instead of a 1600px column. One block stops at 120rem so a table row is still read in one look; grids and the board beside its panel take the full width. */
+.content{max-width:none}
+#page>:not(.lens-layout,.grid,.tiles){max-width:120rem}
+.lens-layout{grid-template-columns:minmax(min(35rem,55%),120rem) minmax(24rem,min(calc(100% - var(--lensw,46%)),56rem))}
+@media (min-width:1700px){.tiles{grid-template-columns:repeat(auto-fit,minmax(200px,22rem))}}
+@media (min-width:2200px){.lens-list .tbl.desk tbody th{max-width:none}}
+/* The panel's venue table follows the panel's own width, not the window's: at 1280 the seven fixed columns ran off the page. */
+.lens .lbody{container-type:inline-size} .ltabs{flex-wrap:wrap}
+@container (max-width:44rem){.ladder .lrow,.ladder .lhead{grid-template-columns:minmax(0,1.4fr) 84px 76px 76px 90px} .ladder .c5,.ladder .c7{display:none}}
+@container (max-width:30rem){.ladder .lrow,.ladder .lhead{grid-template-columns:minmax(0,1.4fr) 84px 76px} .ladder .c4,.ladder .c6{display:none} .ladder .nm .mob{display:block;font-size:var(--fs-11);font-weight:500}}
+/* No box around a figure that is only read. Rows are told apart by the line under them, the open or selected one by the bar on its left. */
+.price{background:none;border:0;padding:0}
+.cell{background:none} .cell.hot{box-shadow:none}
+.tbl tr.sel td,.tbl tr.hl td{box-shadow:none} .tbl tr.sel td:first-child,.tbl tr.hl td:first-child{box-shadow:inset 3px 0 0 var(--acc)} .tbl tr.hl td{background:var(--bg2)}
+.ladder{gap:0} .ladder .lrow,.ladder .lrow.best{border:0;border-bottom:1px solid var(--line);border-radius:0;background:none}
+.ladder .lrow:hover,.ladder .lrow[aria-expanded="true"]{background:var(--bg2)} .ladder .lrow[aria-expanded="true"]{box-shadow:inset 3px 0 0 var(--acc)}
+.ladder .lx{border:0;border-radius:0;margin-top:0;background:var(--bg2);box-shadow:inset 3px 0 0 var(--acc)}
+.ladder .lrow .c3 small,.ladder .lrow .c4 small,.ladder .lrow .c5 small{display:none}   /* the column head already says Net EV, Edge, Fee */
+/* The panel's brief: label and figure on one line, the difference leads, then what speaks for and against. The calculation is one action away. */
+.lbrief{padding:var(--s4) 20px 0;max-width:40rem} .lbrief dl{margin:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--s2) var(--s4);align-items:baseline}
+.lbrief dt{font-size:var(--fs-14);color:var(--t2)} .lbrief dd{margin:0;text-align:right;font-size:var(--fs-14);line-height:1.43;color:var(--t1);font-variant-numeric:lining-nums tabular-nums}
+.lbrief dd small{display:block;font-size:var(--fs-12);color:var(--text-context)} .lbrief dd.lead{font-size:var(--fs-20);font-weight:600;line-height:1.2} .lbrief dd.lead small{font-weight:400}
+.lbrief h3{margin:var(--s4) 0 var(--s1)} .lbrief p{margin:0;font-size:var(--fs-14);line-height:1.5} .lbrief p.small{margin-top:var(--s4);font-size:var(--fs-12)} .lbrief p.warn{margin-top:var(--s3)}
+.lbrief ul{margin:0;padding-left:1.1em;font-size:var(--fs-14);line-height:1.5;color:var(--t2)}
+.lcalc{margin-top:var(--s4);border-top:1px solid var(--line)} .lcalc>summary{cursor:pointer;display:flex;align-items:center;min-height:44px;padding:0 20px;font-size:var(--fs-14);font-weight:500;color:var(--t1)}
+.lbrief dd.lead .miss{font-size:var(--fs-14);font-weight:400}
+.lcalc-tabs{margin:0;padding:0 20px;border-bottom:1px solid var(--line)} .lhead .ltabs{justify-content:flex-end}
+/* Tap size: the row's name button and the in-table links answer a 24px touch without moving anything. */
+.rowbtn{position:relative} .rowbtn::after{content:"";position:absolute;inset:-3px 0} .tbl .btn.link{min-height:24px}
+/* Sidebar by screen shape. On a landscape desktop the sidebar grows with the screen's width, open or closed, and its labels
+   step up one size on a wide one. On a portrait desktop (a monitor turned on its side) width is scarce, so it keeps its size. */
+@media (min-width:1024px) and (orientation:landscape){
+  html[data-nav="wide"]{--nav-w:clamp(13rem,6rem + 7.5vw,18rem)}
+  html:not([data-nav="wide"]){--nav-w:clamp(4.5rem,2rem + 2.5vw,6rem)}
+}
+@media (min-width:1800px) and (orientation:landscape){
+  html[data-nav="wide"] nav.side a.item,html[data-nav="wide"] nav.side .navtog{min-height:40px;gap:12px}
+  html[data-nav="wide"] nav.side a.item span,html[data-nav="wide"] nav.side .navtog span{font-size:var(--fs-14)}
+  html[data-nav="wide"] nav.side a.item svg{width:20px;height:20px}
+  html:not([data-nav="wide"]) nav.side a.item svg,html:not([data-nav="wide"]) nav.side .navtog svg{width:28px;height:28px}
+  html:not([data-nav="wide"]) nav.side a.item,html:not([data-nav="wide"]) nav.side .navtog{justify-content:center;padding:0}
+}
+
+/* ===== Model, not explain (2026-12-23) ===== */
+/* A number field has no spinner on any screen. It still takes typed numbers, shows the numeric keypad on a phone, and the arrow keys still step it. */
+input[type=number]{appearance:textfield;-moz-appearance:textfield} input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+/* The Bets table has no cell borders. A row lightens under the pointer and under keyboard focus; on a touch screen, where nothing hovers, spacing alone parts the rows. */
+.tbl.bets th,.tbl.bets td{border:0} .tbl.bets tr.jrow{transition:background var(--fast)} .tbl.bets tr.jrow:hover td,.tbl.bets tr.jrow:focus-visible td,.tbl.bets tr.jrow:focus-within td{background:var(--bg2)}
+@media (hover:none){ .tbl.bets{border-collapse:separate;border-spacing:0 8px} }
+/* The Desk table: one primary line per cell at weight 600 (every title and every primary value), and at most one sub-line under it. */
+.tbl.desk tbody .rowbtn,.tbl.desk tbody td>b,.tbl.desk tbody td .age{font-weight:600} .tbl.desk tbody .sub,.tbl.desk tbody .mk{font-weight:400}
+.tbl.desk .sub,.opp-cards .sub{color:var(--desk-sub,var(--acc2))}   /* Aidan's pick, 24 December 2026: purple, 7.16:1 on a row and 6.96:1 on the selected row */
+/* The navigation rail: its page tabs sit in the middle of the strip and are larger, so they use the space. The open-and-close button stays at the foot. A short window keeps the earlier, tighter stack. */
+@media (min-width:1024px) and (min-height:701px){
+  nav.side .items{margin-top:0} nav.side .items>:first-child{margin-top:auto}
+  html:not([data-nav="wide"]) nav.side .items{gap:10px}
+  html:not([data-nav="wide"]) nav.side a.item{justify-content:center;padding:0;min-height:52px}
+  html:not([data-nav="wide"]) nav.side a.item svg{width:28px;height:28px}
+  html[data-nav="wide"] nav.side .items{gap:4px}
+  html[data-nav="wide"] nav.side a.item{min-height:44px;gap:12px} html[data-nav="wide"] nav.side a.item span{font-size:var(--fs-14)} html[data-nav="wide"] nav.side a.item svg{width:22px;height:22px}
+}
+/* The line movement chart (js/linechart.js): a reading line above the plot, the plot, one sentence, and the table of the same observations. */
+.lc{display:flex;flex-direction:column;gap:8px;min-width:0}
+.lc-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:28px;font-size:var(--fs-12)}
+.lc-read{display:flex;align-items:center;gap:4px 14px;flex-wrap:wrap;color:var(--t2);font-variant-numeric:lining-nums tabular-nums} .lc-read b{color:var(--t1);font-weight:600} .lc-t{color:var(--t3)}
+.lc-k{display:inline-flex;align-items:center;gap:6px;white-space:nowrap} .lc-k i{width:14px;height:0;border-top:2px solid var(--t1)} .lc-k.venue i{border-top-color:var(--acc)} .lc-k.other i{border-top:2px dotted var(--acc2)}
+.lc-plot{position:relative;min-width:0} .lc-tip{position:absolute;top:4px;left:4px;z-index:2;pointer-events:none;display:grid;gap:2px;padding:6px 8px;background:var(--panel);border:1px solid var(--line2);border-radius:var(--r1);font-size:var(--fs-12);color:var(--t2);font-variant-numeric:lining-nums tabular-nums} .lc-tip.r{left:auto;right:56px} .lc-tip b{color:var(--t1);font-weight:600} .lc-tip[hidden]{display:none} .lc-say{margin:0;font-size:var(--fs-13);line-height:1.5;color:var(--t1);max-width:68ch}
+.lc .seg.sm button{padding:3px 9px;font-size:var(--fs-12);min-height:24px} .lc .btn.link{padding:0;font-size:var(--fs-12)}
+.lc-tbl{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:var(--r2)} .lc-table caption{caption-side:top;text-align:left;padding:8px;font-size:var(--fs-12);color:var(--text-context)} .lc-table th[scope=row]{font-weight:400;white-space:nowrap;position:static;background:none;color:var(--t1)} .lc-gaprow td{color:var(--warn-ink);font-size:var(--fs-12)}
+@media (pointer:coarse){ .lc .seg.sm button,.lc .btn.link{min-height:44px} }
+/* The contract panel's model (js/lens.js lensModel): five blocks, each one drawing. No block carries a paragraph. */
+.lm{padding:6px 20px 0;display:flex;flex-direction:column;gap:6px} .lm-b{min-width:0} .lm-b h3{margin:0 0 var(--s1)}
+.lm-verdict{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;font-variant-numeric:lining-nums tabular-nums} .lm-ev{font-size:var(--fs-24);font-weight:600;line-height:1.1} .lm-u{font-size:var(--fs-13);color:var(--t2)}
+.lm-at{font-size:var(--fs-14);color:var(--t2)} .lm-at b{color:var(--t1);font-weight:600}
+.lm-spec,.lm-depth{display:block;width:100%;height:auto} .lm-lg{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:var(--fs-12);color:var(--t2);font-variant-numeric:lining-nums tabular-nums} .lm-lg b{color:var(--t1);font-weight:600}
+.lm-lg .k{display:inline-flex;align-items:center;gap:6px} .lm-lg .k i{width:10px;height:10px;border-radius:50%;background:var(--acc)} .lm-lg .fair i{width:2px;height:12px;border-radius:0;background:var(--t1)} .lm-lg .band i{width:14px;height:8px;border-radius:2px;background:var(--t3);opacity:.45}
+.lm-ladder{display:flex;flex-direction:column} .lm-row{display:grid;grid-template-columns:minmax(0,1fr) 64px 72px 96px;gap:8px;align-items:center;min-height:24px;padding:0 10px;border:0;border-radius:var(--r2);background:none;color:var(--t1);font:inherit;font-size:var(--fs-13);text-align:left;cursor:pointer;font-variant-numeric:lining-nums tabular-nums}
+.lm-row .n{text-align:right} .lm-row .age{color:var(--text-context);font-size:var(--fs-12)} .lm-row:hover{background:var(--bg2)} .lm-row[aria-pressed=true]{background:var(--bg3);box-shadow:inset 2px 0 0 var(--acc)} .lm-row .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lm-strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr)) auto;gap:4px;font-variant-numeric:lining-nums tabular-nums} .lm-strip>span{display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 2px;border-radius:var(--r2);background:var(--bg2);font-size:var(--fs-12)} .lm-strip b{font-weight:600;font-size:var(--fs-13)}
+.lm-strip .now{box-shadow:inset 0 0 0 1px var(--acc)} .lm-strip>.be{background:none;align-items:flex-end;color:var(--t2);padding-left:8px} .lm .lc{gap:4px} .lm .lc-say{font-size:var(--fs-12);line-height:1.4} .lm+.lcalc{margin-top:6px} .lm+.lcalc>summary{min-height:32px} .lens .lm~.lactions{padding-top:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))} .lm .lc-bar{min-height:24px} .lm .lc-read{gap:4px 10px} .lm .lc-k{gap:4px} .lm-cap{margin:var(--s1) 0 0;font-size:var(--fs-12);color:var(--t2)} .lm-cap b{color:var(--t1);font-weight:600} .lm-tools{padding:var(--s2) 20px 0;justify-content:flex-end}
+.lm-row .age span{color:inherit} .lm-lg .off.unk i{background:none;box-shadow:inset 0 0 0 2px var(--acc)} .lens .lm~.lactions{row-gap:4px} .lm+.lcalc>summary{min-height:28px}
+@media (min-width:1024px){ .lens .lrow1>.flex{flex-wrap:wrap;justify-content:flex-end;gap:4px 6px;max-width:10.5rem} }
+@media (max-width:719px){ .lm{padding:var(--s3) 14px 0;gap:var(--s4)} .lm-row{grid-template-columns:minmax(0,1fr) 56px 64px 84px} .lm-strip{grid-template-columns:repeat(4,minmax(0,1fr))} .lm .lc-read{flex:1 0 100%} .lens .lm~.lactions{gap:6px} .lens .lm~.lactions .btn{padding-left:8px;padding-right:8px} }
+@media (pointer:coarse){ .lm-row{min-height:44px} .lm+.lcalc>summary{min-height:44px} }
+/* The desk's own menus open like the dropdowns: the leagues behind More arrive with the same short rise. */
+@keyframes menuin{from{opacity:0;transform:translateY(-6px) scale(.96)}} .league.rev{animation:menuin .2s cubic-bezier(.22,1,.36,1) both}
+/* Record and Performance drawings (js/recordcharts.js): CLV over time with its interval, and the reliability diagram. */
+.card>h3:first-child{margin-top:0} .rc{display:block;width:100%;max-width:560px;height:auto} .rc.sq{max-width:300px} .rc .ax{font-size:11px;fill:var(--t3);font-variant-numeric:lining-nums tabular-nums}
+.rc-cap{margin:var(--s1) 0 0;font-size:var(--fs-12);color:var(--t2);font-variant-numeric:lining-nums tabular-nums} .rc-cap b{color:var(--t1);font-weight:600;font-size:var(--fs-14)}
+.rc-tbl{margin-top:var(--s1)} .rc-tbl>summary{cursor:pointer;font-size:var(--fs-12);color:var(--acc);min-height:24px;display:inline-flex;align-items:center}
+@media (pointer:coarse){ .rc-tbl>summary{min-height:44px} }
+@media (max-width:640px){ .rc:not(.sq) .ax{font-size:18px} }
+.lens .lactions .lm-own{flex:1 1 150px;min-width:0;align-self:center;line-height:1.3}
+.tbl.desk .rowbtn{line-height:normal}
+/* the collapsed rail: every icon and the mark sit on the rail's centre line (the hidden label's gap and a one-sided padding had pushed them off it) */
+@media (min-width:1024px){ html:not([data-nav="wide"]) nav.side a.item,html:not([data-nav="wide"]) nav.side .navtog,html:not([data-nav="wide"]) nav.side .brand{justify-content:center;padding-left:0;padding-right:0;gap:0} }

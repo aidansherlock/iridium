@@ -16,7 +16,7 @@ const motionOn = () => root.dataset.motion === "full";
 const live = () => motionOn() && !document.hidden;               // nothing is animated in a tab nobody is looking at
 const OUT = "cubic-bezier(.22,1,.36,1)";
 const TAB = {out: 120, beat: 0, in: 200};                        // between pages: the old page is gone in an eighth of a second and the new one is drawn at once (it was 350 + 250 + 300: the destination waited 600 ms)
-const DETAIL = {out: 100, beat: 0, in: 240};                     // into Game Research and back: one short handoff
+const DETAIL = {out: 100, beat: 0, in: 240};                     // into Game research and back: one short handoff
 const visible = el => !!el && el.getClientRects().length > 0;
 
 // ------------------------------------------------------------------ ambient light
@@ -26,7 +26,7 @@ const visible = el => !!el && el.getClientRects().length > 0;
 // middle, so the hues stay apart. With Motion on, flow.js draws that same light on a canvas and lets a slow current carry its shape
 // (html.flowing hides the still layers while it does); where WebGL is missing, the sources drift as rigid layers instead.
 let ambient = [], flow, flowTried = false;
-const lightHeld = () => prefs().ambient === "off";      // Settings > Display > Background Light (the top bar button was taken out on 2 December 2026, owner)
+const lightHeld = () => prefs().ambient === "off";      // Settings > Display > Background light (the top bar button was taken out on 2 December 2026, owner)
 function paintLightButton() {
   const b = document.getElementById("ambient-pause");
   if (!b) return;
@@ -42,7 +42,7 @@ function syncAmbient() {
   if (!flowTried) { flowTried = true; try { flow = createFlow(); } catch (e) { flow = null; } if (flow) flow.ready.then(ok => { if (!ok) flow = null; syncAmbient(); }); }
   if (flow) {
     if (motionOn() && !lightHeld()) {
-      if (!document.querySelector("#intro:not(.out)")) flow.play();      // the opening mark covers the whole page: the light holds its first frame under it and moves as the mark dissolves, so the two never share a frame
+      if (!document.querySelector("#intro:not(.out)")) flow.play();      // the intro video covers the whole page: the light holds its first frame under it and moves as the video fades out
       // two frames of the still picture, drawn while the canvas is invisible, then the fade. Showing it on the same turn as the context was created flashed an empty black buffer and the field appeared to hitch as it started.
       flow.ready.then(ok => ok && requestAnimationFrame(() => requestAnimationFrame(() => { if (flow && motionOn() && !lightHeld()) root.classList.add("flowing"); })));
     } else { flow.pause(); root.classList.remove("flowing"); }
@@ -70,7 +70,7 @@ document.addEventListener("click", e => {
 /** Where the light's current is, in seconds at its own pace (null without the canvas). For the checks in docs/qa/motion. */
 /** `ready` defaults to already settled. The still light is CSS, so it is on screen before any script. The canvas is built on the
  *  next frame: creating the graphics context can take a moment, and that must not sit in front of the first paint. It then fades
- *  in over the still picture, already moving, including during the reveal. Waiting until the reveal had left left a black plate up
+ *  in over the still picture, already moving, including during the intro video. Waiting until the video had left left a black plate up
  *  for the whole load and a hitch when the field finally started. */
 export function initMotion(ready = Promise.resolve()) {
   let lit = false;

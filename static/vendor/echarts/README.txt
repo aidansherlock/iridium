@@ -1,4 +1,4 @@
-Apache ECharts 6.1.0, bundled for offline use by the Research price-and-value chart (js/pricepath.js).
+Apache ECharts 6.1.0, bundled for offline use by the line movement chart (js/linechart.js).
 
 Source      https://registry.npmjs.org/echarts/-/echarts-6.1.0.tgz (the official Apache ECharts package, github.com/apache/echarts)
 File        echarts.min.js = package/dist/echarts.min.js, unmodified

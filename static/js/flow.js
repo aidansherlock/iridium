@@ -140,7 +140,7 @@ export function createFlow() {
   let live = false, onReady = null;
   const ready = new Promise(r => { onReady = r; });
 
-  let raf = 0, running = false, wanted = false, last = 0, drawn = 0, ms = GATHER_MS;      // already gathered: the reveal covers the first frames, so the desk never shows the still picture's edge
+  let raf = 0, running = false, wanted = false, last = 0, drawn = 0, ms = GATHER_MS;      // already gathered: the intro video covers the first frames, so the desk never shows the still picture's edge
   let clock = 0, surgeAt = -1e9, surgeFrom = 0;                                  // clock: where the current is, in seconds at its own pace; a surge adds to it
   const boost = now => { const age = now - surgeAt; if (age > 6000) return 0; const k = Math.min(1, age / SURGE.rise), top = surgeFrom + (SURGE.peak - surgeFrom) * k * k * (3 - 2 * k); return age <= SURGE.rise ? top : SURGE.peak * Math.exp(-(age - SURGE.rise) / SURGE.fall); };
   let scale = SCALE, slow = 0, frameGap = FRAME_MS;

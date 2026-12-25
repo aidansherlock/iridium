@@ -10,16 +10,16 @@ import {S, on, act, esc, modal, closeBtn, closeDialogs, post, toast, bookName, l
 const limited = () => S.status?.user?.limited_books || [];
 const NOTE = "Sportsbooks often limit accounts that win, sometimes within days.";
 
-addSlot("settings.profile", () => `<div><span>Limited Books</span><b>${limited().length ? limited().map(k => esc(bookName(k))).join(", ") : "None"} <button type="button" class="btn link" ${act("nu.limited")}>${limited().length ? "Change" : "Mark A Book"}</button> <small>Prices At A Limited Book Come Off The Board</small></b></div>`);
+addSlot("settings.profile", () => `<div><span>Limited books</span><b>${limited().length ? limited().map(k => esc(bookName(k))).join(", ") : "None"} <button type="button" class="btn link" title="Limited books leave the board" aria-label="${limited().length ? "Change limited books" : "Mark a book"}" ${act("nu.limited")}>${limited().length ? "Change" : "Mark"}</button></b></div>`);
 addSlot("lens.top", p => { const v = p.best_venue; if (!v || S.beginner === false || v.raw_price != null) return "";   // a sportsbook price (prediction markets do not limit winners)
-  return `<div class="lnote">${NOTE} Limited at ${esc(bookName(v.venue))}? <button type="button" class="btn link" ${act("nu.limited")}>Mark It</button></div>`; });
+  return `<div class="lnote">${NOTE} Limited at ${esc(bookName(v.venue))}? <button type="button" class="btn link" ${act("nu.limited")}>Mark it</button></div>`; });
 
 let pick = new Set();
 on("nu.limited", () => {
   pick = new Set(limited());
   const dir = S.books?.directory || [], mine = S.status?.user?.my_books || [];
   const keys = [...new Set([...limited(), ...mine, ...dir.slice(0, 17).map(b => b.key)])];
-  modal(`<div class="flex between"><h2 style="margin:0">Books That Limited You</h2>${closeBtn()}</div>
+  modal(`<div class="flex between"><h2 style="margin:0">Books that limited you</h2>${closeBtn()}</div>
     <p class="muted small" style="margin:6px 0 12px">Tick a book that has cut your stakes or closed your account. Its prices come off the board at once and Iridium never suggests a stake there. Untick it to bring it back.</p>
     <div class="bookpick">${keys.map(k => `<label class="check"><input type="checkbox" data-change="nu.limitedPick" data-arg="${esc(JSON.stringify(k))}" ${pick.has(k) ? "checked" : ""}>${esc(bookName(k))}</label>`).join("")}</div>
     <div class="flex" style="justify-content:flex-end;margin-top:16px;gap:10px"><button type="button" class="btn ghost" ${act("modal.close")}>Cancel</button><button type="button" class="btn" ${act("nu.limitedSave")}>Save</button></div>`, "narrow", "Limited books");
