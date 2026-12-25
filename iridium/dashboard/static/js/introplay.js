@@ -3,11 +3,10 @@
 // If this file itself never arrives, loadguard.js takes the plate off the page (it sees that window.irIntroDone is missing).
 // Shown once per browser tab. Never shown with motion set to Reduced, with the intro switched off, or again in the same tab.
 // Sound: the browser decides. Play is asked for with sound. A browser refuses that when the page was opened without a click
-// (a typed address, a bookmark, a reload), and the video then plays muted. Reached by a click on a link of this site, it
-// plays with sound. No click is ever faked. While the video plays muted, the person's first real click or key press anywhere
-// (not Skip, not Escape) starts it again from the beginning with sound: that press is what the browser was waiting for.
-// A page that sets window.irIntroWaitsForSound (the public web demo does) never plays it muted: when the browser refuses
-// sound, the plate waits with one button, and that press plays the video with sound. Skip still goes straight to the desk.
+// (a typed address, a bookmark, a reload). The video is never played without sound for that: the plate waits with one
+// button, Enter Iridium, and that press (or a click anywhere on the plate) plays the video with sound: it is the press the
+// browser was waiting for. Reached by a click on a link of this site, it plays at once with sound. No click is ever faked.
+// Skip and Escape go straight to the desk. Aidan's word, 25 December 2026, for the desk and the public web demo alike.
 (function () {
   var KEY = "iridium.intro.session";                      // set once the video has been offered in this tab: a refresh does not replay it
   var FADE = 300;                                         // matches #intro's opacity transition
@@ -25,8 +24,8 @@
   try { seen = sessionStorage.getItem(KEY) === "1"; } catch (e) {}
   if (!forced && (prefs.intro === "off" || reduced || seen)) { el.remove(); done(); return; }
   try { sessionStorage.setItem(KEY, "1"); } catch (e) {}
-  var over = false, started = false, timers = [], quiet = false;      // quiet: the browser refused sound and the video is playing muted
-  var waits = window.irIntroWaitsForSound === true, enter = null;     // enter: the button shown while the plate waits for a press
+  var over = false, started = false, timers = [], quiet = false;      // quiet: the browser refused sound and the plate waits for a press
+  var enter = null;                                                   // the button shown while it waits
   function under(inert) {                                 // the app under the video takes no focus while it plays
     ["app", "bottom-nav"].forEach(function (id) { var n = document.getElementById(id); if (n) { if (inert) n.setAttribute("inert", ""); else n.removeAttribute("inert"); } });
   }
@@ -42,7 +41,7 @@
     e.stopImmediatePropagation();
     if (e.key === "Escape") { e.preventDefault(); end(); } else if (!enter) wake(e);      // while the plate waits, only its button (or Skip) answers: Tab must still reach them
   }
-  function wake(e) {                                      // a real press while the video is muted: play it again from the start, with sound
+  function wake(e) {                                      // a real press while the plate waits: play the video from the start, with sound
     if (over || !quiet || e.target === skip || !e.isTrusted) return;
     quiet = false;
     if (enter) { enter.remove(); enter = null; }
@@ -64,19 +63,13 @@
   v.src = "/static/video/intro.mp4";
   var p;
   try { p = v.play(); } catch (e) { end(); return; }
-  if (p && p.catch) p.catch(function () {                 // sound refused: the same video, muted
+  if (p && p.catch) p.catch(function () {                 // sound refused: wait for one press instead of playing without sound
     if (over) return;                                     // already left (Skip, Escape, the slow limit): nothing to play
-    if (waits) {                                          // wait for one press instead of playing without sound
-      timers.forEach(clearTimeout); timers = [];
-      quiet = true;
-      enter = document.createElement("button");
-      enter.type = "button"; enter.className = "btn intro-enter"; enter.id = "intro-enter"; enter.textContent = "Enter Iridium";
-      el.insertBefore(enter, skip.parentNode);              // before Skip, so Tab goes from one to the other
-      try { enter.focus(); } catch (e) {}
-      return;
-    }
-    v.muted = true; quiet = true;
-    var q = v.play();
-    if (q && q.catch) q.catch(end);                       // muted play refused too (data saver, low power): no intro
+    timers.forEach(clearTimeout); timers = [];            // no time limit while it waits: the person decides
+    quiet = true;
+    enter = document.createElement("button");
+    enter.type = "button"; enter.className = "btn intro-enter"; enter.id = "intro-enter"; enter.textContent = "Enter Iridium";
+    el.insertBefore(enter, skip.parentNode);              // before Skip, so Tab goes from one to the other
+    try { enter.focus(); } catch (e) {}
   });
 })();
