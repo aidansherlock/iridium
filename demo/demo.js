@@ -1,5 +1,8 @@
 // Iridium web demo: the real desk, answering from a recorded demo scan instead of the local Python server.
 (function () {
+  // 0. The intro plays on every open of the demo, a reload included: the desk's own once-per-tab mark is cleared before its intro script reads it.
+  //    The intro switched off, or motion set to Reduced, is still respected.
+  try { sessionStorage.removeItem("iridium.intro.session"); } catch (e) {}
   var CLOCK = 1798178718613;
   // 1. Hold the clock at the moment the demo scan was taken, so quotes stay fresh however late someone opens the page.
   var RealDate = Date, offset = CLOCK - RealDate.now();
