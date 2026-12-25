@@ -1,0 +1,39 @@
+{
+ "base": "http://127.0.0.1:18962/demo/",
+ "intro": {
+  "390": {
+   "played": true,
+   "ended": true,
+   "muted": null
+  },
+  "1440": {
+   "played": true,
+   "ended": true,
+   "muted": null
+  }
+ },
+ "pageErrors": [],
+ "consoleErrors": [],
+ "notLoaded": [],
+ "otherHosts": [],
+ "notReads": [],
+ "unanswered": {},
+ "skipped": [],
+ "write": {
+  "status": 403,
+  "said": "This is the web demo, so nothing is saved. Ask for a beta invite to record bets and change settings."
+ },
+ "welcome": "Welcome to Iridium",
+ "explore": {
+  "390": {
+   "dialogLeft": true,
+   "said": "Your defaults could not be saved: This is the web demo, so nothing is saved. Ask for a beta invite to record bets and change settings. | Opportunities"
+  },
+  "1440": {
+   "dialogLeft": true,
+   "said": "Your defaults could not be saved: This is the web demo, so nothing is saved. Ask for a beta invite to record bets and change settings. | Opportunities"
+  }
+ },
+ "banner": "Live demo Get a beta invite",
+ "label": true
+}
