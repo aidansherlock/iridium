@@ -42,6 +42,7 @@ for (const [w, h] of [[1440, 960], [390, 844]]) {
   let ctx = await b.newContext({viewport: {width: w, height: h}, hasTouch: w < 720});
   let p = await ctx.newPage();
   await p.goto(base);
+  await p.locator("#intro-enter").click({timeout: 2500}).catch(() => {});   // the demo waits for a press when the browser refuses sound
   const seen = await p.waitForFunction(() => { const v = document.querySelector("#intro video"); return v && !v.paused && v.currentTime > 0.2; }, null, {timeout: 6000}).then(() => true, () => false);
   if (seen) await p.screenshot({path: `${out}/intro-${w}.png`});
   const ended = await p.waitForFunction(() => { const i = document.querySelector("#intro"); return (!i || getComputedStyle(i).display === "none" || i.hidden) && document.querySelector("#page > *"); }, null, {timeout: 12000}).then(() => true, () => false);
