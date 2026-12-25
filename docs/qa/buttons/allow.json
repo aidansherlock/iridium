@@ -47,15 +47,7 @@
     "top bar",
     "page"
    ],
-   "reason": "Bets page from 1024 px: its Record bet records into the environment the Bets page is showing; the top bar's is the global one. Question for Aidan."
-  },
-  {
-   "key": "act:log.open",
-   "regions": [
-    "page",
-    "phone bar"
-   ],
-   "reason": "Bets page below 1024 px: the same page button beside the phone bar's Add bet. Question for Aidan."
+   "reason": "Bets page at 1024 px and wider: Record bet beside Settle from scores, next to the top bar's. Kept on desktop by Aidan's word; hidden on phones, where Add bet is in the bar."
   },
   {
    "key": "go:#/research/game/*",
@@ -128,7 +120,7 @@
     "contract panel"
    ],
    "sameRegion": true,
-   "reason": "The panel's Evidence cards and its History tab's Open in markets beside the top bar's selection strip. Below 1024 px the strip is hidden, so the panel's link is the only one. Question for Aidan."
+   "reason": "An Evidence card in the panel links to the source of its own evidence, which can be the page the top bar's selection strip also opens."
   },
   {
    "key": "open:Risk meters*",

@@ -3,7 +3,7 @@
   {
    "view": "home",
    "width": 1440,
-   "count": 30,
+   "count": 33,
    "controls": [
     {
      "key": "go:/landing",
@@ -174,14 +174,14 @@
      "focusable": true
     },
     {
-     "key": "go:#/opportunities?filter=watch",
-     "label": "Watch list",
+     "key": "go:#/opportunities?filter=expired",
+     "label": "Last scan",
      "region": "page",
      "tag": "a",
      "disabled": false,
      "x": 125,
      "y": 215,
-     "w": 85,
+     "w": 82,
      "h": 33,
      "focusable": true
     },
@@ -222,15 +222,51 @@
      "focusable": true
     },
     {
-     "key": "act:scan.run",
-     "label": "Scan now",
+     "key": "go:#/opportunities?open=demo-nba-mb-bc-2026-12-24%7Ch2h%7CMilwaukee+Bucks%7C",
+     "label": "MB Milwaukee Bucks BOS @ MIL Unavailable last observed +143 ",
      "region": "page",
-     "tag": "button",
+     "tag": "a",
      "disabled": false,
-     "x": 140,
-     "y": 859,
-     "w": 83,
-     "h": 34,
+     "x": 125,
+     "y": 836,
+     "w": 594,
+     "h": 59,
+     "focusable": true
+    },
+    {
+     "key": "go:#/opportunities?open=demo-nba-mt-lal-2026-12-24%7Ch2h%7CMinnesota+Timberwolves%7C",
+     "label": "MT Minnesota Timberwolves LAL @ MIN Unavailable last observe",
+     "region": "page",
+     "tag": "a",
+     "disabled": false,
+     "x": 125,
+     "y": 895,
+     "w": 594,
+     "h": 72,
+     "focusable": true
+    },
+    {
+     "key": "go:#/opportunities?open=demo-nfl-br-sf4-2026-12-24%7Ch2h%7CSan+Francisco+49ers%7C",
+     "label": "SF4 San Francisco 49ers SF @ BAL Unavailable last observed +",
+     "region": "page",
+     "tag": "a",
+     "disabled": false,
+     "x": 125,
+     "y": 968,
+     "w": 594,
+     "h": 72,
+     "focusable": true
+    },
+    {
+     "key": "go:#/opportunities?open=demo-nba-oct-dm-2026-12-24%7Ch2h%7COklahoma+City+Thunder%7C",
+     "label": "OCT Oklahoma City Thunder DAL @ OKC Unavailable last observe",
+     "region": "page",
+     "tag": "a",
+     "disabled": false,
+     "x": 125,
+     "y": 1040,
+     "w": 594,
+     "h": 62,
      "focusable": true
     },
     {
@@ -758,7 +794,7 @@
     },
     {
      "key": "act:opp.open:\"demo-nba-mb-bc-2026-12-24|h2h|Milwaukee Bucks|\"",
-     "label": "Milwaukee Bucks BOS @ MIL +143 DK · 21.2 h · expired 43.1% U",
+     "label": "Milwaukee Bucks BOS @ MIL +143 DK · 21.6 h · expired 43.1% U",
      "region": "page",
      "tag": "tr",
      "disabled": false,
@@ -770,7 +806,7 @@
     },
     {
      "key": "act:opp.open:\"demo-nfl-br-sf4-2026-12-24|h2h|San Francisco 49ers|\"",
-     "label": "San Francisco 49ers SF @ BAL +142 DK · 21.2 h · expired 41.5",
+     "label": "San Francisco 49ers SF @ BAL +142 DK · 21.6 h · expired 41.5",
      "region": "page",
      "tag": "tr",
      "disabled": false,
@@ -782,7 +818,7 @@
     },
     {
      "key": "act:opp.open:\"demo-nfl-br-sf4-2026-12-24|spreads|San Francisco 49ers|+3\"",
-     "label": "San Francisco 49ers +3 SF @ BAL −113 CZR · 21.2 h · expired ",
+     "label": "San Francisco 49ers +3 SF @ BAL −113 CZR · 21.6 h · expired ",
      "region": "page",
      "tag": "tr",
      "disabled": false,
@@ -794,7 +830,7 @@
     },
     {
      "key": "act:opp.open:\"demo-nba-mt-lal-2026-12-24|h2h|Minnesota Timberwolves|\"",
-     "label": "Minnesota Timberwolves LAL @ MIN −210 BR · 21.2 h · expired ",
+     "label": "Minnesota Timberwolves LAL @ MIN −210 BR · 21.6 h · expired ",
      "region": "page",
      "tag": "tr",
      "disabled": false,
@@ -806,7 +842,7 @@
     },
     {
      "key": "act:opp.open:\"demo-nba-mb-bc-2026-12-24|totals|Over|227\"",
-     "label": "Over 227 BOS @ MIL $0.49 POLY · 21.2 h · expired 47.7% Unava",
+     "label": "Over 227 BOS @ MIL $0.49 POLY · 21.6 h · expired 47.7% Unava",
      "region": "page",
      "tag": "tr",
      "disabled": false,
@@ -818,7 +854,7 @@
     },
     {
      "key": "act:opp.open:\"demo-nfl-br-sf4-2026-12-24|totals|Over|46\"",
-     "label": "Over 46 SF @ BAL −105 MGM · 21.2 h · expired 49.0% Unavailab",
+     "label": "Over 46 SF @ BAL −105 MGM · 21.6 h · expired 49.0% Unavailab",
      "region": "page",
      "tag": "tr",
      "disabled": false,
@@ -830,7 +866,7 @@
     },
     {
      "key": "act:opp.open:\"demo-nfl-cb-bb-2026-12-24|spreads|Buffalo Bills|+3\"",
-     "label": "Buffalo Bills +3 BUF @ CIN −117 MGM · 21.2 h · expired 52.0%",
+     "label": "Buffalo Bills +3 BUF @ CIN −117 MGM · 21.6 h · expired 52.0%",
      "region": "page",
      "tag": "tr",
      "disabled": false,
@@ -842,7 +878,7 @@
     },
     {
      "key": "act:opp.open:\"demo-nfl-dc-pe-2026-12-24|totals|Over|46.5\"",
-     "label": "Over 46.5 PHI @ DAL +102 MGM · 21.2 h · expired 48.0% Unavai",
+     "label": "Over 46.5 PHI @ DAL +102 MGM · 21.6 h · expired 48.0% Unavai",
      "region": "page",
      "tag": "tr",
      "disabled": false,
@@ -854,7 +890,7 @@
     },
     {
      "key": "act:opp.open:\"demo-nba-dn-nyk-2026-12-24|spreads|Denver Nuggets|+1.5\"",
-     "label": "Denver Nuggets +1.5 NYK @ DEN −109 DK · 21.2 h · expired 50.",
+     "label": "Denver Nuggets +1.5 NYK @ DEN −109 DK · 21.6 h · expired 50.",
      "region": "page",
      "tag": "tr",
      "disabled": false,
@@ -866,7 +902,7 @@
     },
     {
      "key": "act:opp.open:\"demo-nba-oct-dm-2026-12-24|h2h|Oklahoma City Thunder|\"",
-     "label": "Oklahoma City Thunder DAL @ OKC −125 DK · 21.2 h · expired 5",
+     "label": "Oklahoma City Thunder DAL @ OKC −125 DK · 21.6 h · expired 5",
      "region": "page",
      "tag": "tr",
      "disabled": false,
@@ -878,7 +914,7 @@
     },
     {
      "key": "act:opp.open:\"demo-nba-oct-dm-2026-12-24|spreads|Oklahoma City Thunder|-3\"",
-     "label": "Oklahoma City Thunder -3 DAL @ OKC −107 FD · 21.2 h · expire",
+     "label": "Oklahoma City Thunder -3 DAL @ OKC −107 FD · 21.6 h · expire",
      "region": "page",
      "tag": "tr",
      "disabled": false,
@@ -1600,7 +1636,7 @@
     },
     {
      "key": "go:#/research/game/demo-nfl-dc-pe-2026-12-24",
-     "label": "NFL Demo Thu 1:30 AM Started 18.0 h ago Moneyline Spread Tot",
+     "label": "NFL Demo Thu 1:30 AM Started 18.5 h ago Moneyline Spread Tot",
      "region": "page",
      "tag": "a",
      "disabled": false,
@@ -1612,7 +1648,7 @@
     },
     {
      "key": "go:#/research/game/demo-nfl-cb-bb-2026-12-24",
-     "label": "NFL Demo Thu 6:00 AM Started 13.5 h ago Moneyline Spread Tot",
+     "label": "NFL Demo Thu 6:00 AM Started 14.0 h ago Moneyline Spread Tot",
      "region": "page",
      "tag": "a",
      "disabled": false,
@@ -1624,7 +1660,7 @@
     },
     {
      "key": "go:#/research/game/demo-nba-oct-dm-2026-12-24",
-     "label": "NBA Demo Thu 1:00 PM Started 6.5 h ago Moneyline Spread Tota",
+     "label": "NBA Demo Thu 1:00 PM Started 7.0 h ago Moneyline Spread Tota",
      "region": "page",
      "tag": "a",
      "disabled": false,
@@ -1636,7 +1672,7 @@
     },
     {
      "key": "go:#/research/game/demo-nfl-br-sf4-2026-12-24",
-     "label": "NFL Demo Thu 1:30 PM Started 6.0 h ago Moneyline Spread Tota",
+     "label": "NFL Demo Thu 1:30 PM Started 6.5 h ago Moneyline Spread Tota",
      "region": "page",
      "tag": "a",
      "disabled": false,
@@ -1648,7 +1684,7 @@
     },
     {
      "key": "go:#/research/game/demo-nba-mt-lal-2026-12-24",
-     "label": "NBA Demo Thu 5:00 PM Started 2.5 h ago Moneyline Spread Tota",
+     "label": "NBA Demo Thu 5:00 PM Started 3.0 h ago Moneyline Spread Tota",
      "region": "page",
      "tag": "a",
      "disabled": false,
@@ -1660,7 +1696,7 @@
     },
     {
      "key": "go:#/research/game/demo-nfl-md-gbp-2026-12-24",
-     "label": "NFL Demo Thu 5:30 PM Started 2.0 h ago Moneyline Spread Tota",
+     "label": "NFL Demo Thu 5:30 PM Started 2.5 h ago Moneyline Spread Tota",
      "region": "page",
      "tag": "a",
      "disabled": false,
@@ -4757,7 +4793,7 @@
     },
     {
      "key": "act:lens.pick:\"draftkings\"",
-     "label": "DraftKings +143 +4.73% 21.2h",
+     "label": "DraftKings +143 +4.73% 21.6h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -4769,7 +4805,7 @@
     },
     {
      "key": "act:lens.pick:\"bovada\"",
-     "label": "Bovada +140 +3.41% 21.2h",
+     "label": "Bovada +140 +3.41% 21.6h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -4781,7 +4817,7 @@
     },
     {
      "key": "act:lens.pick:\"pinnacle\"",
-     "label": "Pinnacle +125 −2.98% 21.2h",
+     "label": "Pinnacle +125 −2.98% 21.6h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -4793,7 +4829,7 @@
     },
     {
      "key": "act:lens.pick:\"betrivers\"",
-     "label": "BetRivers +123 −3.94% 21.2h",
+     "label": "BetRivers +123 −3.94% 21.6h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -5472,7 +5508,7 @@
     },
     {
      "key": "act:lens.pick:\"draftkings\"",
-     "label": "DraftKings +143 +4.73% 21.2h",
+     "label": "DraftKings +143 +4.73% 21.6h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -5484,7 +5520,7 @@
     },
     {
      "key": "act:lens.pick:\"bovada\"",
-     "label": "Bovada +140 +3.41% 21.2h",
+     "label": "Bovada +140 +3.41% 21.6h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -5496,7 +5532,7 @@
     },
     {
      "key": "act:lens.pick:\"pinnacle\"",
-     "label": "Pinnacle +125 −2.98% 21.2h",
+     "label": "Pinnacle +125 −2.98% 21.6h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -5508,7 +5544,7 @@
     },
     {
      "key": "act:lens.pick:\"betrivers\"",
-     "label": "BetRivers +123 −3.94% 21.2h",
+     "label": "BetRivers +123 −3.94% 21.6h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -5676,7 +5712,7 @@
     },
     {
      "key": "act:lens.venue:\"draftkings\"",
-     "label": "DraftKings yours +143 41.1¢ +4.73% +1.95 pp 21.2 h expired",
+     "label": "DraftKings yours +143 41.1¢ +4.73% +1.95 pp 21.6 h expired",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -5688,7 +5724,7 @@
     },
     {
      "key": "act:lens.venue:\"bovada\"",
-     "label": "Bovada +140 41.7¢ +3.41% +1.42 pp 21.2 h expired",
+     "label": "Bovada +140 41.7¢ +3.41% +1.42 pp 21.6 h expired",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -5700,7 +5736,7 @@
     },
     {
      "key": "act:lens.venue:\"pinnacle\"",
-     "label": "Pinnacle +125 44.4¢ -2.98% -1.32 pp 21.2 h expired",
+     "label": "Pinnacle +125 44.4¢ -2.98% -1.32 pp 21.6 h expired",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -5712,7 +5748,7 @@
     },
     {
      "key": "act:lens.venue:\"betrivers\"",
-     "label": "BetRivers yours +123 44.9¢ -3.94% -1.77 pp 21.2 h expired",
+     "label": "BetRivers yours +123 44.9¢ -3.94% -1.77 pp 21.6 h expired",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -5724,7 +5760,7 @@
     },
     {
      "key": "act:lens.venue:\"betmgm\"",
-     "label": "BetMGM yours +120 45.4¢ -5.06% -2.29 pp 21.2 h expired",
+     "label": "BetMGM yours +120 45.4¢ -5.06% -2.29 pp 21.6 h expired",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -5748,7 +5784,7 @@
     },
     {
      "key": "act:lens.venue:\"fanduel\"",
-     "label": "FanDuel yours +117 46.0¢ -6.35% -2.92 pp 21.2 h expired",
+     "label": "FanDuel yours +117 46.0¢ -6.35% -2.92 pp 21.6 h expired",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -5760,7 +5796,7 @@
     },
     {
      "key": "act:lens.venue:\"williamhill_us\"",
-     "label": "Caesars yours +117 46.2¢ -6.70% -3.09 pp 21.2 h expired",
+     "label": "Caesars yours +117 46.2¢ -6.70% -3.09 pp 21.6 h expired",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -6451,7 +6487,7 @@
     },
     {
      "key": "act:lens.pick:\"draftkings\"",
-     "label": "DraftKings +143 +4.73% 21.2h",
+     "label": "DraftKings +143 +4.73% 21.7h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -6463,7 +6499,7 @@
     },
     {
      "key": "act:lens.pick:\"bovada\"",
-     "label": "Bovada +140 +3.41% 21.2h",
+     "label": "Bovada +140 +3.41% 21.7h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -6475,7 +6511,7 @@
     },
     {
      "key": "act:lens.pick:\"pinnacle\"",
-     "label": "Pinnacle +125 −2.98% 21.2h",
+     "label": "Pinnacle +125 −2.98% 21.7h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -6487,7 +6523,7 @@
     },
     {
      "key": "act:lens.pick:\"betrivers\"",
-     "label": "BetRivers +123 −3.94% 21.2h",
+     "label": "BetRivers +123 −3.94% 21.7h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -7406,7 +7442,7 @@
     },
     {
      "key": "act:lens.pick:\"draftkings\"",
-     "label": "DraftKings +143 +4.73% 21.2h",
+     "label": "DraftKings +143 +4.73% 21.7h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -7418,7 +7454,7 @@
     },
     {
      "key": "act:lens.pick:\"bovada\"",
-     "label": "Bovada +140 +3.41% 21.2h",
+     "label": "Bovada +140 +3.41% 21.7h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -7430,7 +7466,7 @@
     },
     {
      "key": "act:lens.pick:\"pinnacle\"",
-     "label": "Pinnacle +125 −2.98% 21.2h",
+     "label": "Pinnacle +125 −2.98% 21.7h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -7442,7 +7478,7 @@
     },
     {
      "key": "act:lens.pick:\"betrivers\"",
-     "label": "BetRivers +123 −3.94% 21.2h",
+     "label": "BetRivers +123 −3.94% 21.7h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -7757,7 +7793,7 @@
   {
    "view": "opportunities + contract panel, history tab",
    "width": 1440,
-   "count": 72,
+   "count": 70,
    "controls": [
     {
      "key": "go:/landing",
@@ -8373,7 +8409,7 @@
     },
     {
      "key": "act:lens.pick:\"draftkings\"",
-     "label": "DraftKings +143 +4.73% 21.2h",
+     "label": "DraftKings +143 +4.73% 21.7h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -8385,7 +8421,7 @@
     },
     {
      "key": "act:lens.pick:\"bovada\"",
-     "label": "Bovada +140 +3.41% 21.2h",
+     "label": "Bovada +140 +3.41% 21.7h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -8397,7 +8433,7 @@
     },
     {
      "key": "act:lens.pick:\"pinnacle\"",
-     "label": "Pinnacle +125 −2.98% 21.2h",
+     "label": "Pinnacle +125 −2.98% 21.7h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -8409,7 +8445,7 @@
     },
     {
      "key": "act:lens.pick:\"betrivers\"",
-     "label": "BetRivers +123 −3.94% 21.2h",
+     "label": "BetRivers +123 −3.94% 21.7h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -8560,30 +8596,6 @@
      "x": 1276,
      "y": 678,
      "w": 100,
-     "h": 33,
-     "focusable": true
-    },
-    {
-     "key": "go:#/markets?sel=demo-nba-mb-bc-2026-12-24%7Ch2h%7CMilwaukee+Bucks%7C",
-     "label": "Open in markets",
-     "region": "contract panel",
-     "tag": "a",
-     "disabled": false,
-     "x": 873,
-     "y": 1039,
-     "w": 124,
-     "h": 33,
-     "focusable": true
-    },
-    {
-     "key": "go:#/research/game/demo-nba-mb-bc-2026-12-24?tab=markets",
-     "label": "Game markets",
-     "region": "contract panel",
-     "tag": "a",
-     "disabled": false,
-     "x": 1005,
-     "y": 1039,
-     "w": 113,
      "h": 33,
      "focusable": true
     },
@@ -9902,7 +9914,7 @@
   {
    "view": "research game, lineups tab",
    "width": 1440,
-   "count": 91,
+   "count": 90,
    "controls": [
     {
      "key": "go:/landing",
@@ -10373,25 +10385,13 @@
      "focusable": true
     },
     {
-     "key": "act:prop.reload:\"demo-nfl-dc-pe-2026-12-24\"",
-     "label": "Refresh",
-     "region": "page",
-     "tag": "button",
-     "disabled": false,
-     "x": 1315,
-     "y": 1085,
-     "w": 72,
-     "h": 33,
-     "focusable": true
-    },
-    {
      "key": "open:First touchdown 10 entries",
      "label": "First touchdown 10 entries",
      "region": "page",
      "tag": "summary",
      "disabled": false,
      "x": 125,
-     "y": 1215,
+     "y": 1202,
      "w": 1262,
      "h": 28,
      "focusable": true
@@ -10403,7 +10403,7 @@
      "tag": "summary",
      "disabled": false,
      "x": 125,
-     "y": 1260,
+     "y": 1247,
      "w": 1262,
      "h": 28,
      "focusable": true
@@ -10415,7 +10415,7 @@
      "tag": "button",
      "disabled": false,
      "x": 1318,
-     "y": 1301,
+     "y": 1288,
      "w": 69,
      "h": 19,
      "focusable": true
@@ -10427,7 +10427,7 @@
      "tag": "button",
      "disabled": false,
      "x": 1240,
-     "y": 1397,
+     "y": 1384,
      "w": 101,
      "h": 27,
      "focusable": true
@@ -10439,7 +10439,7 @@
      "tag": "button",
      "disabled": false,
      "x": 1240,
-     "y": 1455,
+     "y": 1442,
      "w": 101,
      "h": 27,
      "focusable": true
@@ -10451,7 +10451,7 @@
      "tag": "button",
      "disabled": false,
      "x": 1318,
-     "y": 1533,
+     "y": 1520,
      "w": 69,
      "h": 19,
      "focusable": true
@@ -10463,7 +10463,7 @@
      "tag": "button",
      "disabled": false,
      "x": 1240,
-     "y": 1629,
+     "y": 1615,
      "w": 101,
      "h": 27,
      "focusable": true
@@ -10475,7 +10475,7 @@
      "tag": "button",
      "disabled": false,
      "x": 1240,
-     "y": 1687,
+     "y": 1674,
      "w": 101,
      "h": 27,
      "focusable": true
@@ -10487,7 +10487,7 @@
      "tag": "button",
      "disabled": false,
      "x": 1318,
-     "y": 1765,
+     "y": 1752,
      "w": 69,
      "h": 19,
      "focusable": true
@@ -10499,7 +10499,7 @@
      "tag": "button",
      "disabled": false,
      "x": 1136,
-     "y": 1861,
+     "y": 1847,
      "w": 101,
      "h": 27,
      "focusable": true
@@ -10511,7 +10511,7 @@
      "tag": "button",
      "disabled": false,
      "x": 1136,
-     "y": 1919,
+     "y": 1906,
      "w": 101,
      "h": 27,
      "focusable": true
@@ -10523,7 +10523,7 @@
      "tag": "button",
      "disabled": false,
      "x": 1136,
-     "y": 1977,
+     "y": 1964,
      "w": 111,
      "h": 27,
      "focusable": true
@@ -10535,7 +10535,7 @@
      "tag": "summary",
      "disabled": false,
      "x": 1136,
-     "y": 2004,
+     "y": 1990,
      "w": 243,
      "h": 18,
      "focusable": true
@@ -10547,7 +10547,7 @@
      "tag": "button",
      "disabled": false,
      "x": 1136,
-     "y": 2055,
+     "y": 2042,
      "w": 101,
      "h": 27,
      "focusable": true
@@ -10559,7 +10559,7 @@
      "tag": "button",
      "disabled": false,
      "x": 1318,
-     "y": 2133,
+     "y": 2120,
      "w": 69,
      "h": 19,
      "focusable": true
@@ -10571,7 +10571,7 @@
      "tag": "button",
      "disabled": false,
      "x": 1240,
-     "y": 2229,
+     "y": 2216,
      "w": 101,
      "h": 27,
      "focusable": true
@@ -10583,7 +10583,7 @@
      "tag": "button",
      "disabled": false,
      "x": 1318,
-     "y": 2307,
+     "y": 2294,
      "w": 69,
      "h": 19,
      "focusable": true
@@ -10595,7 +10595,7 @@
      "tag": "button",
      "disabled": false,
      "x": 1136,
-     "y": 2403,
+     "y": 2389,
      "w": 101,
      "h": 27,
      "focusable": true
@@ -10607,7 +10607,7 @@
      "tag": "button",
      "disabled": false,
      "x": 1136,
-     "y": 2461,
+     "y": 2448,
      "w": 101,
      "h": 27,
      "focusable": true
@@ -10619,7 +10619,7 @@
      "tag": "button",
      "disabled": false,
      "x": 1136,
-     "y": 2519,
+     "y": 2506,
      "w": 111,
      "h": 27,
      "focusable": true
@@ -10631,7 +10631,7 @@
      "tag": "summary",
      "disabled": false,
      "x": 1136,
-     "y": 2546,
+     "y": 2532,
      "w": 243,
      "h": 18,
      "focusable": true
@@ -10643,7 +10643,7 @@
      "tag": "button",
      "disabled": false,
      "x": 1136,
-     "y": 2597,
+     "y": 2584,
      "w": 101,
      "h": 27,
      "focusable": true
@@ -10655,7 +10655,7 @@
      "tag": "button",
      "disabled": false,
      "x": 1318,
-     "y": 2676,
+     "y": 2662,
      "w": 69,
      "h": 19,
      "focusable": true
@@ -10667,7 +10667,7 @@
      "tag": "button",
      "disabled": false,
      "x": 1240,
-     "y": 2771,
+     "y": 2758,
      "w": 101,
      "h": 27,
      "focusable": true
@@ -10679,7 +10679,7 @@
      "tag": "button",
      "disabled": false,
      "x": 1318,
-     "y": 2849,
+     "y": 2836,
      "w": 69,
      "h": 19,
      "focusable": true
@@ -10691,7 +10691,7 @@
      "tag": "button",
      "disabled": false,
      "x": 1133,
-     "y": 2945,
+     "y": 2931,
      "w": 101,
      "h": 27,
      "focusable": true
@@ -10703,7 +10703,7 @@
      "tag": "button",
      "disabled": false,
      "x": 1133,
-     "y": 3003,
+     "y": 2990,
      "w": 101,
      "h": 27,
      "focusable": true
@@ -10715,7 +10715,7 @@
      "tag": "button",
      "disabled": false,
      "x": 1133,
-     "y": 3061,
+     "y": 3048,
      "w": 111,
      "h": 27,
      "focusable": true
@@ -10727,7 +10727,7 @@
      "tag": "summary",
      "disabled": false,
      "x": 1133,
-     "y": 3088,
+     "y": 3074,
      "w": 246,
      "h": 18,
      "focusable": true
@@ -10739,7 +10739,7 @@
      "tag": "button",
      "disabled": false,
      "x": 1133,
-     "y": 3139,
+     "y": 3126,
      "w": 101,
      "h": 27,
      "focusable": true
@@ -10751,7 +10751,7 @@
      "tag": "button",
      "disabled": false,
      "x": 1318,
-     "y": 3218,
+     "y": 3204,
      "w": 69,
      "h": 19,
      "focusable": true
@@ -10763,7 +10763,7 @@
      "tag": "button",
      "disabled": false,
      "x": 1136,
-     "y": 3313,
+     "y": 3300,
      "w": 101,
      "h": 27,
      "focusable": true
@@ -10775,7 +10775,7 @@
      "tag": "button",
      "disabled": false,
      "x": 1136,
-     "y": 3371,
+     "y": 3358,
      "w": 101,
      "h": 27,
      "focusable": true
@@ -10787,7 +10787,7 @@
      "tag": "button",
      "disabled": false,
      "x": 1136,
-     "y": 3429,
+     "y": 3416,
      "w": 111,
      "h": 27,
      "focusable": true
@@ -10799,7 +10799,7 @@
      "tag": "summary",
      "disabled": false,
      "x": 1136,
-     "y": 3456,
+     "y": 3443,
      "w": 243,
      "h": 18,
      "focusable": true
@@ -10811,7 +10811,7 @@
      "tag": "button",
      "disabled": false,
      "x": 1136,
-     "y": 3508,
+     "y": 3494,
      "w": 101,
      "h": 27,
      "focusable": true
@@ -10823,7 +10823,7 @@
      "tag": "button",
      "disabled": false,
      "x": 1318,
-     "y": 3586,
+     "y": 3572,
      "w": 69,
      "h": 19,
      "focusable": true
@@ -10835,7 +10835,7 @@
      "tag": "button",
      "disabled": false,
      "x": 1252,
-     "y": 3681,
+     "y": 3668,
      "w": 101,
      "h": 27,
      "focusable": true
@@ -10847,7 +10847,7 @@
      "tag": "button",
      "disabled": false,
      "x": 1252,
-     "y": 3740,
+     "y": 3726,
      "w": 101,
      "h": 27,
      "focusable": true
@@ -10859,7 +10859,7 @@
      "tag": "button",
      "disabled": false,
      "x": 1252,
-     "y": 3798,
+     "y": 3784,
      "w": 101,
      "h": 27,
      "focusable": true
@@ -10871,7 +10871,7 @@
      "tag": "button",
      "disabled": false,
      "x": 1318,
-     "y": 3876,
+     "y": 3862,
      "w": 69,
      "h": 19,
      "focusable": true
@@ -10883,7 +10883,7 @@
      "tag": "button",
      "disabled": false,
      "x": 1136,
-     "y": 3971,
+     "y": 3958,
      "w": 101,
      "h": 27,
      "focusable": true
@@ -10895,7 +10895,7 @@
      "tag": "button",
      "disabled": false,
      "x": 1136,
-     "y": 4030,
+     "y": 4016,
      "w": 101,
      "h": 27,
      "focusable": true
@@ -10907,7 +10907,7 @@
      "tag": "button",
      "disabled": false,
      "x": 1136,
-     "y": 4088,
+     "y": 4074,
      "w": 111,
      "h": 27,
      "focusable": true
@@ -10919,7 +10919,7 @@
      "tag": "summary",
      "disabled": false,
      "x": 1136,
-     "y": 4114,
+     "y": 4101,
      "w": 243,
      "h": 18,
      "focusable": true
@@ -10931,7 +10931,7 @@
      "tag": "button",
      "disabled": false,
      "x": 1136,
-     "y": 4166,
+     "y": 4153,
      "w": 101,
      "h": 27,
      "focusable": true
@@ -10943,7 +10943,7 @@
      "tag": "summary",
      "disabled": false,
      "x": 125,
-     "y": 4292,
+     "y": 4279,
      "w": 1262,
      "h": 28,
      "focusable": true
@@ -10955,7 +10955,7 @@
      "tag": "summary",
      "disabled": false,
      "x": 125,
-     "y": 4337,
+     "y": 4324,
      "w": 1262,
      "h": 28,
      "focusable": true
@@ -10967,7 +10967,7 @@
      "tag": "summary",
      "disabled": false,
      "x": 125,
-     "y": 4382,
+     "y": 4369,
      "w": 1262,
      "h": 28,
      "focusable": true
@@ -10979,7 +10979,7 @@
      "tag": "summary",
      "disabled": false,
      "x": 125,
-     "y": 4427,
+     "y": 4414,
      "w": 1262,
      "h": 28,
      "focusable": true
@@ -10991,7 +10991,7 @@
      "tag": "summary",
      "disabled": false,
      "x": 125,
-     "y": 4472,
+     "y": 4459,
      "w": 1262,
      "h": 28,
      "focusable": true
@@ -15907,7 +15907,7 @@
   {
    "view": "home",
    "width": 390,
-   "count": 30,
+   "count": 29,
    "controls": [
     {
      "key": "go:#/opportunities",
@@ -16090,27 +16090,15 @@
      "focusable": true
     },
     {
-     "key": "go:#/research/game/demo-nba-mt-lal-2026-12-24",
-     "label": "Lakers @ Minnesota Timberwolves Thu 5:00 PM 8 Signals",
-     "region": "page",
-     "tag": "a",
-     "disabled": false,
-     "x": 33,
-     "y": 1450,
-     "w": 324,
-     "h": 51,
-     "focusable": true
-    },
-    {
      "key": "go:#/research/game/demo-nfl-md-gbp-2026-12-24",
      "label": "Packers @ Miami Dolphins Thu 5:30 PM 4 Signals",
      "region": "page",
      "tag": "a",
      "disabled": false,
      "x": 33,
-     "y": 1501,
+     "y": 1450,
      "w": 324,
-     "h": 54,
+     "h": 43,
      "focusable": true
     },
     {
@@ -16120,7 +16108,7 @@
      "tag": "button",
      "disabled": false,
      "x": 33,
-     "y": 1657,
+     "y": 1594,
      "w": 324,
      "h": 51,
      "focusable": true
@@ -16132,7 +16120,7 @@
      "tag": "button",
      "disabled": false,
      "x": 33,
-     "y": 1708,
+     "y": 1646,
      "w": 324,
      "h": 62,
      "focusable": true
@@ -16144,7 +16132,7 @@
      "tag": "button",
      "disabled": false,
      "x": 33,
-     "y": 1770,
+     "y": 1708,
      "w": 324,
      "h": 57,
      "focusable": true
@@ -16156,7 +16144,7 @@
      "tag": "button",
      "disabled": false,
      "x": 33,
-     "y": 1827,
+     "y": 1765,
      "w": 324,
      "h": 57,
      "focusable": true
@@ -16168,7 +16156,7 @@
      "tag": "button",
      "disabled": false,
      "x": 33,
-     "y": 1884,
+     "y": 1822,
      "w": 324,
      "h": 57,
      "focusable": true
@@ -16180,7 +16168,7 @@
      "tag": "button",
      "disabled": false,
      "x": 33,
-     "y": 1941,
+     "y": 1879,
      "w": 324,
      "h": 49,
      "focusable": true
@@ -16192,7 +16180,7 @@
      "tag": "button",
      "disabled": false,
      "x": 181,
-     "y": 2038,
+     "y": 1976,
      "w": 114,
      "h": 44,
      "focusable": true
@@ -16204,7 +16192,7 @@
      "tag": "a",
      "disabled": false,
      "x": 33,
-     "y": 2092,
+     "y": 2030,
      "w": 119,
      "h": 44,
      "focusable": true
@@ -17372,7 +17360,7 @@
     },
     {
      "key": "go:#/research/game/demo-nfl-dc-pe-2026-12-24",
-     "label": "NFL Demo Thu 1:30 AM Started 18.1 h ago Moneyline Spread PE ",
+     "label": "NFL Demo Thu 1:30 AM Started 18.6 h ago Moneyline Spread PE ",
      "region": "page",
      "tag": "a",
      "disabled": false,
@@ -17384,7 +17372,7 @@
     },
     {
      "key": "go:#/research/game/demo-nfl-cb-bb-2026-12-24",
-     "label": "NFL Demo Thu 6:00 AM Started 13.6 h ago Moneyline Spread BB ",
+     "label": "NFL Demo Thu 6:00 AM Started 14.1 h ago Moneyline Spread BB ",
      "region": "page",
      "tag": "a",
      "disabled": false,
@@ -17396,7 +17384,7 @@
     },
     {
      "key": "go:#/research/game/demo-nba-oct-dm-2026-12-24",
-     "label": "NBA Demo Thu 1:00 PM Started 6.6 h ago Moneyline Spread DM D",
+     "label": "NBA Demo Thu 1:00 PM Started 7.1 h ago Moneyline Spread DM D",
      "region": "page",
      "tag": "a",
      "disabled": false,
@@ -17408,7 +17396,7 @@
     },
     {
      "key": "go:#/research/game/demo-nfl-br-sf4-2026-12-24",
-     "label": "NFL Demo Thu 1:30 PM Started 6.1 h ago Moneyline Spread SF4 ",
+     "label": "NFL Demo Thu 1:30 PM Started 6.6 h ago Moneyline Spread SF4 ",
      "region": "page",
      "tag": "a",
      "disabled": false,
@@ -17420,7 +17408,7 @@
     },
     {
      "key": "go:#/research/game/demo-nba-mt-lal-2026-12-24",
-     "label": "NBA Demo Thu 5:00 PM Started 2.6 h ago Moneyline Spread LAL ",
+     "label": "NBA Demo Thu 5:00 PM Started 3.1 h ago Moneyline Spread LAL ",
      "region": "page",
      "tag": "a",
      "disabled": false,
@@ -17432,7 +17420,7 @@
     },
     {
      "key": "go:#/research/game/demo-nfl-md-gbp-2026-12-24",
-     "label": "NFL Demo Thu 5:30 PM Started 2.1 h ago Moneyline Spread GBP ",
+     "label": "NFL Demo Thu 5:30 PM Started 2.6 h ago Moneyline Spread GBP ",
      "region": "page",
      "tag": "a",
      "disabled": false,
@@ -17826,7 +17814,7 @@
   {
    "view": "journal",
    "width": 390,
-   "count": 62,
+   "count": 61,
    "controls": [
     {
      "key": "go:#/opportunities",
@@ -17901,24 +17889,12 @@
      "focusable": true
     },
     {
-     "key": "act:log.open",
-     "label": "Record bet",
-     "region": "page",
-     "tag": "button",
-     "disabled": false,
-     "x": 16,
-     "y": 171,
-     "w": 89,
-     "h": 44,
-     "focusable": true
-    },
-    {
      "key": "act:jr.settle",
      "label": "Settle from scores",
      "region": "page",
      "tag": "button",
      "disabled": false,
-     "x": 117,
+     "x": 16,
      "y": 171,
      "w": 134,
      "h": 44,
@@ -17931,7 +17907,7 @@
      "tag": "button",
      "disabled": false,
      "x": 19,
-     "y": 428,
+     "y": 398,
      "w": 57,
      "h": 44,
      "focusable": true
@@ -17943,7 +17919,7 @@
      "tag": "button",
      "disabled": false,
      "x": 78,
-     "y": 428,
+     "y": 398,
      "w": 62,
      "h": 44,
      "focusable": true
@@ -17955,7 +17931,7 @@
      "tag": "button",
      "disabled": false,
      "x": 142,
-     "y": 428,
+     "y": 398,
      "w": 51,
      "h": 44,
      "focusable": true
@@ -17967,7 +17943,7 @@
      "tag": "button",
      "disabled": false,
      "x": 195,
-     "y": 428,
+     "y": 398,
      "w": 70,
      "h": 44,
      "focusable": true
@@ -17979,7 +17955,7 @@
      "tag": "button",
      "disabled": false,
      "x": 19,
-     "y": 490,
+     "y": 460,
      "w": 64,
      "h": 44,
      "focusable": true
@@ -17991,7 +17967,7 @@
      "tag": "button",
      "disabled": false,
      "x": 85,
-     "y": 490,
+     "y": 460,
      "w": 67,
      "h": 44,
      "focusable": true
@@ -18003,7 +17979,7 @@
      "tag": "a",
      "disabled": false,
      "x": 281,
-     "y": 490,
+     "y": 460,
      "w": 93,
      "h": 44,
      "focusable": true
@@ -18015,7 +17991,7 @@
      "tag": "button",
      "disabled": false,
      "x": 58,
-     "y": 751,
+     "y": 721,
      "w": 24,
      "h": 24,
      "focusable": true
@@ -18027,7 +18003,7 @@
      "tag": "button",
      "disabled": false,
      "x": 127,
-     "y": 864,
+     "y": 834,
      "w": 24,
      "h": 24,
      "focusable": true
@@ -18039,7 +18015,7 @@
      "tag": "button",
      "disabled": false,
      "x": 310,
-     "y": 864,
+     "y": 834,
      "w": 24,
      "h": 24,
      "focusable": true
@@ -18051,7 +18027,7 @@
      "tag": "button",
      "disabled": false,
      "x": 67,
-     "y": 976,
+     "y": 946,
      "w": 24,
      "h": 24,
      "focusable": true
@@ -18063,7 +18039,7 @@
      "tag": "button",
      "disabled": false,
      "x": 36,
-     "y": 1102,
+     "y": 1072,
      "w": 54,
      "h": 44,
      "focusable": true
@@ -18075,7 +18051,7 @@
      "tag": "button",
      "disabled": false,
      "x": 92,
-     "y": 1102,
+     "y": 1072,
      "w": 68,
      "h": 44,
      "focusable": true
@@ -18087,7 +18063,7 @@
      "tag": "button",
      "disabled": false,
      "x": 161,
-     "y": 1102,
+     "y": 1072,
      "w": 72,
      "h": 44,
      "focusable": true
@@ -18099,7 +18075,7 @@
      "tag": "button",
      "disabled": false,
      "x": 235,
-     "y": 1102,
+     "y": 1072,
      "w": 70,
      "h": 44,
      "focusable": true
@@ -18111,7 +18087,7 @@
      "tag": "circle",
      "disabled": false,
      "x": 55,
-     "y": 1256,
+     "y": 1226,
      "w": 3,
      "h": 3,
      "focusable": true
@@ -18123,7 +18099,7 @@
      "tag": "circle",
      "disabled": false,
      "x": 104,
-     "y": 1229,
+     "y": 1199,
      "w": 3,
      "h": 3,
      "focusable": true
@@ -18135,7 +18111,7 @@
      "tag": "circle",
      "disabled": false,
      "x": 153,
-     "y": 1232,
+     "y": 1202,
      "w": 3,
      "h": 3,
      "focusable": true
@@ -18147,7 +18123,7 @@
      "tag": "circle",
      "disabled": false,
      "x": 202,
-     "y": 1186,
+     "y": 1156,
      "w": 3,
      "h": 3,
      "focusable": true
@@ -18159,7 +18135,7 @@
      "tag": "circle",
      "disabled": false,
      "x": 251,
-     "y": 1204,
+     "y": 1174,
      "w": 3,
      "h": 3,
      "focusable": true
@@ -18171,7 +18147,7 @@
      "tag": "circle",
      "disabled": false,
      "x": 301,
-     "y": 1195,
+     "y": 1165,
      "w": 3,
      "h": 3,
      "focusable": true
@@ -18183,7 +18159,7 @@
      "tag": "circle",
      "disabled": false,
      "x": 349,
-     "y": 1194,
+     "y": 1164,
      "w": 4,
      "h": 4,
      "focusable": true
@@ -18195,7 +18171,7 @@
      "tag": "button",
      "disabled": false,
      "x": 309,
-     "y": 1346,
+     "y": 1316,
      "w": 44,
      "h": 44,
      "focusable": true
@@ -18207,7 +18183,7 @@
      "tag": "button",
      "disabled": false,
      "x": 33,
-     "y": 1466,
+     "y": 1436,
      "w": 30,
      "h": 44,
      "focusable": true
@@ -18219,7 +18195,7 @@
      "tag": "button",
      "disabled": false,
      "x": 205,
-     "y": 1466,
+     "y": 1436,
      "w": 30,
      "h": 44,
      "focusable": true
@@ -18231,7 +18207,7 @@
      "tag": "div",
      "disabled": false,
      "x": 33,
-     "y": 1646,
+     "y": 1616,
      "w": 43,
      "h": 44,
      "focusable": true
@@ -18243,7 +18219,7 @@
      "tag": "div",
      "disabled": false,
      "x": 80,
-     "y": 1646,
+     "y": 1616,
      "w": 43,
      "h": 44,
      "focusable": true
@@ -18255,7 +18231,7 @@
      "tag": "div",
      "disabled": false,
      "x": 127,
-     "y": 1646,
+     "y": 1616,
      "w": 43,
      "h": 44,
      "focusable": true
@@ -18267,7 +18243,7 @@
      "tag": "div",
      "disabled": false,
      "x": 174,
-     "y": 1646,
+     "y": 1616,
      "w": 43,
      "h": 44,
      "focusable": true
@@ -18279,7 +18255,7 @@
      "tag": "div",
      "disabled": false,
      "x": 267,
-     "y": 1646,
+     "y": 1616,
      "w": 43,
      "h": 44,
      "focusable": true
@@ -18291,7 +18267,7 @@
      "tag": "div",
      "disabled": false,
      "x": 314,
-     "y": 1646,
+     "y": 1616,
      "w": 43,
      "h": 44,
      "focusable": true
@@ -18303,7 +18279,7 @@
      "tag": "div",
      "disabled": false,
      "x": 127,
-     "y": 1695,
+     "y": 1665,
      "w": 43,
      "h": 44,
      "focusable": true
@@ -18315,7 +18291,7 @@
      "tag": "summary",
      "disabled": false,
      "x": 35,
-     "y": 1870,
+     "y": 1840,
      "w": 320,
      "h": 45,
      "focusable": true
@@ -18327,7 +18303,7 @@
      "tag": "tr",
      "disabled": false,
      "x": 17,
-     "y": 2037,
+     "y": 2007,
      "w": 912,
      "h": 55,
      "focusable": true
@@ -18339,7 +18315,7 @@
      "tag": "tr",
      "disabled": false,
      "x": 17,
-     "y": 2099,
+     "y": 2069,
      "w": 912,
      "h": 55,
      "focusable": true
@@ -18351,7 +18327,7 @@
      "tag": "tr",
      "disabled": false,
      "x": 17,
-     "y": 2162,
+     "y": 2132,
      "w": 912,
      "h": 55,
      "focusable": true
@@ -18363,7 +18339,7 @@
      "tag": "tr",
      "disabled": false,
      "x": 17,
-     "y": 2225,
+     "y": 2195,
      "w": 912,
      "h": 55,
      "focusable": true
@@ -18375,7 +18351,7 @@
      "tag": "tr",
      "disabled": false,
      "x": 17,
-     "y": 2287,
+     "y": 2257,
      "w": 912,
      "h": 55,
      "focusable": true
@@ -18387,7 +18363,7 @@
      "tag": "tr",
      "disabled": false,
      "x": 17,
-     "y": 2350,
+     "y": 2320,
      "w": 912,
      "h": 55,
      "focusable": true
@@ -18399,7 +18375,7 @@
      "tag": "tr",
      "disabled": false,
      "x": 17,
-     "y": 2412,
+     "y": 2382,
      "w": 912,
      "h": 55,
      "focusable": true
@@ -18411,7 +18387,7 @@
      "tag": "tr",
      "disabled": false,
      "x": 17,
-     "y": 2475,
+     "y": 2445,
      "w": 912,
      "h": 55,
      "focusable": true
@@ -18423,7 +18399,7 @@
      "tag": "tr",
      "disabled": false,
      "x": 17,
-     "y": 2537,
+     "y": 2507,
      "w": 912,
      "h": 55,
      "focusable": true
@@ -18435,7 +18411,7 @@
      "tag": "tr",
      "disabled": false,
      "x": 17,
-     "y": 2600,
+     "y": 2570,
      "w": 912,
      "h": 55,
      "focusable": true
@@ -18447,7 +18423,7 @@
      "tag": "tr",
      "disabled": false,
      "x": 17,
-     "y": 2663,
+     "y": 2633,
      "w": 912,
      "h": 55,
      "focusable": true
@@ -18459,7 +18435,7 @@
      "tag": "tr",
      "disabled": false,
      "x": 17,
-     "y": 2725,
+     "y": 2695,
      "w": 912,
      "h": 55,
      "focusable": true
@@ -18471,7 +18447,7 @@
      "tag": "tr",
      "disabled": false,
      "x": 17,
-     "y": 2788,
+     "y": 2758,
      "w": 912,
      "h": 55,
      "focusable": true
@@ -18483,7 +18459,7 @@
      "tag": "tr",
      "disabled": false,
      "x": 17,
-     "y": 2850,
+     "y": 2820,
      "w": 912,
      "h": 55,
      "focusable": true
@@ -18495,7 +18471,7 @@
      "tag": "tr",
      "disabled": false,
      "x": 17,
-     "y": 2913,
+     "y": 2883,
      "w": 912,
      "h": 55,
      "focusable": true
@@ -18507,7 +18483,7 @@
      "tag": "tr",
      "disabled": false,
      "x": 17,
-     "y": 2976,
+     "y": 2946,
      "w": 912,
      "h": 55,
      "focusable": true
@@ -20013,7 +19989,7 @@
     },
     {
      "key": "act:lens.pick:\"draftkings\"",
-     "label": "DraftKings +143 +4.73% 21.3h",
+     "label": "DraftKings +143 +4.73% 21.7h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -20025,7 +20001,7 @@
     },
     {
      "key": "act:lens.pick:\"bovada\"",
-     "label": "Bovada +140 +3.41% 21.3h",
+     "label": "Bovada +140 +3.41% 21.7h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -20037,7 +20013,7 @@
     },
     {
      "key": "act:lens.pick:\"pinnacle\"",
-     "label": "Pinnacle +125 −2.98% 21.3h",
+     "label": "Pinnacle +125 −2.98% 21.7h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -20049,7 +20025,7 @@
     },
     {
      "key": "act:lens.pick:\"betrivers\"",
-     "label": "BetRivers +123 −3.94% 21.3h",
+     "label": "BetRivers +123 −3.94% 21.7h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -20416,7 +20392,7 @@
     },
     {
      "key": "act:lens.pick:\"draftkings\"",
-     "label": "DraftKings +143 +4.73% 21.3h",
+     "label": "DraftKings +143 +4.73% 21.7h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -20428,7 +20404,7 @@
     },
     {
      "key": "act:lens.pick:\"bovada\"",
-     "label": "Bovada +140 +3.41% 21.3h",
+     "label": "Bovada +140 +3.41% 21.7h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -20440,7 +20416,7 @@
     },
     {
      "key": "act:lens.pick:\"pinnacle\"",
-     "label": "Pinnacle +125 −2.98% 21.3h",
+     "label": "Pinnacle +125 −2.98% 21.7h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -20452,7 +20428,7 @@
     },
     {
      "key": "act:lens.pick:\"betrivers\"",
-     "label": "BetRivers +123 −3.94% 21.3h",
+     "label": "BetRivers +123 −3.94% 21.7h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -20584,7 +20560,7 @@
     },
     {
      "key": "act:lens.venue:\"draftkings\"",
-     "label": "DraftKings yours expired · 21.3 h +143 41.1¢ +4.73%",
+     "label": "DraftKings yours expired · 21.7 h +143 41.1¢ +4.73%",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -20596,7 +20572,7 @@
     },
     {
      "key": "act:lens.venue:\"bovada\"",
-     "label": "Bovada expired · 21.3 h +140 41.7¢ +3.41%",
+     "label": "Bovada expired · 21.7 h +140 41.7¢ +3.41%",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -20608,7 +20584,7 @@
     },
     {
      "key": "act:lens.venue:\"pinnacle\"",
-     "label": "Pinnacle expired · 21.3 h +125 44.4¢ -2.98%",
+     "label": "Pinnacle expired · 21.7 h +125 44.4¢ -2.98%",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -20620,7 +20596,7 @@
     },
     {
      "key": "act:lens.venue:\"betrivers\"",
-     "label": "BetRivers yours expired · 21.3 h +123 44.9¢ -3.94%",
+     "label": "BetRivers yours expired · 21.7 h +123 44.9¢ -3.94%",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -20632,7 +20608,7 @@
     },
     {
      "key": "act:lens.venue:\"betmgm\"",
-     "label": "BetMGM yours expired · 21.3 h +120 45.4¢ -5.06%",
+     "label": "BetMGM yours expired · 21.7 h +120 45.4¢ -5.06%",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -20644,7 +20620,7 @@
     },
     {
      "key": "act:lens.venue:\"kalshi\"",
-     "label": "Kalshi yours prediction expired · 21.3 h $0.44 +119 After fe",
+     "label": "Kalshi yours prediction expired · 21.7 h $0.44 +119 After fe",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -20656,7 +20632,7 @@
     },
     {
      "key": "act:lens.venue:\"fanduel\"",
-     "label": "FanDuel yours expired · 21.3 h +117 46.0¢ -6.35%",
+     "label": "FanDuel yours expired · 21.7 h +117 46.0¢ -6.35%",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -20668,7 +20644,7 @@
     },
     {
      "key": "act:lens.venue:\"williamhill_us\"",
-     "label": "Caesars yours expired · 21.3 h +117 46.2¢ -6.70%",
+     "label": "Caesars yours expired · 21.7 h +117 46.2¢ -6.70%",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -20680,7 +20656,7 @@
     },
     {
      "key": "act:lens.venue:\"polymarket\"",
-     "label": "Polymarket yours prediction expired · 21.3 h $0.44 +126 Afte",
+     "label": "Polymarket yours prediction expired · 21.7 h $0.44 +126 Afte",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -21047,7 +21023,7 @@
     },
     {
      "key": "act:lens.pick:\"draftkings\"",
-     "label": "DraftKings +143 +4.73% 21.3h",
+     "label": "DraftKings +143 +4.73% 21.8h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -21059,7 +21035,7 @@
     },
     {
      "key": "act:lens.pick:\"bovada\"",
-     "label": "Bovada +140 +3.41% 21.3h",
+     "label": "Bovada +140 +3.41% 21.8h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -21071,7 +21047,7 @@
     },
     {
      "key": "act:lens.pick:\"pinnacle\"",
-     "label": "Pinnacle +125 −2.98% 21.3h",
+     "label": "Pinnacle +125 −2.98% 21.8h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -21083,7 +21059,7 @@
     },
     {
      "key": "act:lens.pick:\"betrivers\"",
-     "label": "BetRivers +123 −3.94% 21.3h",
+     "label": "BetRivers +123 −3.94% 21.8h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -21654,7 +21630,7 @@
     },
     {
      "key": "act:lens.pick:\"draftkings\"",
-     "label": "DraftKings +143 +4.73% 21.3h",
+     "label": "DraftKings +143 +4.73% 21.8h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -21666,7 +21642,7 @@
     },
     {
      "key": "act:lens.pick:\"bovada\"",
-     "label": "Bovada +140 +3.41% 21.3h",
+     "label": "Bovada +140 +3.41% 21.8h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -21678,7 +21654,7 @@
     },
     {
      "key": "act:lens.pick:\"pinnacle\"",
-     "label": "Pinnacle +125 −2.98% 21.3h",
+     "label": "Pinnacle +125 −2.98% 21.8h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -21690,7 +21666,7 @@
     },
     {
      "key": "act:lens.pick:\"betrivers\"",
-     "label": "BetRivers +123 −3.94% 21.3h",
+     "label": "BetRivers +123 −3.94% 21.8h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -22273,7 +22249,7 @@
     },
     {
      "key": "act:lens.pick:\"draftkings\"",
-     "label": "DraftKings +143 +4.73% 21.3h",
+     "label": "DraftKings +143 +4.73% 21.8h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -22285,7 +22261,7 @@
     },
     {
      "key": "act:lens.pick:\"bovada\"",
-     "label": "Bovada +140 +3.41% 21.3h",
+     "label": "Bovada +140 +3.41% 21.8h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -22297,7 +22273,7 @@
     },
     {
      "key": "act:lens.pick:\"pinnacle\"",
-     "label": "Pinnacle +125 −2.98% 21.3h",
+     "label": "Pinnacle +125 −2.98% 21.8h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -22309,7 +22285,7 @@
     },
     {
      "key": "act:lens.pick:\"betrivers\"",
-     "label": "BetRivers +123 −3.94% 21.3h",
+     "label": "BetRivers +123 −3.94% 21.8h",
      "region": "contract panel",
      "tag": "button",
      "disabled": false,
@@ -22492,7 +22468,7 @@
   {
    "view": "journal, a day selected",
    "width": 390,
-   "count": 52,
+   "count": 51,
    "controls": [
     {
      "key": "go:#/opportunities",
@@ -22537,7 +22513,7 @@
      "tag": "a",
      "disabled": false,
      "x": 16,
-     "y": -1219,
+     "y": -1189,
      "w": 55,
      "h": 44,
      "focusable": true
@@ -22549,7 +22525,7 @@
      "tag": "a",
      "disabled": false,
      "x": 73,
-     "y": -1219,
+     "y": -1189,
      "w": 114,
      "h": 44,
      "focusable": true
@@ -22561,21 +22537,9 @@
      "tag": "button",
      "disabled": false,
      "x": 16,
-     "y": -1158,
+     "y": -1128,
      "w": 97,
      "h": 24,
-     "focusable": true
-    },
-    {
-     "key": "act:log.open",
-     "label": "Record bet",
-     "region": "page",
-     "tag": "button",
-     "disabled": false,
-     "x": 16,
-     "y": -1124,
-     "w": 89,
-     "h": 44,
      "focusable": true
     },
     {
@@ -22584,8 +22548,8 @@
      "region": "page",
      "tag": "button",
      "disabled": false,
-     "x": 117,
-     "y": -1124,
+     "x": 16,
+     "y": -1094,
      "w": 134,
      "h": 44,
      "focusable": true
@@ -23538,7 +23502,7 @@
   {
    "view": "research game, lineups tab",
    "width": 390,
-   "count": 82,
+   "count": 81,
    "controls": [
     {
      "key": "go:#/opportunities",
@@ -23841,25 +23805,13 @@
      "focusable": true
     },
     {
-     "key": "act:prop.reload:\"demo-nfl-dc-pe-2026-12-24\"",
-     "label": "Refresh",
-     "region": "page",
-     "tag": "button",
-     "disabled": false,
-     "x": 285,
-     "y": 2396,
-     "w": 72,
-     "h": 44,
-     "focusable": true
-    },
-    {
      "key": "open:First touchdown 10 entries",
      "label": "First touchdown 10 entries",
      "region": "page",
      "tag": "summary",
      "disabled": false,
      "x": 33,
-     "y": 2622,
+     "y": 2597,
      "w": 324,
      "h": 28,
      "focusable": true
@@ -23871,7 +23823,7 @@
      "tag": "summary",
      "disabled": false,
      "x": 33,
-     "y": 2667,
+     "y": 2642,
      "w": 324,
      "h": 28,
      "focusable": true
@@ -23883,7 +23835,7 @@
      "tag": "button",
      "disabled": false,
      "x": 288,
-     "y": 2706,
+     "y": 2681,
      "w": 69,
      "h": 44,
      "focusable": true
@@ -23895,7 +23847,7 @@
      "tag": "button",
      "disabled": false,
      "x": 103,
-     "y": 2976,
+     "y": 2951,
      "w": 101,
      "h": 27,
      "focusable": true
@@ -23907,7 +23859,7 @@
      "tag": "button",
      "disabled": false,
      "x": 103,
-     "y": 3193,
+     "y": 3168,
      "w": 101,
      "h": 27,
      "focusable": true
@@ -23919,7 +23871,7 @@
      "tag": "button",
      "disabled": false,
      "x": 288,
-     "y": 3263,
+     "y": 3238,
      "w": 69,
      "h": 44,
      "focusable": true
@@ -23931,7 +23883,7 @@
      "tag": "button",
      "disabled": false,
      "x": 103,
-     "y": 3533,
+     "y": 3509,
      "w": 101,
      "h": 27,
      "focusable": true
@@ -23943,7 +23895,7 @@
      "tag": "button",
      "disabled": false,
      "x": 103,
-     "y": 3750,
+     "y": 3726,
      "w": 101,
      "h": 27,
      "focusable": true
@@ -23955,7 +23907,7 @@
      "tag": "button",
      "disabled": false,
      "x": 288,
-     "y": 3820,
+     "y": 3795,
      "w": 69,
      "h": 44,
      "focusable": true
@@ -23967,7 +23919,7 @@
      "tag": "button",
      "disabled": false,
      "x": 103,
-     "y": 4090,
+     "y": 4066,
      "w": 101,
      "h": 27,
      "focusable": true
@@ -23979,7 +23931,7 @@
      "tag": "button",
      "disabled": false,
      "x": 103,
-     "y": 4307,
+     "y": 4283,
      "w": 101,
      "h": 27,
      "focusable": true
@@ -23991,7 +23943,7 @@
      "tag": "button",
      "disabled": false,
      "x": 103,
-     "y": 4582,
+     "y": 4557,
      "w": 111,
      "h": 27,
      "focusable": true
@@ -24003,7 +23955,7 @@
      "tag": "summary",
      "disabled": false,
      "x": 224,
-     "y": 4582,
+     "y": 4557,
      "w": 125,
      "h": 62,
      "focusable": true
@@ -24015,7 +23967,7 @@
      "tag": "button",
      "disabled": false,
      "x": 103,
-     "y": 4853,
+     "y": 4828,
      "w": 101,
      "h": 27,
      "focusable": true
@@ -24027,7 +23979,7 @@
      "tag": "button",
      "disabled": false,
      "x": 288,
-     "y": 4923,
+     "y": 4898,
      "w": 69,
      "h": 44,
      "focusable": true
@@ -24039,7 +23991,7 @@
      "tag": "button",
      "disabled": false,
      "x": 103,
-     "y": 5193,
+     "y": 5168,
      "w": 101,
      "h": 27,
      "focusable": true
@@ -24051,7 +24003,7 @@
      "tag": "button",
      "disabled": false,
      "x": 288,
-     "y": 5263,
+     "y": 5238,
      "w": 69,
      "h": 44,
      "focusable": true
@@ -24063,7 +24015,7 @@
      "tag": "button",
      "disabled": false,
      "x": 103,
-     "y": 5533,
+     "y": 5508,
      "w": 101,
      "h": 27,
      "focusable": true
@@ -24075,7 +24027,7 @@
      "tag": "button",
      "disabled": false,
      "x": 103,
-     "y": 5750,
+     "y": 5725,
      "w": 101,
      "h": 27,
      "focusable": true
@@ -24087,7 +24039,7 @@
      "tag": "button",
      "disabled": false,
      "x": 103,
-     "y": 6024,
+     "y": 5999,
      "w": 111,
      "h": 27,
      "focusable": true
@@ -24099,7 +24051,7 @@
      "tag": "summary",
      "disabled": false,
      "x": 224,
-     "y": 6024,
+     "y": 5999,
      "w": 125,
      "h": 62,
      "focusable": true
@@ -24111,7 +24063,7 @@
      "tag": "button",
      "disabled": false,
      "x": 103,
-     "y": 6296,
+     "y": 6271,
      "w": 101,
      "h": 27,
      "focusable": true
@@ -24123,7 +24075,7 @@
      "tag": "button",
      "disabled": false,
      "x": 288,
-     "y": 6365,
+     "y": 6340,
      "w": 69,
      "h": 44,
      "focusable": true
@@ -24135,7 +24087,7 @@
      "tag": "button",
      "disabled": false,
      "x": 103,
-     "y": 6636,
+     "y": 6611,
      "w": 101,
      "h": 27,
      "focusable": true
@@ -24147,7 +24099,7 @@
      "tag": "button",
      "disabled": false,
      "x": 288,
-     "y": 6705,
+     "y": 6680,
      "w": 69,
      "h": 44,
      "focusable": true
@@ -24159,7 +24111,7 @@
      "tag": "button",
      "disabled": false,
      "x": 103,
-     "y": 6976,
+     "y": 6951,
      "w": 101,
      "h": 27,
      "focusable": true
@@ -24171,7 +24123,7 @@
      "tag": "button",
      "disabled": false,
      "x": 103,
-     "y": 7193,
+     "y": 7168,
      "w": 101,
      "h": 27,
      "focusable": true
@@ -24183,7 +24135,7 @@
      "tag": "button",
      "disabled": false,
      "x": 103,
-     "y": 7429,
+     "y": 7404,
      "w": 111,
      "h": 27,
      "focusable": true
@@ -24195,7 +24147,7 @@
      "tag": "summary",
      "disabled": false,
      "x": 224,
-     "y": 7429,
+     "y": 7404,
      "w": 125,
      "h": 62,
      "focusable": true
@@ -24207,7 +24159,7 @@
      "tag": "button",
      "disabled": false,
      "x": 103,
-     "y": 7700,
+     "y": 7675,
      "w": 101,
      "h": 27,
      "focusable": true
@@ -24219,7 +24171,7 @@
      "tag": "button",
      "disabled": false,
      "x": 288,
-     "y": 7770,
+     "y": 7745,
      "w": 69,
      "h": 44,
      "focusable": true
@@ -24231,7 +24183,7 @@
      "tag": "button",
      "disabled": false,
      "x": 103,
-     "y": 8040,
+     "y": 8016,
      "w": 101,
      "h": 27,
      "focusable": true
@@ -24243,7 +24195,7 @@
      "tag": "button",
      "disabled": false,
      "x": 103,
-     "y": 8257,
+     "y": 8233,
      "w": 101,
      "h": 27,
      "focusable": true
@@ -24255,7 +24207,7 @@
      "tag": "button",
      "disabled": false,
      "x": 103,
-     "y": 8532,
+     "y": 8507,
      "w": 111,
      "h": 27,
      "focusable": true
@@ -24267,7 +24219,7 @@
      "tag": "summary",
      "disabled": false,
      "x": 224,
-     "y": 8532,
+     "y": 8507,
      "w": 125,
      "h": 62,
      "focusable": true
@@ -24279,7 +24231,7 @@
      "tag": "button",
      "disabled": false,
      "x": 103,
-     "y": 8803,
+     "y": 8778,
      "w": 101,
      "h": 27,
      "focusable": true
@@ -24291,7 +24243,7 @@
      "tag": "button",
      "disabled": false,
      "x": 288,
-     "y": 8872,
+     "y": 8848,
      "w": 69,
      "h": 44,
      "focusable": true
@@ -24303,7 +24255,7 @@
      "tag": "button",
      "disabled": false,
      "x": 103,
-     "y": 9143,
+     "y": 9118,
      "w": 101,
      "h": 27,
      "focusable": true
@@ -24315,7 +24267,7 @@
      "tag": "button",
      "disabled": false,
      "x": 103,
-     "y": 9360,
+     "y": 9335,
      "w": 101,
      "h": 27,
      "focusable": true
@@ -24327,7 +24279,7 @@
      "tag": "button",
      "disabled": false,
      "x": 103,
-     "y": 9596,
+     "y": 9571,
      "w": 101,
      "h": 27,
      "focusable": true
@@ -24339,7 +24291,7 @@
      "tag": "button",
      "disabled": false,
      "x": 288,
-     "y": 9666,
+     "y": 9641,
      "w": 69,
      "h": 44,
      "focusable": true
@@ -24351,7 +24303,7 @@
      "tag": "button",
      "disabled": false,
      "x": 103,
-     "y": 9936,
+     "y": 9911,
      "w": 101,
      "h": 27,
      "focusable": true
@@ -24363,7 +24315,7 @@
      "tag": "button",
      "disabled": false,
      "x": 103,
-     "y": 10153,
+     "y": 10128,
      "w": 101,
      "h": 27,
      "focusable": true
@@ -24375,7 +24327,7 @@
      "tag": "button",
      "disabled": false,
      "x": 103,
-     "y": 10427,
+     "y": 10402,
      "w": 111,
      "h": 27,
      "focusable": true
@@ -24387,7 +24339,7 @@
      "tag": "summary",
      "disabled": false,
      "x": 224,
-     "y": 10427,
+     "y": 10402,
      "w": 125,
      "h": 62,
      "focusable": true
@@ -24399,7 +24351,7 @@
      "tag": "button",
      "disabled": false,
      "x": 103,
-     "y": 10699,
+     "y": 10674,
      "w": 101,
      "h": 27,
      "focusable": true
@@ -24411,7 +24363,7 @@
      "tag": "summary",
      "disabled": false,
      "x": 33,
-     "y": 10818,
+     "y": 10793,
      "w": 324,
      "h": 28,
      "focusable": true
@@ -24423,7 +24375,7 @@
      "tag": "summary",
      "disabled": false,
      "x": 33,
-     "y": 10863,
+     "y": 10838,
      "w": 324,
      "h": 28,
      "focusable": true
@@ -24435,7 +24387,7 @@
      "tag": "summary",
      "disabled": false,
      "x": 33,
-     "y": 10908,
+     "y": 10883,
      "w": 324,
      "h": 28,
      "focusable": true
@@ -24447,7 +24399,7 @@
      "tag": "summary",
      "disabled": false,
      "x": 33,
-     "y": 10953,
+     "y": 10928,
      "w": 324,
      "h": 28,
      "focusable": true
@@ -24459,7 +24411,7 @@
      "tag": "summary",
      "disabled": false,
      "x": 33,
-     "y": 10998,
+     "y": 10973,
      "w": 324,
      "h": 28,
      "focusable": true
@@ -26906,7 +26858,7 @@
   {
    "view": "journal, first bet open",
    "width": 390,
-   "count": 67,
+   "count": 66,
    "controls": [
     {
      "key": "go:#/opportunities",
@@ -26951,7 +26903,7 @@
      "tag": "a",
      "disabled": false,
      "x": 16,
-     "y": -1614,
+     "y": -1584,
      "w": 55,
      "h": 44,
      "focusable": true
@@ -26963,7 +26915,7 @@
      "tag": "a",
      "disabled": false,
      "x": 73,
-     "y": -1614,
+     "y": -1584,
      "w": 114,
      "h": 44,
      "focusable": true
@@ -26975,21 +26927,9 @@
      "tag": "button",
      "disabled": false,
      "x": 16,
-     "y": -1553,
+     "y": -1523,
      "w": 97,
      "h": 24,
-     "focusable": true
-    },
-    {
-     "key": "act:log.open",
-     "label": "Record bet",
-     "region": "page",
-     "tag": "button",
-     "disabled": false,
-     "x": 16,
-     "y": -1519,
-     "w": 89,
-     "h": 44,
      "focusable": true
     },
     {
@@ -26998,8 +26938,8 @@
      "region": "page",
      "tag": "button",
      "disabled": false,
-     "x": 117,
-     "y": -1519,
+     "x": 16,
+     "y": -1489,
      "w": 134,
      "h": 44,
      "focusable": true
@@ -28422,7 +28362,6 @@
   "act:prop.history:{\"e\":\"demo-nfl-dc-pe-2026-12-24\",\"p\":\"demo:nfl:h:75b99e12a0e1\",\"m\":\"player_anytime_td\",\"id\":\"player_anytime_td|demo:nfl:h:75b99e12a0e1|1\"}",
   "act:prop.history:{\"e\":\"demo-nfl-dc-pe-2026-12-24\",\"p\":\"demo:nfl:h:7df1c28040f3\",\"m\":\"player_anytime_td\",\"id\":\"player_anytime_td|demo:nfl:h:7df1c28040f3|1\"}",
   "act:prop.history:{\"e\":\"demo-nfl-dc-pe-2026-12-24\",\"p\":\"demo:nfl:h:a7e0ca993a20\",\"m\":\"player_anytime_td\",\"id\":\"player_anytime_td|demo:nfl:h:a7e0ca993a20|1\"}",
-  "act:prop.reload:\"demo-nfl-dc-pe-2026-12-24\"",
   "act:prop.rule:\"exchange:any\"",
   "act:prop.rule:\"kalshi:nfl_td\"",
   "act:prop.rule:\"sportsbook:any\"",
@@ -28529,7 +28468,6 @@
   "go:#/markets?sel=demo-nfl-dc-pe-2026-12-24%7Ctotals%7COver%7C46.5",
   "go:#/opportunities",
   "go:#/opportunities?filter=expired",
-  "go:#/opportunities?filter=watch",
   "go:#/opportunities?open=demo-nba-mb-bc-2026-12-24%7Ch2h%7CMilwaukee+Bucks%7C",
   "go:#/opportunities?open=demo-nba-mt-lal-2026-12-24%7Ch2h%7CMinnesota+Timberwolves%7C",
   "go:#/opportunities?open=demo-nba-oct-dm-2026-12-24%7Ch2h%7COklahoma+City+Thunder%7C",
@@ -28588,34 +28526,6 @@
   "open:Touchdowns 10 entries"
  ],
  "repeats": {
-  "act:scan.run": [
-   {
-    "view": "home",
-    "width": 1440,
-    "regions": [
-     "top bar",
-     "page"
-    ],
-    "sameRegion": false,
-    "where": [
-     "top bar: \"Scan\"",
-     "page: \"Scan now\""
-    ]
-   },
-   {
-    "view": "opportunities",
-    "width": 390,
-    "regions": [
-     "top bar",
-     "page"
-    ],
-    "sameRegion": false,
-    "where": [
-     "top bar: \"Scan\"",
-     "page: \"Scan now\""
-    ]
-   }
-  ],
   "act:log.open": [
    {
     "view": "journal",
@@ -28737,19 +28647,6 @@
      "top bar: \"All markets\"",
      "contract panel: \"63 Market · Value gap Fair probability for Milwaukee Bucks (\"",
      "contract panel: \"61 Pinnacle · Movement score First observed Pinnacle price f\""
-    ]
-   },
-   {
-    "view": "opportunities + contract panel, history tab",
-    "width": 1440,
-    "regions": [
-     "top bar",
-     "contract panel"
-    ],
-    "sameRegion": false,
-    "where": [
-     "top bar: \"All markets\"",
-     "contract panel: \"Open in markets\""
     ]
    },
    {
@@ -29385,6 +29282,21 @@
     ]
    }
   ],
+  "act:scan.run": [
+   {
+    "view": "opportunities",
+    "width": 390,
+    "regions": [
+     "top bar",
+     "page"
+    ],
+    "sameRegion": false,
+    "where": [
+     "top bar: \"Scan\"",
+     "page: \"Scan now\""
+    ]
+   }
+  ],
   "go:#/performance": [
    {
     "view": "performance",
@@ -29739,10 +29651,9 @@
  },
  "notOnAllowList": [],
  "keptByAllowList": {
-  "act:scan.run": "The top bar's Scan is the home. A second one appears only inside a message that a scan is missing, stale or older than Settings: the fix sits with the warning.",
-  "act:log.open": "Bets page from 1024 px: its Record bet records into the environment the Bets page is showing; the top bar's is the global one. Question for Aidan.",
+  "act:log.open": "Bets page at 1024 px and wider: Record bet beside Settle from scores, next to the top bar's. Kept on desktop by Aidan's word; hidden on phones, where Add bet is in the bar.",
   "go:#/research/game/demo-nba-mb-bc-2026-12-24": "The top bar's selection strip keeps a route to the selection's game on every page; with the panel open it sits beside the panel's Game research. Question for Aidan.",
-  "go:#/markets?sel=demo-nba-mb-bc-2026-12-24%7Ch2h%7CMilwaukee+Bucks%7C": "The panel's Evidence cards and its History tab's Open in markets beside the top bar's selection strip. Below 1024 px the strip is hidden, so the panel's link is the only one. Question for Aidan.",
+  "go:#/markets?sel=demo-nba-mb-bc-2026-12-24%7Ch2h%7CMilwaukee+Bucks%7C": "An Evidence card in the panel links to the source of its own evidence, which can be the page the top bar's selection strip also opens.",
   "go:#/research/game/demo-nba-mb-bc-2026-12-24?tab=stats": "Evidence cards: each card links to the source of its own evidence; two cards can share a source page.",
   "open:Risk meters REDUCING RISK": "The risk meters on the Desk and again in the panel's Risk tab. On a phone the panel covers the page, so the panel's copy is the only one in view. Question for Aidan.",
   "act:jr.clearSel": "Bets with a day selected: the x on the day chip and Show all on the filtered table both clear it. Question for Aidan.",
@@ -29756,6 +29667,7 @@
   "go:#/research/game/demo-nba-oct-dm-2026-12-24": "The same strip beside an open Markets row's Game research. Question for Aidan.",
   "act:modal.close": "A dialog has a corner Close and the form's own Cancel beside Save: the standard pair.",
   "go:#/opportunities": "Below 1024 px: the logo is the brand's way home, the phone bar's Desk opens the section, and the section strip's first tab is that same page (a section's tabs include its own page).",
+  "act:scan.run": "The top bar's Scan is the home. A second one appears only inside a message that a scan is missing, stale or older than Settings: the fix sits with the warning.",
   "go:#/performance": "Below 1024 px: the Performance strip's first tab is the page the phone bar's Performance opens.",
   "go:#/journal": "Below 1024 px: the Bets strip's first tab is the page the phone bar's Bets opens."
  },
