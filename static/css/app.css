@@ -422,8 +422,9 @@ body:has(#intro.out) .app,body:has(#intro.out) .bottom,body:has(#intro.out) #doc
 /* The intro is one video (static/video/intro.mp4, played by js/introplay.js) on the page's own dark, which is the video's edge colour, so no frame shows.
    Wide screens show the whole 16:9 picture. An upright phone shows its middle at 1.5 times the screen's width: the mark and the word sit there, the rest is the dark. */
 #intro video{width:100%;height:100%;object-fit:contain;pointer-events:none;flex:none}
-#intro video{width:62%;height:62%;-webkit-mask-image:linear-gradient(to right,transparent,var(--bg0) 14%,var(--bg0) 86%,transparent),linear-gradient(to bottom,transparent,var(--bg0) 14%,var(--bg0) 86%,transparent);mask-image:linear-gradient(to right,transparent,var(--bg0) 14%,var(--bg0) 86%,transparent),linear-gradient(to bottom,transparent,var(--bg0) 14%,var(--bg0) 86%,transparent);-webkit-mask-composite:source-in;mask-composite:intersect}   /* a smaller mark, and the film's own backdrop fades out at its edges so no box shows around it (the mask reads only the opacity of the colour) */
+#intro video{width:62%;height:62%;-webkit-mask-image:radial-gradient(ellipse closest-side,var(--bg0) 52%,transparent);mask-image:radial-gradient(ellipse closest-side,var(--bg0) 52%,transparent)}   /* a smaller mark, and the film's backdrop and light fade out in an oval, the shape of the light itself, so no box shows around it (the mask reads only the opacity of the colour) */
 @media (orientation:portrait){ #intro video{width:110vw;height:auto} }
+#intro .intro-enter{position:absolute;inset:0;margin:auto;width:max-content;height:max-content;min-height:44px;padding:12px 26px}   /* shown only while the plate waits for a press (the web demo, sound refused) */
 @font-face{font-family:Outfit;font-weight:100 900;font-display:block;src:url(../fonts/outfit-variable.woff2) format("woff2")}
 /* ---------- mobile ---------- */
 .bottom{display:none}
