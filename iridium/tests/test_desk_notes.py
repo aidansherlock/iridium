@@ -38,6 +38,8 @@ def test_intro_has_no_sound_button_and_settings_no_longer_offers_one():
     assert page.count("<script>") == 0 and '<script src="/static/js/introplay.js"></script>' in page
     assert 'class="word"' not in page and "intro-telemetry" not in page and "intro-cue" not in play
     assert not (STATIC / "audio").exists() and (STATIC / "video" / "intro.mp4").stat().st_size == 987261
+    # the web demo asks for more: it sets a flag, and a refusal then waits for one press instead of playing muted. Off unless set.
+    assert "window.irIntroWaitsForSound === true" in play and "irIntroWaitsForSound" not in page
     # sound is the browser's call: play is asked for as the file is, and a refusal plays it muted; nothing fakes a click
     assert "v.muted = true" in play and ".click()" not in play and "autoplay" not in page
     # it always leaves: its end, an error, Skip, Escape, a slow start and a hard stop all go through one end()
