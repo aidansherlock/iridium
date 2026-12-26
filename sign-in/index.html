@@ -27,7 +27,7 @@ try { if (matchMedia('(prefers-reduced-motion: no-preference) and (min-width: 10
 .signin-form .btn{transition:background-position .7s var(--ease-out),box-shadow .45s var(--ease-out)}
 .signin-form .btn:active{transition-duration:.7s,.12s}
 .signin-alt .btn{transition:background-color .35s var(--ease-out),border-color .35s var(--ease-out)}
-.plans>.plan[data-plan]{transition:opacity .6s var(--ease-out) calc(var(--ri,0) * 80ms),transform .7s var(--ease-out) calc(var(--ri,0) * 80ms),top .18s var(--ease-out),box-shadow .2s ease;top:0}
+.plans>.plan[data-plan]{transition:opacity .6s var(--ease-out) calc(var(--ri,0) * 80ms),transform .7s var(--ease-out) calc(var(--ri,0) * 80ms),top .18s var(--ease-out),box-shadow .2s ease;top:0;isolation:isolate}   /* isolate: the card keeps its own layer order, so the strip below it still holds the hover */
 @media (prefers-reduced-motion:no-preference){.plans>.plan[data-plan]:hover,.plans>.plan[data-plan]:focus-within{translate:none;top:-6px}}
 .plan::after{box-shadow:0 0 0 1px var(--pc),0 0 16px color-mix(in srgb,var(--pc) 24%,transparent)}
 .plan:hover .btn,.plan:focus-within .btn{box-shadow:0 1px 2px color-mix(in srgb,var(--bg0) 65%,transparent),0 0 10px color-mix(in srgb,var(--pc) 34%,transparent)}
