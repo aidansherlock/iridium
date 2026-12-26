@@ -18,6 +18,24 @@ try { if (matchMedia('(prefers-reduced-motion: no-preference) and (min-width: 10
 }
 </style>
 <style>
+/* Sharp pop-outs and a tighter glow. While a transform or a filter is animating, the browser draws that element on the
+   graphics card and its words lose their fine smoothing, so they look soft until the move ends. A button now takes its one
+   pixel in one move, and a plan rises by its position, not by a transform, so its words are drawn the same way at rest,
+   on the way up and lifted. The hover glows keep their colour and their fade, at about half the spread and a lower strength. */
+.btn{transition:background-color var(--fast) var(--ease),border-color var(--fast) var(--ease)}
+.plan .btn{transition:box-shadow .2s ease}
+.signin-form .btn{transition:background-position .7s var(--ease-out),box-shadow .45s var(--ease-out)}
+.signin-form .btn:active{transition-duration:.7s,.12s}
+.signin-alt .btn{transition:background-color .35s var(--ease-out),border-color .35s var(--ease-out)}
+.plans>.plan[data-plan]{transition:opacity .6s var(--ease-out) calc(var(--ri,0) * 80ms),transform .7s var(--ease-out) calc(var(--ri,0) * 80ms),top .18s var(--ease-out),box-shadow .2s ease;top:0}
+@media (prefers-reduced-motion:no-preference){.plans>.plan[data-plan]:hover,.plans>.plan[data-plan]:focus-within{translate:none;top:-6px}}
+.plan::after{box-shadow:0 0 0 1px var(--pc),0 0 16px color-mix(in srgb,var(--pc) 24%,transparent)}
+.plan:hover .btn,.plan:focus-within .btn{box-shadow:0 1px 2px color-mix(in srgb,var(--bg0) 65%,transparent),0 0 10px color-mix(in srgb,var(--pc) 34%,transparent)}
+.btn.lime::before{filter:blur(7px);inset:-3px;border-radius:13px;opacity:calc(.4 * var(--near))}
+.btn.lime:hover::before{opacity:.5}
+.signin-form .btn:hover{box-shadow:0 6px 14px -8px color-mix(in srgb,var(--acc) 55%,transparent),0 2px 6px -4px color-mix(in srgb,var(--acc2) 45%,transparent)}
+</style>
+<style>
 /* Landing page and sign in page: out to black, then in from black. The site script fades the page out before it leaves; the
    page that arrives fades in, so neither cuts. */
 html.to-black,html.arrive{background:#000}
