@@ -416,7 +416,7 @@ svg.chart text{fill:var(--t3);font-size:var(--fs-11);font-family:var(--mono)}   
 .bookpick{display:flex;gap:8px;flex-wrap:wrap}
 
 #intro{position:fixed;inset:0;z-index:100;background:var(--bg1);display:flex;align-items:center;justify-content:center;transition:opacity .3s ease;overflow:hidden}
-#intro.out{opacity:0;pointer-events:none}
+#intro.out{opacity:0}   /* the fading plate still takes clicks for its 0.3 s: the first-run dialog opens under it, and a second click on Skip must not land on the dialog's backdrop and close it */
 body:has(#intro:not(.out)) .app,body:has(#intro:not(.out)) .bottom,body:has(#intro:not(.out)) #dock{opacity:0}
 body:has(#intro.out) .app,body:has(#intro.out) .bottom,body:has(#intro.out) #dock{opacity:1;transition:opacity .3s ease}
 /* The intro is one video (static/video/intro.mp4, played by js/introplay.js) on the page's own dark, which is the video's edge colour, so no frame shows.
