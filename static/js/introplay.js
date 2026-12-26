@@ -13,7 +13,8 @@
   var HARD = 4500;                                        // the video is 2.95 s; if its end is never heard, the overlay still leaves
   var el = document.getElementById("intro"), v = document.getElementById("intro-video"), skip = document.getElementById("intro-skip");
   var done; window.irIntroDone = new Promise(function (r) { done = r; });
-  if (!el || !v || !skip) { if (el) el.remove(); done(); return; }
+  var leaving; window.irIntroLeaving = new Promise(function (r) { leaving = r; });      // the plate has begun to fade: what must be on the desk when it shows (the first-run dialog) is put there now
+  if (!el || !v || !skip) { if (el) el.remove(); leaving(); done(); return; }
   var forced = location.hash.indexOf("intro=1") !== -1;
   var prefs = {};
   try { prefs = JSON.parse(localStorage.getItem("iridium.prefs") || "{}"); } catch (e) {}
@@ -21,7 +22,7 @@
   var reduced = motion === "reduced" || (motion === "auto" && matchMedia("(prefers-reduced-motion: reduce)").matches);
   var seen = false;
   try { seen = sessionStorage.getItem(KEY) === "1"; } catch (e) {}
-  if (!forced && (prefs.intro === "off" || reduced || seen)) { el.remove(); done(); return; }
+  if (!forced && (prefs.intro === "off" || reduced || seen)) { el.remove(); leaving(); done(); return; }
   try { sessionStorage.setItem(KEY, "1"); } catch (e) {}
   var over = false, started = false, timers = [], quiet = false;      // quiet: the browser refused sound and the video is playing muted
   function under(inert) {                                 // the app under the video takes no focus while it plays
@@ -32,8 +33,8 @@
     over = true;
     timers.forEach(clearTimeout);
     try { v.pause(); } catch (e) {}
-    el.classList.add("out");
-    setTimeout(function () { document.removeEventListener("keydown", onKey, true); el.remove(); under(false); done(); }, FADE);
+    el.classList.add("out"); leaving();
+    setTimeout(function () { document.removeEventListener("keydown", onKey, true); el.remove(); var m = document.getElementById("modal-root"); if (!m || !m.childElementCount) under(false); done(); }, FADE);      // a dialog opened as the plate left keeps the app inert
   }
   function onKey(e) {                                     // no key reaches the app under the video (Ctrl+K opened the command menu there); Tab and Enter still work on Skip
     e.stopImmediatePropagation();
