@@ -115,7 +115,7 @@ async function mount(el) {
   const seen = old ? stamp(new Date(end0.t).toISOString()) + (m.suspended.some(t => t > end0.t) ? ", suspended since" : ", no observation since") : "";
   const demo = rec.data_label === "demo" ? " Synthetic demo data." : "";
   const sum = ledN < 2 ? `${esc(led.short)} <b>${esc(fmtP(end0.v))}</b> \u00b7 one observation, no move yet`
-    : `${esc(led.short)} open <b>${esc(fmtP(firstOf(led).v))}</b> \u2192 ${old ? "last seen" : "now"} <b>${esc(fmtP(end0.v))}</b>${old ? " " + esc(seen) : ""} \u00b7 break-even <b>${esc(pp(moved))}</b>`;
+    : `${esc(led.short)} open <b>${esc(fmtP(firstOf(led).v))}</b> \u2192 ${old ? "last seen" : "now"} <b>${esc(fmtP(end0.v))}</b>${old ? " " + esc(seen) : ""} \u00b7 <span title="Change in the break-even probability, in percentage points">move <b>${esc(pp(moved))}</b></span>`;      // "move" keeps the bar on one row; the label under the pointer and the screen reader text say what moved
   const said = ledN < 2 ? `${led.name} has one observation, ${fmtP(end0.v)}.` : `${led.name} opened at ${fmtP(firstOf(led).v)} and ${old ? `was last seen at ${fmtP(end0.v)}, ${seen}` : `stands at ${fmtP(end0.v)}`}; its break-even moved ${pp(moved)}.`;
   const cls = s => s.key === "ref" || s.key === "venue" ? s.key : "bk";
   el.innerHTML = `<div class="lc-bar"><span class="lc-sum">${sum}</span><span class="grow"></span>
