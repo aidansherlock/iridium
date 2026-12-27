@@ -48,6 +48,9 @@ try { if (!sessionStorage.getItem('ir-intro') && matchMedia('(prefers-reduced-mo
 html.to-black,html.arrive{background:#000}
 @keyframes page-in{from{opacity:0}}
 html.arrive body{animation:page-in .3s ease-out both}
+/* held just above invisible (it still reads as black), because a browser does not draw a fully invisible page */
+@keyframes page-in{from{opacity:.004}}
+html.arrive:not(.go) body{animation-play-state:paused}
 </style>
 <script>
 // Arriving from the other of the two pages, with motion allowed: fade in. Without this script the page simply shows.
@@ -61,6 +64,11 @@ try { (function () {
   if ((performance.getEntriesByType("navigation")[0] || {}).type !== "navigate") return;      // a reload or Back shows the page at once
   if (!from || from.origin !== location.origin || from.pathname !== partner) return;
   d.classList.add("arrive");
+  // The fade starts once the page has drawn. The first draw of a page can take the graphics card a moment (it builds what it needs once per
+  // machine), and a fade that runs through that skips its first frames. The browser says when the first draw has reached the screen; 0.6 s is the limit.
+  var go = function () { d.classList.add("go"); };
+  try { new PerformanceObserver(function (l) { if (l.getEntriesByName("first-contentful-paint").length) requestAnimationFrame(go); }).observe({ type: "paint", buffered: true }); } catch (e) { go(); }
+  setTimeout(go, 600);
   addEventListener("animationend", function (e) { if (e.animationName === "page-in") d.classList.remove("arrive"); });
   setTimeout(function () { d.classList.remove("arrive"); }, 1500);      // whatever happens, the page is not left hidden
 })(); } catch (e) {}
