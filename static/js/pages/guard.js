@@ -68,18 +68,18 @@ function ruleCard(g) {
   const r = g.rules, own = Object.fromEntries(g.own.map(x => [x.rule, x])), gap = Object.fromEntries(g.unknown.map(x => [x.rule, x.text]));
   const row = (rule, control, sub) => {
     const o = own[rule];
-    return `<li><div><b>${esc(sentence(g.names[rule]))}</b><span class="sub">${gap[rule] ? `<span class="warn">${esc(gap[rule])}</span>` : sub}</span>${o ? `<span class="sub">Your history: ${bets(o.n)}, <b class="${tone(o.pnl)}">${usd(o.pnl)}</b></span>` : ""}</div><div class="gd-c">${control}</div></li>`;
+    return `<li><div><b>${esc(sentence(g.names[rule]))}</b><span class="sub">${gap[rule] ? `<span class="warn">${esc(gap[rule])}</span>` : sub}</span>${o ? `<span class="sub">${bets(o.n)}, <b class="${tone(o.pnl)}">${usd(o.pnl)}</b></span>` : ""}</div><div class="gd-c">${control}</div></li>`;
   };
   return `<section class="card" aria-labelledby="gd-r"><h2 id="gd-r">Your rules</h2><form data-submit="gd.rules" aria-label="Session Guard rules"><ul class="gd-rules">
-    ${row("budget", num("budget", r.budget, "a day", {min: 1, max: 50, label: "Bets a day"}), "Tickets close after this many bets")}
-    ${row("win", num("win_pct", p100(r.win_pct), "%", {min: 0.1, max: 100, step: 0.1, label: "Win size, percent of bankroll"}) + num("win_minutes", r.win_minutes, "min", {min: 1, max: 1440, label: "Minutes to wait", need: true}), "A pause after a win over this share of bankroll")}
-    ${row("loss", num("loss_pct", p100(r.loss_pct), "%", {min: 0.1, max: 100, step: 0.1, label: "Loss stop, percent of bankroll"}), "Down this share of bankroll ends the day")}
-    ${row("size", num("size_multiple", r.size_multiple, "× usual", {min: 1, max: 100, step: 0.1, label: "Times your usual stake"}), "A larger stake asks why")}
-    ${row("hours", hour("hours_from", r.hours_from, "First hour") + `<i>to</i>` + hour("hours_to", r.hours_to, "Last hour"), g.environment === "demo" ? "Not used on sample data" : "Eastern. Outside it, research only")}
-    ${row("redeposit", flip("redeposit", r.redeposit, "Close tickets after a second deposit"), "A second one closes tickets until 6 AM")}
-    ${row("live", flip("live", r.live, "Allow bets after the start"), `Allowing it also needs ${g.state.live_record} of ${g.live_needed} settled live bets`)}
-    ${row("parlays", flip("parlays", r.parlays, "Allow parlays"), r.parlays ? "Allowed" : "No stake is suggested while off")}
-    ${row("short", flip("short", r.short, "Allow crypto markets under an hour"), r.short ? "Allowed" : "No stake is suggested while off")}
+    ${row("budget", num("budget", r.budget, "a day", {min: 1, max: 50, label: "Bets a day"}), "Then tickets close")}
+    ${row("win", num("win_pct", p100(r.win_pct), "%", {min: 0.1, max: 100, step: 0.1, label: "Win size, percent of bankroll"}) + num("win_minutes", r.win_minutes, "min", {min: 1, max: 1440, label: "Minutes to wait", need: true}), "Win share, then pause")}
+    ${row("loss", num("loss_pct", p100(r.loss_pct), "%", {min: 0.1, max: 100, step: 0.1, label: "Loss stop, percent of bankroll"}), "Ends the day")}
+    ${row("size", num("size_multiple", r.size_multiple, "× usual", {min: 1, max: 100, step: 0.1, label: "Times your usual stake"}), "Larger stakes ask why")}
+    ${row("hours", hour("hours_from", r.hours_from, "First hour") + `<i>to</i>` + hour("hours_to", r.hours_to, "Last hour"), g.environment === "demo" ? "Off on sample data" : "Eastern, research only outside")}
+    ${row("redeposit", flip("redeposit", r.redeposit, "Close tickets after a second deposit"), "Closed until 6 AM")}
+    ${row("live", flip("live", r.live, "Allow bets after the start"), `${g.state.live_record} of ${g.live_needed} settled live bets`)}
+    ${row("parlays", flip("parlays", r.parlays, "Allow parlays"), r.parlays ? "Allowed" : "No stake suggested")}
+    ${row("short", flip("short", r.short, "Allow crypto markets under an hour"), r.short ? "Allowed" : "No stake suggested")}
     </ul><label class="f gd-why" data-gd-why hidden>Why loosen it<input name="reason" type="text" maxlength="300" autocomplete="off"></label><div class="gd-save"><button type="submit" class="btn sm">Save rules</button></div></form></section>`;
 }
 document.addEventListener("change", e => { const l = e.target.closest?.(".gd-rules .switch"); if (l) l.lastChild.textContent = e.target.checked ? "On" : "Off"; });

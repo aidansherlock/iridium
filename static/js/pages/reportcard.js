@@ -4,7 +4,8 @@
 // ============================================================================
 import {S, api, post, del, esc, act, on, emit, toast, modal, closeDialogs, money, minus, pct, pts, titleCase, SPORT_NAMES, dshort} from "../core.js";
 
-export const R = {card: null, demo: false, venue: "", table: "market_type", balance: "", asking: null};
+export const R = {card: null, demo: null,           // demo null: not decided yet (see loadCard)
+  venue: "", table: "market_type", balance: "", asking: null};
 const TABLES = [["market_type", "Type"], ["sport", "Sport"], ["price", "Price"], ["timing", "Entry"], ["role", "Order"], ["exit", "Exit"], ["hour", "Hour"], ["day", "Bets A Day"], ["legs", "Legs"]];
 const miss = `<span class="miss">Unknown</span>`;
 const usd = x => x == null ? miss : minus(money(x, 0));
@@ -15,12 +16,23 @@ const name = k => SPORT_NAMES[k] || (/[A-Z¢]/.test(k) ? k : titleCase(k));
 const width = (v, most) => `${most > 0 ? Math.max(1.5, Math.min(100, 100 * Math.abs(v) / most)).toFixed(1) : 0}%`;
 const mostOf = list => Math.max(0, ...list.map(v => Math.abs(v || 0)));
 
+// Is this a demo desk? The page can open before the desk's status has arrived, so it is asked for when it is not here yet.
+export const demoDesk = async () => (S.status ?? await api("/api/status")).environment === "demo";
+
 export async function loadCard() {
-  const q = new URLSearchParams();
-  if (R.demo) q.set("demo", "1");
-  if (R.venue) q.set("venue", R.venue);
-  if (R.balance !== "") q.set("balance", R.balance);
-  R.card = await api("/api/trades/card" + (q.size ? "?" + q : ""));
+  const get = () => {
+    const q = new URLSearchParams();
+    if (R.demo) q.set("demo", "1");
+    if (R.venue) q.set("venue", R.venue);
+    if (R.balance !== "") q.set("balance", R.balance);
+    return api("/api/trades/card" + (q.size ? "?" + q : ""));
+  };
+  R.card = await get();
+  // a demo desk with no trades of the user's own opens on the labelled sample (badged DEMO DATA), not on an empty card
+  if (R.demo == null) {
+    R.demo = !R.card.totals.venues.length && await demoDesk();
+    if (R.demo) { const c = await get(); if (c.totals.venues.length) R.card = c; else R.demo = false; }
+  }
   if (!R.asking) { const f = await api("/api/trades/fetch"); if (f.running) watch(f); }
 }
 const reload = async () => { try { await loadCard(); } catch (e) { toast(e.message, true); } emit(); };
@@ -48,9 +60,12 @@ on("rc.balance", (a, el) => { R.balance = el.value.trim(); reload(); });
 on("rc.forget", () => modal(`<h2>Delete your trade history?</h2><p class="muted small">Every imported trade, cash row and file report on this computer. This cannot be undone. Your exported files and your venue accounts are not touched.</p><div class="flex" style="justify-content:flex-end"><button class="btn ghost" ${act("modal.close")}>Cancel</button><button class="btn bad" ${act("rc.forgetYes")}>Delete history</button></div>`, "narrow", "Delete your trade history"));
 
 // ---------------------------------------------------------------- the card
+// The counts both views share (engine/execution_summary.py), so the Report card and the Fill detail never show two totals for one file.
+export const counts = s => s ? `<p class="muted small">${count(s.fills_total)} fills · ${count(s.pregame_pinnacle_matched_fills)} of ${count(s.entry_fills)} graded</p>` : "";
+
 export function reportCard() {
   const c = R.card, t = c.totals;
-  return head(c, t) + tiles(c, t) + cash(c.cash)
+  return head(c, t) + counts(c.execution_summary) + tiles(c, t) + cash(c.cash)
     + `<div class="grid two rc-grid"><div>${leaks(c.leaks)}${close(c)}${howLong(c.how_long)}${whatIf(c.what_if)}</div><div>${tableCard(c.tables)}${luck(c.luck)}</div></div>`;
 }
 
