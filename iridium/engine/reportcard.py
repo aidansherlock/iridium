@@ -17,17 +17,16 @@ from __future__ import annotations
 import math
 import random
 from bisect import bisect_right
+from functools import lru_cache
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from statistics import mean, median, stdev
 from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Tuple
 
-from ..core import ev as ev_mod
 from ..data import sources
 from ..journal import _wilson
-from ..markets import fees as fee_mod
 from ..models import parse_iso
-from . import autopsy
+from . import autopsy, execution_summary
 from . import tradehistory as th
 from .propgrade import eastern_offset
 
@@ -138,12 +137,18 @@ def _venue_close(m: Dict[str, Any]) -> Optional[float]:
     return (a + b) / 2 if b is not None and a is not None and 0 < b <= a < 1 and a - b <= MAX_SPREAD + SMALL else None
 
 
+@lru_cache(maxsize=1)
+def _sample_references() -> Dict[str, Dict[str, Any]]:
+    return {f["ticker"]: f["raw"] for f in autopsy.demo_fills() if f["raw"].get("demo_reference")}
+
+
 def _pinnacle_close(store: Any, settings: Any, p: Pos, cache: Dict[Any, Any]) -> Optional[float]:
     """Pinnacle's last no-vig chance for this side, seen before the start and inside the app's own close window; None without one."""
     # ponytail: Kalshi moneylines only, matched the way the Autopsy matches them; Polymarket US slugs and spreads need a reviewed match first
     if p["venue"] != "kalshi" or p["market_type"] != "moneyline":
         return None
-    ref, _ = autopsy._reference(store, settings, {"market_kind": "straight", "fill_ts": p["first_ts"], "ticker": p["market_id"]}, cache)
+    raw = _sample_references().get(p["market_id"]) if p["is_demo"] else None       # the labelled sample carries its own made-up path; a real fill never reads it
+    ref, _ = autopsy._reference(store, settings, {"market_kind": "straight", "fill_ts": p["first_ts"], "ticker": p["market_id"], "raw": raw}, cache)
     if ref is None or (p["side"] == "no" and not ref["complement_ok"]):
         return None
     pre = [v for t, v in ref["path"] if t < ref["commence"] and ref["commence"] - t <= timedelta(minutes=settings.close_window_min)]
@@ -237,24 +242,7 @@ def _tables(ps: List[Pos], fills: List[Dict[str, Any]]) -> Dict[str, Any]:
     return out
 
 
-def _fees(fills: List[Dict[str, Any]]) -> Dict[str, Any]:
-    """Fees paid, and the most the same fills would have cost resting: Kalshi charges makers on some markets only, so its figure is the upper one."""
-    rest = 0.0
-    for f in fills:
-        if None in (f["price"], f["contracts"], f["fee"]):
-            continue
-        combo, p, n = f["market_type"] == "parlay", f["price"], f["contracts"]
-        if f["role"] == "maker":
-            cost = f["fee"]
-        elif f["venue"] == "kalshi":
-            cost = fee_mod.SCHEDULES["kalshi"]["combo_maker"] * n * p * (1 - p) if combo else ev_mod.kalshi_maker_fee(p, n, multiplier=1.0)
-        else:
-            cost = fee_mod.polymarket_us_fee(p, n, combo=combo, maker=True, when=_when(f["ts"])) or 0.0
-        rest += min(cost, f["fee"])
-    paid = sum(f["fee"] for f in fills if f["fee"] is not None)
-    count = lambda r: sum(1 for f in fills if f["role"] == r)
-    return {"paid": paid, "unknown": sum(1 for f in fills if f["fee"] is None), "taker_fills": count("taker"), "maker_fills": count("maker"), "as_maker": rest, "saved": paid - rest,
-            "read_on": fee_mod.SCHEDULES["kalshi"]["read_on"]}
+_fees = execution_summary.fees          # one definition, shared with the Fill detail
 
 
 # ------------------------------------------------------------------ luck, hindsight, and how long it takes
@@ -400,7 +388,8 @@ def leaks(ps: List[Pos], fees: Dict[str, Any], luck_: Dict[str, Any], stakes_: D
     group("short_markets", "Markets Outside Sport", lambda p: p["sport"] in ("crypto", "not sport"), "were on markets outside sport, such as 15-minute Bitcoin", "Sports markets only.")
     total = fees["taker_fills"] + fees["maker_fills"]
     if total:
-        add("taker", "Paying The Taker Fee", fees["saved"], fees["taker_fills"], f"{fees['taker_fills']:,} of {total:,} fills crossed the spread. Resting orders would have cost at most {money(fees['as_maker'])} in fees instead of {money(fees['paid'])}; some would not have filled.", "Post a limit order first.")
+        add("taker", "Paying The Taker Fee", fees["saved"], fees["taker_fills"], f"{fees['taker_fills']:,} of {total:,} fills crossed the spread. Resting orders would have cost at most {money(fees['as_maker'])} in fees instead of {money(fees['paid'])}; some would not have filled.",
+            f"Maker fee gap: ${fees['saved']:,.2f}")
     return sorted(out, key=lambda x: -x["cost"])[:5]
 
 
@@ -418,6 +407,6 @@ def card(store: Any, settings: Any, balance: Optional[float] = None, demo: bool 
     return {"is_demo": bool(demo and fills), "venue": venue,
             "totals": {"bets": len(ps), "known": len(done), "unknown": len(ps) - len(done), "fills": len(fills), "pnl": sum(p["pnl"] for p in done) if done else None, "staked": sum(p["stake"] for p in done),
                        "first": min(dates) if dates else None, "last": max(dates) if dates else None, "venues": venues},
-            "cash": cash_check(store, balance, demo) if cash else None, "closing": close, "tables": _tables(ps, fills), "fees": fees, "luck": luck_, "how_long": _how_long(ps, close["venue"]), "what_if": what_if(ps),
+            "cash": cash_check(store, balance, demo) if cash else None, "closing": close, "execution_summary": execution_summary.compute_execution_summary(fills, ps, close), "tables": _tables(ps, fills), "fees": fees, "luck": luck_, "how_long": _how_long(ps, close["venue"]), "what_if": what_if(ps),
             "stakes": {k: v for k, v in stakes_.items() if not k.startswith("_")}, "leaks": leaks(ps, fees, luck_, stakes_, cash),
             "fetch": {"waiting": sum(1 for k in {f["market_id"] for f in fills} if not markets[k]["fetched_at"]), "allowed": sources.direct_venue_allowed(settings), "why": None if sources.direct_venue_allowed(settings) else sources.SOURCES["kalshi"].why}}

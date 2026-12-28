@@ -2,8 +2,8 @@
 
     python -I -B docs/qa/webdemo/build_demo.py OUT_DIR OLD_DEMO_DIR
 
-Writes OUT_DIR/static (the desk's files) and OUT_DIR/demo/index.html, and copies demo.js and demo.css from OLD_DEMO_DIR
-(the demo folder of the site as published) unchanged. The recorded answers are a separate step: record_demo.py.
+Writes OUT_DIR/static (the desk's files) and OUT_DIR/demo/index.html, copies demo.js from beside this script (the shim is kept
+here, where the suite checks it) and demo.css from OLD_DEMO_DIR (the demo folder of the site as published) unchanged. The recorded answers are a separate step: record_demo.py.
 Fails if an address that only the local server answers is left in what it wrote.
 """
 import re, shutil, sys
@@ -50,7 +50,7 @@ assert not re.findall(r'(?:href|src)="/', page)
 demo = OUT / "demo"
 (demo / "data").mkdir(parents=True, exist_ok=True)
 (demo / "index.html").write_bytes(page.encode("utf-8"))
-for name in ("demo.js", "demo.css"):
-    if (OLD / name).resolve() != (demo / name).resolve():
-        shutil.copyfile(OLD / name, demo / name)
+shutil.copyfile(Path(__file__).with_name("demo.js"), demo / "demo.js")       # record_demo.py then writes its CLOCK line
+if (OLD / "demo.css").resolve() != (demo / "demo.css").resolve():
+    shutil.copyfile(OLD / "demo.css", demo / "demo.css")
 print("wrote", static, "and", demo)

@@ -9,7 +9,7 @@
 import {S, api, post, esc, act, on, emit, toast, announce, pct, pts, money, minus, stamp, skel, errorBox, copyBtn} from "../core.js";
 import {G, guardsSlot, loadGuards} from "../features/makerdesk.js";
 import {countRows} from "../motion.js";
-import {R, reportCard, hasTrades, loadCard, forget} from "./reportcard.js";
+import {R, reportCard, hasTrades, loadCard, forget, counts, demoDesk} from "./reportcard.js";
 
 export const X = {batches: null, id: null, report: null, loading: false, error: null, busy: "", view: "card"};
 const MAX_FILE = 9_000_000;                 // the server takes a 10 MB request; the text is wrapped in JSON on the way
@@ -28,7 +28,15 @@ async function loadList() { X.batches = (await api("/api/autopsy")).batches; }
 async function loadReport(id) { X.report = await api(`/api/autopsy?batch_id=${id}`); X.id = id; }
 async function first() {
   X.loading = true; X.error = null;
-  try { await Promise.all([loadList(), loadCard(), G.data ? null : loadGuards()]); if (X.batches.length) await loadReport(X.batches[0].id); } catch (e) { X.error = e.message; }
+  try { await Promise.all([loadList(), loadCard(), G.data ? null : loadGuards()]); const demo = await demoDesk(), mine = X.batches.find(b => !b.is_demo) || (demo ? X.batches[0] : null);      // a live desk opens on the user's own file, never on a sample left behind
+    if (mine) await loadReport(mine.id);
+    // a demo desk with nothing read yet opens on the labelled sample, as its own button would load it
+    else if (demo && !X.batches.length && !hasTrades()) {
+      try { const r = await post("/api/autopsy/demo");
+        if (!X.busy && !X.report && !hasTrades()) { X.report = r.autopsy; X.id = r.batch_id; R.demo = true; R.venue = ""; R.card = r.card; await loadList(); } }      // a file read meanwhile stays in front
+      catch (e) { /* the page still opens, with its own button to load the sample */ }
+    }
+  } catch (e) { X.error = e.message; }
   X.loading = false;
 }
 
@@ -80,7 +88,8 @@ document.addEventListener("drop", ev => { const z = zone(ev); if (!z) return; ev
 
 // ---------------------------------------------------------------- the report
 function report(r) {
-  const b = r.batch, s = r.summary, f = r.fees, p = r.pinnacle;
+  // the maker saving is the shared figure (it prices a parlay at the parlay rate), so this view and the Report card show one number
+  const b = r.batch, s = r.summary, p = r.pinnacle, f = {...r.fees, counterfactual_maker_fee_savings: (r.execution_summary || r.fees).counterfactual_maker_fee_savings};
   const head = `<div class="xa-head"><h2>${esc(b.filename || "Import " + b.id)}</h2>${b.is_demo ? `<span class="chip warn">DEMO DATA</span>` : ""}<span class="muted small">${esc(FORMAT[b.source_format] || b.source_format)} · ${plural(b.row_count, "fill")} · read ${esc(stamp(b.imported_at))}${b.skipped_count ? ` · ${plural(b.skipped_count, "cash row")} skipped` : ""}</span></div>`;
   const warns = (b.warnings || []).map(w => `<div class="warnbox">${esc(w)}</div>`).join("");
   const picked = s.picked_off_fills == null
@@ -92,7 +101,7 @@ function report(r) {
     <div class="tile"><div class="v">${usd(f.counterfactual_maker_zero_savings)}</div><div class="l">Maker counterfactual savings</div><div class="s">resting on a no-fee series · ${usd(f.counterfactual_maker_fee_savings)} on a fee tier</div></div>
     <div class="tile">${picked}</div>
     <div class="tile"><div class="v">${s.combo_share == null ? "Unavailable" : pct(s.combo_share)}</div><div class="l">Combo (KXMVE) Share</div><div class="s">${s.combo_fills} of ${s.total_fills} fills</div></div></div>`;
-  return head + warns + tiles + `<div class="grid two xa-grid">${feeCard(f)}${comboCard(r.combos)}${anomalyCard(r.settlement_anomalies)}${pinnacleCard(p)}</div>`;
+  return head + warns + counts(r.execution_summary) + tiles + `<div class="grid two xa-grid">${feeCard(f)}${comboCard(r.combos)}${anomalyCard(r.settlement_anomalies)}${pinnacleCard(p)}</div>`;
 }
 const tbl = (label, head, rows) => `<div class="tblwrap" tabindex="0" role="region" aria-label="${esc(label)}, scrolls sideways when narrow"><table class="tbl compact"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
 const th = (label, num = false) => `<th scope="col"${num ? ' class="num"' : ""}>${label}</th>`;

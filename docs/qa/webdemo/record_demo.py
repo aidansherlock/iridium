@@ -65,8 +65,15 @@ for p in ["/api/home?environment=", "/api/status", "/api/doctor", "/api/arbs", "
           "/api/maker-guards", "/api/ledger?environment=demo", "/api/prop-credits", "/api/health", "/api/feedback", "/api/diagnostics", "/api/licence", "/api/away",
           "/api/public-record", "/api/autopsy", "/api/watches", "/api/guard", "/api/guard?full=1", "/api/trades/card", "/api/trades/card?demo=1", "/api/trades/fetch"]:
     get(p)
-for b in json.loads(get("/api/autopsy") or "{}").get("batches", [])[:1]:
+for b in json.loads(get("/api/autopsy") or "{}").get("batches", []):
     get(f"/api/autopsy?batch_id={b.get('id', b.get('batch_id'))}")
+# answers that depend on what was asked are never served from another request's recording (EXACT in demo.js), so each form the
+# pages ask for is recorded: the Track Record's sport tabs, and the sample Report card read one venue at a time
+for env in ("", "demo"):
+    for sport in ("", "&sport=nba", "&sport=nfl"):
+        get(f"/api/public-record?environment={env}{sport}")
+for v in json.loads(get("/api/trades/card?demo=1") or "{}").get("totals", {}).get("venues", []):
+    get(f"/api/trades/card?demo=1&venue={v['key']}")
 for name in ["performance", "calibration", "execution", "portfolio"]:
     for q in ["", "?environment=demo"] + [f"?environment=demo&sport={x}" for x in SPORTS]:
         get(f"/api/{name}{q}")

@@ -346,7 +346,17 @@ def analyze_batch(store: Any, batch_id: int, settings: Any = None) -> Dict[str, 
                "combo_fills": combos["combo"]["fills"], "combo_share": (combos["combo"]["fills"] / len(fills) if fills else None)}
     for r in pinnacle["log"]:
         r["receipt"] = fill_receipt(r, batch["is_demo"])
-    return {"batch": batch, "summary": summary, "fees": fees, "combos": combos, "settlement_anomalies": _anomalies(fills), "pinnacle": pinnacle}
+    return {"batch": batch, "summary": summary, "execution_summary": _shared_summary(store, settings, fills, batch["is_demo"]), "fees": fees, "combos": combos, "settlement_anomalies": _anomalies(fills), "pinnacle": pinnacle}
+
+
+def _shared_summary(store: Any, settings: Any, fills: List[Dict[str, Any]], demo: bool) -> Dict[str, Any]:
+    """The counts the Report card shows for the same fills (engine/execution_summary.py), so the two views cannot disagree."""
+    from ..config import settings as default_settings
+    from . import execution_summary, reportcard, tradehistory as th
+    rows = [{**th._fill("kalshi", f["ticker"], "", f["side"], f["action"], f["price_dollars"], f["contracts"], f["fee_dollars"],
+                        "maker" if f["fee_role"].startswith("maker") else f["fee_role"], f["fill_ts"]), "is_demo": demo} for f in fills]
+    ps = reportcard.positions(rows, th.markets(store))
+    return execution_summary.compute_execution_summary(rows, ps, reportcard.closing(store, settings or default_settings, ps))
 
 
 _ROLE = {"taker": "crossing (taker)", "maker_zero": "resting (maker)", "maker_fee": "resting (maker)"}
@@ -626,7 +636,8 @@ def demo_fills() -> List[Dict[str, Any]]:
         commence = _DEMO_T0 + timedelta(days=g)
         t, px = commence - timedelta(minutes=mins), cents / 100.0
         entry = entry_at if entry_at is not None else fair0
-        path = [(t - timedelta(minutes=20), entry), (t + timedelta(minutes=10), entry - fall), (commence - timedelta(minutes=5), close - fall)] if mins > 0 \
+        # one game has one close: a fall after one fill moves the path, never the closing price the game's other fills are graded against
+        path = [(t - timedelta(minutes=20), entry), (t + timedelta(minutes=10), entry - fall), (commence - timedelta(minutes=5), close)] if mins > 0 \
             else [(commence - timedelta(minutes=60), fair0), (commence - timedelta(minutes=5), close)]
         fee = ev_mod.kalshi_fee(px, contracts) if how == "t" else ev_mod.kalshi_maker_fee(px, contracts, multiplier=1.0 if how == "m" else 0.0)
         raw = {"demo": True, "demo_reference": {"commence": commence.isoformat(), "path": [[ts.isoformat(), round(v, 4)] for ts, v in sorted(path)]}}
@@ -640,8 +651,14 @@ def demo_fills() -> List[Dict[str, Any]]:
 def seed_demo_autopsy(store: Any) -> int:
     """The id of the labelled sample batch, creating it the first time. It is the only batch with is_demo = 1."""
     have = store.query("SELECT id FROM import_batches WHERE is_demo=1 ORDER BY id LIMIT 1")
-    if have:
-        return int(have[0]["id"])
     fills = demo_fills()
+    if have:
+        bid = int(have[0]["id"])
+        stored = {r["fill_uid"]: r["raw_json"] for r in store.query("SELECT fill_uid, raw_json FROM imported_fills WHERE batch_id=?", (bid,))}
+        if stored == {f["fill_uid"]: json.dumps(f["raw"], default=str) for f in fills}:
+            return bid
+        with store.tx() as c:                                # a sample stored by an earlier version: replaced, so it reads as the code now makes it
+            c.execute("DELETE FROM imported_fills WHERE batch_id IN (SELECT id FROM import_batches WHERE is_demo=1)")
+            c.execute("DELETE FROM import_batches WHERE is_demo=1")
     return save_batch(store, {"source_format": "demo", "fills": fills, "skipped_count": 0, "warnings": ["Sample data made up for the demo. No fill here was ever placed."]},
                       "Demo autopsy (sample data)", is_demo=True)
