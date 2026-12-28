@@ -81,10 +81,10 @@ function tiles(c, t) {
   const v = c.closing.venue, l = c.luck.overall;
   const tile = (value, label, sub) => `<div class="tile"><div class="v">${value}</div><div class="l">${label}</div><div class="s">${sub}</div></div>`;
   return `<div class="tiles rc-tiles">
-    ${tile(`<span class="${tone(t.pnl)}">${usd(t.pnl)}</span>`, "Profit after fees", `${count(t.known)} of ${count(t.bets)} bets with a result`)}
-    ${tile(usd(c.fees.paid), "Fees paid", `${count(c.fees.maker_fills)} of ${count(c.fees.maker_fills + c.fees.taker_fills)} fills were resting orders`)}
-    ${tile(v.beat_share == null ? miss : pct(v.beat_share), "Beat the venue close by more than the fee", `${v.beat_by_fee} of ${v.fills} fills before the start`)}
-    ${tile(l ? pct(l.win_rate) : miss, "Held bets that paid", l ? `prices needed ${pct(l.price_needed)} · n = ${l.n}` : "no held bet has a result")}</div>`;
+    ${tile(`<span class="${tone(t.pnl)}">${usd(t.pnl)}</span>`, "Profit after fees", `${count(t.known)} of ${count(t.bets)} bets settled`)}
+    ${tile(usd(c.fees.paid), "Fees paid", `${count(c.fees.maker_fills)} of ${count(c.fees.maker_fills + c.fees.taker_fills)} fills rested`)}
+    ${tile(v.beat_share == null ? miss : pct(v.beat_share), "Beat the venue close by more than the fee", `${v.beat_by_fee} of ${v.fills} pre-start fills`)}
+    ${tile(l ? pct(l.win_rate) : miss, "Held bets that paid", l ? `needed ${pct(l.price_needed)} · n = ${l.n}` : "no held bet has a result")}</div>`;
 }
 
 function cash(x) {
@@ -101,7 +101,7 @@ const none = text => `<div class="muted small">${text}</div>`;
 
 function leaks(list) {
   const most = mostOf(list.map(x => x.cost));
-  return card("leaks", "What cost you most", list.length ? `<ol class="rc-leaks">${list.map(x => `<li><div class="flex between"><b>${esc(x.name)}</b><b class="neg">${usd(-x.cost)}</b></div><div class="bar bad"><i style="width:${width(x.cost, most)}"></i></div><p>${esc(x.evidence)}</p><p class="rc-rule">${esc(x.rule)}</p></li>`).join("")}</ol><p class="muted xs">These overlap, so they do not add up to your total.</p>` : none("No pattern here lost money."));
+  return card("leaks", "What cost you most", list.length ? `<ol class="rc-leaks">${list.map(x => `<li><div class="flex between"><b>${esc(x.name)}</b><b class="neg">${usd(-x.cost)}</b></div><div class="bar bad"><i style="width:${width(x.cost, most)}"></i></div><p>${esc(x.evidence)}</p><p class="rc-rule">${esc(x.rule)}</p></li>`).join("")}</ol><p class="muted xs">These overlap</p>` : none("No pattern here lost money."));
 }
 
 function tableCard(tables) {
@@ -122,16 +122,16 @@ function close(c) {
   const one = (title, g) => {
     if (!g.bets) return `<div class="rc-close"><b>${title}</b>${none("No bet has a recorded close.")}</div>`;
     const line = (l, e) => `<div class="rc-line"><span>${l}</span>${range(e.lo, e.mean, e.hi, [g.before_fee.lo, g.before_fee.hi, g.after_fee.lo, g.after_fee.hi])}<b class="${tone(e.mean)}">${points(e.mean)}</b><span class="sub">${e.lo == null ? "one bet" : minus(`${pts(e.lo, 1)} to ${pts(e.hi, 1)}`)}</span></div>`;
-    return `<div class="rc-close"><b>${title}</b><span class="sub">n = ${g.bets} bets · ${esc(g.name)}</span>${line("Before fee", g.before_fee)}${line("After fee", g.after_fee)}</div>`;
+    return `<div class="rc-close"><b>${title}</b><span class="sub" title="${esc(g.name)}">n = ${g.bets} bets</span>${line("Before fee", g.before_fee)}${line("After fee", g.after_fee)}</div>`;
   };
   const k = c.closing;
-  return card("close", "Your price against the close", one("Venue close", k.venue) + one("Pinnacle close", k.pinnacle) + `<p class="muted xs">${k.bets_started_live} bets opened after the start and ${k.bets_with_no_start} with no known start are not graded.</p>`);
+  return card("close", "Your price against the close", one("Venue close", k.venue) + one("Pinnacle close", k.pinnacle) + `<p class="muted xs">Not graded: ${k.bets_started_live} after the start, ${k.bets_with_no_start} with no start time</p>`);
 }
 
 function luck(l) {
   if (!l.overall) return card("luck", "Luck or edge", none("No held bet has a result yet."));
   const row = x => `<div class="rc-line"><span>${x.key === "all" ? "All held bets" : esc(name(x.key))}<span class="sub">n = ${x.n}</span></span>${range(x.lo, x.actual, x.hi)}<b class="${tone(x.actual)}">${usd(x.actual)}</b><span class="sub">above ${pct(x.percentile, 0)} of replays</span></div>`;
-  return card("luck", "Luck or edge", `<p class="muted small">Each held bet replayed ${count(l.replays)} times at the chance its price implied. Shaded: where 95% of replays landed. Mark: you.</p>${row(l.overall)}${l.by_type.filter(x => x.n >= 10).map(row).join("")}`);
+  return card("luck", "Luck or edge", `<p class="muted small" title="Each held bet replayed at the chance its price implied. Shaded: where 95% of replays landed. Mark: you.">${count(l.replays)} replays · shaded 95% · mark: you</p>${row(l.overall)}${l.by_type.filter(x => x.n >= 10).map(row).join("")}`);
 }
 
 function whatIf(list) {
@@ -141,7 +141,7 @@ function whatIf(list) {
 
 function howLong(h) {
   const row = (l, have, need, unit) => `<div class="rc-line rc-what"><span>${l}</span><div class="bar"><i style="width:${need ? width(have, need) : "0%"}"></i></div><b>${count(have)}</b><span class="sub">${need == null ? miss : `of ${count(need)} ${unit}`}</span></div>`;
-  return card("long", "How many bets until we know", h.edge == null ? none("This needs bets with a closing price.") : `<p class="muted small">To tell ${points(h.edge)} a bet, after fees, from noise.</p>${row("From results", h.have_results, h.from_results, "held bets")}${row("From closing prices", h.have_closes, h.from_closes, "graded bets")}`);
+  return card("long", "How many bets until we know", h.edge == null ? none("This needs bets with a closing price.") : `<p class="muted small" title="Bets needed to tell this edge, a bet and after fees, from noise.">${points(h.edge)} a bet, after fees</p>${row("From results", h.have_results, h.from_results, "held bets")}${row("From closing prices", h.have_closes, h.from_closes, "graded bets")}`);
 }
 
 export async function forget(after) {
