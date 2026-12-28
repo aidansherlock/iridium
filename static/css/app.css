@@ -404,8 +404,8 @@ svg.chart text{fill:var(--t3);font-size:var(--fs-11);font-family:var(--mono)}   
 .pnlbig{font-size:var(--fs-32);font-weight:600;letter-spacing:var(--tight);line-height:1;margin:2px 0 4px;font-variant-numeric:tabular-nums}
 .goalcard{background:var(--bg1);border:1px solid var(--line);border-radius:var(--r3);padding:var(--s4) var(--s5);min-width:0}
 .goalcard .bar{height:8px;border-radius:5px;background:var(--bg3)} .goalcard .bar i{background:linear-gradient(90deg,var(--good),var(--acc))}
-.brow{display:grid;grid-template-columns:minmax(110px,1.3fr) 1fr 48px 60px;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:var(--fs-12)}
-.brow .lbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .brow .lbl small{color:var(--text-context);font-size:var(--fs-12);margin-left:4px} .brow:last-child{border-bottom:0}
+.brow{display:grid;grid-template-columns:minmax(150px,230px) 56px minmax(40px,1fr) 64px;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:var(--fs-12)}
+.brow .lbl{min-width:0} .brow .lbl b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .brow .lbl small{display:block;font-size:var(--fs-12)} .brow.bhead{padding:0 0 4px;color:var(--t3);font-size:var(--fs-11)} .breakdown .sub{font-size:var(--fs-12)} .breakdown .bsame{grid-column:1 / -1} .brow:last-child{border-bottom:0}
 .breakdown{display:grid;grid-template-columns:repeat(2,1fr);gap:var(--s4) var(--s8)}
 .cohort{display:flex;gap:var(--s2);flex-wrap:wrap;align-items:center;margin-bottom:var(--s4)}   /* a toolbar, not a box: the page's own controls need no container */
 .cohort label{font-size:var(--fs-11);color:var(--t3);display:flex;align-items:center;gap:6px}
@@ -469,7 +469,7 @@ body:has(#intro.out) .app,body:has(#intro.out) .bottom,body:has(#intro.out) #doc
   .ocard .grid.two{grid-template-columns:1fr}
 }
 @media (min-width:1024px){ .show-m{display:none !important} }
-@media (max-width:768px){ .recs{grid-template-columns:repeat(3,1fr)} .brow{grid-template-columns:minmax(90px,1.2fr) 1fr 44px 56px} }
+@media (max-width:768px){ .recs{grid-template-columns:repeat(3,1fr)} .brow{grid-template-columns:minmax(0,1fr) 52px 56px 60px} }
 @media (max-width:1279px){ .tiles.six{grid-template-columns:repeat(3,minmax(0,1fr))}
   .tbl td{font-size:var(--fs-13)} .tbl td.num{font-size:var(--fs-12)} }   /* a narrow window: table text one step down the scale, so a row keeps the height it had (Geist sets about a tenth wider than the face before it) */
 @media (max-width:600px){ .tiles.six{grid-template-columns:repeat(2,minmax(0,1fr))} .tiles.six .tile.hero,.tiles.six .tile:last-child{grid-column:1/-1} }
@@ -1700,7 +1700,7 @@ input[type=number]{appearance:textfield;-moz-appearance:textfield} input[type=nu
 @media (hover:none){ .tbl.bets{border-collapse:separate;border-spacing:0 8px} }
 /* The Desk table: one primary line per cell at weight 600 (every title and every primary value), and at most one sub-line under it. */
 .tbl.desk tbody .rowbtn,.tbl.desk tbody td>b,.tbl.desk tbody td .age{font-weight:600} .tbl.desk tbody .sub,.tbl.desk tbody .mk{font-weight:400}
-.tbl .sub,.opp-cards .sub,.tile .s,.cell small,.gd-rules .sub,.gd .rc-what .sub{color:var(--desk-sub,var(--acc2))}   /* Aidan's pick, 24 December 2026: purple, 7.16:1 on a row and 6.96:1 on the selected row. 27 December 2026: every table sub-line, tile sub-line and book name under a price takes it */
+.tbl .sub,.opp-cards .sub,.tile .s,.cell small,.gd-rules .sub,.gd .rc-what .sub,.brow .lbl small,.breakdown .sub{color:var(--desk-sub,var(--acc2))}   /* Aidan's pick, 24 December 2026: purple, 7.16:1 on a row and 6.96:1 on the selected row. 27 December 2026: every table sub-line, tile sub-line and book name under a price takes it */
 /* The navigation rail: its page tabs sit in the middle of the strip and are larger, so they use the space. The open-and-close button stays at the foot. A short window keeps the earlier, tighter stack. */
 @media (min-width:1024px) and (min-height:701px){
   nav.side .items{margin-top:0} nav.side .items>:first-child{margin-top:auto}
@@ -1749,3 +1749,11 @@ input[type=number]{appearance:textfield;-moz-appearance:textfield} input[type=nu
 .tbl.desk .rowbtn{line-height:normal}
 /* the collapsed rail: every icon and the mark sit on the rail's centre line (the hidden label's gap and a one-sided padding had pushed them off it) */
 @media (min-width:1024px){ html:not([data-nav="wide"]) nav.side a.item,html:not([data-nav="wide"]) nav.side .navtog,html:not([data-nav="wide"]) nav.side .brand{justify-content:center;padding-left:0;padding-right:0;gap:0} }
+/* Focus is shown for the keyboard only, in the quiet --t2, never in the accent. A click or a tap draws no box: app.js marks
+   html[data-ptr] on a press and clears it on a key, so a page without that script keeps its ring. */
+:focus-visible{outline-color:var(--t2);box-shadow:0 0 0 4px color-mix(in srgb,var(--t2) 16%,transparent)}
+input:focus,select:focus,textarea:focus{outline-color:var(--t2);border-color:var(--line2)}
+.tbl tr.clickable:focus-visible,.tblwrap:focus-visible,nav.side .navtog:focus-visible,.mk-arm>summary:focus-visible,.xa-or input:focus-visible+label{outline-color:var(--t2)}
+.oc:focus-visible{box-shadow:0 0 0 2px var(--t2)}
+html[data-ptr] :focus,html[data-ptr] .xa-or input:focus+label{outline:none!important}
+:where(html[data-ptr]) :focus-visible,html[data-ptr] .oc:focus-visible{box-shadow:none}

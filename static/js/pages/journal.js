@@ -124,13 +124,25 @@ function goalCard(m, goal, prog) {
     <div class="flex" style="gap:14px"><div class="pnlbig" style="font-size:var(--fs-20);margin:0">${money(m.summary.profit, 0)} <span class="muted" style="font-size:var(--fs-13);font-weight:600">of ${money(goal, 0)}</span></div><div class="bar grow ${m.summary.profit < 0 ? "bad" : ""}"><i style="width:${prog != null ? Math.round(100 * Math.min(1, prog)) : 0}%"></i></div><span class="muted small">${prog != null ? Math.round(100 * Math.min(1, prog)) + "%" : ""}</span></div></div>`;
 }
 function accuracyCard(d) {
-  const b = d.breakdown;
-  const block = (title, rows) => `<div><h3 style="margin-top:0">${title}</h3>${rows.length ? rows.map(r => `<div class="brow"><span class="lbl"><b>${esc(r.key)}</b><small>${r.n} bet${r.n === 1 ? "" : "s"}${r.win_interval ? ` · 95% range ${pct(r.win_interval.lo, 0)} to ${pct(r.win_interval.hi, 0)}` : ""}</small></span><div class="bar ${r.win_rate != null && r.win_rate >= 0.55 ? "good" : (r.win_rate != null && r.win_rate < 0.45 ? "bad" : "")}"><i style="width:${r.win_rate != null ? Math.round(100 * r.win_rate) : 0}%"></i></div><span class="num">${r.win_rate != null ? pct(r.win_rate, 0) : "Unavailable"}</span><span class="num ${r.profit > 0 ? "pos" : (r.profit < 0 ? "neg" : "")}">${money(r.profit)}</span></div>`).join("") : '<div class="muted small">Nothing settled yet</div>'}</div>`;
+  // Display only: every figure here is one the server sent (d.summary, d.breakdown). Nothing is worked out in the page.
+  const b = d.breakdown, s = d.summary || {}, all = s.settled || 0;
+  const NAME = {"no signal": "Not rated", "n/a": "No tier"};
+  const RANGE = "The 95% range. With this few bets, the long-run win rate could be anywhere inside it.";
+  const row = r => `<div class="brow"><span class="lbl"><b>${esc(NAME[r.key] || r.key)}</b><small title="${RANGE}">${r.n} bet${r.n === 1 ? "" : "s"}${r.win_interval ? ` · likely ${pct(r.win_interval.lo, 0)} to ${pct(r.win_interval.hi, 0)}` : ""}</small></span><span class="num">${r.win_rate != null ? pct(r.win_rate, 0) : "Unavailable"}</span><div class="bar ${r.win_rate != null && r.win_rate >= 0.55 ? "good" : (r.win_rate != null && r.win_rate < 0.45 ? "bad" : "")}"><i style="width:${r.win_rate != null ? Math.round(100 * r.win_rate) : 0}%"></i></div><span class="num ${r.profit > 0 ? "pos" : (r.profit < 0 ? "neg" : "")}">${money(r.profit)}</span></div>`;
+  const HEAD = `<div class="brow bhead"><span>Group</span><span class="num">Win rate</span><span></span><span class="num">Profit</span></div>`;
+  const block = (title, rows, none) => `<div><h3 style="margin-top:0">${title}</h3>${rows.length ? HEAD + rows.map(row).join("") : `<div class="sub">${none}</div>`}</div>`;
+  if (!all) return `<details class="card sdet" id="jr-acc" ${J.accOpen ? "open" : ""}><summary><h2 style="margin:0" title="Settled bets · rating at placement">Accuracy</h2></summary><div class="breakdown" style="margin-top:14px"><div class="sub">Nothing settled yet</div></div></details>`;
   const order = ["86+", "84-85", "80-83", "70-79", "under 70", "no signal"];
-  const byPsr = b.by_psr.slice().sort((x, y) => order.indexOf(x.key) - order.indexOf(y.key));
-  const cum = (b.by_rating || []).filter(r => r.n > 0).map(r => ({key: r.label, n: r.n, wins: r.wins, losses: r.losses, win_rate: r.win_rate, win_interval: r.win_interval, profit: r.profit}));
+  const cum = (b.by_rating || []).filter(r => r.n > 0).map(r => ({key: r.label, n: r.n, win_rate: r.win_rate, win_interval: r.win_interval, profit: r.profit}));
+  const groups = [["By rating band", T("bands", "By rating band"), b.by_psr.slice().sort((x, y) => order.indexOf(x.key) - order.indexOf(y.key))],
+    ["By tier", "By tier", b.by_tier.slice().sort((x, y) => String(x.key).localeCompare(String(y.key)))],
+    ["By sport", "By sport", b.by_sport.map(r => ({...r, key: r.key ? sportName(r.key) : r.key}))],
+    ["By market", "By market", b.by_market.map(r => ({...r, key: MARKET_LABEL[r.key] || r.key}))],
+    ["By book", "By book", b.by_book.map(r => ({...r, key: bookName(r.key)}))]];
+  const one = g => g[2].length === 1 && g[2][0].n === all;            // a group whose only row is every settled bet repeats the total
+  const same = groups.filter(one).map(g => `${g[0][3].toUpperCase() + g[0].slice(4)}: ${esc(NAME[g[2][0].key] || g[2][0].key)}`);
   return `<details class="card sdet" id="jr-acc" ${J.accOpen ? "open" : ""}><summary><h2 style="margin:0" title="Settled bets · rating at placement">Accuracy</h2></summary>
-    <div class="breakdown" style="margin-top:14px">${block(T("cumulative", "By rating, Cumulative"), cum)}${block(T("bands", "By rating band"), byPsr)}${block("By tier", b.by_tier.slice().sort((x, y) => String(x.key).localeCompare(String(y.key))))}${block("By sport", b.by_sport.map(r => ({...r, key: r.key ? sportName(r.key) : r.key})))}${block("By market", b.by_market.map(r => ({...r, key: MARKET_LABEL[r.key] || r.key})))}${block("By book", b.by_book.map(r => ({...r, key: bookName(r.key)})))}</div></details>`;
+    <div class="breakdown" style="margin-top:14px">${block("All settled bets", [{key: "All bets", n: all, win_rate: s.win_rate, win_interval: s.win_interval, profit: s.profit}])}${block(T("cumulative", "By rating, that score or higher"), cum, "No rated bets settled yet")}${groups.filter(g => !one(g)).map(g => block(g[1], g[2], "Nothing settled yet")).join("")}${same.length ? `<div class="sub bsame">Not split, same as all bets · ${same.join(" · ")}</div>` : ""}</div></details>`;
 }
 function betsTable(d) {
   const rows = selectedRows(d.entries);
