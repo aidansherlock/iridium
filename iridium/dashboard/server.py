@@ -298,7 +298,7 @@ class App:
                 self.close_connection = True
                 if not getattr(self, "command", None):
                     self.command = "GET"
-                if not getattr(self, "request_version", None):
+                if getattr(self, "request_version", None) in (None, "", "HTTP/0.9"):    # the library sets 0.9 before it reads the line, and a 0.9 answer has no headers
                     self.request_version = "HTTP/1.0"
                 try:
                     self._send(Response({"detail": str(message or "bad request")[:120]}, int(code)))
