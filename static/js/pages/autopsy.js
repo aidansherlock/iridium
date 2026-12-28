@@ -56,7 +56,7 @@ function importCard() {
   const many = (X.batches || []).length > 1;
   const pick = many ? `<label class="xa-pick">Import<select data-change="xa.pick" aria-label="Choose an import to read">${X.batches.map(b => `<option value="${b.id}" ${b.id === X.id ? "selected" : ""}>${b.is_demo ? "DEMO DATA · " : ""}${esc(b.filename || "Import " + b.id)} · ${b.row_count} fills · ${esc(stamp(b.imported_at))}</option>`).join("")}</select></label>` : "";
   return `<section class="card xa-import" aria-labelledby="xa-h"><h2 id="xa-h">Read your trade history</h2>
-    <p class="muted small">A Kalshi or Polymarket US export. Read on this computer, never uploaded.</p>
+    <p class="muted small" title="A Kalshi or Polymarket US export. Read on this computer, never uploaded.">Read here, never uploaded</p>
     <div class="xa-drop" data-xa-drop aria-busy="${X.busy ? "true" : "false"}"><b>${X.busy ? esc(X.busy) : "Drop A File here"}</b>
       <span class="xa-or"><input id="xa-file" class="sr-only" type="file" accept=".csv,.json,.txt,text/csv,application/json" data-change="xa.file" ${X.busy ? "disabled" : ""}><label class="btn ghost sm" for="xa-file">Choose file</label>
       <button type="button" class="btn ghost sm" ${act("xa.demo")} ${X.busy ? "disabled" : ""} title="The sample is made up and badged DEMO DATA wherever it appears.">Load demo autopsy (Sample data)</button></span></div>${pick}</section>`;

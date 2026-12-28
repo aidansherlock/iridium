@@ -37,7 +37,7 @@ const closeBtns = g => `<span class="mk-acts"><button type="button" class="btn g
 export function guardsPanel({empty = false} = {}) {
   const d = G.data;
   const rows = d ? [...d.triggered, ...d.active] : [];
-  if (!rows.length) return empty ? `<section class="card mk-guards" aria-labelledby="mk-guards-h"><h2 id="mk-guards-h">Active cancel guards</h2><div class="muted small"${G.error ? "" : ' title="Open a contract on the board and use Arm cancel guard in its price details."'}>${G.error ? "The guards could not be read: " + esc(G.error) : "No guard is armed. Arm one from a contract's price details."}</div></section>` : "";
+  if (!rows.length) return empty ? `<section class="card mk-guards" aria-labelledby="mk-guards-h"><h2 id="mk-guards-h">Active cancel guards</h2><div class="muted small"${G.error ? "" : ' title="Open a contract on the board and use Arm cancel guard in its price details."'}>${G.error ? "The guards could not be read: " + esc(G.error) : "No guard armed"}</div></section>` : "";
   const row = g => {
     const now = g.status === "active" ? g.pinnacle_prob : g.last_pinnacle_prob;
     const ref = now != null ? `<b class="numeric">${pct(now)}</b>` : `<span class="miss">Unknown</span>`;
