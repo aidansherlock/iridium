@@ -14,7 +14,7 @@ body{font:400 1rem/1.5 "Iridium Sans","Segoe UI",-apple-system,Arial,sans-serif;
   radial-gradient(78vw 72vh at -4% 18%,rgba(34,211,238,.24),rgba(34,211,238,0) 78%),
   var(--bg)}
 a{color:var(--acc)}
-:focus-visible{outline:2px solid var(--volt);outline-offset:3px;border-radius:6px}
+:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:6px}
 .skip{position:absolute;left:-999px}
 .skip:focus{left:16px;top:16px;z-index:5;background:var(--volt);color:var(--volt-ink);padding:8px 14px;text-decoration:none}
 .top{display:flex;align-items:center;gap:16px 22px;flex-wrap:wrap;min-height:64px;padding:10px var(--pad);padding-top:max(10px,env(safe-area-inset-top))}
