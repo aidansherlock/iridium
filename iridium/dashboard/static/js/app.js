@@ -5,6 +5,11 @@ import {S, SPORTS, SPORT_NAMES, esc, act, when, clock, ageText, api, post, toast
 applyAppearance();                       // before anything renders: glow, motion and density come from the remembered appearance
 import {introDone, introLeaving} from "./intro.js";
 
+// The focus ring is for the keyboard. A press of the mouse or a finger marks the page, and the stylesheet then draws no ring;
+// a key clears the mark, except a key typed into a field that was clicked.
+addEventListener("pointerdown", () => { document.documentElement.dataset.ptr = ""; }, true);
+addEventListener("keydown", e => { if (e.key === "Tab" || !e.target.closest?.("input,textarea,select,[contenteditable]")) delete document.documentElement.dataset.ptr; }, true);
+
 /** "N/A" is the absence of a figure. Wherever it stands alone as a value (a tile, a table cell, a detail-panel fact) it is marked .na
  *  and the stylesheet draws it quietly; one pass per frame in which the page, a sheet or a dialog changed. */
 function quietUnavailable() {

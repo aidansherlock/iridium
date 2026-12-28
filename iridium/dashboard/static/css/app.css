@@ -1749,3 +1749,11 @@ input[type=number]{appearance:textfield;-moz-appearance:textfield} input[type=nu
 .tbl.desk .rowbtn{line-height:normal}
 /* the collapsed rail: every icon and the mark sit on the rail's centre line (the hidden label's gap and a one-sided padding had pushed them off it) */
 @media (min-width:1024px){ html:not([data-nav="wide"]) nav.side a.item,html:not([data-nav="wide"]) nav.side .navtog,html:not([data-nav="wide"]) nav.side .brand{justify-content:center;padding-left:0;padding-right:0;gap:0} }
+/* Focus is shown for the keyboard only, in the quiet --t2, never in the accent. A click or a tap draws no box: app.js marks
+   html[data-ptr] on a press and clears it on a key, so a page without that script keeps its ring. */
+:focus-visible{outline-color:var(--t2);box-shadow:0 0 0 4px color-mix(in srgb,var(--t2) 16%,transparent)}
+input:focus,select:focus,textarea:focus{outline-color:var(--t2);border-color:var(--line2)}
+.tbl tr.clickable:focus-visible,.tblwrap:focus-visible,nav.side .navtog:focus-visible,.mk-arm>summary:focus-visible,.xa-or input:focus-visible+label{outline-color:var(--t2)}
+.oc:focus-visible{box-shadow:0 0 0 2px var(--t2)}
+html[data-ptr] :focus,html[data-ptr] .xa-or input:focus+label{outline:none!important}
+:where(html[data-ptr]) :focus-visible,html[data-ptr] .oc:focus-visible{box-shadow:none}
