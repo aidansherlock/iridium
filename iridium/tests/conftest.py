@@ -1,11 +1,12 @@
 """Shared test setup. No test may write into the real data folder or see a real key (test_tests_stay_private.py is the judge)."""
 import re
 from dataclasses import fields
+from datetime import date
 
 import pytest
 
 from iridium import config
-from iridium.data import licensed
+from iridium.data import licensed, sample
 
 
 CREDENTIAL = re.compile(r"(_key|_token|_topic|_user|_chat_id|webhook|secret|password)$")
@@ -37,3 +38,22 @@ def release_licence_mode(monkeypatch):
     """Tests run as a release does (commercial), whatever the developer's own .env says. A test that wants the owner's
     mode asks for it by name: Settings(license_mode="personal")."""
     monkeypatch.setenv("LICENSE_MODE", "commercial")
+
+
+SLATE_DAY = date(2026, 12, 31)
+
+
+@pytest.fixture(autouse=True)
+def one_demo_slate(monkeypatch):
+    """The demo slate is drawn from the date, and about one day in seven has no pick that earns a stake, so every test
+    that needs one failed on those days (28 December 2026 was one). Tests draw the slate of one fixed day. Start times
+    still count from the real clock, so the games are always ahead."""
+    drawn = sample.DemoWorld.upcoming_events
+
+    def fixed(self, *a, **kw):
+        real, self.today = self.today, SLATE_DAY
+        try:
+            return drawn(self, *a, **kw)
+        finally:
+            self.today = real
+    monkeypatch.setattr(sample.DemoWorld, "upcoming_events", fixed)
