@@ -125,7 +125,7 @@ def test_a_sample_stored_by_an_earlier_version_is_replaced(store):
 # ---- wording ---------------------------------------------------------------------------------------------------------
 def test_the_taker_fee_line_describes_and_does_not_instruct(sample):
     taker = next(x for x in sample[1]["leaks"] if x["key"] == "taker")
-    assert taker["rule"] == "Maker fee gap: $15.51"
+    assert taker["rule"] == "Maker fee gap: $15.51 · some would not fill"
     assert "Post a limit order" not in json.dumps(sample[1])
 
 

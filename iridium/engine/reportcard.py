@@ -357,7 +357,7 @@ def leaks(ps: List[Pos], fees: Dict[str, Any], luck_: Dict[str, Any], stakes_: D
             add(key, name, lost(g), len(g), f"{len(g):,} of {len(done):,} bets {what}; they lost {money(lost(g))} on {money(sum(p['stake'] for p in g))} staked.", rule)
 
     parlay, par = [p for p in done if p["market_type"] == "parlay"], next((r for r in luck_["by_type"] if r["key"] == "parlay"), None)
-    add("parlays", "Parlays", lost(parlay), len(parlay), f"{len(parlay):,} of {len(done):,} bets were parlays." + (f" Of the {par['n']} held to the result, {par['win_rate']:.1%} paid; the prices needed {par['price_needed']:.1%}." if par else ""), "No parlays.")
+    add("parlays", "Parlays", lost(parlay), len(parlay), f"{len(parlay):,} of {len(done):,} bets" + (f" · {par['win_rate']:.1%} paid, needed {par['price_needed']:.1%} · n = {par['n']}" if par else ""), "No parlays.")
 
     def oversized(key: str, name: str, g: List[Pos], base: Optional[float], times: Optional[float], when: str, base_is: str) -> None:
         big = [p for p in g if p["pnl"] is not None and base and p["stake"] > base]
@@ -388,8 +388,8 @@ def leaks(ps: List[Pos], fees: Dict[str, Any], luck_: Dict[str, Any], stakes_: D
     group("short_markets", "Markets Outside Sport", lambda p: p["sport"] in ("crypto", "not sport"), "were on markets outside sport, such as 15-minute Bitcoin", "Sports markets only.")
     total = fees["taker_fills"] + fees["maker_fills"]
     if total:
-        add("taker", "Paying The Taker Fee", fees["saved"], fees["taker_fills"], f"{fees['taker_fills']:,} of {total:,} fills crossed the spread. Resting orders would have cost at most {money(fees['as_maker'])} in fees instead of {money(fees['paid'])}; some would not have filled.",
-            f"Maker fee gap: ${fees['saved']:,.2f}")
+        add("taker", "Paying The Taker Fee", fees["saved"], fees["taker_fills"], f"{fees['taker_fills']:,} of {total:,} taker fills · {money(fees['paid'])}, or {money(fees['as_maker'])} resting",
+            f"Maker fee gap: ${fees['saved']:,.2f} · some would not fill")
     return sorted(out, key=lambda x: -x["cost"])[:5]
 
 
