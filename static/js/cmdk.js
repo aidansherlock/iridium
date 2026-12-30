@@ -13,7 +13,7 @@ const ICON = {page: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" 
 
 function sources() {
   const items = [];
-  const pages = {home: "Overview", opportunities: "Opportunities", markets: "All markets", research: "Research", performance: "Performance", journal: "Bets", settings: "Settings", autopsy: "Execution review", record: "Closing line value", guard: "Session Guard"};
+  const pages = {home: "Overview", opportunities: "Opportunities", markets: "All Markets", research: "Research", performance: "Performance", journal: "Bets", settings: "Settings", autopsy: "Execution Review", record: "Closing Line Value", guard: "Session Guard"};
   // a row's tag (at its right) is only for what the group heading does not already say: a page row shows that page's own icon instead
   Object.entries(pages).forEach(([k, l]) => items.push({group: "Go to", iconHtml: document.querySelector(`nav.side a.item[href^="#/${k}"] svg`)?.outerHTML, icon: "page", label: l, run: () => go(k)}));
   ["all", ...SPORTS].forEach(s => items.push({group: "Leagues", icon: "page", label: s === "all" ? "All leagues" : SPORT_NAMES[s], run: () => { S.league = s; const r = S.route; go(r.page === "opportunities" || r.page === "markets" || r.page === "research" ? r.page : "opportunities", [], {league: s === "all" ? null : s}); }}));
