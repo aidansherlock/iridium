@@ -70,15 +70,15 @@ const GENERIC = {
   all: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
 };
 const GO_KEY = {home: "h", opportunities: "o", markets: "m", research: "r", performance: "p", journal: "j", settings: "s", autopsy: "a", guard: "g"};   // G, then the page's letter
-const PAGES = {home: "Overview", opportunities: "Opportunities", markets: "All markets", research: "Research", performance: "Performance", journal: "Bets", settings: "Settings", autopsy: "Execution review", record: "Closing line value", guard: "Session Guard"};
+const PAGES = {home: "Overview", opportunities: "Opportunities", markets: "All Markets", research: "Research", performance: "Performance", journal: "Bets", settings: "Settings", autopsy: "Execution Review", record: "Closing Line Value", guard: "Session Guard"};
 const LEAGUE_PAGES = new Set(["opportunities", "markets", "research"]);
 // Four places to go: the market desk, your bets, performance and settings. A name means one thing: the header reads the page's own name.
 // (Before: the desk, the record and settings.) Every page lives in one of the first two, one click away on the
 // strip under the top bar; each page keeps its own address, so an old bookmark still opens it. A page marked true is in
 // its hub but off the lists: Overview still opens from its address, the command menu and G then H.
-const GROUPS = [{key: "opportunities", label: "Market desk", short: "Desk", pages: [["opportunities", "Opportunities"], ["markets", "All markets"], ["research", "Research"], ["home", "Overview", true]]},
+const GROUPS = [{key: "opportunities", label: "Market desk", short: "Desk", pages: [["opportunities", "Opportunities"], ["markets", "All Markets"], ["research", "Research"], ["home", "Overview", true]]},
   {key: "journal", label: "My bets", short: "Bets", pages: [["journal", "Bets"], ["guard", "Session Guard"]]},
-  {key: "performance", label: "Performance", pages: [["performance", "Overview"], ["record", "Closing line value"], ["autopsy", "Execution review"]]}];
+  {key: "performance", label: "Performance", pages: [["performance", "Overview"], ["record", "Closing Line Value"], ["autopsy", "Execution Review"]]}];
 const listed = g => g.pages.filter(p => !p[2]);
 const groupOf = page => GROUPS.find(g => g.pages.some(([k]) => k === page));
 const MOBILE = ["opportunities", "journal", "record", "performance", "settings"];   // desk, bets, Add bet in the centre, performance, settings
@@ -214,6 +214,7 @@ function renderPage() {
   if (holding) { renderNav(); renderStatus(); return; }
   renderNav(); renderLeagueBar(); renderStatus();
   const page = S.route.page;
+  root.dataset.page = page;                              // the stylesheet can address one page (its sub-text colour)
   if (page !== "autopsy") countRows(null);              // and the Autopsy's role table rises again
   if (page !== "journal") popDays(null);                // leaving the Journal: its calendar arrives again when it is next opened
   const waited = !!root.querySelector(".skpage");      // a placeholder is on screen: when the real page replaces it, it rises in like any arrival

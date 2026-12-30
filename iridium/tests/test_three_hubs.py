@@ -9,10 +9,11 @@ def test_three_hubs_and_old_addresses():
     app, core = read("js/app.js"), read("js/core.js")
     assert 'label: "Market desk", short: "Desk", pages' in app and 'label: "My bets", short: "Bets", pages' in app and 'label: "Performance", pages' in app
     assert '["home", "Overview", true]' in app and "listed(g).map(row)" in app          # Overview keeps its address but is off the lists
-    assert '["journal", "Bets"], ["guard", "Session Guard"]' in app and '["performance", "Overview"], ["record", "Closing line value"], ["autopsy", "Execution review"]' in app
+    # Title case on these page names is Aidan's instruction of 30 December 2026 (they were sentence case before).
+    assert '["journal", "Bets"], ["guard", "Session Guard"]' in app and '["performance", "Overview"], ["record", "Closing Line Value"], ["autopsy", "Execution Review"]' in app
     for page in ("opportunities", "markets", "research", "home", "journal", "performance", "autopsy"):
         assert f'["{page}", "' in app, page            # every page sits in a hub
-    assert '["record", "Closing line value"]' in app and 'tracker: "journal", reports: "performance", clv: "record"' in core and '|| "opportunities"' in core
+    assert '["record", "Closing Line Value"]' in app and 'tracker: "journal", reports: "performance", clv: "record"' in core and '|| "opportunities"' in core
     assert 'id="subnav"' in read("index.html") and 'id="top-settings"' not in read("index.html")      # Settings has one home per layout: the rail, or the phone bar
     home, sett = read("js/pages/home.js"), read("js/pages/settings.js")              # repeated buttons stay out (docs/qa/buttons/judge.mjs is the browser judge)
     for gone in ('aria-label="Open journal"', 'aria-label="All bets"', 'aria-label="Open opportunities"', 'aria-label="Record bet"', "Scan now</button></div>`,"):

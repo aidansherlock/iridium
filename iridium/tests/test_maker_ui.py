@@ -17,8 +17,9 @@ def text(p: Path) -> str:
 def test_the_two_new_files_are_switched_on():
     assert 'import "./makerdesk.js";' in text(STATIC / "js" / "features" / "index.js")
     app = text(STATIC / "js" / "app.js")
-    assert 'from "./pages/autopsy.js"' in app and 'autopsy: "Execution review"' in app and "renderAutopsy(root)" in app
-    assert 'autopsy: "Execution review"' in text(STATIC / "js" / "cmdk.js")              # the command menu lists it too
+    # Title case on these page names is Aidan's instruction of 30 December 2026 (they were sentence case before).
+    assert 'from "./pages/autopsy.js"' in app and 'autopsy: "Execution Review"' in app and "renderAutopsy(root)" in app
+    assert 'autopsy: "Execution Review"' in text(STATIC / "js" / "cmdk.js")              # the command menu lists it too
     assert 'slot("lens.receipt", p)' in text(STATIC / "js" / "lens.js")                   # the plan sits inside the Price details receipt
     assert "Maker desk and execution autopsy" in text(STATIC / "css" / "app.css")         # its styles are under their own heading
 

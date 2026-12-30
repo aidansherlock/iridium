@@ -1757,3 +1757,6 @@ input:focus,select:focus,textarea:focus{outline-color:var(--t2);border-color:var
 .oc:focus-visible{box-shadow:0 0 0 2px var(--t2)}
 html[data-ptr] :focus,html[data-ptr] .xa-or input:focus+label{outline:none!important}
 :where(html[data-ptr]) :focus-visible,html[data-ptr] .oc:focus-visible{box-shadow:none}
+/* Sub-text on Settings, the setup dialog and Execution Review takes the desk's purple (Aidan, 30 December 2026). Warnings, signed money and errors keep their colours. */
+#page[data-page="settings"] :is(.muted,small,.sub):not(.warn,.neg,.pos,.err,.bad,.good),#page[data-page="autopsy"] :is(.muted,.sub,small):not(.warn,.neg,.pos,.err,.bad,.good),#page[data-page="autopsy"] li>p:not(.rc-rule,.warn),#page[data-page="settings"] .sdet>.small,.setup-form .sdet>.small,.setup-form :is(.muted,small):not(.warn,.neg,.pos,.err,.bad,.good){color:var(--desk-sub,var(--acc2))}
+.setup-form>div>.muted.small:first-child{color:var(--text-context)}   /* the dialog's step titles are titles, not sub-text */
